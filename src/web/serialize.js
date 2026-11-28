@@ -247,7 +247,7 @@ function guide() {
     resistCap: C.DAMAGE_RESIST_CAP,
     rarities: Object.entries(RARITIES).map(([id, r]) => ({ id, ...r })),
     effects: Object.entries(EFFECTS).map(([id, e]) => ({ id, name: e.name, emoji: e.emoji, desc: e.desc })),
-    basics: ['soco', 'esquiva', 'bloqueio'].map(id => publicAbility(abilities[id])),
+    basics: ['soco', 'chute', 'esquiva', 'bloqueio'].map(id => publicAbility(abilities[id])),
   };
 }
 

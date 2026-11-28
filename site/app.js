@@ -155,7 +155,7 @@ async function pageGuide() {
     ['atributos', 'Atributos', (() => { const pct = (v, d = 0) => `${(v * 100).toFixed(d).replace('.', ',')}%`; const dexAt = d => g.dodge.max * d / (d + g.dodge.half); return `
       <p>Cada atributo vai até <b>${g.attributeCap}</b>.</p>
       <table style="margin-top:1em"><tr><th>Atributo</th><th>O que faz</th></tr>
-        <tr><td><b>Força</b></td><td>Dano do Soco e dos golpes físicos.</td></tr>
+        <tr><td><b>Força</b></td><td>Dano dos golpes físicos (Soco, Chute).</td></tr>
         <tr><td><b>Destreza</b></td><td>Decide quem começa a batalha e soma em <b>toda</b> esquiva (normal e mágicas). Rende cada vez menos:
           30 pontos = +${pct(dexAt(30))}, 60 = +${pct(dexAt(60))}, 100 = +${pct(dexAt(100))}. A chance de esquiva nunca passa de <b>${pct(g.dodge.cap)}</b>.</td></tr>
         <tr><td><b>Resistência</b></td><td>Corta <b>${pct(g.resistPerPoint, 2)}</b> de qualquer golpe por ponto (100 pontos = ${pct(g.resistPerPoint * 100)}) e aumenta o Bloqueio.

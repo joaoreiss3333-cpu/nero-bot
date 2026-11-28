@@ -82,6 +82,7 @@ const instintoSelvagem = turns => ({
 
 const abilities = {
   soco: { id: 'soco', name: 'Soco', description: 'Um golpe físico simples, corpo a corpo. Gasta energia, não mana.', actionText: 'um Soco', gif: 'soco.gif', type: 'attack', range: 1, damage: [2, 4], attribute: 'forca', energyCost: 10 },
+  chute: { id: 'chute', name: 'Chute', description: 'Um chute corpo a corpo, um pouco mais forte que o Soco. Gasta mais energia, não mana.', actionText: 'um Chute', gif: 'chute.gif', type: 'attack', range: 1, damage: [3, 5], attribute: 'forca', energyCost: 14 },
 
   esquiva: { id: 'esquiva', name: 'Esquiva', description: 'Reação: tenta sair do caminho e evitar todo o dano do ataque. A Destreza aumenta a chance. Só dá para usar uma vez por rodada.', type: 'reaction', kind: 'dodge', chance: 0.5, energyCost: 15, cooldown: 1, emoji: '💨' }, // 50% (+ Destreza) de evitar todo o dano
   bloqueio: { id: 'bloqueio', name: 'Bloqueio', description: 'Reação: segura o golpe e absorve parte do dano. A Resistência aumenta o quanto você absorve.', type: 'reaction', kind: 'block', absorb: [1, 2], attribute: 'resistencia', energyCost: 10, emoji: '🛡️' }, // absorve um valor sorteado (1-2) + Resistência × 0,5

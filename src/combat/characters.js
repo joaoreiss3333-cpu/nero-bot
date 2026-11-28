@@ -6,7 +6,7 @@ const { getProfile } = require('./profiles');
 const { maxHp, maxMana, maxEnergy, speed } = require('./progression');
 const { cloversOf } = require('./clovers');
 
-const DEFAULT_KIT = ['soco', 'esquiva', 'bloqueio'];
+const DEFAULT_KIT = ['soco', 'chute', 'esquiva', 'bloqueio'];
 
 const kits = {
   // '123456789012345678': ['soco', 'esquiva'],
