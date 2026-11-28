@@ -68,7 +68,8 @@ function details(a) {
   if (a.reflect) out.push(`Devolve ${Math.round(a.reflect * 100)}% do dano`);
   if (a.drainMana) out.push(`Drena ${a.drainMana} de mana`);
   if (a.drainArea) out.push(`Rouba ${a.drainArea} de mana de cada inimigo na área`);
-  if (a.teleport === 'self') out.push(`Teleporta você até ${a.destRange} casas`);
+  if (a.teleport === 'self') out.push(a.carry ? `Leva você até ${a.destRange} casas` : `Teleporta você até ${a.destRange} casas`);
+  if (a.carry) out.push(`Leva junto até ${a.carry} aliados colados em você`);
   if (a.teleport === 'enemy') out.push(`Teleporta o alvo até ${a.destRange} casas`);
   if (a.blink) out.push(a.blinkTo === 'attacker' ? 'Se esquivar, reaparece colado em quem atacou' : `Se esquivar, reaparece até ${a.blink} casas longe do atacante`);
   if (a.displace) out.push(`Joga o alvo para ${a.displace}+ casas de distância`);

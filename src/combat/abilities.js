@@ -1146,7 +1146,8 @@ const abilities = {
   // ---- Grimório do Aço (RARO) ----
   // Lanças de aço com a cabeça girando em espiral (perfuram defesas), um muro de aço que brota do chão e correntes que prendem.
   // Escala de atributo da raridade (1,15x).
-  // Árvore: Lança Espiral Impetuosa -> { Parede Armada do Castelo de Aço }, { Lança Espiral Flamejante }, { Restrição de Aço }.
+  // Árvore: Lança Espiral Impetuosa -> { Parede Armada do Castelo de Aço }, { Lança Espiral Flamejante }, { Restrição de Aço },
+  //         { Carruagem de Aço }.
   // Lança que estica o cabo a partir do chão até a cabeça em espiral acertar o alvo: longo alcance, barata
   lanca_espiral_impetuosa: {
     id: 'lanca_espiral_impetuosa', name: 'Lança Espiral Impetuosa', description: 'Bate a mão no chão e invoca uma longa lança de cabeça em espiral, que estica o cabo até acertar o oponente; também pode ser disparada pelo ar, ou só a cabeça, como uma bala de aço. Ataque de longo alcance; nos ranks, a ponta gira mais rápido e chega a perfurar o Bloqueio.', actionText: 'Lança Espiral Impetuosa', gif: 'aco_lanca_espiral_impetuosa.gif', grimoire: 'aco', magic: true,
@@ -1187,6 +1188,17 @@ const abilities = {
     // Rank II: alcança mais longe e as correntes seguram por mais um turno
     ranks: [
       { minLevel: 26, targetRange: 5, applies: [{ effect: 'imobilizado', turns: 3, to: 'enemy' }] },
+    ],
+  },
+  // Carruagem de três rodas que voa: leva você numa direção (use `direcao` e `casas`) e quem estiver colado vai junto (4 lugares)
+  carruagem_de_aco: {
+    id: 'carruagem_de_aco', name: 'Carruagem de Aço', description: 'Com o grimório aberto, molda uma carruagem de três rodas em aço, com um cavalo de metal na frente, que anda pela terra e também voa com as rodas brilhando em mana azul. Leva você várias casas na direção escolhida, por cima de tudo, e até 3 aliados colados em você vão junto. Não funciona imobilizado.', actionText: 'Carruagem de Aço', gif: 'aco_carruagem_de_aco.gif', grimoire: 'aco', magic: true,
+    type: 'bonus', manaCost: 30, cooldown: 3, teleport: 'self', destRange: 5, carry: 3,
+    teleportText: me => `🐎 ${me.name} subiu na Carruagem de Aço, as rodas brilharam em mana azul e ela voou pelo campo antes de se desfazer em partículas brilhantes.`,
+    minLevel: 12, after: 'lanca_espiral_impetuosa',
+    // Rank II: voa mais longe e recarrega mais rápido
+    ranks: [
+      { minLevel: 24, destRange: 7, cooldown: 2 },
     ],
   },
 

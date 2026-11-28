@@ -351,7 +351,19 @@ function hitSummon(battle, attacker, summon, attack) {
 // Efeitos de posição e invocação de uma ação bônus (o teleporte já foi planejado por planBonus)
 function applyBonus(battle, me, ability, dest, foe) {
   const lines = [];
-  if (ability.teleport === 'self') { me.pos = dest; lines.push(ability.teleportText?.(me) ?? `🌀 ${me.name} atravessou um portal e reapareceu em outro ponto do mapa.`); }
+  if (ability.teleport === 'self') {
+    // `carry`: leva junto até N aliados colados em você (que não estejam imobilizados); descem nas casas livres ao seu lado
+    const passengers = ability.carry
+      ? battle.players.filter(p => p !== me && p.team === me.team && p.hp > 0 && p.pos && distance(p.pos, me.pos) === 1 && !fx.getMods(p).noMove).slice(0, ability.carry)
+      : [];
+    me.pos = dest;
+    lines.push(ability.teleportText?.(me) ?? `🌀 ${me.name} atravessou um portal e reapareceu em outro ponto do mapa.`);
+    for (const p of passengers) {
+      const spot = freeCellsNear(battle, dest, p).find(c => distance(c, dest) === 1);
+      if (spot) { p.pos = spot; lines.push(`🧑‍🤝‍🧑 ${p.name} foi junto e desceu ao lado de ${me.name}.`); }
+      else lines.push(`🧑‍🤝‍🧑 Não havia espaço para ${p.name} descer, e ficou para trás.`);
+    }
+  }
   if (ability.teleport === 'enemy') { foe.pos = dest; lines.push(ability.teleportText?.(me, foe) ?? `⬛ ${foe.name} foi engolido pela escuridão e levado para outro ponto do mapa.`); }
   if (ability.summon) lines.push(...summonClones(battle, me, ability));
   if (ability.push) lines.push(...pushAway(battle, me, foe, ability.push));
