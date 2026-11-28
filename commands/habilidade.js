@@ -40,7 +40,7 @@ module.exports = {
       .setAutocomplete(true))
     .addUserOption(o => o
       .setName('alvo')
-      .setDescription('Quem atacar (obrigatório se houver mais de um inimigo vivo)'))
+      .setDescription('Quem atacar (obrigatório se houver mais de um inimigo vivo). Captura de Fumaça: pode ser um aliado'))
     .addStringOption(o => o
       .setName('direcao')
       .setDescription('Teleportes: para onde levar. Golems de areia: onde nascer')
@@ -148,9 +148,11 @@ module.exports = {
     if (needsTarget(ability)) {
       const enemies = enemiesOf(battle, me);
       const picked = interaction.options.getUser('alvo');
+      // `targetsAllies` (Captura de Fumaça): o alvo também pode ser um aliado
+      const allies = ability.targetsAllies ? battle.players.filter(p => p !== me && p.team === me.team && p.hp > 0) : [];
       if (picked) {
-        foe = enemies.find(e => e.id === picked.id);
-        if (!foe) return fail(interaction, 'O alvo precisa ser um inimigo que ainda está de pé na batalha.');
+        foe = [...enemies, ...allies].find(e => e.id === picked.id);
+        if (!foe) return fail(interaction, ability.targetsAllies ? 'O alvo precisa ser um aliado ou inimigo que ainda está de pé na batalha.' : 'O alvo precisa ser um inimigo que ainda está de pé na batalha.');
       } else if (enemies.length === 1) {
         foe = enemies[0];
       } else {
@@ -180,8 +182,9 @@ module.exports = {
     }
 
     // bonus (as ofensivas, com `usesAttack`, agem na hora igual, mas gastam a ação de ataque no lugar da bônus)
-    const slot = ability.usesAttack ? 'attacked' : 'bonusUsed';
-    if (battle.turn[slot]) return fail(interaction, ability.usesAttack ? 'Você já usou sua ação de ataque neste turno.' : 'Você já usou sua ação bônus neste turno.');
+    const onEnemy = ability.usesAttack || (ability.targetsAllies && foe && foe.team !== me.team); // Captura de Fumaça num inimigo age nele: gasta o ataque
+    const slot = onEnemy ? 'attacked' : 'bonusUsed';
+    if (battle.turn[slot]) return fail(interaction, onEnemy ? 'Você já usou sua ação de ataque neste turno.' : 'Você já usou sua ação bônus neste turno.');
     // Alcance e teleporte são conferidos antes de gastar mana ou a ação
     const plan = planBonus(battle, me, ability, interaction.options.getString('direcao'), interaction.options.getInteger('casas'), foe);
     if (plan.error) return fail(interaction, plan.error);

@@ -1734,6 +1734,69 @@ const abilities = {
     minLevel: 22, after: 'maos_espectrais_seladoras',
   },
 
+  // ---- Grimório da Fumaça (COMUM) ----
+  // Rajadas que empurram, prisões de fumaça sólida que imobilizam e sufocam, a fumaça venenosa e quase invisível do Jardim,
+  // esquiva virando fumaça, a Locomotiva para correr e a fumaça grossa que esconde o grupo. Escala de atributo da raridade (1x).
+  // Sem ranks: com 8 magias, a árvore cresce pela escalada entre elas.
+  // Árvore: Rajada de Fumaça -> { Prisão Incapacitante -> Prisão do Rei Caído -> Jardim de Fumaça do Roubo },
+  //         { Captura de Fumaça }, { Cortina de Fumaça -> Locomotiva do Vigário -> Fumaça Grossa do Eremita }.
+  // Massa de fumaça comprimida disparada numa direção: médio alcance, barata, empurra o alvo
+  rajada_de_fumaca: {
+    id: 'rajada_de_fumaca', name: 'Rajada de Fumaça', description: 'Concentra a fumaça numa direção e a libera numa rajada contra o adversário, atingindo-o com uma massa de fumaça comprimida que o empurra para trás. Ataque de médio alcance, barato, que empurra o alvo 2 casas.', actionText: 'Rajada de Fumaça', gif: 'fumaca_rajada_de_fumaca.gif', grimoire: 'fumaca', magic: true, element: 'fumaca',
+    type: 'attack', range: 3, damage: [8, 12], attribute: 'magiaOfensiva', manaCost: 16, push: 2,
+    minLevel: 4, // raiz da árvore da Fumaça
+  },
+  // Cruz de fumaça sólida que prende braços e tronco: curto alcance, pouco dano, imobiliza; gasta muita mana
+  prisao_incapacitante: {
+    id: 'prisao_incapacitante', name: 'Prisão Incapacitante', description: 'Agacha na frente do alvo e toca o chão com as duas mãos: uma grande quantidade de fumaça sobe e envolve membros e tronco do oponente, prendendo-o numa cruz de fumaça condensada e sólida. Você não precisa manter a postura e pode seguir lutando, mas o feitiço gasta muita mana. Curto alcance, pouco dano, deixa o alvo Imobilizado por 2 turnos.', actionText: 'Prisão Incapacitante', gif: 'fumaca_prisao_incapacitante.gif', grimoire: 'fumaca', magic: true, element: 'fumaca',
+    type: 'attack', range: 1, damage: [5, 8], attribute: 'magiaOfensiva', manaCost: 38, cooldown: 3,
+    applies: [{ effect: 'imobilizado', turns: 2, to: 'enemy' }],
+    minLevel: 10, after: 'rajada_de_fumaca',
+  },
+  // Cúpula de fumaça girando em volta do alvo: prende, sufoca e o deixa sem enxergar longe; gasta muita mana
+  prisao_do_rei_caido: {
+    id: 'prisao_do_rei_caido', name: 'Prisão do Rei Caído', description: 'Gera nuvens de fumaça que circundam o alvo e giram até formar uma cúpula que se regenera, prendendo-o no centro. Pequenos vórtices nas paredes sopram fumaça para dentro, e quanto mais tempo preso, mais ele sufoca. O feitiço consome muita mana. Médio alcance: deixa o alvo Preso, com Sufocamento (perde energia e os golpes custam mais) e com Escuridão (só enxerga a 2 casas).', actionText: 'Prisão do Rei Caído', gif: 'fumaca_prisao_do_rei_caido.gif', grimoire: 'fumaca', magic: true, element: 'fumaca',
+    type: 'attack', range: 3, damage: [8, 12], attribute: 'magiaOfensiva', manaCost: 46, cooldown: 4,
+    applies: [{ effect: 'preso', turns: 2, to: 'enemy' }, { effect: 'sufocamento', turns: 3, to: 'enemy' }, { effect: 'escuridao', turns: 2, to: 'enemy' }],
+    minLevel: 18, after: 'prisao_incapacitante',
+  },
+  // Fumaça venenosa fina a ponto de ser invisível: quase impossível de perceber, envenena muito e pode derrubar o alvo
+  jardim_de_fumaca_do_roubo: {
+    id: 'jardim_de_fumaca_do_roubo', name: 'Jardim de Fumaça do Roubo', description: 'Libera uma fumaça venenosa mortal para todos, menos para você e quem você não quer ferir, e a afina até ficar imperceptível. Quem a inala perde o equilíbrio e os sentidos, cai no chão e perde o controle do corpo; inalada por muito tempo, ela mata. A magia mais forte da Fumaça: longo alcance, muito difícil de esquivar, deixa o alvo muito Envenenado e com Lentidão, com chance de deixá-lo Atordoado.', actionText: 'Jardim de Fumaça do Roubo', gif: 'fumaca_jardim_de_fumaca_do_roubo.gif', grimoire: 'fumaca', magic: true, element: 'fumaca',
+    type: 'attack', range: 5, damage: [6, 10], attribute: 'magiaOfensiva', manaCost: 50, cooldown: 5, dodgePenalty: 0.4,
+    applies: [{ effect: 'envenenado', turns: 4, stacks: 3, to: 'enemy' }, { effect: 'lentidao', turns: 2, to: 'enemy' }, { effect: 'atordoado', turns: 1, chance: 0.25, to: 'enemy' }],
+    cost: 5, // a magia mais forte da Fumaça é a mais cara da árvore
+    minLevel: 26, after: 'prisao_do_rei_caido',
+  },
+  // Fumaça que envolve alguém e o puxa até você: tira um aliado do perigo ou traz um inimigo para perto
+  captura_de_fumaca: {
+    id: 'captura_de_fumaca', name: 'Captura de Fumaça', description: 'Projeta fumaça até um alvo, envolve o corpo dele e o puxa até a sua posição, sem você precisar se aproximar. Ação bônus de longo alcance: traz um aliado para o seu lado (para tirá-lo do perigo) ou puxa um inimigo para perto; puxar um inimigo gasta a ação de ataque.', actionText: 'Captura de Fumaça', gif: 'fumaca_captura_de_fumaca.gif', grimoire: 'fumaca', magic: true,
+    type: 'bonus', manaCost: 20, cooldown: 2, targetRange: 6, pull: true, targetsAllies: true,
+    pullText: (me, who) => `💨 A fumaça de ${me.name} envolveu ${who.name} e o puxou para o seu lado.`,
+    minLevel: 8, after: 'rajada_de_fumaca',
+  },
+  // O corpo vira fumaça na hora do golpe: esquiva e reaparece um pouco longe
+  cortina_de_fumaca: {
+    id: 'cortina_de_fumaca', name: 'Cortina de Fumaça', description: 'Dispersa o corpo numa nuvem de fumaça e some por um instante da vista do adversário, evitando o golpe e reaparecendo em outra posição próxima. Reação de esquiva; se der certo, você reaparece até 3 casas longe de quem atacou.', actionText: 'Cortina de Fumaça', gif: 'fumaca_cortina_de_fumaca.gif', grimoire: 'fumaca', magic: true,
+    type: 'reaction', kind: 'dodge', chance: 0.55, blink: 3, manaCost: 20, cooldown: 1, emoji: '💨',
+    blinkText: me => `💨 O golpe atravessou só fumaça: ${me.name} se recompôs em outra casa, longe do atacante.`,
+    minLevel: 8, after: 'rajada_de_fumaca',
+  },
+  // Carro a vapor de fumaça que corre e voa, com lugar para o grupo; a chaminé solta fumaça que despista quem persegue
+  locomotiva_do_vigario: {
+    id: 'locomotiva_do_vigario', name: 'Locomotiva do Vigário', description: 'Condensa a fumaça num veículo parecido com um carro a vapor, com quatro rodas, uma cabine para umas cinco pessoas e uma chaminé atrás. Ele corre em altíssima velocidade, sobe e viaja pelo ar, e a chaminé solta fumaça que cega quem persegue. Por 3 turnos, contando com o atual, você anda 3 casas a mais e esquiva um pouco mais, e até 4 aliados colados em você também. Não funciona imobilizado.', actionText: 'Locomotiva do Vigário', gif: 'fumaca_locomotiva_do_vigario.gif', grimoire: 'fumaca', magic: true,
+    type: 'bonus', manaCost: 30, cooldown: 4,
+    active: { emoji: '🚂', turns: 3, mods: { moveDelta: 3, dodgeDelta: 0.1 } }, activeAllies: 4,
+    minLevel: 12, after: 'cortina_de_fumaca',
+  },
+  // Fumaça grossa que deixa você e o grupo invisíveis, com a mana suprimida: difíceis de acertar e golpes de surpresa
+  fumaca_grossa_do_eremita: {
+    id: 'fumaca_grossa_do_eremita', name: 'Fumaça Grossa do Eremita', description: 'Solta uma fumaça que deixa você e as pessoas ao seu redor invisíveis, e ainda suprime a sua mana, para se aproximar sem ser notado. Ação bônus: por 2 turnos, contando com o atual, você esquiva muito mais e bate mais forte com golpes de surpresa, e até 4 aliados colados em você também.', actionText: 'Fumaça Grossa do Eremita', gif: 'fumaca_fumaca_grossa_do_eremita.gif', grimoire: 'fumaca', magic: true,
+    type: 'bonus', manaCost: 34, cooldown: 5,
+    active: { emoji: '🌫️', turns: 2, mods: { dodgeDelta: 0.25, damageBonus: 3 } }, activeAllies: 4,
+    minLevel: 20, after: 'locomotiva_do_vigario',
+  },
+
   // ---- Grimório do Espelho (RARO) ----
   // Sem ranks: com tantas magias, a progressão é a própria árvore, da mais fraca para a mais forte.
   // Espelhos que disparam e refletem raios de luz (longo alcance), teletransporte até um espelho, reflexo de magias e

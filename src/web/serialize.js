@@ -92,6 +92,7 @@ function details(a) {
   if (a.blink) out.push(a.blinkTo === 'attacker' ? 'Se esquivar, reaparece colado em quem atacou' : `Se esquivar, reaparece até ${a.blink} casas longe do atacante`);
   if (a.displace) out.push(`Joga o alvo para ${a.displace}+ casas de distância`);
   if (a.push) out.push(`Empurra o alvo ${a.push} casas`);
+  if (a.pull) out.push('Puxa o alvo para o seu lado (aliado: ação bônus; inimigo: gasta a ação de ataque)');
   if (a.summon) {
     const s = a.summon;
     out.push(`Invoca ${s.label ? `${s.count}× ${s.label}` : `${s.count} clones`}, com ${s.hp} de vida cada, até serem destruídas`);

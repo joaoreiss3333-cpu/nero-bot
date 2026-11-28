@@ -261,7 +261,7 @@ const fits = (battle, pos, size, self) => footprint({ pos, size }).every(c => in
 // coordenadas no combate). Retorna { dest } (ou {} se a habilidade não teleporta) ou { error }.
 // Uma ação bônus precisa de alvo inimigo se tiver alcance de alvo, teleportar o inimigo, empurrar ou aplicar efeito nele
 const needsTarget = ability => (!ability.area || ability.area.atTarget) && (ability.type === 'attack' || ability.targetRange !== undefined || ability.teleport === 'enemy'
-  || !!ability.push || (ability.applies ?? []).some(a => a.to === 'enemy'));
+  || !!ability.push || !!ability.pull || (ability.applies ?? []).some(a => a.to === 'enemy'));
 
 function planBonus(battle, me, ability, dir, steps, foe) {
   if (ability.targetRange !== undefined && distance(me.pos, foe.pos) > ability.targetRange) {
@@ -408,6 +408,7 @@ function applyBonus(battle, me, ability, dest, foe) {
   if (ability.teleport === 'enemy') { foe.pos = dest; lines.push(ability.teleportText?.(me, foe) ?? `⬛ ${foe.name} foi engolido pela escuridão e levado para outro ponto do mapa.`); }
   if (ability.summon) lines.push(...summonClones(battle, me, ability, ability.summon.placed ? dest : null));
   if (ability.push) lines.push(...pushAway(battle, me, foe, ability.push));
+  if (ability.pull) lines.push(...pullTo(battle, me, foe, ability));
   return lines;
 }
 
@@ -417,20 +418,29 @@ function applyBonus(battle, me, ability, dest, foe) {
 // Retorna as linhas do log.
 function boostMovement(battle, me, ability) {
   const extra = ability.active?.mods?.moveDelta ?? 0;
-  if (extra <= 0) return [];
   const lines = [];
-  if (ability.activeAllies) {
+  if (ability.activeAllies && ability.active) { // qualquer ativa com `activeAllies` (ex: Fumaça Grossa do Eremita) pega também os aliados colados
     const riders = battle.players
       .filter(p => p !== me && p.team === me.team && p.hp > 0 && p.pos && distance(p.pos, me.pos) === 1)
       .slice(0, ability.activeAllies);
     for (const p of riders) lines.push(fx.applyAbilityActive(ability, p));
   }
-  if (currentPlayer(battle) === me && !fx.getMods(me).noMove) {
+  if (extra > 0 && currentPlayer(battle) === me && !fx.getMods(me).noMove) {
     battle.turn.phase = 'move';
     battle.turn.movesLeft = extra;
     lines.push(`🏃 Movimento reaberto: ${me.name} pode andar mais ${extra} casa(s) neste turno. Depois clique em **Ir para as ações**.`);
   }
   return lines;
+}
+
+// `pull` (Captura de Fumaça): leva `target` (aliado ou inimigo) para a casa livre colada em `me` mais perto de onde ele estava
+function pullTo(battle, me, target, ability) {
+  if (distance(me.pos, target.pos) === 1) return [`💨 ${target.name} já estava colado em ${me.name}.`];
+  const dest = freeCellsNear(battle, me.pos, target).filter(c => distance(c, me.pos) === 1)
+    .sort((a, b) => distance(a, target.pos) - distance(b, target.pos))[0];
+  if (!dest) return [`💨 Não há casa livre ao lado de ${me.name} para trazer ${target.name}.`];
+  target.pos = dest;
+  return [ability.pullText?.(me, target) ?? `💨 ${target.name} foi puxado para o lado de ${me.name}.`];
 }
 
 // Empurra `target` até `steps` casas para longe de `from` (no eixo em que estão mais distantes), parando na borda ou num obstáculo
