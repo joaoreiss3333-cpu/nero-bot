@@ -1544,6 +1544,121 @@ const abilities = {
     ],
   },
 
+  // ---- Grimório do Relâmpago (RARO) ----
+  // Dois caminhos: o das Luvas e Botas (velocidade, golpes corpo a corpo com embalo, a forma de Fera da Batalha e o Ceranos,
+  // que exige as Botas) e o do grimório (raios de longe cada vez mais fortes, até a Apocalypra Astrauza, que gasta vida).
+  // Elemento `relampago`: quem está Encharcado leva mais dano. Escala de atributo da raridade (1,15x).
+  // Árvore: Destruição do Relâmpago -> { Botas Sagradas -> { Demônio do Trovão -> Fera da Batalha Relâmpago }, { Ceranos } },
+  //         { Tenjiolia -> Salim Crescente -> Irial Astrauza -> Navio de Batalha da Fênix do Trovão -> Apocalypra Astrauza }.
+  // Esfera de raio lançada da ponta dos dedos, que explode ao tocar: média distância, barata (dá para lançar várias), pode queimar
+  destruicao_do_relampago: {
+    id: 'destruicao_do_relampago', name: 'Destruição do Relâmpago', description: 'Com as Luvas, concentra o raio na ponta dos dedos e lança uma esfera que explode ao tocar, dando choque e queimando; dá para lançar várias seguidas. Ataque de média distância, barato, que pode deixar o alvo com Queimadura.', actionText: 'Destruição do Relâmpago', gif: 'relampago_destruicao_do_relampago.gif', grimoire: 'relampago', magic: true, element: 'relampago',
+    type: 'attack', range: 4, damage: [8, 12], attribute: 'magiaOfensiva', manaCost: 18,
+    applies: [{ effect: 'queimadura', turns: 2, chance: 0.4, to: 'enemy' }],
+    minLevel: 4, // raiz da árvore do Relâmpago
+    // Rank II: esferas mais fortes, queimam com mais frequência
+    ranks: [
+      { minLevel: 16, damage: [11, 16], applies: [{ effect: 'queimadura', turns: 2, chance: 0.6, to: 'enemy' }] },
+    ],
+  },
+  // Botas de raio: ativa de velocidade (casas extras já no turno atual), esquiva melhor e chutes reforçados
+  botas_sagradas_do_relampago: {
+    id: 'botas_sagradas_do_relampago', name: 'Botas Sagradas do Relâmpago', description: 'Calça botas de raio que aumentam o salto e a velocidade, deixam correr pela parede e reforçam os chutes. Por 3 turnos, contando com o atual, você anda 2 casas a mais, esquiva melhor e bate mais forte. O Ceranos só funciona com as Botas ativas. Não funciona imobilizado.', actionText: 'Botas Sagradas do Relâmpago', gif: 'relampago_botas_sagradas.gif', grimoire: 'relampago', magic: true,
+    type: 'bonus', manaCost: 28, cooldown: 4,
+    active: { emoji: '👢', turns: 3, mods: { moveDelta: 2, dodgeDelta: 0.1, damageBonus: 2 } },
+    minLevel: 8, after: 'destruicao_do_relampago',
+    // Rank II: as botas duram mais
+    ranks: [
+      { minLevel: 20, active: { emoji: '👢', turns: 4, mods: { moveDelta: 2, dodgeDelta: 0.1, damageBonus: 3 } } },
+    ],
+  },
+  // Mãos e pés revestidos de raio, ricocheteando pelo lugar: quanto mais você andou no turno, mais forte o golpe
+  demonio_do_trovao: {
+    id: 'demonio_do_trovao', name: 'Demônio do Trovão', description: 'Reveste mãos e pés de raio e usa a velocidade para atacar ricocheteando pelo lugar; o embalo aumenta a força do golpe. Ataque de médio alcance, difícil de esquivar: cada casa que você andou neste turno soma +2 de dano (até +10).', actionText: 'Demônio do Trovão', gif: 'relampago_demonio_do_trovao.gif', grimoire: 'relampago', magic: true, element: 'relampago',
+    type: 'attack', range: 3, damage: [9, 13], attribute: 'magiaOfensiva', manaCost: 26, cooldown: 2, dodgePenalty: 0.15,
+    momentum: 2, momentumCap: 10,
+    minLevel: 12, after: 'botas_sagradas_do_relampago',
+    // Rank II: mais dano e o embalo rende mais
+    ranks: [
+      { minLevel: 26, damage: [12, 17], momentum: 3, momentumCap: 15 },
+    ],
+  },
+  // Vira um raio disparado contra o alvo, com Botas e Luvas: longo alcance, atravessa defesas, muita mana; exige as Botas ativas
+  ceranos: {
+    id: 'ceranos', name: 'Ceranos', description: 'Com Botas e Luvas, cria cinco camadas de círculos de mana sob os pés e vira um raio disparado contra o alvo, atravessando defesas reforçadas. Ataque de longo alcance que ignora o Bloqueio e é difícil de esquivar, mas gasta muita mana e só funciona com as Botas Sagradas do Relâmpago ativas.', actionText: 'Ceranos', gif: 'relampago_ceranos.gif', grimoire: 'relampago', magic: true, element: 'relampago',
+    type: 'attack', range: 5, damage: [16, 22], attribute: 'magiaOfensiva', manaCost: 55, cooldown: 3, ignoreBlock: true, dodgePenalty: 0.2,
+    requiresActive: 'botas_sagradas_do_relampago',
+    minLevel: 24, after: 'botas_sagradas_do_relampago',
+    // Rank II: o raio fica ainda mais forte
+    ranks: [
+      { minLevel: 38, damage: [21, 28] },
+    ],
+  },
+  // Forma de Fera da Batalha: o corpo inteiro coberto de relâmpago, velocidade do raio e golpes que cortam
+  fera_da_batalha_relampago: {
+    id: 'fera_da_batalha_relampago', name: 'Fera da Batalha Relâmpago', description: 'Pega emprestada uma grande quantidade de mana natural e cobre o corpo inteiro de relâmpago: botas até as coxas, mãos com garras, chifres, cauda de raio e oito esferas flutuando nas costas. Nessa forma você se move na velocidade do relâmpago e seus golpes cortam até demônios. Por 3 turnos, contando com o atual: +3 casas, esquiva bem melhor e bate muito mais forte. Não funciona imobilizado.', actionText: 'Fera da Batalha Relâmpago', gif: 'relampago_fera_da_batalha.gif', grimoire: 'relampago', magic: true,
+    type: 'bonus', manaCost: 70, cooldown: 6,
+    active: { emoji: '🐉', turns: 3, mods: { moveDelta: 3, dodgeDelta: 0.2, damageBonus: 7 } },
+    minLevel: 32, after: 'demonio_do_trovao',
+    // Rank II: a forma dura mais e fica ainda mais forte
+    ranks: [
+      { minLevel: 44, active: { emoji: '🐉', turns: 4, mods: { moveDelta: 3, dodgeDelta: 0.2, damageBonus: 9 } } },
+    ],
+  },
+  // Relâmpago da palma da mão, incrivelmente rápido e que muda de direção para perseguir o alvo: longo alcance, quase impossível de esquivar
+  tenjiolia: {
+    id: 'tenjiolia', name: 'Tenjiolia', description: 'Estende a mão direita e libera um relâmpago da palma, incrivelmente rápido, que pode mudar de direção e perseguir o alvo. Ataque de longo alcance, muito difícil de esquivar.', actionText: 'Tenjiolia', gif: 'relampago_tenjiolia.gif', grimoire: 'relampago', magic: true, element: 'relampago',
+    type: 'attack', range: 5, damage: [9, 13], attribute: 'magiaOfensiva', manaCost: 26, dodgePenalty: 0.4,
+    minLevel: 10, after: 'destruicao_do_relampago',
+    // Rank II: mais dano
+    ranks: [
+      { minLevel: 24, damage: [12, 17] },
+    ],
+  },
+  // Grande bola de raios lançada com um gesto: média distância, forte, e as faíscas atingem quem está perto do alvo
+  salim_crescente: {
+    id: 'salim_crescente', name: 'Salim Crescente do Deus dos Raios', description: 'Cria uma grande bola de raios à sua frente e, com um movimento da mão, a direciona ao adversário; as faíscas são vistas de longe. Ataque de média distância, forte, cujas faíscas também atingem quem estiver colado no alvo.', actionText: 'Salim Crescente do Deus dos Raios', gif: 'relampago_salim_crescente.gif', grimoire: 'relampago', magic: true, element: 'relampago',
+    type: 'attack', range: 4, damage: [13, 18], attribute: 'magiaOfensiva', manaCost: 38, cooldown: 2, splash: { radius: 1, share: 0.4 },
+    minLevel: 16, after: 'tenjiolia',
+    // Rank II: bola maior, mais dano
+    ranks: [
+      { minLevel: 30, damage: [17, 23] },
+    ],
+  },
+  // Círculo mágico no céu junta nuvens de tempestade e um grande relâmpago cai sobre o alvo: pode deixar Paralisado
+  irial_astrauza: {
+    id: 'irial_astrauza', name: 'Irial Astrauza', description: 'Ergue a mão e desenha um círculo mágico no céu; nuvens de tempestade se juntam em volta dele, concentram mana natural e um grande relâmpago cai sobre o alvo. Ataque de médio alcance, forte, que pode deixar o alvo Paralisado (não se move nem reage).', actionText: 'Irial Astrauza', gif: 'relampago_irial_astrauza.gif', grimoire: 'relampago', magic: true, element: 'relampago',
+    type: 'attack', range: 4, damage: [15, 21], attribute: 'magiaOfensiva', manaCost: 44, cooldown: 3,
+    applies: [{ effect: 'paralisado', turns: 1, chance: 0.4, to: 'enemy' }],
+    minLevel: 20, after: 'salim_crescente',
+    // Rank II: relâmpago maior, paralisa com mais frequência
+    ranks: [
+      { minLevel: 34, damage: [19, 26], applies: [{ effect: 'paralisado', turns: 1, chance: 0.55, to: 'enemy' }] },
+    ],
+  },
+  // Arco de raio com seis flechas grandes: longo alcance, atravessa barreiras (ignora o Bloqueio)
+  navio_da_fenix_do_trovao: {
+    id: 'navio_da_fenix_do_trovao', name: 'Navio de Batalha da Fênix do Trovão', description: 'Estende o braço direito e cria um grande arco de raio com seis flechas enormes, fortes o bastante para atravessar uma barreira mantida por cinquenta homens. Ataque de longo alcance, muito forte, que ignora o Bloqueio.', actionText: 'Navio de Batalha da Fênix do Trovão', gif: 'relampago_navio_da_fenix_do_trovao.gif', grimoire: 'relampago', magic: true, element: 'relampago',
+    type: 'attack', range: 5, damage: [18, 25], attribute: 'magiaOfensiva', manaCost: 55, cooldown: 4, ignoreBlock: true,
+    minLevel: 28, after: 'irial_astrauza',
+    // Rank II: flechas ainda mais fortes
+    ranks: [
+      { minLevel: 42, damage: [23, 31] },
+    ],
+  },
+  // O raio supremo: matrizes de mana natural convertem a força vital em magia. Golpe mais forte do Relâmpago, mas custa vida
+  apocalypra_astrauza: {
+    id: 'apocalypra_astrauza', name: 'Apocalypra Astrauza', description: 'Forma várias matrizes de mana natural em volta da mão direita, que concentram mana e convertem a própria força vital em magia, e as libera num feixe de raios capaz de dominar o Mundo em Decadência e desintegrar um demônio; o corpo de quem usa fica carbonizado. O golpe mais forte do Relâmpago: longo alcance, ignora o Bloqueio e as defesas das Trevas, mas consome 25% da sua vida máxima.', actionText: 'Apocalypra Astrauza', gif: 'relampago_apocalypra_astrauza.gif', grimoire: 'relampago', magic: true, element: 'relampago',
+    type: 'attack', range: 5, damage: [30, 40], attribute: 'magiaOfensiva', manaCost: 80, cooldown: 6, ignoreBlock: true, piercesDarkness: true,
+    hpCost: 0.25,
+    hpCostText: me => `🔥 As matrizes converteram a força vital de ${me.name} em magia: o corpo começa a carbonizar.`,
+    minLevel: 40, after: 'navio_da_fenix_do_trovao',
+    // Rank II: o feixe fica ainda mais devastador
+    ranks: [
+      { minLevel: 50, damage: [38, 50] },
+    ],
+  },
+
   // ---- Grimório do Espelho (RARO) ----
   // Espelhos que disparam e refletem raios de luz (longo alcance), teletransporte até um espelho, reflexo de magias e
   // a Duplicata Real: um clone saído do espelho que luta sozinho e libera o Refrão de Reflexão Dupla. Escala da raridade (1,15x).

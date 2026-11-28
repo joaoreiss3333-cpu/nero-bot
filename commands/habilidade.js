@@ -1,5 +1,5 @@
 const { SlashCommandBuilder } = require('discord.js');
-const { getBattle, currentPlayer, enemiesOf, needsTarget, findPlayer, abilitiesOf, abilityOf, ownedIds, planBonus, applyBonus, boostMovement, enemySummons, summonDistance, abilityCost, resourceLabel, resourceOf, canAfford, spend } = require('../src/combat/battle');
+const { getBattle, currentPlayer, enemiesOf, needsTarget, findPlayer, abilitiesOf, abilityOf, ownedIds, hpCostOf, planBonus, applyBonus, boostMovement, enemySummons, summonDistance, abilityCost, resourceLabel, resourceOf, canAfford, spend } = require('../src/combat/battle');
 const { getMods, applyAbilityEffects, applyAbilityActive, hasActive, removeActive } = require('../src/combat/effects');
 const { panelPayload, asEdit } = require('../src/combat/render');
 const { playAction } = require('../src/combat/actions');
@@ -168,12 +168,14 @@ module.exports = {
       battle.turn.queuedAttack = ability;
       battle.turn.queuedTargetId = foe.id;
       if (ability.cooldown) me.cooldowns[ability.id] = ability.cooldown;
+      const lifeCost = hpCostOf(me, ability); // Apocalypra Astrauza: a magia consome também parte da vida
       spend(me, ability);
       if (ability.consumesActive) removeActive(me, ability.consumesActive); // a Lua Negra é gasta no golpe
-      await interaction.reply({ content: `✅ **${ability.name}** preparado em ${foe.name} (-${cost} ${resourceLabel(ability)}). O dano e a reação do oponente acontecem quando você encerrar o turno.`, ephemeral: true });
+      const lifeText = lifeCost ? ` e ❤️ ${lifeCost} de vida` : '';
+      await interaction.reply({ content: `✅ **${ability.name}** preparado em ${foe.name} (-${cost} ${resourceLabel(ability)}${lifeText}). O dano e a reação do oponente acontecem quando você encerrar o turno.`, ephemeral: true });
       // O GIF do golpe aparece na hora (como na ação bônus); o dano e a reação ficam para o fim do turno
       await playAction(battle.message.channel, me.name, ability, { block: false });
-      return battle.message.edit(asEdit(await panelPayload(battle, `👊 ${me.name} preparou **${ability.name}** contra ${foe.name} (-${cost} ${resourceLabel(ability)}). O golpe acontece ao fim do turno.`)));
+      return battle.message.edit(asEdit(await panelPayload(battle, `👊 ${me.name} preparou **${ability.name}** contra ${foe.name} (-${cost} ${resourceLabel(ability)}${lifeText}). O golpe acontece ao fim do turno.${ability.hpCostText ? `\n${ability.hpCostText(me)}` : ''}`)));
     }
 
     // bonus (as ofensivas, com `usesAttack`, agem na hora igual, mas gastam a ação de ataque no lugar da bônus)

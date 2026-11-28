@@ -59,6 +59,8 @@ function details(a) {
   if (a.radius) out.push(`Raio de ${a.radius} casas`);
   if (a.splash) out.push(`Respingo: ${Math.round(a.splash.share * 100)}% do dano a até ${a.splash.radius} casa(s) do alvo`);
   if (a.ignoreBlock) out.push('Ignora Bloqueio');
+  if (a.momentum) out.push(`Embalo: +${a.momentum} de dano por casa andada no turno${Number.isFinite(a.momentumCap) ? ` (até +${a.momentumCap})` : ''}`);
+  if (a.hpCost) out.push(`Consome ${Math.round(a.hpCost * 100)}% da sua vida máxima (nunca mata)`);
   if (a.pierceBlock) out.push(`Passa pelas brechas: o Bloqueio segura só ${Math.round((1 - a.pierceBlock) * 100)}% do normal`);
   if (a.cutsThrough) out.push('Funciona até contra golpes que ignoram Bloqueio');
   if (a.guardsAllies) out.push(`Também protege um aliado a até ${a.guardsAllies} casas que for atacado`);

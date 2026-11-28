@@ -173,8 +173,13 @@ function spend(player, ability) {
   const cost = abilityCost(player, ability);
   const res = resourceOf(ability);
   player[res] = Math.max(0, player[res] - cost);
+  // `hpCost` (Apocalypra Astrauza): a magia também consome essa fração da vida máxima (nunca mata: sobra 1)
+  if (ability.hpCost) player.hp = Math.max(1, player.hp - hpCostOf(player, ability));
   return cost;
 }
+
+// Vida que uma magia com `hpCost` tira de quem a usa
+const hpCostOf = (player, ability) => Math.round(player.maxHp * (ability.hpCost ?? 0));
 
 // Motivo pelo qual o jogador não pode usar essa reação agora (ou null se pode)
 function reactionBlock(player, reaction, attack) {
@@ -491,6 +496,7 @@ function movePlayer(battle, player, dir) {
   const step = checkStep(battle, player, dir);
   if (step.error) return step;
   battle.turn.movesLeft -= 1;
+  battle.turn.moved = (battle.turn.moved ?? 0) + 1; // casas andadas no turno (embalo do `momentum`)
   player.pos = step.dest;
   if (battle.turn.movesLeft < 1) battle.turn.phase = 'action'; // gastou todo o movimento: libera as ações
   return step;
@@ -508,6 +514,10 @@ function resolveAttack(attacker, defender, attack, reaction, battle, guardian = 
   const reactor = guardian ?? defender;
   // Dano bruto: golpe + bônus de efeitos do atacante, com chance de crítico e vulnerabilidade do alvo ao elemento
   let raw = attackDamage(attacker, attack) + fx.getMods(attacker).damageBonus;
+  // `momentum` (Demônio do Trovão): cada casa que o atacante andou neste turno soma dano, até `momentumCap`
+  const moved = attack.momentum && battle && currentPlayer(battle) === attacker ? battle.turn.moved ?? 0 : 0;
+  const momentum = Math.min(attack.momentumCap ?? Infinity, moved * (attack.momentum ?? 0));
+  raw += momentum;
   const crit = Math.random() < C.CRIT_CHANCE_BASE + fx.getMods(attacker).critChance;
   if (crit) raw *= C.CRIT_MULTIPLIER;
   const vuln = fx.vulnerability(defender, attack.element);
@@ -518,6 +528,7 @@ function resolveAttack(attacker, defender, attack, reaction, battle, guardian = 
   const resist = Math.min(C.DAMAGE_RESIST_CAP, spellResist + bodyResist(defender)); // + Resistência do corpo, contra qualquer golpe
   let damage = Math.max(1, Math.round(raw * vuln * (1 - resist)));
   let log = `${attacker.name} usou **${attack.name}** em ${defender.name} (${damage} de dano).`;
+  if (momentum) log += `\n⚡ O embalo de ${moved} casa(s) somou **+${momentum}** de dano.`;
   if (crit) log += `\n💥 **Golpe crítico!**`;
   if (darkFails) log += `\n☀️ A dispersão de luz é grande demais: a escuridão de ${defender.name} não consegue absorvê-la.`;
   if (spellResist > 0) log += `\n🛡️ As proteções de ${defender.name} reduziram o dano em ${Math.round(resist * 100)}%.`; // só a Resistência não avisa (todo golpe teria a linha)
@@ -677,5 +688,5 @@ function nextTurn(battle) {
 
 module.exports = {
   createBattle, getBattle, inAnyBattle, endBattle, currentPlayer, enemiesOf, alliesOf, isAlive, winnerTeam, victoryText, collectFallen, needsTarget, findPlayer, abilitiesOf, abilityOf, ownedIds, abilityCost, resourceOf, resourceLabel, canAfford, spend, reactionBlock, clampMoves,
-  planBonus, applyBonus, boostMovement, guardOptions, decoyFor, isOccupied, footprint, summonDistance, enemySummons, hitSummon, damageSummon, placePlayer, allPlaced, checkStep, movePlayer, startActions, resolveAttack, nextTurn,
+  hpCostOf, planBonus, applyBonus, boostMovement, guardOptions, decoyFor, isOccupied, footprint, summonDistance, enemySummons, hitSummon, damageSummon, placePlayer, allPlaced, checkStep, movePlayer, startActions, resolveAttack, nextTurn,
 };
