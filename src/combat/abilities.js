@@ -1797,6 +1797,56 @@ const abilities = {
     minLevel: 20, after: 'locomotiva_do_vigario',
   },
 
+  // ---- Grimório Estelar (MÍTICO) ----
+  // Estrelas que o usuário gera e liga com feixes de luz: um disparo concentrado, um chicote de luz que corta tudo,
+  // uma barreira retangular que segura até magia de demônio e o teletransporte até uma das estrelas.
+  // Escala de atributo da raridade (2x): o dano base é mais baixo, como no Tempo. Com 4 magias, ganha ranks (9 nós).
+  // Árvore: Quartile Hasta -> { Quartile Flagellum }, { Quartile Scutum -> Conjunção }.
+  // Luz de quatro estrelas num feixe só: médio alcance, mais forte que o disparo de uma estrela
+  quartile_hasta: {
+    id: 'quartile_hasta', name: 'Quartile Hasta', description: 'Junta a luz de quatro estrelas num único feixe, maior e mais forte que o disparo de uma estrela só. Ataque de médio alcance.', actionText: 'Quartile Hasta', gif: 'estelar_quartile_hasta.gif', grimoire: 'estelar', magic: true, element: 'estelar',
+    type: 'attack', range: 3, damage: [8, 12], attribute: 'magiaOfensiva', manaCost: 18,
+    minLevel: 4, // raiz da árvore Estelar
+    // Rank II e III: feixe mais concentrado, mais dano
+    ranks: [
+      { minLevel: 14, damage: [10, 15] },
+      { minLevel: 24, damage: [13, 18] },
+    ],
+  },
+  // Linha de luz estelar ligando quatro estrelas, balançada como chicote: longo alcance, corta defesas e deixa o alvo sangrando
+  quartile_flagellum: {
+    id: 'quartile_flagellum', name: 'Quartile Flagellum', description: 'Estende da mão uma linha de luz estelar que liga quatro estrelas e a balança como um chicote, tão fina e afiada que corta pessoas e paredes com facilidade. Ataque de longo alcance que corta as defesas (o Bloqueio segura bem menos) e deixa o alvo Sangrando.', actionText: 'Quartile Flagellum', gif: 'estelar_quartile_flagellum.gif', grimoire: 'estelar', magic: true, element: 'estelar',
+    type: 'attack', range: 5, damage: [10, 15], attribute: 'magiaOfensiva', manaCost: 28, cooldown: 2, pierceBlock: 0.4,
+    pierceText: '✨ A linha de luz cortou a defesa como se fosse papel.',
+    applies: [{ effect: 'sangramento', turns: 3, stacks: 2, to: 'enemy' }],
+    minLevel: 12, after: 'quartile_hasta',
+    // Rank II: chicote mais longo e afiado
+    ranks: [
+      { minLevel: 26, damage: [13, 19] },
+    ],
+  },
+  // Quatro estrelas em retângulo ligadas por feixes de luz: barreira que segura até magia reforçada por demônio, e protege aliados
+  quartile_scutum: {
+    id: 'quartile_scutum', name: 'Quartile Scutum', description: 'Gera quatro estrelas e as organiza em retângulo; feixes de luz ligam as estrelas pelas bordas e formam uma barreira capaz de aguentar magia reforçada por poder de demônio. Reação de bloqueio, ainda mais forte contra magias, que segura até golpes que ignoram Bloqueio, e pode proteger um aliado a até 2 casas.', actionText: 'Quartile Scutum', gif: 'estelar_quartile_scutum.gif', grimoire: 'estelar', magic: true,
+    type: 'reaction', kind: 'block', absorb: [9, 14], attribute: 'magiaDefensiva', manaCost: 26, cooldown: 2, emoji: '✨', magicBonus: 1.25, cutsThrough: true, guardsAllies: 2,
+    minLevel: 10, after: 'quartile_hasta',
+    // Rank II: estrelas mais brilhantes, barreira mais resistente
+    ranks: [
+      { minLevel: 22, absorb: [12, 18] },
+    ],
+  },
+  // Estrela acima da cabeça e um círculo com dois dedos: teletransporte instantâneo até o ponto embaixo de outra estrela
+  conjuncao: {
+    id: 'conjuncao', name: 'Conjunção', description: 'Coloca uma estrela acima da cabeça, ergue dois dedos e faz um círculo com eles, teletransportando-se para o ponto embaixo de uma das suas estrelas. Serve até para escapar de Magia Espacial. Reação de esquiva instantânea (a velocidade do golpe não atrapalha); se der certo, você reaparece até 5 casas longe de quem atacou.', actionText: 'Conjunção', gif: 'estelar_conjuncao.gif', grimoire: 'estelar', magic: true,
+    type: 'reaction', kind: 'dodge', chance: 0.6, ignoresSpeed: true, blink: 5, manaCost: 22, cooldown: 2, emoji: '🌟',
+    blinkText: me => `🌟 ${me.name} fez um círculo com os dedos e se teletransportou para baixo de outra estrela, longe do golpe.`,
+    minLevel: 18, after: 'quartile_scutum',
+    // Rank II: o círculo sai mais rápido
+    ranks: [
+      { minLevel: 30, chance: 0.7 },
+    ],
+  },
+
   // ---- Grimório do Espelho (RARO) ----
   // Sem ranks: com tantas magias, a progressão é a própria árvore, da mais fraca para a mais forte.
   // Espelhos que disparam e refletem raios de luz (longo alcance), teletransporte até um espelho, reflexo de magias e
