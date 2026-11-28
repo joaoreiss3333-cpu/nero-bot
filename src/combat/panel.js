@@ -1,6 +1,7 @@
 const {
   getBattle, endBattle, currentPlayer, findPlayer, abilitiesOf, abilityOf, ownedIds, winnerTeam, victoryText, collectFallen,
   movePlayer, startActions, resolveAttack, nextTurn, reactionBlock, abilityCost, resourceLabel, resourceOf, summonDistance, hitSummon,
+  guardOptions,
 } = require('./battle');
 const { getMods } = require('./effects');
 const { panelPayload, asEdit } = require('./render');
@@ -42,7 +43,8 @@ async function skipIfStunned(battle) {
 
 // Resolve o ataque pendente com a reação escolhida (ou nenhuma). O painel atual é o da reação do alvo.
 // Enquanto isso o ataque segue "pendente" (animando), para ninguém agir no meio. Depois a vez passa para o próximo.
-async function finishAttack(battle, reaction) {
+// `guardian`: aliado que usou a reação para proteger o defensor (ou null, se quem reagiu foi o próprio defensor)
+async function finishAttack(battle, reaction, guardian = null) {
   const { attack, attackerId, defenderId } = battle.pending;
   clearTimeout(battle.pending.timer);
   battle.pending.animating = true;
@@ -51,10 +53,10 @@ async function finishAttack(battle, reaction) {
   const defender = findPlayer(battle, defenderId);
 
   // A reação também é uma ação: aparece o embed (com GIF, se tiver), roda, some, e só então o resultado
-  if (reaction) await playAction(battle.message.channel, defender.name, reaction);
+  if (reaction) await playAction(battle.message.channel, (guardian ?? defender).name, reaction);
 
   battle.pending = null;
-  const result = resolveAttack(attacker, defender, attack, reaction, battle);
+  const result = resolveAttack(attacker, defender, attack, reaction, battle, guardian);
   const fallen = collectFallen(battle);
   return passTurn(battle, [result.log, ...fallen].join('\n'));
 }
@@ -95,7 +97,7 @@ async function endTurn(battle, me, interaction) {
   ));
 
   // Sem nenhuma reação que o defensor consiga usar (sem energia, atordoado...), o golpe acontece direto
-  if (abilitiesOf(defender, 'reaction').every(a => reactionBlock(defender, a, attack))) {
+  if (abilitiesOf(defender, 'reaction').every(a => reactionBlock(defender, a, attack)) && !guardOptions(battle, defender, attack).length) {
     battle.message = await battle.message.channel.send(
       await panelPayload(battle, `👊 ${me.name} atacou ${defender.name} com **${attack.name}**, e ele não consegue reagir.`),
     );
@@ -121,12 +123,20 @@ async function handleButton(interaction) {
   if (!me) return ephemeral(interaction, 'Você não está nessa batalha.');
   if (battle.phase !== 'combat') return ephemeral(interaction, 'A batalha ainda não começou.');
 
-  const [kind, arg] = interaction.customId.split(':');
+  const [kind, arg, arg2] = interaction.customId.split(':');
 
   // Reação do defensor
   if (battle.pending) {
     if (battle.pending.animating) return ephemeral(interaction, 'A ação está acontecendo, aguarde um instante.');
     const defender = findPlayer(battle, battle.pending.defenderId);
+    // Um aliado usa a reação dele para proteger o defensor (botão `guard:<id do aliado>:<reação>`)
+    if (kind === 'guard') {
+      if (me.id !== arg) return ephemeral(interaction, 'Só quem tem essa magia pode usá-la para proteger o aliado.');
+      const option = guardOptions(battle, defender, battle.pending.attack).find(o => o.guardian.id === me.id && o.reaction.id === arg2);
+      if (!option) return ephemeral(interaction, `Você não consegue proteger ${defender.name} agora (longe demais, sem recurso ou em recarga).`);
+      await interaction.deferUpdate();
+      return finishAttack(battle, option.reaction, me);
+    }
     if (kind !== 'react' || me.id !== defender.id) {
       return ephemeral(interaction, `Aguardando a reação de ${defender.name}.`);
     }

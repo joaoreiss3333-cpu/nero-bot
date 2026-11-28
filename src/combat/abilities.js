@@ -1202,6 +1202,106 @@ const abilities = {
     ],
   },
 
+  // ---- Grimório do Veneno (RARO) ----
+  // Massas, cortinas, gás e criaturas de veneno: quase todo golpe deixa o alvo Envenenado (dano a cada turno, acumula).
+  // Escala de atributo da raridade (1,15x).
+  // Árvore: Fruta Proibida -> { Sombrinha Violeta }, { Intoxicação Venenosa }, { Casa da Nuvem de Veneno },
+  //         { Aufwachen Dachs -> Sopro do Basilisco }.
+  // Massa de veneno criada entre as mãos e lançada no alvo: médio alcance, envenena
+  fruta_proibida: {
+    id: 'fruta_proibida', name: 'Fruta Proibida', description: 'Separa as mãos e cria entre elas uma grande massa de veneno, que é lançada no alvo. Ataque de médio alcance que deixa o alvo Envenenado.', actionText: 'Fruta Proibida', gif: 'veneno_fruta_proibida.gif', grimoire: 'veneno', magic: true, element: 'veneno',
+    type: 'attack', range: 4, damage: [8, 12], attribute: 'magiaOfensiva', manaCost: 20,
+    applies: [{ effect: 'envenenado', turns: 3, stacks: 1, power: 1, to: 'enemy' }],
+    minLevel: 4, // raiz da árvore do Veneno
+    // Rank II: massa maior, mais dano e veneno mais forte
+    ranks: [
+      { minLevel: 16, damage: [11, 16], applies: [{ effect: 'envenenado', turns: 3, stacks: 2, power: 1, to: 'enemy' }] },
+    ],
+  },
+  // Cortina de líquido venenoso: segura o golpe e envenena quem bate nela
+  sombrinha_violeta: {
+    id: 'sombrinha_violeta', name: 'Sombrinha Violeta', description: 'Estende a mão e ergue uma grande cortina de líquido venenoso que protege um alvo do ataque. Reação que absorve parte do golpe, em você ou num aliado a até 2 casas; quem bate na cortina se queima no veneno e fica Envenenado.', actionText: 'Sombrinha Violeta', gif: 'veneno_sombrinha_violeta.gif', grimoire: 'veneno', magic: true,
+    type: 'reaction', kind: 'block', absorb: [5, 8], attribute: 'magiaDefensiva', manaCost: 24, emoji: '☂️',
+    guardsAllies: 2, // também protege um aliado a até 2 casas que for atacado (curto alcance)
+    thorns: [1, 3],
+    thornsText: (attacker, hurt) => `☂️ O veneno da cortina queimou ${attacker.name} (**${hurt}** de dano).`,
+    applies: [{ effect: 'envenenado', turns: 2, stacks: 1, power: 1 }],
+    minLevel: 8, after: 'fruta_proibida',
+    // Rank II: cortina mais grossa
+    ranks: [
+      { minLevel: 22, absorb: [8, 12], thorns: [2, 4] },
+    ],
+  },
+  // Veneno que se espalha pelo corpo do alvo: muito veneno e o corpo enfraquece (anda e esquiva menos)
+  intoxicacao_venenosa: {
+    id: 'intoxicacao_venenosa', name: 'Intoxicação Venenosa', description: 'Libera uma concentração de veneno que se espalha pelo corpo do alvo, deixando marcas arroxeadas na pele e minando a capacidade física dele. O alvo fica Envenenado várias vezes e com Lentidão (anda e esquiva menos).', actionText: 'Intoxicação Venenosa', gif: 'veneno_intoxicacao_venenosa.gif', grimoire: 'veneno', magic: true,
+    type: 'bonus', usesAttack: true, manaCost: 28, cooldown: 3, targetRange: 3,
+    applies: [{ effect: 'envenenado', turns: 4, stacks: 2, power: 1, to: 'enemy' }, { effect: 'lentidao', turns: 2, to: 'enemy' }],
+    minLevel: 10, after: 'fruta_proibida',
+    // Rank II: o veneno penetra mais fundo e dura mais
+    ranks: [
+      { minLevel: 24, applies: [{ effect: 'envenenado', turns: 5, stacks: 3, power: 1, to: 'enemy' }, { effect: 'lentidao', turns: 3, to: 'enemy' }] },
+    ],
+  },
+  // Fluxo de gás venenoso de longo alcance: o gás se espalha e envenena também quem está perto do alvo
+  casa_da_nuvem_de_veneno: {
+    id: 'casa_da_nuvem_de_veneno', name: 'Casa da Nuvem de Veneno', description: 'Junta as mãos e solta um grande fluxo de gás venenoso, capaz de corroer qualquer planta que toca. Ataque de longo alcance: o gás se espalha e deixa Envenenados o alvo e quem estiver colado nele.', actionText: 'Casa da Nuvem de Veneno', gif: 'veneno_casa_da_nuvem_de_veneno.gif', grimoire: 'veneno', magic: true, element: 'veneno',
+    type: 'attack', range: 5, damage: [9, 13], attribute: 'magiaOfensiva', manaCost: 34, cooldown: 3,
+    splash: { radius: 1, share: 0.5 }, splashApplies: true,
+    applies: [{ effect: 'envenenado', turns: 3, stacks: 1, power: 1, to: 'enemy' }],
+    minLevel: 16, after: 'fruta_proibida',
+    // Rank II: a nuvem fica maior
+    ranks: [
+      { minLevel: 30, damage: [12, 17], splash: { radius: 2, share: 0.5 } },
+    ],
+  },
+  // Vários texugos de veneno invocados no mapa: perseguem os inimigos e a mordida envenena
+  aufwachen_dachs: {
+    id: 'aufwachen_dachs', name: 'Aufwachen Dachs', description: 'Cria vários texugos feitos de veneno, fortes o bastante para mastigar os membros de cadáveres reforçados com magia. Ação bônus que invoca 3 texugos no mapa: eles perseguem os inimigos e a mordida deixa o alvo Envenenado.', actionText: 'Aufwachen Dachs', gif: 'veneno_aufwachen_dachs.gif', grimoire: 'veneno', magic: true,
+    type: 'bonus', manaCost: 50, cooldown: 5, attribute: 'magiaOfensiva',
+    summon: {
+      count: 3, hp: 12, damage: [2, 4], share: 0.2, label: 'Texugo de Veneno', icon: 'texugo_de_veneno.png', emoji: '🦡',
+      applies: [{ effect: 'envenenado', turns: 2, stacks: 1, power: 1, to: 'enemy' }],
+      text: (owner, n, hp) => (n
+        ? `🦡 ${owner.name} moldou **${n} Texugo(s) de Veneno**, com ${hp} de vida cada. Eles caçam os inimigos sozinhos até serem destruídos.`
+        : `🦡 O veneno de ${owner.name} não encontrou espaço livre para formar os texugos.`),
+    },
+    minLevel: 14, after: 'fruta_proibida',
+    // Rank II: texugos mais resistentes e com a mordida mais forte
+    ranks: [
+      { minLevel: 28, summon: {
+        count: 3, hp: 18, damage: [3, 6], share: 0.2, label: 'Texugo de Veneno', icon: 'texugo_de_veneno.png', emoji: '🦡',
+        applies: [{ effect: 'envenenado', turns: 3, stacks: 1, power: 1, to: 'enemy' }],
+        text: (owner, n, hp) => (n
+          ? `🦡 ${owner.name} moldou **${n} Texugo(s) de Veneno**, com ${hp} de vida cada. Eles caçam os inimigos sozinhos até serem destruídos.`
+          : `🦡 O veneno de ${owner.name} não encontrou espaço livre para formar os texugos.`),
+      } },
+    ],
+  },
+  // Serpente gigante de veneno (2×2 casas): persegue o inimigo e a névoa que ela exala envenena e debilita
+  sopro_do_basilisco: {
+    id: 'sopro_do_basilisco', name: 'Sopro do Basilisco', description: 'Transforma uma grande massa de veneno líquido num monstro serpentino gigante que exala uma névoa venenosa, causando tremores, espuma na boca e manchas escuras na pele. Ação bônus que invoca o basilisco no mapa (ocupa 2×2 casas): ele persegue o inimigo e deixa o alvo Envenenado e com Lentidão.', actionText: 'Sopro do Basilisco', gif: 'veneno_sopro_do_basilisco.gif', grimoire: 'veneno', magic: true,
+    type: 'bonus', manaCost: 55, cooldown: 5, attribute: 'magiaOfensiva',
+    summon: {
+      count: 1, size: 2, hp: 50, damage: [7, 11], share: 0.5, label: 'Basilisco', icon: 'basilisco.png', emoji: '🐍',
+      applies: [{ effect: 'envenenado', turns: 3, stacks: 2, power: 1, to: 'enemy' }, { effect: 'lentidao', turns: 2, to: 'enemy' }],
+      text: (owner, n, hp) => (n
+        ? `🐍 ${owner.name} transformou o veneno num **Basilisco** gigante, com ${hp} de vida. Ele exala névoa venenosa nos inimigos até ser destruído.`
+        : `🐍 O veneno de ${owner.name} não encontrou espaço livre para formar o Basilisco.`),
+    },
+    minLevel: 20, after: 'aufwachen_dachs',
+    // Rank II: serpente maior e névoa mais forte
+    ranks: [
+      { minLevel: 32, summon: {
+        count: 1, size: 2, hp: 70, damage: [10, 15], share: 0.5, label: 'Basilisco', icon: 'basilisco.png', emoji: '🐍',
+        applies: [{ effect: 'envenenado', turns: 4, stacks: 2, power: 2, to: 'enemy' }, { effect: 'lentidao', turns: 2, to: 'enemy' }],
+        text: (owner, n, hp) => (n
+          ? `🐍 ${owner.name} transformou o veneno num **Basilisco** gigante, com ${hp} de vida. Ele exala névoa venenosa nos inimigos até ser destruído.`
+          : `🐍 O veneno de ${owner.name} não encontrou espaço livre para formar o Basilisco.`),
+      } },
+    ],
+  },
+
   // ---- Grimório do Espelho (RARO) ----
   // Espelhos que disparam e refletem raios de luz (longo alcance), teletransporte até um espelho, reflexo de magias e
   // a Duplicata Real: um clone saído do espelho que luta sozinho e libera o Refrão de Reflexão Dupla. Escala da raridade (1,15x).

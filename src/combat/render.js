@@ -2,7 +2,7 @@ const {
   AttachmentBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle, MessageFlags,
   ContainerBuilder, TextDisplayBuilder, MediaGalleryBuilder, MediaGalleryItemBuilder, SeparatorBuilder,
 } = require('discord.js');
-const { currentPlayer, findPlayer, checkStep, abilitiesOf, abilityCost, resourceLabel, reactionBlock } = require('./battle');
+const { currentPlayer, findPlayer, checkStep, abilitiesOf, abilityCost, resourceLabel, reactionBlock, guardOptions } = require('./battle');
 const { describeEffects } = require('./effects');
 const { renderMapImage, renderPanelImage } = require('./image');
 const { EMBED_COLOR } = require('./config');
@@ -41,6 +41,17 @@ function reactionRow(battle) {
   return new ActionRowBuilder().addComponents(buttons);
 }
 
+// Botões dos aliados que podem proteger o defensor (reações com `guardsAllies`); só o dono de cada botão pode usá-lo
+function guardRow(battle) {
+  const defender = findPlayer(battle, battle.pending.defenderId);
+  const options = guardOptions(battle, defender, battle.pending.attack).slice(0, 5);
+  if (!options.length) return null;
+  return new ActionRowBuilder().addComponents(options.map(({ guardian, reaction }) =>
+    btn(`guard:${guardian.id}:${reaction.id}`, ButtonStyle.Success)
+      .setLabel(`${guardian.name}: ${reaction.name} (-${abilityCost(guardian, reaction)} ${resourceLabel(reaction)})`.slice(0, 80))
+      .setEmoji(reaction.emoji)));
+}
+
 // Monta a mensagem do painel num container (Components V2): texto, as imagens (mapa e status, que
 // ocupam a largura toda) e os botões, tudo dentro do mesmo bloco. Com `frozen` os botões não aparecem.
 // Obs: mensagens V2 não aceitam `content` nem embeds, e não dá para mandar `components: []` (ficaria vazia).
@@ -51,7 +62,7 @@ async function panelPayload(battle, text = '', { frozen = false } = {}) {
   else if (placing) rows = [new ActionRowBuilder().addComponents(
     btn('pl:open', ButtonStyle.Primary).setLabel('Escolher setor').setEmoji('📍'),
   )];
-  else if (battle.pending) rows = [reactionRow(battle)];
+  else if (battle.pending) rows = [reactionRow(battle), guardRow(battle)].filter(Boolean);
   else rows = controlRows(battle);
 
   let title;
@@ -62,7 +73,7 @@ async function panelPayload(battle, text = '', { frozen = false } = {}) {
 
   let footer = '';
   if (placing) footer = 'Clique em "Escolher setor" e digite onde você quer começar (ex: C3).';
-  else if (battle.pending) footer = 'Escolha como reagir ao ataque.';
+  else if (battle.pending) footer = guardRow(battle) ? 'Escolha como reagir ao ataque, ou um aliado perto pode proteger você.' : 'Escolha como reagir ao ataque.';
   else if (!battle.over) {
     footer = battle.turn.phase === 'move'
       ? 'Movimente-se com as setas e clique em "Ir para as ações" para atacar ou usar uma ação bônus.'

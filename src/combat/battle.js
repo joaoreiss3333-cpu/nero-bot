@@ -188,6 +188,20 @@ function reactionBlock(player, reaction, attack) {
   return null;
 }
 
+// Reações de bloqueio que aliados do defensor podem usar para protegê-lo (`guardsAllies`: alcance até o aliado atacado).
+// Retorna [{ guardian, reaction }] só com as que dá para usar agora.
+function guardOptions(battle, defender, attack) {
+  const options = [];
+  for (const guardian of battle.players) {
+    if (guardian === defender || guardian.team !== defender.team || guardian.hp <= 0 || !guardian.pos || !defender.pos) continue;
+    for (const reaction of abilitiesOf(guardian, 'reaction')) {
+      if (!reaction.guardsAllies || distance(guardian.pos, defender.pos) > reaction.guardsAllies) continue;
+      if (!reactionBlock(guardian, reaction, attack)) options.push({ guardian, reaction });
+    }
+  }
+  return options;
+}
+
 // Depois de um efeito novo no meio do turno (ex: Lentidão), o movimento que sobrou nunca passa do permitido
 const clampMoves = (battle, player) => {
   if (currentPlayer(battle) === player) battle.turn.movesLeft = Math.min(battle.turn.movesLeft, movesFor(player));
@@ -275,7 +289,7 @@ function freeCellsNear(battle, from, except) {
 // Invocar de novo com a mesma magia troca as antigas pelas novas (vida cheia); as de outras magias continuam.
 // `linkedActive`: magia ativa ({ id, name, emoji, mods }) que o dono mantém enquanto alguma dessas criaturas estiver viva (ex: Duplicata Real).
 function summonClones(battle, owner, ability) {
-  const { count, damage, share, label, size = 1, push, look, emoji, icon, hp, linkedActive } = ability.summon;
+  const { count, damage, share, label, size = 1, push, look, emoji, icon, hp, linkedActive, applies } = ability.summon;
   battle.summons = battle.summons.filter(s => !(s.ownerId === owner.id && s.source === ability.id));
   // Cantos livres mais perto do dono onde a invocação inteira cabe, sem uma encostar na outra
   const cells = [];
@@ -287,7 +301,7 @@ function summonClones(battle, owner, ability) {
   for (const pos of cells) {
     battle.summons.push({
       id: `s${battle.summonSeq = (battle.summonSeq ?? 0) + 1}`, source: ability.id, hp, maxHp: hp, linkedActive: linkedActive?.id,
-      ownerId: owner.id, name: `${label ?? 'Clone'} de ${owner.name}`, pos, damage, size, push, look, emoji, icon,
+      ownerId: owner.id, name: `${label ?? 'Clone'} de ${owner.name}`, pos, damage, size, push, look, emoji, icon, applies,
       bonus: Math.round(attributeBonus(owner, ability) * share), mult: cloverMult(owner, ability), // mult: as folhas do grimório do dono
     });
   }
@@ -322,6 +336,8 @@ function splashAround(battle, attacker, attack, center, raw, skip) {
     const splashDmg = Math.max(1, Math.round(raw * attack.splash.share * (1 - Math.min(0.9, fx.getMods(other).damageResist))));
     other.hp = Math.max(0, other.hp - splashDmg);
     lines.push(`💢 ${other.name} também foi atingido (**${splashDmg}** de dano).`, ...fx.onHit(other, attack.element, attack));
+    // `splashApplies` (ex: nuvem de veneno): quem leva o respingo também sofre os efeitos do golpe no alvo
+    if (attack.splashApplies) lines.push(...fx.applyAbilityEffects({ applies: (attack.applies ?? []).filter(e => e.to !== 'self') }, attacker, other));
   }
   for (const s of enemySummons(battle, attacker).filter(x => x !== skip && summonDistance(x, center) <= attack.splash.radius)) {
     lines.push(...damageSummon(battle, s, Math.max(1, Math.round(raw * attack.splash.share))));
@@ -406,6 +422,8 @@ function runSummons(battle, owner) {
       const dmg = Math.max(1, Math.round((rand(s.damage) + s.bonus) * (s.mult ?? 1)));
       foe.hp = Math.max(0, foe.hp - dmg);
       lines.push(`${s.emoji ?? '🗡️'} ${s.name} atacou ${foe.name} (**${dmg}** de dano).`, ...fx.onHit(foe));
+      // `applies` da invocação (ex: veneno dos texugos e do basilisco): efeitos que a mordida deixa no alvo
+      if (s.applies && foe.hp > 0) lines.push(...fx.applyAbilityEffects(s, owner, foe));
       // `push` (Ovelha Dorminhoca): o impacto arremessa o alvo para longe, a partir da casa da invocação mais perto dele
       if (s.push && foe.hp > 0) {
         const from = footprint(s).sort((a, b) => distance(a, foe.pos) - distance(b, foe.pos))[0];
@@ -440,7 +458,9 @@ function startActions(battle) {
 
 // Resolve um ataque. reaction: habilidade de reação usada pelo defensor, ou null.
 // `battle` é opcional: só é preciso para golpes que mexem no mapa (displace)
-function resolveAttack(attacker, defender, attack, reaction, battle) {
+// `guardian`: aliado que usou a reação (de bloqueio, `guardsAllies`) para proteger o defensor; ele paga e os atributos são dele
+function resolveAttack(attacker, defender, attack, reaction, battle, guardian = null) {
+  const reactor = guardian ?? defender;
   // Dano bruto: golpe + bônus de efeitos do atacante, com chance de crítico e vulnerabilidade do alvo ao elemento
   let raw = attackDamage(attacker, attack) + fx.getMods(attacker).damageBonus;
   const crit = Math.random() < C.CRIT_CHANCE_BASE + fx.getMods(attacker).critChance;
@@ -505,7 +525,7 @@ function resolveAttack(attacker, defender, attack, reaction, battle) {
       const how = reaction.grimoire === 'espaco' ? 'abriu um portal e devolveu a magia' : `usou **${reaction.name}** e a magia voltou contra quem a lançou`;
       log += `\n${reaction.emoji} ${defender.name} ${how}: ${attacker.name} sofreu **${back}** de dano!`;
     } else if (reaction.kind === 'block' && attack.ignoreBlock && !reaction.cutsThrough) { // `cutsThrough` (Foice Defensiva) parte até golpes que ignoram Bloqueio
-      log += `\n${reaction.emoji} ${defender.name} usou **${reaction.name}**, mas **${attack.name}** ${attack.grimoire === 'espaco' ? 'apaga tudo que toca' : 'atravessa a defesa'}: nada foi absorvido.`;
+      log += `\n${reaction.emoji} ${reactor.name} usou **${reaction.name}**${guardian ? ` para proteger ${defender.name}` : ''}, mas **${attack.name}** ${attack.grimoire === 'espaco' ? 'apaga tudo que toca' : 'atravessa a defesa'}: nada foi absorvido.`;
     } else if (reaction.kind === 'block') {
       // Defesa escala como um ataque: valor sorteado + atributo × multiplicador (Bloqueio usa Resistência; defesas mágicas, Magia Defensiva)
       // `physicalBonus` (Escudo de Mercúrio): o metal pesado absorve mais contra golpes físicos
@@ -513,16 +533,18 @@ function resolveAttack(attacker, defender, attack, reaction, battle) {
       const physical = reaction.physicalBonus && !attack.magic ? reaction.physicalBonus : reaction.magicBonus && attack.magic ? reaction.magicBonus : 1;
       // `weakVsSplash` (Parede Armada do Castelo de Aço): o muro só cobre uma direção, então golpes que se espalham (`splash`) passam pelos lados
       const spread = reaction.weakVsSplash && attack.splash ? reaction.weakVsSplash : 1;
-      const absorbed = Math.min(damage, Math.round((rand(reaction.absorb) + attributeBonus(defender, reaction, C.DEFENSE_PER_POINT)) * cloverMult(defender, reaction) * physical * spread));
+      const absorbed = Math.min(damage, Math.round((rand(reaction.absorb) + attributeBonus(reactor, reaction, C.DEFENSE_PER_POINT)) * cloverMult(reactor, reaction) * physical * spread));
       damage -= absorbed;
-      log += `\n${reaction.emoji} ${defender.name} usou **${reaction.name}** e absorveu ${absorbed} de dano.`;
+      log += guardian
+        ? `\n${reaction.emoji} ${guardian.name} usou **${reaction.name}** para proteger ${defender.name} e absorveu ${absorbed} de dano.`
+        : `\n${reaction.emoji} ${defender.name} usou **${reaction.name}** e absorveu ${absorbed} de dano.`;
       if (spread < 1) log += `\n↔️ **${attack.name}** veio de vários lados: o muro só segurou uma parte.`;
       // Barreira com espinhos (`thorns`): quem atacou se fere nela (nunca morre disso) e sofre os efeitos da barreira
       if (reaction.thorns) {
         const hurt = rand(reaction.thorns);
         attacker.hp = Math.max(1, attacker.hp - hurt);
         log += `\n${reaction.thornsText?.(attacker, hurt) ?? `🌹 Os espinhos feriram ${attacker.name} (**${hurt}** de dano).`}`;
-        const lines = fx.applyAbilityEffects(reaction, defender, attacker);
+        const lines = fx.applyAbilityEffects(reaction, reactor, attacker);
         if (lines.length) log += `\n${lines.join('\n')}`;
       }
     }
@@ -536,9 +558,9 @@ function resolveAttack(attacker, defender, attack, reaction, battle) {
     if (healed > 0) { attacker.hp += healed; log += `\n🩸 ${attacker.name} drenou o sangue do golpe e recuperou **${healed}** de vida.`; }
   }
   if (reaction) {
-    const cost = spend(defender, reaction);
-    if (reaction.cooldown) defender.cooldowns[reaction.id] = reaction.cooldown; // a recarga conta nos turnos do defensor
-    log += `\n${resourceOf(reaction) === 'mana' ? '🔷' : '⚡'} ${defender.name} gastou ${cost} de ${resourceLabel(reaction)}.`;
+    const cost = spend(reactor, reaction);
+    if (reaction.cooldown) reactor.cooldowns[reaction.id] = reaction.cooldown; // a recarga conta nos turnos de quem reagiu
+    log += `\n${resourceOf(reaction) === 'mana' ? '🔷' : '⚡'} ${reactor.name} gastou ${cost} de ${resourceLabel(reaction)}.`;
   }
 
   // Golpe em área (`splash`): os outros inimigos e as invocações inimigas perto do alvo também levam uma parte do dano,
@@ -596,5 +618,5 @@ function nextTurn(battle) {
 
 module.exports = {
   createBattle, getBattle, inAnyBattle, endBattle, currentPlayer, enemiesOf, alliesOf, isAlive, winnerTeam, victoryText, collectFallen, needsTarget, findPlayer, abilitiesOf, abilityOf, ownedIds, abilityCost, resourceOf, resourceLabel, canAfford, spend, reactionBlock, clampMoves,
-  planBonus, applyBonus, isOccupied, footprint, summonDistance, enemySummons, hitSummon, damageSummon, placePlayer, allPlaced, checkStep, movePlayer, startActions, resolveAttack, nextTurn,
+  planBonus, applyBonus, guardOptions, isOccupied, footprint, summonDistance, enemySummons, hitSummon, damageSummon, placePlayer, allPlaced, checkStep, movePlayer, startActions, resolveAttack, nextTurn,
 };

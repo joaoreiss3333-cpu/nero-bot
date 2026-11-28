@@ -41,6 +41,13 @@ function describeActive(spec, fallbackName, { linked = false } = {}) {
 }
 
 // Os detalhes de combate da magia num determinado rank, como frases curtas
+// Um efeito do `applies` de uma magia, numa linha (ex: "☠️ Envenenado x2 por 4 turno(s)")
+function describeApplied(e) {
+  const fx = getEffect(e.effect);
+  if (!fx) return null;
+  return `${fx.emoji} ${fx.name}${e.stacks > 1 ? ` x${e.stacks}` : ''}${e.effect === 'cegueira' && e.power ? ` (${Math.round(e.power * 100)}% de erro)` : ''}${e.elements ? ` a ${Object.entries(e.elements).map(([el, m]) => `${el} (+${Math.round((m - 1) * 100)}%)`).join(', ')}` : ''}${e.turns ? ` por ${e.turns} turno(s)` : ''}${e.chance ? ` (${Math.round(e.chance * 100)}%)` : ''}${e.holdsSleep ? ': enquanto durar, golpes não acordam o alvo' : ''}`;
+}
+
 function details(a) {
   const out = [];
   if (a.damage) out.push(`Dano ${a.damage[0]}–${a.damage[1]}${a.attribute ? ` + ${ATTRIBUTES[a.attribute]}` : ''}`);
@@ -53,6 +60,7 @@ function details(a) {
   if (a.splash) out.push(`Respingo: ${Math.round(a.splash.share * 100)}% do dano a até ${a.splash.radius} casa(s) do alvo`);
   if (a.ignoreBlock) out.push('Ignora Bloqueio');
   if (a.cutsThrough) out.push('Funciona até contra golpes que ignoram Bloqueio');
+  if (a.guardsAllies) out.push(`Também protege um aliado a até ${a.guardsAllies} casas que for atacado`);
   if (a.thorns) out.push(`Espinhos: ${a.thorns[0]}–${a.thorns[1]} de dano em quem atacar`);
   if (a.physicalBonus) out.push(`Absorve +${Math.round((a.physicalBonus - 1) * 100)}% contra ataques físicos`);
   if (a.weakVsSplash) out.push(`Só cobre uma direção: contra golpes em área absorve ${Math.round(a.weakVsSplash * 100)}%`);
@@ -95,9 +103,14 @@ function details(a) {
   }
   if (a.chance) out.push(`${Math.round(a.chance * 100)}% de chance`);
   for (const e of a.applies ?? []) {
-    const fx = getEffect(e.effect);
-    if (fx) out.push(`${fx.emoji} ${fx.name}${e.effect === 'cegueira' && e.power ? ` (${Math.round(e.power * 100)}% de erro)` : ''}${e.elements ? ` a ${Object.entries(e.elements).map(([el, m]) => `${el} (+${Math.round((m - 1) * 100)}%)`).join(', ')}` : ''}${e.turns ? ` por ${e.turns} turno(s)` : ''}${e.chance ? ` (${Math.round(e.chance * 100)}%)` : ''}${e.holdsSleep ? ': enquanto durar, golpes não acordam o alvo' : ''}`);
+    const line = describeApplied(e);
+    if (line) out.push(line);
   }
+  for (const e of a.summon?.applies ?? []) {
+    const line = describeApplied(e);
+    if (line) out.push(`Ataque da invocação: ${line}`);
+  }
+  if (a.splashApplies) out.push('Quem leva o respingo também sofre os efeitos');
   if (a.active) out.push(describeActive(a.active, a.name));
   return out;
 }
