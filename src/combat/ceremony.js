@@ -51,7 +51,7 @@ const WIDE = { x: 60, y: 74, w: 360, h: 140 };   // roleta do grimório sozinha 
 const SOLO = { x: 150, y: 74, w: 180, h: 140 };  // roleta do trevo sozinha (spin de trevo)
 const RIGHT = { x: 336, y: 74, w: 124, h: 140 }; // roleta do trevo
 const ITEM = 46;                                  // altura de cada item das roletas
-const CLOVER_COLORS = { 3: '#3fbf5a', 4: '#2fd08a', 5: '#3a3a48' };
+const CLOVER_COLORS = { 3: '#3fbf5a', 4: '#f2cf4a', 5: '#3a3a48' };
 
 function roundRect(ctx, x, y, w, h, r) {
   ctx.beginPath();
@@ -63,83 +63,76 @@ function roundRect(ctx, x, y, w, h, r) {
   ctx.closePath();
 }
 
-// Cores das folhas: { claro, escuro, contorno, veio }. O de 5 folhas é o trevo negro do demônio.
+// Cores de cada trevo: 3 folhas verde, 4 folhas verde com borda dourada, 5 folhas (o do demônio) preto com borda vermelha
 const LEAF_STYLE = {
-  3: { light: '#8be08a', dark: '#2f9a45', edge: '#14521f', vein: '#c9f5c0' },
-  4: { light: '#9cf0b0', dark: '#21a865', edge: '#0d5232', vein: '#d4fbe0' },
-  5: { light: '#3a3a44', dark: '#0c0c10', edge: '#d0302a', vein: '#ff5a4a' },
+  3: { fill: '#3fae4a', edge: '#226b2b' },
+  4: { fill: '#45b552', edge: '#f2cf4a' },
+  5: { fill: '#0d0d10', edge: '#d0302a' },
 };
 
-// Uma folha em forma de coração com a ponta no centro do trevo, crescendo para cima (o chamador gira o contexto).
-// `torn`: a folha do demônio (5ª folha), mais estreita e com a borda rasgada.
-function leafPath(ctx, L, torn) {
-  const w = L * (torn ? 0.42 : 0.58);
-  ctx.beginPath();
+// Folha em coração com a ponta no centro do trevo e os dois lobos para fora (para cima; quem chama gira o contexto).
+// `w`: meia-largura da folha; `notch`: fundura do recorte entre os lobos (fração do comprimento).
+// `belly`: onde fica a parte mais larga (0,42 = perto do centro, como no de 4; mais alto = coração gordinho na ponta, como no de 5).
+function leafPath(ctx, L, w, notch, belly = 0.42) {
   ctx.moveTo(0, 0);
-  ctx.bezierCurveTo(-w * 0.25, -L * 0.25, -w * 1.05, -L * 0.5, -w * 0.62, -L * 0.93);
-  ctx.bezierCurveTo(-w * 0.3, -L * 1.18, -w * 0.02, -L * 1.0, 0, -L * 0.8); // lobo esquerdo até o recorte
-  if (torn) { // borda rasgada no lobo direito
-    ctx.lineTo(w * 0.18, -L * 1.02);
-    ctx.lineTo(w * 0.3, -L * 0.9);
-    ctx.lineTo(w * 0.5, -L * 1.08);
-    ctx.lineTo(w * 0.62, -L * 0.88);
-  } else {
-    ctx.bezierCurveTo(w * 0.02, -L * 1.0, w * 0.3, -L * 1.18, w * 0.62, -L * 0.93);
-  }
-  ctx.bezierCurveTo(w * 1.05, -L * 0.5, w * 0.25, -L * 0.25, 0, 0);
+  ctx.bezierCurveTo(-w * 0.25, -L * 0.2, -w * 1.1, -L * belly, -w * 0.92, -L * 0.82);
+  ctx.bezierCurveTo(-w * 0.75, -L * 1.1, -w * 0.15, -L * 1.1, 0, -L * (1 - notch));
+  ctx.bezierCurveTo(w * 0.15, -L * 1.1, w * 0.75, -L * 1.1, w * 0.92, -L * 0.82);
+  ctx.bezierCurveTo(w * 1.1, -L * belly, w * 0.25, -L * 0.2, 0, 0);
   ctx.closePath();
 }
 
-// Trevo de `n` folhas como nas capas dos grimórios: folhas-coração unidas pela ponta, com veio e caule.
-// 3 e 4 folhas são verdes; o de 5 é negro com contorno vermelho, e a 5ª folha (a do demônio) é rasgada.
+// Trevo de `n` folhas no formato das capas dos grimórios:
+//   3 -> naipe de paus: três lobos redondos e um pezinho que abre embaixo;
+//   4 -> quatro folhas largas em cruz, separadas por fendas finas na diagonal;
+//   5 -> cinco folhas em coração com a ponta no centro.
 function drawClover(ctx, cx, cy, size, n) {
   const st = LEAF_STYLE[n];
   const L = size;
   ctx.save();
   ctx.translate(cx, cy);
-  ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
-  // Caule: sai do centro para baixo, entre as folhas de baixo
-  ctx.beginPath();
-  ctx.moveTo(0, 0);
-  ctx.bezierCurveTo(L * 0.05, L * 0.45, L * 0.3, L * 0.7, L * 0.5, L * 1.0);
-  ctx.strokeStyle = st.edge;
-  ctx.lineWidth = L * 0.2;
-  ctx.stroke();
-  ctx.strokeStyle = st.dark;
-  ctx.lineWidth = L * 0.1;
-  ctx.stroke();
-  // Folhas: a primeira em cima (o 4 forma um X); o caule fica no vão de baixo
-  const offset = n === 4 ? Math.PI / 4 : 0;
-  for (let i = 0; i < n; i++) {
-    const torn = n === 5 && i === 3; // a folha de baixo à esquerda é a do demônio
-    ctx.save();
-    ctx.rotate(offset + (Math.PI * 2 * i) / n);
-    leafPath(ctx, L, torn);
-    const g = ctx.createLinearGradient(0, 0, 0, -L);
-    g.addColorStop(0, st.dark);
-    g.addColorStop(1, st.light);
-    ctx.fillStyle = g;
-    ctx.fill();
-    ctx.strokeStyle = st.edge;
-    ctx.lineWidth = Math.max(1.2, L * 0.07);
-    ctx.stroke();
-    // Veio do meio da folha
+  const edge = Math.max(1.4, L * 0.09);
+  if (n === 3) {
     ctx.beginPath();
-    ctx.moveTo(0, -L * 0.12);
-    ctx.lineTo(0, -L * 0.72);
-    ctx.strokeStyle = st.vein;
-    ctx.globalAlpha = 0.7;
-    ctx.lineWidth = Math.max(0.8, L * 0.045);
+    const r = L * 0.42;
+    for (const [x, y] of [[0, -L * 0.42], [-L * 0.42, L * 0.12], [L * 0.42, L * 0.12]]) {
+      ctx.moveTo(x + r, y);
+      ctx.arc(x, y, r, 0, Math.PI * 2);
+    }
+    ctx.moveTo(-L * 0.2, 0); // miolo, para os lobos ficarem unidos
+    ctx.arc(0, 0, L * 0.22, 0, Math.PI * 2);
+    ctx.moveTo(-L * 0.06, L * 0.2); // pezinho
+    ctx.quadraticCurveTo(-L * 0.08, L * 0.7, -L * 0.3, L * 0.95);
+    ctx.lineTo(L * 0.3, L * 0.95);
+    ctx.quadraticCurveTo(L * 0.08, L * 0.7, L * 0.06, L * 0.2);
+    ctx.closePath();
+    // Contorno só por fora: borda grossa primeiro e o recheio por cima (some a linha onde os lobos se juntam)
+    ctx.strokeStyle = st.edge;
+    ctx.lineWidth = edge * 1.4;
     ctx.stroke();
-    ctx.globalAlpha = 1;
-    ctx.restore();
+    ctx.fillStyle = st.fill;
+    ctx.fill('nonzero');
+  } else {
+    // Cada folha separada das vizinhas por uma fenda fina (a ponta não chega no centro)
+    const w = n === 4 ? L * 0.6 : L * 0.5;
+    const belly = n === 4 ? 0.42 : 0.62;
+    const notch = n === 4 ? 0.07 : 0.16;
+    const gap = n === 4 ? L * 0.02 : L * 0.05;
+    for (let i = 0; i < n; i++) {
+      ctx.save();
+      ctx.rotate((Math.PI * 2 * i) / n);
+      ctx.translate(0, -gap);
+      ctx.beginPath();
+      leafPath(ctx, L - gap, w, notch, belly);
+      ctx.fillStyle = st.fill;
+      ctx.fill();
+      ctx.strokeStyle = st.edge;
+      ctx.lineWidth = edge;
+      ctx.stroke();
+      ctx.restore();
+    }
   }
-  // Miolo
-  ctx.beginPath();
-  ctx.arc(0, 0, L * 0.1, 0, Math.PI * 2);
-  ctx.fillStyle = st.edge;
-  ctx.fill();
   ctx.restore();
 }
 
@@ -218,7 +211,7 @@ const drawName = ctx => (g, x, y) => {
   ctx.fillText(g.name, x, y);
 };
 const drawLeaves = ctx => (n, x, y) => {
-  drawClover(ctx, x - 28, y - 4, 18, n);
+  drawClover(ctx, x - 28, n === 3 ? y - 3 : y, 18, n);
   ctx.font = `20px "${FONT}"`;
   ctx.fillStyle = n === 5 ? '#ff6b5b' : '#d8f5d0';
   ctx.fillText(`${n}`, x + 18, y);
