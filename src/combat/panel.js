@@ -1,7 +1,7 @@
 const {
   getBattle, endBattle, currentPlayer, findPlayer, abilitiesOf, abilityOf, ownedIds, winnerTeam, victoryText, collectFallen,
   movePlayer, startActions, resolveAttack, nextTurn, reactionBlock, abilityCost, resourceLabel, resourceOf, summonDistance, hitSummon,
-  guardOptions,
+  guardOptions, decoyFor,
 } = require('./battle');
 const { getMods } = require('./effects');
 const { panelPayload, asEdit } = require('./render');
@@ -88,6 +88,12 @@ async function endTurn(battle, me, interaction) {
   if (Math.random() < getMods(me).missChance) {
     await interaction.deferUpdate();
     return passTurn(battle, `🙈 ${me.name} encerrou o turno, mas a **Cegueira** fez **${attack.name}** errar o alvo.`);
+  }
+  // Clones-isca do defensor (Meus Belos Clones): o golpe pode acertar um clone no lugar dele, sem reação
+  const decoy = decoyFor(battle, defender);
+  if (decoy) {
+    await interaction.deferUpdate();
+    return passTurn(battle, `⏭️ ${me.name} encerrou o turno.\n🌸 ${me.name} foi enganado: **${attack.name}** acertou um clone de pétalas de ${defender.name}!\n${hitSummon(battle, me, decoy, attack)}`);
   }
 
   // Tira os botões do painel do atacante e trava as ações enquanto o golpe é mostrado

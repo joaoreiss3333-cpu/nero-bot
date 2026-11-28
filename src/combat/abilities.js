@@ -514,16 +514,16 @@ const abilities = {
       { minLevel: 28, damage: [15, 21], range: 3, active: instintoSelvagem(3) },
     ],
   },
-  // Investida rápida: leva você N casas numa direção (use `direcao` e `casas`) e acende o Instinto Selvagem
+  // Aura de guepardo: ativa de velocidade (casas extras por alguns turnos, já no turno atual) e acende o Instinto Selvagem
   investida_de_guepardo: {
-    id: 'investida_de_guepardo', name: 'Investida de Guepardo', description: 'Uma aura de guepardo aumenta sua velocidade e permite investidas extremamente rápidas. Leva você até outro ponto do mapa e acende o Instinto Selvagem.', actionText: 'Investida de Guepardo', gif: 'fera_investida_de_guepardo.gif', grimoire: 'fera', magic: true,
-    type: 'bonus', manaCost: 25, cooldown: 3, teleport: 'self', destRange: 4,
-    active: instintoSelvagem(2),
-    teleportText: me => `🐆 ${me.name} disparou numa investida de guepardo até outro ponto do mapa.`,
+    id: 'investida_de_guepardo', name: 'Investida de Guepardo', description: 'Uma aura de guepardo aumenta sua velocidade e permite investidas extremamente rápidas. Por 3 turnos, contando com o atual, você anda 2 casas a mais por turno, e a investida acende o Instinto Selvagem. Não funciona imobilizado.', actionText: 'Investida de Guepardo', gif: 'fera_investida_de_guepardo.gif', grimoire: 'fera', magic: true,
+    type: 'bonus', manaCost: 25, cooldown: 4,
+    active: { name: 'Aura de Guepardo', emoji: '🐆', turns: 3, mods: { moveDelta: 2 } },
+    alsoActive: instintoSelvagem(2),
     minLevel: 10, after: 'garra_de_urso',
-    // Rank II: investida mais longa e mais frequente
+    // Rank II: a aura fica mais veloz
     ranks: [
-      { minLevel: 22, destRange: 6, cooldown: 2 },
+      { minLevel: 22, active: { name: 'Aura de Guepardo', emoji: '🐆', turns: 3, mods: { moveDelta: 3 } } },
     ],
   },
   // Aura de rinoceronte: bloqueio mágico que segura impactos fortes
@@ -1190,15 +1190,16 @@ const abilities = {
       { minLevel: 26, targetRange: 5, applies: [{ effect: 'imobilizado', turns: 3, to: 'enemy' }] },
     ],
   },
-  // Carruagem de três rodas que voa: leva você numa direção (use `direcao` e `casas`) e quem estiver colado vai junto (4 lugares)
+  // Carruagem de três rodas que voa: ativa que dá casas extras de movimento por alguns turnos (já no turno em que é usada);
+  // cabem 4, então até 3 aliados colados em você também ganham
   carruagem_de_aco: {
-    id: 'carruagem_de_aco', name: 'Carruagem de Aço', description: 'Com o grimório aberto, molda uma carruagem de três rodas em aço, com um cavalo de metal na frente, que anda pela terra e também voa com as rodas brilhando em mana azul. Leva você várias casas na direção escolhida, por cima de tudo, e até 3 aliados colados em você vão junto. Não funciona imobilizado.', actionText: 'Carruagem de Aço', gif: 'aco_carruagem_de_aco.gif', grimoire: 'aco', magic: true,
-    type: 'bonus', manaCost: 30, cooldown: 3, teleport: 'self', destRange: 5, carry: 3,
-    teleportText: me => `🐎 ${me.name} subiu na Carruagem de Aço, as rodas brilharam em mana azul e ela voou pelo campo antes de se desfazer em partículas brilhantes.`,
+    id: 'carruagem_de_aco', name: 'Carruagem de Aço', description: 'Com o grimório aberto, molda uma carruagem de três rodas em aço, com um cavalo de metal na frente, que anda pela terra e também voa com as rodas brilhando em mana azul. Por 3 turnos, contando com o atual, você anda 3 casas a mais por turno, e até 3 aliados colados em você também. Não funciona imobilizado.', actionText: 'Carruagem de Aço', gif: 'aco_carruagem_de_aco.gif', grimoire: 'aco', magic: true,
+    type: 'bonus', manaCost: 30, cooldown: 4,
+    active: { emoji: '🐎', turns: 3, mods: { moveDelta: 3 } }, activeAllies: 3,
     minLevel: 12, after: 'lanca_espiral_impetuosa',
-    // Rank II: voa mais longe e recarrega mais rápido
+    // Rank II: a carruagem dura mais
     ranks: [
-      { minLevel: 24, destRange: 7, cooldown: 2 },
+      { minLevel: 24, active: { emoji: '🐎', turns: 4, mods: { moveDelta: 3 } } },
     ],
   },
 
@@ -1392,6 +1393,66 @@ const abilities = {
         text: (owner, n, hp) => (n
           ? `⚔️ ${owner.name} ergueu o **Cavaleiro de Armadura Blindada** de areia, com ${hp} de vida e as lâminas de meia-lua em punho.`
           : `⚔️ A areia de ${owner.name} não encontrou espaço livre para formar o Cavaleiro de Armadura Blindada.`),
+      } },
+    ],
+  },
+
+  // ---- Grimório da Cerejeira (RARO) ----
+  // Pétalas de cerejeira: lâminas finas que passam pelas brechas da defesa, uma tempestade que cega e esconde, uma nuvem
+  // para voar pelo campo e clones de pétalas que enganam quem ataca. Escala de atributo da raridade (1,15x).
+  // Árvore: Dança das Belas Lâminas de Cerejeira -> { Nuvem de Pétala de Cerejeira }, { Tempestade Mágica de Pétalas },
+  //         { Meus Belos Clones }. A Dança é a raiz por ser a única que causa dano.
+  // Enxame de pétalas cortantes de longo alcance: finas o bastante para passar pelas brechas da defesa
+  danca_das_belas_laminas: {
+    id: 'danca_das_belas_laminas', name: 'Dança das Belas Lâminas de Cerejeira', description: 'Lança um enxame de pétalas cortantes, tão finas e afiadas que passam por brechas pequenas nas defesas e atingem o oponente. Ataque de longo alcance: contra um Bloqueio, metade do que a defesa seguraria passa pelas brechas.', actionText: 'Dança das Belas Lâminas de Cerejeira', gif: 'cerejeira_danca_das_belas_laminas.gif', grimoire: 'cerejeira', magic: true, element: 'cerejeira',
+    type: 'attack', range: 5, damage: [8, 12], attribute: 'magiaOfensiva', manaCost: 22, pierceBlock: 0.5,
+    pierceText: '🌸 As pétalas finas passaram pelas brechas da defesa.',
+    minLevel: 4, // raiz da árvore da Cerejeira
+    // Rank II: mais pétalas, mais dano, e quase nada as segura
+    ranks: [
+      { minLevel: 16, damage: [11, 16], pierceBlock: 0.65 },
+    ],
+  },
+  // Nuvem de pétalas fofas para se locomover rápido: ativa que dá casas extras de movimento por alguns turnos
+  nuvem_de_petala: {
+    id: 'nuvem_de_petala', name: 'Nuvem de Pétala de Cerejeira', description: 'Forma uma nuvem de pétalas de cerejeira fofas para se locomover rapidamente. Por 3 turnos, contando com o atual, você anda 2 casas a mais por turno. Não funciona imobilizado.', actionText: 'Nuvem de Pétala de Cerejeira', gif: 'cerejeira_nuvem_de_petala.gif', grimoire: 'cerejeira', magic: true,
+    type: 'bonus', manaCost: 25, cooldown: 4,
+    active: { emoji: '🌸', turns: 3, mods: { moveDelta: 2 } },
+    minLevel: 8, after: 'danca_das_belas_laminas',
+    // Rank II: a nuvem fica mais rápida
+    ranks: [
+      { minLevel: 22, active: { emoji: '🌸', turns: 3, mods: { moveDelta: 3 } } },
+    ],
+  },
+  // Tempestade de pétalas em volta de você: os inimigos perdem a visão e a percepção de mana (Escuridão e Cegueira)
+  tempestade_magica_de_petalas: {
+    id: 'tempestade_magica_de_petalas', name: 'Tempestade Mágica de Pétalas de Cerejeira', description: 'Cobre a área com um enxame denso de pétalas que bloqueia a visão e a percepção de mana dos adversários, esconde você e seus aliados e desorienta os inimigos. Todos os inimigos na área ficam com Escuridão (só enxergam alvos a até 2 casas) e Cegueira (erram mais golpes).', actionText: 'Tempestade Mágica de Pétalas de Cerejeira', gif: 'cerejeira_tempestade_magica_de_petalas.gif', grimoire: 'cerejeira', magic: true,
+    type: 'bonus', usesAttack: true, manaCost: 45, cooldown: 5, area: { radius: 5 },
+    applies: [{ effect: 'escuridao', turns: 2, to: 'enemy' }, { effect: 'cegueira', turns: 2, power: 0.25, to: 'enemy' }],
+    minLevel: 12, after: 'danca_das_belas_laminas',
+    // Rank II: a tempestade dura mais e desorienta mais
+    ranks: [
+      { minLevel: 28, applies: [{ effect: 'escuridao', turns: 3, to: 'enemy' }, { effect: 'cegueira', turns: 3, power: 0.35, to: 'enemy' }] },
+    ],
+  },
+  // Clones de pétalas com o seu rosto: lutam um pouco, mas servem mesmo de isca (os golpes em você podem acertar um deles)
+  meus_belos_clones: {
+    id: 'meus_belos_clones', name: 'Meus Belos Clones', description: 'Cria vários clones de pétalas parecidos com você, tão realistas que enganam até Cavaleiros Mágicos experientes, e que voam sozinhos. Ação bônus que invoca 3 clones frágeis no mapa: enquanto existirem, cada ataque contra você pode acertar um deles no lugar (15% por clone, até 45%).', actionText: 'Meus Belos Clones', gif: 'cerejeira_meus_belos_clones.gif', grimoire: 'cerejeira', magic: true,
+    type: 'bonus', manaCost: 40, cooldown: 5, attribute: 'magiaOfensiva',
+    summon: {
+      count: 3, hp: 8, damage: [1, 3], share: 0.1, decoy: 0.15, label: 'Clone de Pétalas', look: 'espelho', emoji: '🌸', remains: 'pétalas',
+      text: (owner, n, hp) => (n
+        ? `🌸 ${owner.name} criou **${n} clone(s) de pétalas** idênticos a si, com ${hp} de vida cada. Quem atacar pode acabar acertando um deles.`
+        : `🌸 As pétalas de ${owner.name} não encontraram espaço livre para formar os clones.`),
+    },
+    minLevel: 16, after: 'danca_das_belas_laminas',
+    // Rank II: um clone a mais e mais resistentes (com 4 clones a chance de enganar chega ao limite de 50%)
+    ranks: [
+      { minLevel: 30, summon: {
+        count: 4, hp: 12, damage: [2, 4], share: 0.1, decoy: 0.15, label: 'Clone de Pétalas', look: 'espelho', emoji: '🌸', remains: 'pétalas',
+        text: (owner, n, hp) => (n
+          ? `🌸 ${owner.name} criou **${n} clone(s) de pétalas** idênticos a si, com ${hp} de vida cada. Quem atacar pode acabar acertando um deles.`
+          : `🌸 As pétalas de ${owner.name} não encontraram espaço livre para formar os clones.`),
       } },
     ],
   },

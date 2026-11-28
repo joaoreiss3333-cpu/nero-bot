@@ -173,9 +173,12 @@ function setActive(player, spec) {
 }
 
 // A magia ativa que a habilidade liga (campo `active`) em `player`. Retorna a linha de log, ou '' se a habilidade não tem.
+// `alsoActive`: uma segunda ativa ligada junto (ex: a Investida de Guepardo liga a própria aura e acende o Instinto Selvagem)
 function applyAbilityActive(ability, player) {
-  if (!ability.active) return '';
-  return setActive(player, { id: ability.id, name: ability.name, ...ability.active });
+  const lines = [];
+  if (ability.active) lines.push(setActive(player, { id: ability.id, name: ability.name, ...ability.active }));
+  if (ability.alsoActive) lines.push(setActive(player, ability.alsoActive));
+  return lines.join('\n');
 }
 
 // Remove todos os efeitos (debuffs) do jogador; as magias ativas ficam. Retorna os nomes removidos.

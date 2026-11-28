@@ -59,6 +59,7 @@ function details(a) {
   if (a.radius) out.push(`Raio de ${a.radius} casas`);
   if (a.splash) out.push(`Respingo: ${Math.round(a.splash.share * 100)}% do dano a até ${a.splash.radius} casa(s) do alvo`);
   if (a.ignoreBlock) out.push('Ignora Bloqueio');
+  if (a.pierceBlock) out.push(`Passa pelas brechas: o Bloqueio segura só ${Math.round((1 - a.pierceBlock) * 100)}% do normal`);
   if (a.cutsThrough) out.push('Funciona até contra golpes que ignoram Bloqueio');
   if (a.guardsAllies) out.push(`Também protege um aliado a até ${a.guardsAllies} casas que for atacado`);
   if (a.thorns) out.push(`Espinhos: ${a.thorns[0]}–${a.thorns[1]} de dano em quem atacar`);
@@ -80,8 +81,9 @@ function details(a) {
   if (a.reflect) out.push(`Devolve ${Math.round(a.reflect * 100)}% do dano`);
   if (a.drainMana) out.push(`Drena ${a.drainMana} de mana`);
   if (a.drainArea) out.push(`Rouba ${a.drainArea} de mana de cada inimigo na área`);
-  if (a.teleport === 'self') out.push(a.carry ? `Leva você até ${a.destRange} casas` : `Teleporta você até ${a.destRange} casas`);
-  if (a.carry) out.push(`Leva junto até ${a.carry} aliados colados em você`);
+  if (a.teleport === 'self') out.push(`Teleporta você até ${a.destRange} casas`);
+  if (a.activeAllies) out.push(`Até ${a.activeAllies} aliados colados em você também ganham`);
+  if ((a.active?.mods?.moveDelta ?? 0) > 0) out.push('Já vale no turno em que é usada: o movimento reabre com as casas extras');
   if (a.teleport === 'enemy') out.push(`Teleporta o alvo até ${a.destRange} casas`);
   if (a.blink) out.push(a.blinkTo === 'attacker' ? 'Se esquivar, reaparece colado em quem atacou' : `Se esquivar, reaparece até ${a.blink} casas longe do atacante`);
   if (a.displace) out.push(`Joga o alvo para ${a.displace}+ casas de distância`);
@@ -94,6 +96,7 @@ function details(a) {
     if (s.push) out.push(`O impacto arremessa o alvo ${s.push} casas`);
     if (s.placed) out.push(`Nasce onde você escolher, até ${a.destRange} casas (direcao e casas)`);
     if (s.cleave) out.push('O golpe acerta todos os inimigos colados nela');
+    if (s.decoy) out.push(`Isca: cada uma dá ${Math.round(s.decoy * 100)}% de chance de um ataque contra você acertá-la no lugar (até 50%)`);
     if (s.armor) out.push(`Armadura: sofre ${Math.round(s.armor * 100)}% menos dano`);
   }
   if (a.restoreMana) out.push(`Recupera ${a.restoreMana[0]}–${a.restoreMana[1]} de mana`);
@@ -119,6 +122,7 @@ function details(a) {
   }
   if (a.splashApplies) out.push('Quem leva o respingo também sofre os efeitos');
   if (a.active) out.push(describeActive(a.active, a.name));
+  if (a.alsoActive) out.push(describeActive(a.alsoActive, a.alsoActive.name));
   return out;
 }
 

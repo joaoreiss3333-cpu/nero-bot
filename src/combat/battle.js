@@ -261,6 +261,7 @@ function planBonus(battle, me, ability, dir, steps, foe) {
   if (ability.targetRange !== undefined && distance(me.pos, foe.pos) > ability.targetRange) {
     return { error: `Alvo fora de alcance: **${ability.name}** alcança ${ability.targetRange} casas (sem diagonal).` };
   }
+  if ((ability.active?.mods?.moveDelta ?? 0) > 0 && fx.getMods(me).noMove) return { error: `Você está imobilizado: **${ability.name}** não tira você do lugar.` };
   // Invocação em lugar escolhido (`summon.placed`): com `direcao` e `casas`, a criatura nasce ali; sem eles, perto de você
   if (ability.summon?.placed) {
     if (!dir || !steps) return {};
@@ -301,7 +302,7 @@ function freeCellsNear(battle, from, except) {
 // Outros campos da invocação: `cleave` (o ataque pega todos os inimigos colados nela), `armor` (fração do dano que ela não sofre),
 // `remains` (do que ela se desfaz ao ser destruída, ex: 'areia').
 function summonClones(battle, owner, ability, at = null) {
-  const { count, damage, share, label, size = 1, push, look, emoji, icon, hp, linkedActive, applies, cleave, armor, remains } = ability.summon;
+  const { count, damage, share, label, size = 1, push, look, emoji, icon, hp, linkedActive, applies, cleave, armor, remains, decoy } = ability.summon;
   battle.summons = battle.summons.filter(s => !(s.ownerId === owner.id && s.source === ability.id));
   // Cantos livres mais perto do dono (ou da casa escolhida) onde a invocação inteira cabe, sem uma encostar na outra
   const cells = [];
@@ -313,7 +314,7 @@ function summonClones(battle, owner, ability, at = null) {
   for (const pos of cells) {
     battle.summons.push({
       id: `s${battle.summonSeq = (battle.summonSeq ?? 0) + 1}`, source: ability.id, hp, maxHp: hp, linkedActive: linkedActive?.id,
-      ownerId: owner.id, name: `${label ?? 'Clone'} de ${owner.name}`, pos, damage, size, push, look, emoji, icon, applies, cleave, armor, remains,
+      ownerId: owner.id, name: `${label ?? 'Clone'} de ${owner.name}`, pos, damage, size, push, look, emoji, icon, applies, cleave, armor, remains, decoy,
       bonus: Math.round(attributeBonus(owner, ability) * share), mult: cloverMult(owner, ability), // mult: as folhas do grimório do dono
     });
   }
@@ -330,6 +331,15 @@ function destroySummon(battle, summon) {
   }
   if (summon.look === 'ovelha') return `🐏 A ${summon.name} foi destruída e se desfez em algodão.`;
   return summon.remains ? `💥 ${summon.name} foi destruído e se desfez em ${summon.remains}.` : `💥 ${summon.name} foi destruído.`;
+}
+
+// Clones-isca (`summon.decoy`, Meus Belos Clones): quando o dono é alvo de um ataque, cada clone vivo dá `decoy` de chance
+// (até 50% no total) de o golpe acertar um deles no lugar. Retorna o clone atingido, ou null.
+function decoyFor(battle, defender) {
+  const decoys = (battle.summons ?? []).filter(s => s.ownerId === defender.id && s.decoy);
+  if (!decoys.length) return null;
+  const chance = Math.min(0.5, decoys.reduce((sum, s) => sum + s.decoy, 0));
+  return Math.random() < chance ? decoys[Math.floor(Math.random() * decoys.length)] : null;
 }
 
 // Dano que uma invocação realmente sofre: a armadura (`armor`) tira uma parte
@@ -385,22 +395,32 @@ function hitSummon(battle, attacker, summon, attack) {
 // Efeitos de posição e invocação de uma ação bônus (o teleporte já foi planejado por planBonus)
 function applyBonus(battle, me, ability, dest, foe) {
   const lines = [];
-  if (ability.teleport === 'self') {
-    // `carry`: leva junto até N aliados colados em você (que não estejam imobilizados); descem nas casas livres ao seu lado
-    const passengers = ability.carry
-      ? battle.players.filter(p => p !== me && p.team === me.team && p.hp > 0 && p.pos && distance(p.pos, me.pos) === 1 && !fx.getMods(p).noMove).slice(0, ability.carry)
-      : [];
-    me.pos = dest;
-    lines.push(ability.teleportText?.(me) ?? `🌀 ${me.name} atravessou um portal e reapareceu em outro ponto do mapa.`);
-    for (const p of passengers) {
-      const spot = freeCellsNear(battle, dest, p).find(c => distance(c, dest) === 1);
-      if (spot) { p.pos = spot; lines.push(`🧑‍🤝‍🧑 ${p.name} foi junto e desceu ao lado de ${me.name}.`); }
-      else lines.push(`🧑‍🤝‍🧑 Não havia espaço para ${p.name} descer, e ficou para trás.`);
-    }
-  }
+  if (ability.teleport === 'self') { me.pos = dest; lines.push(ability.teleportText?.(me) ?? `🌀 ${me.name} atravessou um portal e reapareceu em outro ponto do mapa.`); }
   if (ability.teleport === 'enemy') { foe.pos = dest; lines.push(ability.teleportText?.(me, foe) ?? `⬛ ${foe.name} foi engolido pela escuridão e levado para outro ponto do mapa.`); }
   if (ability.summon) lines.push(...summonClones(battle, me, ability, ability.summon.placed ? dest : null));
   if (ability.push) lines.push(...pushAway(battle, me, foe, ability.push));
+  return lines;
+}
+
+// Magias de transporte (ativa com `moveDelta` positivo, ex: Carruagem de Aço): chamada depois de a ativa ligar em `me`.
+// - `activeAllies`: até N aliados colados em você ganham a mesma ativa (os passageiros);
+// - a ação bônus acontece depois do movimento, então ele reabre já com as casas extras, para valer no turno atual.
+// Retorna as linhas do log.
+function boostMovement(battle, me, ability) {
+  const extra = ability.active?.mods?.moveDelta ?? 0;
+  if (extra <= 0) return [];
+  const lines = [];
+  if (ability.activeAllies) {
+    const riders = battle.players
+      .filter(p => p !== me && p.team === me.team && p.hp > 0 && p.pos && distance(p.pos, me.pos) === 1)
+      .slice(0, ability.activeAllies);
+    for (const p of riders) lines.push(fx.applyAbilityActive(ability, p));
+  }
+  if (currentPlayer(battle) === me && !fx.getMods(me).noMove) {
+    battle.turn.phase = 'move';
+    battle.turn.movesLeft = extra;
+    lines.push(`🏃 Movimento reaberto: ${me.name} pode andar mais ${extra} casa(s) neste turno. Depois clique em **Ir para as ações**.`);
+  }
   return lines;
 }
 
@@ -555,12 +575,15 @@ function resolveAttack(attacker, defender, attack, reaction, battle, guardian = 
       const physical = reaction.physicalBonus && !attack.magic ? reaction.physicalBonus : reaction.magicBonus && attack.magic ? reaction.magicBonus : 1;
       // `weakVsSplash` (Parede Armada do Castelo de Aço): o muro só cobre uma direção, então golpes que se espalham (`splash`) passam pelos lados
       const spread = reaction.weakVsSplash && attack.splash ? reaction.weakVsSplash : 1;
-      const absorbed = Math.min(damage, Math.round((rand(reaction.absorb) + attributeBonus(reactor, reaction, C.DEFENSE_PER_POINT)) * cloverMult(reactor, reaction) * physical * spread));
+      // `pierceBlock` (Dança das Belas Lâminas de Cerejeira): parte do golpe passa pelas brechas e a defesa segura menos
+      const gaps = 1 - (attack.pierceBlock ?? 0);
+      const absorbed = Math.min(damage, Math.round((rand(reaction.absorb) + attributeBonus(reactor, reaction, C.DEFENSE_PER_POINT)) * cloverMult(reactor, reaction) * physical * spread * gaps));
       damage -= absorbed;
       log += guardian
         ? `\n${reaction.emoji} ${guardian.name} usou **${reaction.name}** para proteger ${defender.name} e absorveu ${absorbed} de dano.`
         : `\n${reaction.emoji} ${defender.name} usou **${reaction.name}** e absorveu ${absorbed} de dano.`;
       if (spread < 1) log += `\n↔️ **${attack.name}** veio de vários lados: o muro só segurou uma parte.`;
+      if (gaps < 1) log += `\n${attack.pierceText ?? `🗡️ Parte de **${attack.name}** passou pelas brechas da defesa.`}`;
       // Barreira com espinhos (`thorns`): quem atacou se fere nela (nunca morre disso) e sofre os efeitos da barreira
       if (reaction.thorns) {
         const hurt = rand(reaction.thorns);
@@ -647,5 +670,5 @@ function nextTurn(battle) {
 
 module.exports = {
   createBattle, getBattle, inAnyBattle, endBattle, currentPlayer, enemiesOf, alliesOf, isAlive, winnerTeam, victoryText, collectFallen, needsTarget, findPlayer, abilitiesOf, abilityOf, ownedIds, abilityCost, resourceOf, resourceLabel, canAfford, spend, reactionBlock, clampMoves,
-  planBonus, applyBonus, guardOptions, isOccupied, footprint, summonDistance, enemySummons, hitSummon, damageSummon, placePlayer, allPlaced, checkStep, movePlayer, startActions, resolveAttack, nextTurn,
+  planBonus, applyBonus, boostMovement, guardOptions, decoyFor, isOccupied, footprint, summonDistance, enemySummons, hitSummon, damageSummon, placePlayer, allPlaced, checkStep, movePlayer, startActions, resolveAttack, nextTurn,
 };
