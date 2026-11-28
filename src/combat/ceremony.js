@@ -27,9 +27,11 @@ function pickWeighted(weights) {
 }
 
 // Raridade pela chance dela; dentro da raridade, todos os grimórios têm a mesma chance
-function rollGrimoire() {
+// `exclude`: id que não pode sair (o spin nunca devolve o grimório que o jogador já tem)
+function rollGrimoire(exclude) {
   const rarity = pickWeighted(Object.fromEntries(Object.keys(RARITIES).map(r => [r, chanceOf(r)])));
-  const pool = Object.values(grimoires).filter(g => g.rarity === rarity);
+  const pool = Object.values(grimoires).filter(g => g.rarity === rarity && g.id !== exclude);
+  if (!pool.length) return rollGrimoire(exclude);
   return pool[Math.floor(Math.random() * pool.length)];
 }
 
@@ -38,6 +40,7 @@ const rollClovers = () => Number(pickWeighted(C.CLOVER_CHANCES));
 // ---- Desenho ----
 
 const LEFT = { x: 20, y: 74, w: 300, h: 140 };   // roleta do grimório
+const WIDE = { x: 60, y: 74, w: 360, h: 140 };   // roleta do grimório sozinha (spin de grimório)
 const RIGHT = { x: 336, y: 74, w: 124, h: 140 }; // roleta do trevo
 const ITEM = 46;                                  // altura de cada item das roletas
 const CLOVER_COLORS = { 3: '#3fbf5a', 4: '#2fd08a', 5: '#3a3a48' };
@@ -80,7 +83,7 @@ function drawClover(ctx, cx, cy, size, n) {
   ctx.restore();
 }
 
-function background(ctx, glow) {
+function background(ctx, glow, box, withClover) {
   const g = ctx.createLinearGradient(0, 0, 0, H);
   g.addColorStop(0, '#0d0906');
   g.addColorStop(1, '#2a1a0e');
@@ -112,8 +115,8 @@ function background(ctx, glow) {
   ctx.fillText('TORRE DOS GRIMÓRIOS', W / 2, 26);
   ctx.font = `13px "${FONT}"`;
   ctx.fillStyle = '#b59a68';
-  ctx.fillText('GRIMÓRIO', LEFT.x + LEFT.w / 2, LEFT.y - 12);
-  ctx.fillText('TREVO', RIGHT.x + RIGHT.w / 2, RIGHT.y - 12);
+  ctx.fillText('GRIMÓRIO', box.x + box.w / 2, box.y - 12);
+  if (withClover) ctx.fillText('TREVO', RIGHT.x + RIGHT.w / 2, RIGHT.y - 12);
 }
 
 // Uma roleta: `items` desenhados por `drawItem`, rolada até `offset` (em pixels); `stopped` acende a moldura
@@ -174,29 +177,30 @@ function strip(pool, result, count) {
 function frame(ctx, state) {
   const { grimoire, clovers, names, leaves, gOff, cOff, done } = state;
   const color = done ? RARITY_COLORS[grimoire.rarity] : null;
-  background(ctx, color);
-  reel(ctx, LEFT, names, gOff, drawName(ctx), state.gDone ? RARITY_COLORS[grimoire.rarity] : null);
-  reel(ctx, RIGHT, leaves, cOff, drawLeaves(ctx), state.cDone ? clovers === 5 ? '#c0392b' : CLOVER_COLORS[clovers] : null);
+  const box = clovers ? LEFT : WIDE;
+  background(ctx, color, box, !!clovers);
+  reel(ctx, box, names, gOff, drawName(ctx), state.gDone ? RARITY_COLORS[grimoire.rarity] : null);
+  if (clovers) reel(ctx, RIGHT, leaves, cOff, drawLeaves(ctx), state.cDone ? clovers === 5 ? '#c0392b' : CLOVER_COLORS[clovers] : null);
   if (state.gDone) {
     ctx.font = `18px "${FONT}"`;
     ctx.fillStyle = RARITY_COLORS[grimoire.rarity];
-    ctx.fillText(`${RARITIES[grimoire.rarity].name.toUpperCase()} · ${RARITIES[grimoire.rarity].chance}`, LEFT.x + LEFT.w / 2, LEFT.y + LEFT.h + 22);
+    ctx.fillText(`${RARITIES[grimoire.rarity].name.toUpperCase()} · ${RARITIES[grimoire.rarity].chance}`, box.x + box.w / 2, box.y + box.h + 22);
   }
-  if (state.cDone) {
+  if (clovers && state.cDone) {
     ctx.font = `15px "${FONT}"`;
     ctx.fillStyle = clovers === 5 ? '#ff6b5b' : '#9fe0a8';
     ctx.fillText(`${clovers} FOLHAS`, RIGHT.x + RIGHT.w / 2, RIGHT.y + RIGHT.h + 22);
   }
 }
 
-// Renderiza a roleta. Retorna { gif: Buffer (animação, roda uma vez), png: Buffer (o quadro final) }.
+// Renderiza a roleta (sem `clovers`, só a do grimório: spin de grimório). Retorna { gif: Buffer (animação, roda uma vez), png: Buffer (o quadro final) }.
 function renderCeremony(grimoire, clovers) {
   const canvas = createCanvas(W, H);
   const ctx = canvas.getContext('2d');
   const names = strip(Object.values(grimoires), grimoire, 34);
-  const leaves = strip([3, 3, 3, 4, 4, 5], clovers, 22);
+  const leaves = clovers ? strip([3, 3, 3, 4, 4, 5], clovers, 22) : [];
   const G_FRAMES = 60;
-  const C_FRAMES = 78;
+  const C_FRAMES = clovers ? 78 : G_FRAMES;
   const gif = GIFEncoder();
   const frames = [];
   for (let f = 0; f <= C_FRAMES; f++) {
@@ -206,7 +210,7 @@ function renderCeremony(grimoire, clovers) {
       grimoire, clovers, names, leaves,
       gOff: easeOut(gt) * (names.length - 1) * ITEM,
       cOff: easeOut(ct) * (leaves.length - 1) * ITEM,
-      gDone: gt >= 1, cDone: ct >= 1, done: ct >= 1,
+      gDone: gt >= 1, cDone: ct >= 1, done: ct >= 1 && gt >= 1,
     });
     frames.push({ data: new Uint8ClampedArray(ctx.getImageData(0, 0, W, H).data), delay: f === C_FRAMES ? 6000 : f === G_FRAMES ? 500 : 50 });
   }
