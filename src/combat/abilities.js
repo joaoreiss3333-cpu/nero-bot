@@ -1457,6 +1457,92 @@ const abilities = {
     ],
   },
 
+  // ---- Grimório dos Fios (RARO) ----
+  // Fios quase invisíveis que controlam o corpo do alvo, uma rede que prende vários, o gato Rouge que muda o destino
+  // (esquiva que também protege aliados) e criações de fios que distraem: a Marionete Gigante e os Bonecos-isca.
+  // Escala de atributo da raridade (1,15x).
+  // Árvore: Boneca Dançante -> { Rede de Fios }, { Fio Vermelho do Destino }, { Bonecos de Fios -> Marionete Gigante }.
+  // Fios invisíveis prendem o alvo e controlam o corpo dele como uma marionete: curto alcance, difícil de esquivar
+  boneca_dancante: {
+    id: 'boneca_dancante', name: 'Boneca Dançante', description: 'Prende o alvo com fios praticamente invisíveis, que nem a mana detecta, e controla o corpo dele como uma marionete. Golpe de curto alcance, difícil de esquivar, que pode deixar o alvo Paralisado (o corpo não obedece: não se move nem reage).', actionText: 'Boneca Dançante', gif: 'fios_boneca_dancante.gif', grimoire: 'fios', magic: true, element: 'fios',
+    type: 'attack', range: 2, damage: [8, 12], attribute: 'magiaOfensiva', manaCost: 22, dodgePenalty: 0.2,
+    applies: [{ effect: 'paralisado', turns: 1, chance: 0.5, to: 'enemy' }],
+    minLevel: 4, // raiz da árvore dos Fios
+    // Rank II: mais dano e os fios pegam o corpo com mais frequência
+    ranks: [
+      { minLevel: 16, damage: [11, 16], applies: [{ effect: 'paralisado', turns: 1, chance: 0.7, to: 'enemy' }] },
+    ],
+  },
+  // Rede de fios lançada no alvo: prende ele e todo inimigo colado nele (área em volta do alvo, médio alcance)
+  rede_de_fios: {
+    id: 'rede_de_fios', name: 'Rede de Fios', description: 'Movimenta as mãos e libera vários fios que se entrelaçam numa grande rede, capaz de envolver e prender vários alvos numa área. O alvo e todos os inimigos colados nele ficam Presos (não se movem).', actionText: 'Rede de Fios', gif: 'fios_rede_de_fios.gif', grimoire: 'fios', magic: true,
+    type: 'bonus', usesAttack: true, manaCost: 32, cooldown: 4, targetRange: 4, area: { radius: 1, atTarget: true },
+    applies: [{ effect: 'preso', turns: 2, to: 'enemy' }],
+    minLevel: 8, after: 'boneca_dancante',
+    // Rank II: rede maior, que segura por mais tempo
+    ranks: [
+      { minLevel: 22, area: { radius: 2, atTarget: true }, applies: [{ effect: 'preso', turns: 3, to: 'enemy' }] },
+    ],
+  },
+  // O gato Rouge, feito de linhas vermelhas, muda o destino: esquiva que também salva aliados próximos, mais forte contra golpes fatais
+  fio_vermelho_do_destino: {
+    id: 'fio_vermelho_do_destino', name: 'Fio Vermelho do Destino — "Rouge"', description: 'Gera um gato de linhas vermelhas capaz de controlar o destino: ao tocar alguém com quem você tem laços, transforma um golpe certo num golpe que não acerta. Reação de esquiva que protege você ou um aliado a até 3 casas, e fica muito mais forte quando o golpe seria fatal.', actionText: 'Fio Vermelho do Destino — "Rouge"', gif: 'fios_fio_vermelho_do_destino.gif', grimoire: 'fios', magic: true,
+    type: 'reaction', kind: 'dodge', chance: 0.4, manaCost: 32, cooldown: 3, emoji: '🐈', ignoresSpeed: true,
+    guardsAllies: 3, fateBonus: 0.3,
+    dodgeText: (reactor, defender, attacker, fatal) => (reactor === defender
+      ? `🐈 Rouge tocou ${defender.name} e mudou o destino${fatal ? ' de um golpe fatal' : ''}: o ataque de ${attacker.name} não acertou!`
+      : `🐈 Rouge, o gato de ${reactor.name}, tocou ${defender.name} e mudou o destino${fatal ? ' de um golpe fatal' : ''}: o ataque de ${attacker.name} não acertou!`),
+    minLevel: 16, after: 'boneca_dancante',
+    // Rank II: o gato muda o destino com mais facilidade
+    ranks: [
+      { minLevel: 30, chance: 0.5, fateBonus: 0.35 },
+    ],
+  },
+  // Bonecos de fios que imitam pessoas e criaturas: iscas que atraem os ataques contra você ou qualquer aliado
+  bonecos_de_fios: {
+    id: 'bonecos_de_fios', name: 'Bonecos de Fios', description: 'Constrói com os fios bonecos de vários formatos, capazes de imitar criaturas ou pessoas, para confundir os adversários e atrair a atenção deles. Ação bônus que invoca 2 bonecos frágeis no mapa: enquanto existirem, cada ataque contra você ou um aliado pode acertar um deles no lugar (15% por boneco).', actionText: 'Bonecos de Fios', gif: 'fios_bonecos_de_fios.gif', grimoire: 'fios', magic: true,
+    type: 'bonus', manaCost: 35, cooldown: 5, attribute: 'magiaOfensiva',
+    summon: {
+      count: 2, hp: 10, damage: [1, 3], share: 0.1, decoy: 0.15, decoyTeam: true, label: 'Boneco de Fios', icon: 'boneco_de_fios.png', emoji: '🪆', remains: 'fios soltos',
+      text: (owner, n, hp) => (n
+        ? `🪆 ${owner.name} costurou **${n} Boneco(s) de Fios**, com ${hp} de vida cada. Eles distraem os inimigos e atraem os golpes para si.`
+        : `🪆 Os fios de ${owner.name} não encontraram espaço livre para formar os bonecos.`),
+    },
+    minLevel: 12, after: 'boneca_dancante',
+    // Rank II: um boneco a mais e mais resistentes
+    ranks: [
+      { minLevel: 26, summon: {
+        count: 3, hp: 14, damage: [2, 4], share: 0.1, decoy: 0.15, decoyTeam: true, label: 'Boneco de Fios', icon: 'boneco_de_fios.png', emoji: '🪆', remains: 'fios soltos',
+        text: (owner, n, hp) => (n
+          ? `🪆 ${owner.name} costurou **${n} Boneco(s) de Fios**, com ${hp} de vida cada. Eles distraem os inimigos e atraem os golpes para si.`
+          : `🪆 Os fios de ${owner.name} não encontraram espaço livre para formar os bonecos.`),
+      } },
+    ],
+  },
+  // Marionete humanoide enorme (3×3): intimida e distrai vários inimigos (o golpe pega todos colados e os deixa com Cegueira)
+  marionete_gigante: {
+    id: 'marionete_gigante', name: 'Marionete Gigante', description: 'Reúne e entrelaça uma grande quantidade de fios numa enorme marionete humanoide, movida pelos fios, que intimida e distrai vários inimigos. Ação bônus que invoca a marionete (ocupa 3×3 casas): o golpe dela acerta todos os inimigos colados nela e os deixa com Cegueira (erram mais golpes).', actionText: 'Marionete Gigante', gif: 'fios_marionete_gigante.gif', grimoire: 'fios', magic: true,
+    type: 'bonus', manaCost: 60, cooldown: 5, attribute: 'magiaOfensiva',
+    summon: {
+      count: 1, size: 3, hp: 70, damage: [5, 8], share: 0.4, cleave: true, label: 'Marionete Gigante', icon: 'marionete_gigante.png', emoji: '🎎', remains: 'fios soltos',
+      applies: [{ effect: 'cegueira', turns: 1, power: 0.25, to: 'enemy' }],
+      text: (owner, n, hp) => (n
+        ? `🎎 ${owner.name} ergueu uma **Marionete Gigante** de fios, com ${hp} de vida. Ela intimida e distrai todos os inimigos por perto.`
+        : `🎎 Os fios de ${owner.name} não encontraram espaço livre para formar a Marionete Gigante.`),
+    },
+    minLevel: 22, after: 'bonecos_de_fios',
+    // Rank II: marionete maior e mais intimidadora
+    ranks: [
+      { minLevel: 34, summon: {
+        count: 1, size: 3, hp: 95, damage: [7, 11], share: 0.4, cleave: true, label: 'Marionete Gigante', icon: 'marionete_gigante.png', emoji: '🎎', remains: 'fios soltos',
+        applies: [{ effect: 'cegueira', turns: 2, power: 0.3, to: 'enemy' }],
+        text: (owner, n, hp) => (n
+          ? `🎎 ${owner.name} ergueu uma **Marionete Gigante** de fios, com ${hp} de vida. Ela intimida e distrai todos os inimigos por perto.`
+          : `🎎 Os fios de ${owner.name} não encontraram espaço livre para formar a Marionete Gigante.`),
+      } },
+    ],
+  },
+
   // ---- Grimório do Espelho (RARO) ----
   // Espelhos que disparam e refletem raios de luz (longo alcance), teletransporte até um espelho, reflexo de magias e
   // a Duplicata Real: um clone saído do espelho que luta sozinho e libera o Refrão de Reflexão Dupla. Escala da raridade (1,15x).

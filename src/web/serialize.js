@@ -55,13 +55,14 @@ function details(a) {
   if (a.absorb) out.push(`Absorve ${a.absorb[0]}–${a.absorb[1]}${a.attribute ? ` + ${ATTRIBUTES[a.attribute]}` : ''}`);
   if (a.range) out.push(`Alcance ${a.range}`);
   if (a.targetRange) out.push(`Alcance ${a.targetRange}`);
-  if (a.area) out.push(`Área de ${a.area.radius} casas`);
+  if (a.area) out.push(a.area.atTarget ? `Área de ${a.area.radius} casa(s) em volta do alvo` : `Área de ${a.area.radius} casas`);
   if (a.radius) out.push(`Raio de ${a.radius} casas`);
   if (a.splash) out.push(`Respingo: ${Math.round(a.splash.share * 100)}% do dano a até ${a.splash.radius} casa(s) do alvo`);
   if (a.ignoreBlock) out.push('Ignora Bloqueio');
   if (a.pierceBlock) out.push(`Passa pelas brechas: o Bloqueio segura só ${Math.round((1 - a.pierceBlock) * 100)}% do normal`);
   if (a.cutsThrough) out.push('Funciona até contra golpes que ignoram Bloqueio');
   if (a.guardsAllies) out.push(`Também protege um aliado a até ${a.guardsAllies} casas que for atacado`);
+  if (a.fateBonus) out.push(`+${Math.round(a.fateBonus * 100)}% de chance quando o golpe seria fatal`);
   if (a.thorns) out.push(`Espinhos: ${a.thorns[0]}–${a.thorns[1]} de dano em quem atacar`);
   if (a.physicalBonus) out.push(`Absorve +${Math.round((a.physicalBonus - 1) * 100)}% contra ataques físicos`);
   if (a.weakVsSplash) out.push(`Só cobre uma direção: contra golpes em área absorve ${Math.round(a.weakVsSplash * 100)}%`);
@@ -96,7 +97,7 @@ function details(a) {
     if (s.push) out.push(`O impacto arremessa o alvo ${s.push} casas`);
     if (s.placed) out.push(`Nasce onde você escolher, até ${a.destRange} casas (direcao e casas)`);
     if (s.cleave) out.push('O golpe acerta todos os inimigos colados nela');
-    if (s.decoy) out.push(`Isca: cada uma dá ${Math.round(s.decoy * 100)}% de chance de um ataque contra você acertá-la no lugar (até 50%)`);
+    if (s.decoy) out.push(`Isca: cada uma dá ${Math.round(s.decoy * 100)}% de chance de um ataque contra ${s.decoyTeam ? 'você ou um aliado' : 'você'} acertá-la no lugar (até 50%)`);
     if (s.armor) out.push(`Armadura: sofre ${Math.round(s.armor * 100)}% menos dano`);
   }
   if (a.restoreMana) out.push(`Recupera ${a.restoreMana[0]}–${a.restoreMana[1]} de mana`);

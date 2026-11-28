@@ -183,9 +183,11 @@ module.exports = {
     const plan = planBonus(battle, me, ability, interaction.options.getString('direcao'), interaction.options.getInteger('casas'), foe);
     if (plan.error) return fail(interaction, plan.error);
     // Ação bônus em área (`area`): atinge todos os inimigos dentro do raio, a partir de quem usou
-    const inArea = ability.area ? enemiesOf(battle, me).filter(e => distance(me.pos, e.pos) <= ability.area.radius) : null;
+    // (`area.atTarget`, ex: Rede de Fios: o raio é em volta do alvo, que precisa estar no alcance `targetRange`)
+    const center = ability.area?.atTarget ? foe.pos : me.pos;
+    const inArea = ability.area ? enemiesOf(battle, me).filter(e => distance(center, e.pos) <= ability.area.radius) : null;
     // Magias de área com dano também valem só contra invocações inimigas dentro da área
-    const summonsInArea = ability.area && ability.damage ? enemySummons(battle, me).filter(s => summonDistance(s, me.pos) <= ability.area.radius) : [];
+    const summonsInArea = ability.area && ability.damage ? enemySummons(battle, me).filter(s => summonDistance(s, center) <= ability.area.radius) : [];
     if (ability.area && !inArea.length && !summonsInArea.length) return fail(interaction, `Nenhum inimigo dentro da área de **${ability.name}** (${ability.area.radius} casas).`);
     // Checagem própria da habilidade antes de gastar mana (ex: a Cópia precisa de uma magia para copiar)
     const opts = { copyId: interaction.options.getString('copiar') };

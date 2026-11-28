@@ -254,7 +254,7 @@ const fits = (battle, pos, size, self) => footprint({ pos, size }).every(c => in
 // Planeja o teleporte de uma ação bônus (`teleport: 'self' | 'enemy'`): o destino é N casas numa direção (o mapa não mostra
 // coordenadas no combate). Retorna { dest } (ou {} se a habilidade não teleporta) ou { error }.
 // Uma ação bônus precisa de alvo inimigo se tiver alcance de alvo, teleportar o inimigo, empurrar ou aplicar efeito nele
-const needsTarget = ability => !ability.area && (ability.type === 'attack' || ability.targetRange !== undefined || ability.teleport === 'enemy'
+const needsTarget = ability => (!ability.area || ability.area.atTarget) && (ability.type === 'attack' || ability.targetRange !== undefined || ability.teleport === 'enemy'
   || !!ability.push || (ability.applies ?? []).some(a => a.to === 'enemy'));
 
 function planBonus(battle, me, ability, dir, steps, foe) {
@@ -302,7 +302,7 @@ function freeCellsNear(battle, from, except) {
 // Outros campos da invocação: `cleave` (o ataque pega todos os inimigos colados nela), `armor` (fração do dano que ela não sofre),
 // `remains` (do que ela se desfaz ao ser destruída, ex: 'areia').
 function summonClones(battle, owner, ability, at = null) {
-  const { count, damage, share, label, size = 1, push, look, emoji, icon, hp, linkedActive, applies, cleave, armor, remains, decoy } = ability.summon;
+  const { count, damage, share, label, size = 1, push, look, emoji, icon, hp, linkedActive, applies, cleave, armor, remains, decoy, decoyTeam } = ability.summon;
   battle.summons = battle.summons.filter(s => !(s.ownerId === owner.id && s.source === ability.id));
   // Cantos livres mais perto do dono (ou da casa escolhida) onde a invocação inteira cabe, sem uma encostar na outra
   const cells = [];
@@ -314,7 +314,7 @@ function summonClones(battle, owner, ability, at = null) {
   for (const pos of cells) {
     battle.summons.push({
       id: `s${battle.summonSeq = (battle.summonSeq ?? 0) + 1}`, source: ability.id, hp, maxHp: hp, linkedActive: linkedActive?.id,
-      ownerId: owner.id, name: `${label ?? 'Clone'} de ${owner.name}`, pos, damage, size, push, look, emoji, icon, applies, cleave, armor, remains, decoy,
+      ownerId: owner.id, name: `${label ?? 'Clone'} de ${owner.name}`, pos, damage, size, push, look, emoji, icon, applies, cleave, armor, remains, decoy, decoyTeam,
       bonus: Math.round(attributeBonus(owner, ability) * share), mult: cloverMult(owner, ability), // mult: as folhas do grimório do dono
     });
   }
@@ -335,8 +335,11 @@ function destroySummon(battle, summon) {
 
 // Clones-isca (`summon.decoy`, Meus Belos Clones): quando o dono é alvo de um ataque, cada clone vivo dá `decoy` de chance
 // (até 50% no total) de o golpe acertar um deles no lugar. Retorna o clone atingido, ou null.
+// `decoyTeam` (Bonecos de Fios): a isca atrai ataques contra qualquer aliado do dono, não só contra ele.
 function decoyFor(battle, defender) {
-  const decoys = (battle.summons ?? []).filter(s => s.ownerId === defender.id && s.decoy);
+  const teamOf = id => battle.players.find(p => p.id === id)?.team;
+  const decoys = (battle.summons ?? []).filter(s => s.decoy
+    && (s.ownerId === defender.id || (s.decoyTeam && teamOf(s.ownerId) === defender.team)));
   if (!decoys.length) return null;
   const chance = Math.min(0.5, decoys.reduce((sum, s) => sum + s.decoy, 0));
   return Math.random() < chance ? decoys[Math.floor(Math.random() * decoys.length)] : null;
@@ -526,13 +529,17 @@ function resolveAttack(attacker, defender, attack, reaction, battle, guardian = 
     } else if (attack.cutsSpace && reaction.grimoire === 'espaco' && ['capture', 'reflect'].includes(reaction.kind)) {
       log += `\n${reaction.emoji} ${defender.name} usou **${reaction.name}**, mas **${attack.name}** corta a magia espacial ao meio: a defesa falhou.`;
     } else if (reaction.kind === 'dodge') {
+      // `fateBonus` (Fio Vermelho do Destino): chance extra quando o golpe derrubaria o alvo
+      const fatal = damage >= defender.hp;
       const chance = Math.max(0, Math.min(
         C.DODGE_CHANCE_CAP,
-        reaction.chance + dexterityDodge(defender) + fx.getMods(defender).dodgeDelta - (reaction.ignoresSpeed ? 0 : attack.dodgePenalty ?? 0), // golpes que cercam ou perseguem o alvo (dodgePenalty) são mais difíceis de esquivar; `ignoresSpeed` (Deslocamento Atemporal) não liga para isso
+        reaction.chance + dexterityDodge(reactor) + fx.getMods(reactor).dodgeDelta - (reaction.ignoresSpeed ? 0 : attack.dodgePenalty ?? 0) // golpes que cercam ou perseguem o alvo (dodgePenalty) são mais difíceis de esquivar; `ignoresSpeed` (Deslocamento Atemporal) não liga para isso
+          + (fatal ? reaction.fateBonus ?? 0 : 0),
       ));
       if (Math.random() < chance) {
         damage = 0;
-        log += `\n${reaction.emoji} ${defender.name} usou **${reaction.name}** e desviou! Nenhum dano.`;
+        if (reaction.dodgeText) log += `\n${reaction.dodgeText(reactor, defender, attacker, fatal)}`;
+        else log += `\n${reaction.emoji} ${defender.name} usou **${reaction.name}** e desviou! Nenhum dano.`;
         // `blink` (Salto Fotônico): reaparece numa casa livre a até `blink` casas, a mais longe possível do atacante.
         // `blinkTo: 'attacker'` (Mudança de Espelhos): reaparece colado no atacante, para surpreendê-lo
         if (battle && reaction.blink && defender.pos && attacker.pos && !fx.getMods(defender).noMove) {
@@ -546,7 +553,7 @@ function resolveAttack(attacker, defender, attack, reaction, battle, guardian = 
           }
         }
       } else {
-        log += `\n${reaction.emoji} ${defender.name} tentou **${reaction.name}**, mas falhou.`;
+        log += `\n${reaction.emoji} ${reactor.name} tentou **${reaction.name}**${guardian ? ` para proteger ${defender.name}` : ''}, mas falhou.`;
       }
     } else if (reaction.kind === 'capture') {
       // Captura a magia: ela é anulada; se a reação tiver `applies`, quem a lançou sofre esses efeitos
