@@ -115,6 +115,7 @@ module.exports = {
     }
     const mods = getMods(me);
     if (mods.noAct) return fail(interaction, 'Você não consegue agir neste turno por causa de um efeito (atordoado, dormindo...).');
+    if (mods.noMagic && ability.magic) return fail(interaction, 'Você está **Selado**: não consegue usar magias agora (golpes físicos ainda funcionam).');
     if (mods.oneAction && (battle.turn.attacked || battle.turn.bonusUsed)) {
       return fail(interaction, 'O **Sonolento** só deixa você fazer uma ação por turno.');
     }

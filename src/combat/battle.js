@@ -185,6 +185,7 @@ const hpCostOf = (player, ability) => Math.round(player.maxHp * (ability.hpCost 
 function reactionBlock(player, reaction, attack) {
   const mods = fx.getMods(player);
   if (mods.noReact) return 'não consegue reagir';
+  if (mods.noMagic && reaction.magic) return 'está Selado e não consegue usar magias';
   if (reaction.onlyVsMagic && attack && !attack.magic) return 'só pode usar isso contra magia';
   if (mods.noDodge && reaction.kind === 'dodge') return 'não consegue esquivar';
   if (player.cooldowns?.[reaction.id] > 0) return 'está com essa reação em recarga';
@@ -643,6 +644,7 @@ function resolveAttack(attacker, defender, attack, reaction, battle, guardian = 
       const def = fx.getEffect(id);
       lines.push(attack.removesText?.(defender, def) ?? `${def.emoji} **${def.name}** de ${defender.name} acabou.`);
     }
+    if (attack.senseText) lines.push(attack.senseText(attacker, defender)); // `senseText` (Corrente Constritora): quem prende sente a magia do alvo
     const activeLine = fx.applyAbilityActive(attack, attacker); // ex: a Garra de Urso acende o Instinto Selvagem em quem bateu
     if (activeLine) lines.push(activeLine);
     if (battle && attack.displace && displaceFar(battle, defender, attacker.pos, attack.displace)) {

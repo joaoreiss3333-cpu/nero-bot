@@ -36,6 +36,7 @@ const EFFECTS = {
   preso: { name: 'Preso', emoji: '🌿', mods: { noMove: true }, desc: 'Não se move (ainda ataca e reage).' },
   imobilizado: { name: 'Imobilizado', emoji: '⛓️', mods: { noMove: true, noDodge: true }, desc: 'Não se move nem esquiva.' },
   paralisado: { name: 'Paralisado', emoji: '🕰️', mods: { noMove: true, noReact: true }, desc: 'Não se move nem reage (ainda ataca).' },
+  selado: { name: 'Selado', emoji: '🔒', mods: { noMagic: true }, desc: 'Não consegue usar magias (ainda usa golpes físicos e as reações básicas).' },
   atordoado: { name: 'Atordoado', emoji: '💫', mods: { noAct: true, noMove: true, noReact: true, skipTurn: true }, desc: 'Perde o turno inteiro.' },
   sonolento: {
     name: 'Sonolento', emoji: '😴', stackable: true, endsOnHit: true,
@@ -56,7 +57,7 @@ const getEffect = id => EFFECTS[id];
 const NEUTRAL_MODS = () => ({
   moveDelta: 0, dodgeDelta: 0, damageBonus: 0, critChance: 0, missChance: 0, magicResist: 0, damageResist: 0, // magicResist: fração do dano de magia que o dono não sofre
   visionCap: Infinity, energyCostMult: 1,
-  noMove: false, noAct: false, noReact: false, noDodge: false, oneAction: false, skipTurn: false,
+  noMove: false, noAct: false, noReact: false, noDodge: false, noMagic: false, oneAction: false, skipTurn: false,
 });
 
 function mergeMods(total, mods) {

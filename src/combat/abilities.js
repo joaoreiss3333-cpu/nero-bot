@@ -1597,6 +1597,70 @@ const abilities = {
     minLevel: 26, after: 'manopla_de_pedra',
   },
 
+  // ---- Grimório da Corrente (COMUM) ----
+  // Correntes de ferro que perseguem, perfuram e arremessam o alvo, pesos que quebram defesas, barreiras de correntes e a
+  // Formação Constritora, que imobiliza e sela a magia do alvo. Escala de atributo da raridade (1x).
+  // Só a raiz tem rank: com 7 magias, a árvore cresce pela escalada entre elas.
+  // Árvore: Corrente de Escorpião -> { Dança da Víbora Impiedosa -> Formação Mágica da Corrente de Ferro Constritora },
+  //         { Corrente Pesada -> Defesa de Corrente Pesada }, { Fortaleza de Correntes -> Contra-ataque Automático de Correntes }.
+  // Corrente ponderada que se estende e persegue o alvo: longo alcance, difícil de esquivar e passa um pouco das defesas
+  corrente_de_escorpiao: {
+    id: 'corrente_de_escorpiao', name: 'Corrente de Escorpião', description: 'Cria uma corrente ponderada que se estende a qualquer comprimento e persegue o alvo, forte o bastante para romper vários espelhos sem perder velocidade. Ataque de longo alcance, barato, difícil de esquivar e que passa um pouco pelas defesas.', actionText: 'Corrente de Escorpião', gif: 'corrente_corrente_de_escorpiao.gif', grimoire: 'corrente', magic: true, element: 'corrente',
+    type: 'attack', range: 5, damage: [8, 12], attribute: 'magiaOfensiva', manaCost: 16, dodgePenalty: 0.15, pierceBlock: 0.25,
+    pierceText: '⛓️ A corrente rompeu parte da defesa sem perder velocidade.',
+    minLevel: 4, // raiz da árvore da Corrente
+    // Rank II: corrente mais pesada, mais dano
+    ranks: [
+      { minLevel: 16, damage: [11, 15] },
+    ],
+  },
+  // Várias correntes perfuram o alvo de todas as direções e o arremessam longe
+  danca_da_vibora_impiedosa: {
+    id: 'danca_da_vibora_impiedosa', name: 'Dança da Víbora Impiedosa', description: 'Cria várias correntes manipuladas à vontade e as arremessa no alvo, perfurando-o em várias direções ao mesmo tempo; no fim, as correntes o arremessam contra o chão ou uma parede. Ataque de longo alcance que deixa o alvo Sangrando e o empurra 2 casas.', actionText: 'Dança da Víbora Impiedosa', gif: 'corrente_danca_da_vibora_impiedosa.gif', grimoire: 'corrente', magic: true, element: 'corrente',
+    type: 'attack', range: 5, damage: [12, 17], attribute: 'magiaOfensiva', manaCost: 30, cooldown: 2, push: 2,
+    applies: [{ effect: 'sangramento', turns: 3, stacks: 2, to: 'enemy' }],
+    minLevel: 12, after: 'corrente_de_escorpiao',
+  },
+  // Correntes que envolvem e cravam o alvo no chão: imobiliza, sela a magia dele e revela quanta mana ele tem
+  formacao_corrente_constritora: {
+    id: 'formacao_corrente_constritora', name: 'Formação Mágica da Corrente de Ferro Constritora', description: 'Cria várias correntes que envolvem o alvo pelo tronco ou pelo corpo inteiro e crava as pontas de flecha no chão, mantendo-o no lugar. Quem prende sente a magia do aprisionado, e as correntes o impedem de usar qualquer feitiço, por mais poder mágico que ele tenha. Longo alcance, pouco dano: deixa o alvo Imobilizado e Selado (sem magias) e mostra a mana dele.', actionText: 'Formação Mágica da Corrente de Ferro Constritora', gif: 'corrente_formacao_constritora.gif', grimoire: 'corrente', magic: true, element: 'corrente',
+    type: 'attack', range: 5, damage: [6, 10], attribute: 'magiaOfensiva', manaCost: 42, cooldown: 4,
+    applies: [{ effect: 'imobilizado', turns: 2, to: 'enemy' }, { effect: 'selado', turns: 2, to: 'enemy' }],
+    senseText: (me, foe) => (foe.mana > 0
+      ? `🔗 ${me.name} sentiu a magia de ${foe.name} pelas correntes: **${foe.mana}/${foe.maxMana}** de mana.`
+      : `🔗 ${me.name} sentiu pelas correntes que ${foe.name} não tem magia nenhuma.`),
+    cost: 4, // a magia mais forte da Corrente é a mais cara da árvore
+    minLevel: 24, after: 'danca_da_vibora_impiedosa',
+  },
+  // Corrente com um grande peso esférico: médio alcance, forte e quebra defesas
+  corrente_pesada: {
+    id: 'corrente_pesada', name: 'Corrente Pesada', description: 'Cria uma corrente com um grande peso esférico, denso o bastante para quebrar rochas. Ataque de médio alcance, forte, que esmaga as defesas: o Bloqueio segura bem menos.', actionText: 'Corrente Pesada', gif: 'corrente_corrente_pesada.gif', grimoire: 'corrente', magic: true, element: 'corrente',
+    type: 'attack', range: 3, damage: [12, 17], attribute: 'magiaOfensiva', manaCost: 26, cooldown: 2, pierceBlock: 0.4,
+    pierceText: '🪨 O peso esmagou parte da defesa.',
+    minLevel: 10, after: 'corrente_de_escorpiao',
+  },
+  // A esfera da Corrente Pesada vira escudo: a defesa mais resistente da Corrente, ainda melhor contra golpes físicos
+  defesa_de_corrente_pesada: {
+    id: 'defesa_de_corrente_pesada', name: 'Defesa de Corrente Pesada', description: 'Invoca uma enorme esfera metálica presa a uma corrente e a posiciona à frente como escudo. Pela densidade, ela intercepta ataques físicos e bloqueia magias. Reação de bloqueio que absorve muito dano, ainda mais contra golpes físicos.', actionText: 'Defesa de Corrente Pesada', gif: 'corrente_defesa_de_corrente_pesada.gif', grimoire: 'corrente', magic: true,
+    type: 'reaction', kind: 'block', absorb: [11, 16], attribute: 'magiaDefensiva', manaCost: 30, cooldown: 2, emoji: '⚫', physicalBonus: 1.2,
+    minLevel: 18, after: 'corrente_pesada',
+  },
+  // Correntes entrelaçadas numa barreira à frente: segura golpes físicos e mágicos
+  fortaleza_de_correntes: {
+    id: 'fortaleza_de_correntes', name: 'Fortaleza de Correntes', description: 'Manifesta muitas correntes de ferro que se entrelaçam rapidamente numa barreira física resistente à sua frente, capaz de bloquear golpes físicos e interceptar magias. Reação de bloqueio que absorve parte do golpe.', actionText: 'Fortaleza de Correntes', gif: 'corrente_fortaleza_de_correntes.gif', grimoire: 'corrente', magic: true,
+    type: 'reaction', kind: 'block', absorb: [7, 11], attribute: 'magiaDefensiva', manaCost: 22, emoji: '⛓️',
+    minLevel: 8, after: 'corrente_de_escorpiao',
+  },
+  // Correntes sempre girando em volta: avançam sozinhas contra a magia que vem e chicoteiam quem a lançou, de longe
+  contra_ataque_automatico_de_correntes: {
+    id: 'contra_ataque_automatico_de_correntes', name: 'Contra-ataque Automático de Correntes', description: 'Manifesta correntes de ferro em movimento constante ao seu redor. Quando uma magia ofensiva se aproxima, elas avançam sozinhas para interceptá-la e neutralizá-la antes que chegue, e ainda atingem quem a lançou. Reação só contra magia: absorve muito dano e fere o conjurador, esteja ele longe ou perto.', actionText: 'Contra-ataque Automático de Correntes', gif: 'corrente_contra_ataque_automatico.gif', grimoire: 'corrente', magic: true,
+    type: 'reaction', kind: 'block', onlyVsMagic: true, absorb: [10, 15], attribute: 'magiaDefensiva', manaCost: 30, cooldown: 2, emoji: '⛓️', magicBonus: 1.25,
+    thorns: [3, 6],
+    thornsText: (attacker, hurt) => `⛓️ As correntes avançaram até ${attacker.name} e o atingiram (**${hurt}** de dano).`,
+    minLevel: 20, after: 'fortaleza_de_correntes',
+  },
+
+
   // ---- Grimório do Espelho (RARO) ----
   // Sem ranks: com tantas magias, a progressão é a própria árvore, da mais fraca para a mais forte.
   // Espelhos que disparam e refletem raios de luz (longo alcance), teletransporte até um espelho, reflexo de magias e

@@ -81,6 +81,7 @@ function details(a) {
   if (a.ignoresSpeed) out.push('A velocidade do golpe não reduz a chance de esquiva');
   if (a.piercesDarkness) out.push('A Magia de Escuridão não consegue absorver (ignora a Lua Negra e as defesas das Trevas)');
   if (a.onlyVsMagic) out.push('Só contra magia');
+  if (a.senseText) out.push('Ao acertar, mostra a mana atual do alvo');
   if (a.reflect) out.push(`Devolve ${Math.round(a.reflect * 100)}% do dano`);
   if (a.drainMana) out.push(`Drena ${a.drainMana} de mana`);
   if (a.drainArea) out.push(`Rouba ${a.drainArea} de mana de cada inimigo na área`);
