@@ -1461,7 +1461,8 @@ const abilities = {
   // Fios quase invisíveis que controlam o corpo do alvo, uma rede que prende vários, o gato Rouge que muda o destino
   // (esquiva que também protege aliados) e criações de fios que distraem: a Marionete Gigante e os Bonecos-isca.
   // Escala de atributo da raridade (1,15x).
-  // Árvore: Boneca Dançante -> { Rede de Fios }, { Fio Vermelho do Destino }, { Bonecos de Fios -> Marionete Gigante }.
+  // Árvore: Boneca Dançante -> { Rede de Fios }, { Bonecos de Fios -> Marionete Gigante -> Fio Vermelho do Destino }.
+  // O Rouge é a magia mais forte dos Fios: fica no fim da árvore, a mais cara (4 pontos).
   // Fios invisíveis prendem o alvo e controlam o corpo dele como uma marionete: curto alcance, difícil de esquivar
   boneca_dancante: {
     id: 'boneca_dancante', name: 'Boneca Dançante', description: 'Prende o alvo com fios praticamente invisíveis, que nem a mana detecta, e controla o corpo dele como uma marionete. Golpe de curto alcance, difícil de esquivar, que pode deixar o alvo Paralisado (o corpo não obedece: não se move nem reage).', actionText: 'Boneca Dançante', gif: 'fios_boneca_dancante.gif', grimoire: 'fios', magic: true, element: 'fios',
@@ -1487,15 +1488,15 @@ const abilities = {
   // O gato Rouge, feito de linhas vermelhas, muda o destino: esquiva que também salva aliados próximos, mais forte contra golpes fatais
   fio_vermelho_do_destino: {
     id: 'fio_vermelho_do_destino', name: 'Fio Vermelho do Destino — "Rouge"', description: 'Gera um gato de linhas vermelhas capaz de controlar o destino: ao tocar alguém com quem você tem laços, transforma um golpe certo num golpe que não acerta. Reação de esquiva que protege você ou um aliado a até 3 casas, e fica muito mais forte quando o golpe seria fatal.', actionText: 'Fio Vermelho do Destino — "Rouge"', gif: 'fios_fio_vermelho_do_destino.gif', grimoire: 'fios', magic: true,
-    type: 'reaction', kind: 'dodge', chance: 0.4, manaCost: 32, cooldown: 3, emoji: '🐈', ignoresSpeed: true,
+    type: 'reaction', kind: 'dodge', chance: 0.45, manaCost: 32, cooldown: 3, emoji: '🐈', ignoresSpeed: true,
     guardsAllies: 3, fateBonus: 0.3,
     dodgeText: (reactor, defender, attacker, fatal) => (reactor === defender
       ? `🐈 Rouge tocou ${defender.name} e mudou o destino${fatal ? ' de um golpe fatal' : ''}: o ataque de ${attacker.name} não acertou!`
       : `🐈 Rouge, o gato de ${reactor.name}, tocou ${defender.name} e mudou o destino${fatal ? ' de um golpe fatal' : ''}: o ataque de ${attacker.name} não acertou!`),
-    minLevel: 16, after: 'boneca_dancante',
+    minLevel: 30, after: 'marionete_gigante',
     // Rank II: o gato muda o destino com mais facilidade
     ranks: [
-      { minLevel: 30, chance: 0.5, fateBonus: 0.35 },
+      { minLevel: 42, chance: 0.55, fateBonus: 0.35 },
     ],
   },
   // Bonecos de fios que imitam pessoas e criaturas: iscas que atraem os ataques contra você ou qualquer aliado
