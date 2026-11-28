@@ -1539,6 +1539,63 @@ const abilities = {
     minLevel: 40, after: 'navio_da_fenix_do_trovao',
   },
 
+  // ---- Grimório da Pedra (COMUM) ----
+  // Rochas arremessadas de longe, muralhas e braçadeiras que seguram golpes, e manoplas e machado de pedra para o corpo a corpo.
+  // Escala de atributo da raridade (1x). Só a raiz tem rank: com 7 magias, a árvore cresce pela escalada entre elas.
+  // Árvore: Rocha Sólida -> { Chuva de Pedras -> Rocha Esmagada Teleguiada }, { Parede de Rochas -> Braçadeiras de Pedra },
+  //         { Manopla de Pedra -> Machado de Pedra }.
+  // Pedra grande que flutua acima da mão e é jogada no alvo: médio alcance, barata
+  rocha_solida: {
+    id: 'rocha_solida', name: 'Rocha Sólida', description: 'Constrói uma pedra grande que flutua acima da mão e a joga no alvo. Ataque de médio alcance, simples e barato.', actionText: 'Rocha Sólida', gif: 'pedra_rocha_solida.gif', grimoire: 'pedra', magic: true, element: 'pedra',
+    type: 'attack', range: 4, damage: [8, 12], attribute: 'magiaOfensiva', manaCost: 16,
+    minLevel: 4, // raiz da árvore da Pedra
+    // Rank II: pedra maior, mais dano
+    ranks: [
+      { minLevel: 16, damage: [11, 15] },
+    ],
+  },
+  // Vários pedaços de pedra lançados no alvo: médio alcance, e as pedras atingem também quem está colado nele
+  chuva_de_pedras: {
+    id: 'chuva_de_pedras', name: 'Chuva de Pedras', description: 'Estende as mãos e manifesta vários pedaços de pedra no ar ao redor, que são lançados no alvo. Ataque de médio alcance cujas pedras também atingem quem estiver colado no alvo.', actionText: 'Chuva de Pedras', gif: 'pedra_chuva_de_pedras.gif', grimoire: 'pedra', magic: true, element: 'pedra',
+    type: 'attack', range: 4, damage: [10, 14], attribute: 'magiaOfensiva', manaCost: 26, cooldown: 2, splash: { radius: 1, share: 0.5 },
+    minLevel: 10, after: 'rocha_solida',
+  },
+  // Pedra gigante arredondada que persegue o alvo; depois de acertar, fica como escudo contra magias até o seu próximo turno
+  rocha_esmagada_teleguiada: {
+    id: 'rocha_esmagada_teleguiada', name: 'Rocha Esmagada Teleguiada', description: 'Gera uma pedra gigante arredondada e a lança no alvo; pelo tamanho e pela robustez, ela também serve de defesa contra feitiços. Ataque de médio alcance, difícil de esquivar e forte. Se acertar, a pedra fica com você e reduz em 25% o dano de magias que você sofrer até o fim do seu próximo turno.', actionText: 'Rocha Esmagada Teleguiada', gif: 'pedra_rocha_esmagada_teleguiada.gif', grimoire: 'pedra', magic: true, element: 'pedra',
+    type: 'attack', range: 4, damage: [14, 19], attribute: 'magiaOfensiva', manaCost: 38, cooldown: 3, dodgePenalty: 0.2,
+    active: { name: 'Escudo de Rocha', emoji: '🪨', turns: 2, mods: { magicResist: 0.25 } },
+    minLevel: 20, after: 'chuva_de_pedras',
+  },
+  // Rochas pontiagudas que brotam do chão: segura o golpe e fere quem atacou
+  parede_de_rochas: {
+    id: 'parede_de_rochas', name: 'Parede de Rochas', description: 'Ativa uma formação mágica no solo e faz emergir uma estrutura de rochas pontiagudas, que bloqueia a passagem e atinge quem estiver no caminho. Reação que absorve parte do golpe e fere quem atacou.', actionText: 'Parede de Rochas', gif: 'pedra_parede_de_rochas.gif', grimoire: 'pedra', magic: true,
+    type: 'reaction', kind: 'block', absorb: [6, 9], attribute: 'magiaDefensiva', manaCost: 22, emoji: '🪨',
+    thorns: [2, 4],
+    thornsText: (attacker, hurt) => `🪨 As rochas pontiagudas atingiram ${attacker.name} (**${hurt}** de dano).`,
+    minLevel: 8, after: 'rocha_solida',
+  },
+  // Braços cruzados com as manoplas de rocha unidas: a defesa mais resistente da Pedra, contra golpes físicos e mágicos
+  bracadeiras_de_pedra: {
+    id: 'bracadeiras_de_pedra', name: 'Braçadeiras de Pedra', description: 'Forma uma espessa camada de rocha nos braços e, ao cruzá-los à frente do corpo, une as estruturas numa barreira extremamente resistente, que suporta impactos poderosos e bloqueia ataques físicos e mágicos. Reação de bloqueio que absorve muito dano.', actionText: 'Braçadeiras de Pedra', gif: 'pedra_bracadeiras_de_pedra.gif', grimoire: 'pedra', magic: true,
+    type: 'reaction', kind: 'block', absorb: [11, 16], attribute: 'magiaDefensiva', manaCost: 30, cooldown: 2, emoji: '💪',
+    minLevel: 18, after: 'parede_de_rochas',
+  },
+  // Manoplas de rocha nos punhos: socos fortes de curto alcance que quebram defesas (o Bloqueio segura bem menos)
+  manopla_de_pedra: {
+    id: 'manopla_de_pedra', name: 'Manopla de Pedra', description: 'Molda uma espessa camada de rocha em volta dos punhos, formando grandes manoplas que aumentam o impacto dos golpes e quebram defesas físicas. Soco de curto alcance, forte: contra um Bloqueio, a defesa segura só metade do normal.', actionText: 'Manopla de Pedra', gif: 'pedra_manopla_de_pedra.gif', grimoire: 'pedra', magic: true, element: 'pedra',
+    type: 'attack', range: 1, damage: [12, 16], attribute: 'magiaOfensiva', manaCost: 24, pierceBlock: 0.5,
+    pierceText: '💥 O soco de pedra quebrou parte da defesa.',
+    minLevel: 12, after: 'rocha_solida',
+  },
+  // Grande machado de pedra: o golpe mais forte da Pedra, de curto alcance
+  machado_de_pedra: {
+    id: 'machado_de_pedra', name: 'Machado de Pedra', description: 'Molda e une várias rochas num grande machado de lâmina espessa e resistente, que usa o próprio peso para golpes devastadores. O golpe mais forte da Pedra: curto alcance, muito dano, e o Bloqueio segura só metade do normal.', actionText: 'Machado de Pedra', gif: 'pedra_machado_de_pedra.gif', grimoire: 'pedra', magic: true, element: 'pedra',
+    type: 'attack', range: 1, damage: [19, 26], attribute: 'magiaOfensiva', manaCost: 42, cooldown: 3, pierceBlock: 0.5,
+    pierceText: '🪓 O peso do machado esmagou parte da defesa.',
+    minLevel: 26, after: 'manopla_de_pedra',
+  },
+
   // ---- Grimório do Espelho (RARO) ----
   // Sem ranks: com tantas magias, a progressão é a própria árvore, da mais fraca para a mais forte.
   // Espelhos que disparam e refletem raios de luz (longo alcance), teletransporte até um espelho, reflexo de magias e
