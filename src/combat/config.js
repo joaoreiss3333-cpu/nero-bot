@@ -50,7 +50,7 @@ module.exports = {
   // Chance de cada trevo no sorteio da Cerimônia dos Grimórios (/cerimonia)
   CLOVER_CHANCES: { 3: 0.89, 4: 0.1, 5: 0.01 },
   CEREMONY_MIN_LEVEL: 3,          // nível mínimo para a cerimônia
-  CEREMONY_INTRO_MS: 13_500,      // quanto tempo o GIF da torre fica na tela antes do sorteio
+  CEREMONY_INTRO_MS: 7_000,       // quanto tempo o GIF da torre fica na tela antes do sorteio
   CEREMONY_ROULETTE_MS: 9_000,    // quanto tempo a roleta fica na tela antes do resultado
   CEREMONY_SPIN_MS: 8_000,        // o mesmo, no spin de grimório (a roleta só do grimório é mais curta)
   DEFENSE_PER_POINT: { resistencia: 0.5, magiaDefensiva: 0.6 },

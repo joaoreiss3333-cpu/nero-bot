@@ -63,31 +63,83 @@ function roundRect(ctx, x, y, w, h, r) {
   ctx.closePath();
 }
 
-// Trevo de `n` folhas desenhado com corações (o de 5 é escuro, com brilho vermelho)
-function drawClover(ctx, cx, cy, size, n) {
-  ctx.save();
-  ctx.translate(cx, cy);
-  ctx.strokeStyle = n === 5 ? '#1a1a1f' : '#2a7a3a';
-  ctx.lineWidth = size * 0.12;
+// Cores das folhas: { claro, escuro, contorno, veio }. O de 5 folhas é o trevo negro do demônio.
+const LEAF_STYLE = {
+  3: { light: '#8be08a', dark: '#2f9a45', edge: '#14521f', vein: '#c9f5c0' },
+  4: { light: '#9cf0b0', dark: '#21a865', edge: '#0d5232', vein: '#d4fbe0' },
+  5: { light: '#3a3a44', dark: '#0c0c10', edge: '#d0302a', vein: '#ff5a4a' },
+};
+
+// Uma folha em forma de coração com a ponta no centro do trevo, crescendo para cima (o chamador gira o contexto).
+// `torn`: a folha do demônio (5ª folha), mais estreita e com a borda rasgada.
+function leafPath(ctx, L, torn) {
+  const w = L * (torn ? 0.42 : 0.58);
   ctx.beginPath();
   ctx.moveTo(0, 0);
-  ctx.quadraticCurveTo(size * 0.25, size * 0.6, size * 0.1, size * 0.95);
+  ctx.bezierCurveTo(-w * 0.25, -L * 0.25, -w * 1.05, -L * 0.5, -w * 0.62, -L * 0.93);
+  ctx.bezierCurveTo(-w * 0.3, -L * 1.18, -w * 0.02, -L * 1.0, 0, -L * 0.8); // lobo esquerdo até o recorte
+  if (torn) { // borda rasgada no lobo direito
+    ctx.lineTo(w * 0.18, -L * 1.02);
+    ctx.lineTo(w * 0.3, -L * 0.9);
+    ctx.lineTo(w * 0.5, -L * 1.08);
+    ctx.lineTo(w * 0.62, -L * 0.88);
+  } else {
+    ctx.bezierCurveTo(w * 0.02, -L * 1.0, w * 0.3, -L * 1.18, w * 0.62, -L * 0.93);
+  }
+  ctx.bezierCurveTo(w * 1.05, -L * 0.5, w * 0.25, -L * 0.25, 0, 0);
+  ctx.closePath();
+}
+
+// Trevo de `n` folhas como nas capas dos grimórios: folhas-coração unidas pela ponta, com veio e caule.
+// 3 e 4 folhas são verdes; o de 5 é negro com contorno vermelho, e a 5ª folha (a do demônio) é rasgada.
+function drawClover(ctx, cx, cy, size, n) {
+  const st = LEAF_STYLE[n];
+  const L = size;
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  // Caule: sai do centro para baixo, entre as folhas de baixo
+  ctx.beginPath();
+  ctx.moveTo(0, 0);
+  ctx.bezierCurveTo(L * 0.05, L * 0.45, L * 0.3, L * 0.7, L * 0.5, L * 1.0);
+  ctx.strokeStyle = st.edge;
+  ctx.lineWidth = L * 0.2;
   ctx.stroke();
+  ctx.strokeStyle = st.dark;
+  ctx.lineWidth = L * 0.1;
+  ctx.stroke();
+  // Folhas: a primeira em cima (o 4 forma um X); o caule fica no vão de baixo
+  const offset = n === 4 ? Math.PI / 4 : 0;
   for (let i = 0; i < n; i++) {
+    const torn = n === 5 && i === 3; // a folha de baixo à esquerda é a do demônio
     ctx.save();
-    ctx.rotate((Math.PI * 2 * i) / n - Math.PI / 2);
-    ctx.translate(size * 0.5, 0);
-    ctx.rotate(Math.PI / 2);
-    const s = size * 0.68;
-    ctx.beginPath(); // coração apontando para o centro
-    ctx.moveTo(0, s * 0.45);
-    ctx.bezierCurveTo(-s * 0.9, -s * 0.1, -s * 0.45, -s * 0.85, 0, -s * 0.35);
-    ctx.bezierCurveTo(s * 0.45, -s * 0.85, s * 0.9, -s * 0.1, 0, s * 0.45);
-    ctx.fillStyle = CLOVER_COLORS[n];
+    ctx.rotate(offset + (Math.PI * 2 * i) / n);
+    leafPath(ctx, L, torn);
+    const g = ctx.createLinearGradient(0, 0, 0, -L);
+    g.addColorStop(0, st.dark);
+    g.addColorStop(1, st.light);
+    ctx.fillStyle = g;
     ctx.fill();
-    if (n === 5) { ctx.strokeStyle = '#c0392b'; ctx.lineWidth = 1.5; ctx.stroke(); }
+    ctx.strokeStyle = st.edge;
+    ctx.lineWidth = Math.max(1.2, L * 0.07);
+    ctx.stroke();
+    // Veio do meio da folha
+    ctx.beginPath();
+    ctx.moveTo(0, -L * 0.12);
+    ctx.lineTo(0, -L * 0.72);
+    ctx.strokeStyle = st.vein;
+    ctx.globalAlpha = 0.7;
+    ctx.lineWidth = Math.max(0.8, L * 0.045);
+    ctx.stroke();
+    ctx.globalAlpha = 1;
     ctx.restore();
   }
+  // Miolo
+  ctx.beginPath();
+  ctx.arc(0, 0, L * 0.1, 0, Math.PI * 2);
+  ctx.fillStyle = st.edge;
+  ctx.fill();
   ctx.restore();
 }
 
@@ -166,7 +218,7 @@ const drawName = ctx => (g, x, y) => {
   ctx.fillText(g.name, x, y);
 };
 const drawLeaves = ctx => (n, x, y) => {
-  drawClover(ctx, x - 26, y - 3, 17, n);
+  drawClover(ctx, x - 28, y - 4, 18, n);
   ctx.font = `20px "${FONT}"`;
   ctx.fillStyle = n === 5 ? '#ff6b5b' : '#d8f5d0';
   ctx.fillText(`${n}`, x + 18, y);
@@ -175,12 +227,21 @@ const drawLeaves = ctx => (n, x, y) => {
 const easeOut = t => 1 - (1 - t) ** 4;
 const shuffle = arr => arr.map(v => [Math.random(), v]).sort((a, b) => a[0] - b[0]).map(([, v]) => v);
 
-// Sequência da roleta: `count` itens aleatórios terminando no resultado
+// Sequência da roleta: `count` itens aleatórios com o resultado na posição `count - 1 - PAD`. Sobram PAD itens antes do
+// primeiro e depois do resultado, para a roleta estar sempre cheia (começa e para com itens em cima e embaixo do centro).
+const PAD = 3;
 function strip(pool, result, count) {
   const out = [];
-  while (out.length < count - 1) out.push(...shuffle(pool));
-  return [...out.slice(0, count - 1), result];
+  while (out.length < count) out.push(...shuffle(pool));
+  const items = out.slice(0, count);
+  const at = count - 1 - PAD;
+  // Nada igual ao resultado colado nele, para a parada ficar clara
+  for (const i of [at - 1, at + 1]) if (items[i] === result) items[i] = pool.find(p => p !== result) ?? result;
+  items[at] = result;
+  return items;
 }
+const startOffset = () => PAD * ITEM;
+const endOffset = items => (items.length - 1 - PAD) * ITEM;
 
 function frame(ctx, state) {
   const { grimoire, clovers, names, leaves, gOff, cOff, done } = state;
@@ -207,8 +268,8 @@ function frame(ctx, state) {
 function renderCeremony(grimoire, clovers) {
   const canvas = createCanvas(W, H);
   const ctx = canvas.getContext('2d');
-  const names = grimoire ? strip(Object.values(grimoires), grimoire, 34) : [];
-  const leaves = clovers ? strip([3, 3, 3, 4, 4, 5], clovers, 22) : [];
+  const names = grimoire ? strip(Object.values(grimoires), grimoire, 40) : [];
+  const leaves = clovers ? strip([3, 3, 3, 4, 4, 5], clovers, 28) : [];
   const G_FRAMES = grimoire ? 60 : 0;
   const C_FRAMES = !clovers ? G_FRAMES : grimoire ? 78 : 60;
   const gif = GIFEncoder();
@@ -218,8 +279,8 @@ function renderCeremony(grimoire, clovers) {
     const ct = Math.min(1, f / C_FRAMES);
     frame(ctx, {
       grimoire, clovers, names, leaves,
-      gOff: easeOut(gt) * (names.length - 1) * ITEM,
-      cOff: easeOut(ct) * (leaves.length - 1) * ITEM,
+      gOff: startOffset() + easeOut(gt) * (endOffset(names) - startOffset()),
+      cOff: startOffset() + easeOut(ct) * (endOffset(leaves) - startOffset()),
       gDone: gt >= 1, cDone: ct >= 1, done: ct >= 1 && gt >= 1,
     });
     frames.push({ data: new Uint8ClampedArray(ctx.getImageData(0, 0, W, H).data), delay: f === C_FRAMES ? 6000 : G_FRAMES && f === G_FRAMES ? 500 : 50 });
@@ -234,4 +295,13 @@ function renderCeremony(grimoire, clovers) {
   return { gif: Buffer.from(gif.bytes()), png: canvas.toBuffer('image/png') };
 }
 
-module.exports = { rollGrimoire, rollClovers, renderCeremony, rarityHex, RARITY_COLORS, CLOVER_LINES };
+// Trava por jogador: enquanto a animação da cerimônia ou de um spin dele roda, nenhum desses comandos pode ser usado de novo
+const animating = new Set();
+const isAnimating = userId => animating.has(userId);
+const lockAnimation = userId => animating.add(userId);
+const releaseAnimation = userId => animating.delete(userId);
+const BUSY_TEXT = '⏳ Espere a animação da Torre dos Grimórios terminar antes de usar outro comando de lá.';
+
+module.exports = {
+  rollGrimoire, rollClovers, renderCeremony, rarityHex, RARITY_COLORS, CLOVER_LINES, isAnimating, lockAnimation, releaseAnimation, BUSY_TEXT,
+};

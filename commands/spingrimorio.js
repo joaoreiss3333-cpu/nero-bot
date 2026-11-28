@@ -10,7 +10,7 @@ const { getProfile, save } = require('../src/combat/profiles');
 const { getGrimoire, RARITIES } = require('../src/combat/grimoires');
 const { abilities } = require('../src/combat/abilities');
 const { spentSkillPoints } = require('../src/combat/characters');
-const { rollGrimoire, renderCeremony, rarityHex } = require('../src/combat/ceremony');
+const { rollGrimoire, renderCeremony, rarityHex, isAnimating, lockAnimation, releaseAnimation, BUSY_TEXT } = require('../src/combat/ceremony');
 const { treeHint } = require('../src/web/links');
 
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
@@ -28,6 +28,7 @@ module.exports = {
     if (!channelId) return fail('A Torre dos Grimórios ainda não foi aberta: a staff precisa usar `/canaltorre` no canal da cerimônia.');
     if (interaction.channelId !== channelId) return fail(`Os spins de grimório acontecem na Torre dos Grimórios: <#${channelId}>.`);
 
+    if (isAnimating(interaction.user.id)) return fail(BUSY_TEXT);
     const profile = getProfile(interaction.user.id);
     if (!profile.grimoire) return fail('Você ainda não tem um grimório. Receba o seu primeiro na cerimônia, com `/cerimonia`.');
     const spins = profile.spins?.grimoire ?? 0;
@@ -45,8 +46,9 @@ module.exports = {
     save();
 
     const name = profile.name ?? interaction.user.displayName;
-    await interaction.deferReply();
+    lockAnimation(interaction.user.id); // liberada só quando a animação termina (no finally)
     try {
+      await interaction.deferReply();
       const { gif, png } = renderCeremony(grimoire); // só a roleta do grimório
       const roulette = new ContainerBuilder()
         .setAccentColor(0xe8c97a)
@@ -82,6 +84,8 @@ module.exports = {
         components: [new ContainerBuilder().addTextDisplayComponents(text(`🔄 **${name}** trocou de grimório: agora tem o de **${grimoire.name}** (${RARITIES[grimoire.rarity].name}).`))],
         flags: MessageFlags.IsComponentsV2, files: [], attachments: [],
       }).catch(() => {});
+    } finally {
+      releaseAnimation(interaction.user.id);
     }
   },
 };

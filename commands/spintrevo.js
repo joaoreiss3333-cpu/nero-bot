@@ -8,7 +8,7 @@ const { getSetting } = require('../src/settings');
 const { getProfile, save } = require('../src/combat/profiles');
 const { getGrimoire } = require('../src/combat/grimoires');
 const { cloversOf, cloverName } = require('../src/combat/clovers');
-const { rollClovers, renderCeremony, CLOVER_LINES } = require('../src/combat/ceremony');
+const { rollClovers, renderCeremony, CLOVER_LINES, isAnimating, lockAnimation, releaseAnimation, BUSY_TEXT } = require('../src/combat/ceremony');
 
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 const text = content => new TextDisplayBuilder().setContent(content);
@@ -26,6 +26,7 @@ module.exports = {
     if (!channelId) return fail('A Torre dos Grimórios ainda não foi aberta: a staff precisa usar `/canaltorre` no canal da cerimônia.');
     if (interaction.channelId !== channelId) return fail(`Os spins de trevo acontecem na Torre dos Grimórios: <#${channelId}>.`);
 
+    if (isAnimating(interaction.user.id)) return fail(BUSY_TEXT);
     const profile = getProfile(interaction.user.id);
     if (!profile.grimoire) return fail('Você ainda não tem um grimório. Receba o seu primeiro na cerimônia, com `/cerimonia`.');
     const spins = profile.spins?.clover ?? 0;
@@ -40,8 +41,9 @@ module.exports = {
 
     const name = profile.name ?? interaction.user.displayName;
     const grimoire = getGrimoire(profile.grimoire);
-    await interaction.deferReply();
+    lockAnimation(interaction.user.id); // liberada só quando a animação termina (no finally)
     try {
+      await interaction.deferReply();
       const { gif, png } = renderCeremony(null, clovers); // só a roleta do trevo
       const roulette = new ContainerBuilder()
         .setAccentColor(0xe8c97a)
@@ -74,6 +76,8 @@ module.exports = {
         components: [new ContainerBuilder().addTextDisplayComponents(text(`🍀 **${name}** agora tem um ${cloverName(clovers)}.`))],
         flags: MessageFlags.IsComponentsV2, files: [], attachments: [],
       }).catch(() => {});
+    } finally {
+      releaseAnimation(interaction.user.id);
     }
   },
 };
