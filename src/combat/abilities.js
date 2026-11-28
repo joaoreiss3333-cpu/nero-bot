@@ -896,6 +896,7 @@ const abilities = {
   },
 
   // ---- Grimório da Luz (LENDÁRIO) ----
+  // Sem ranks: com tantas magias, a progressão é a própria árvore, da mais fraca para a mais forte.
   // Velocidade da luz: golpes difíceis de esquivar, feixes em área, cura e um avatar gigante. O Raio do Castigo Divino
   // é impossível de esquivar e a Escuridão não consegue absorvê-lo. Escala de atributo da raridade (1,7x).
   // Árvore: Espada de Luz -> { Chicote -> Luz de Avior -> Raio do Castigo Divino }, { Flash Cortador -> Flechas do Julgamento }, { Salto Fotônico },
@@ -905,20 +906,12 @@ const abilities = {
     id: 'espada_de_luz_do_julgamento', name: 'Espada de Luz do Julgamento', description: 'Cria vários fragmentos de luz ao redor, quatro menores passando por um maior, e os lança em alta velocidade no alvo. Atinge de longe e, por ser veloz como a luz, é mais difícil de esquivar.', actionText: 'Espada de Luz do Julgamento', gif: 'luz_espada_de_luz_do_julgamento.gif', grimoire: 'luz', magic: true,
     type: 'attack', range: 4, damage: [10, 15], attribute: 'magiaOfensiva', manaCost: 24, dodgePenalty: 0.15,
     minLevel: 6, // raiz da árvore da Luz
-    // Rank II: mais fragmentos, mais dano
-    ranks: [
-      { minLevel: 18, damage: [13, 19] },
-    ],
   },
   // Chicote longo de movimentos imprevisíveis: muito difícil de esquivar
   chicote_de_luz_do_julgamento: {
     id: 'chicote_de_luz_do_julgamento', name: 'Chicote de Luz do Julgamento', description: 'Manifesta um longo chicote de luz que se estende da mão, com movimentos imprevisíveis ao ser balançado, forte e veloz o bastante para destruir o teto de uma caverna. Alcance médio e muito difícil de esquivar.', actionText: 'Chicote de Luz do Julgamento', gif: 'luz_chicote_de_luz_do_julgamento.gif', grimoire: 'luz', magic: true,
     type: 'attack', range: 3, damage: [12, 17], attribute: 'magiaOfensiva', manaCost: 30, dodgePenalty: 0.3,
     minLevel: 10, after: 'espada_de_luz_do_julgamento',
-    // Rank II: o chicote bate mais forte
-    ranks: [
-      { minLevel: 24, damage: [15, 21] },
-    ],
   },
   // Orbes ao redor disparam feixes finos: atinge o alvo e quem está perto dele
   flash_cortador_dos_ceus: {
@@ -931,20 +924,12 @@ const abilities = {
     id: 'salto_fotonico', name: 'Salto Fotônico', description: 'Vira luz pura por um instante e se teletransporta na velocidade da luz: o ataque acerta só o rastro de brilho deixado para trás. Reação de esquiva com chance alta; se der certo, você reaparece até 3 casas longe do atacante.', actionText: 'Salto Fotônico', gif: 'luz_salto_fotonico.gif', grimoire: 'luz', magic: true,
     type: 'reaction', kind: 'dodge', chance: 0.65, blink: 3, manaCost: 28, cooldown: 2, emoji: '✨',
     minLevel: 12, after: 'espada_de_luz_do_julgamento',
-    // Rank II: esquiva ainda mais fácil e mais barata
-    ranks: [
-      { minLevel: 28, chance: 0.75, manaCost: 22 },
-    ],
   },
   // Grãos de luz envolvem o ferimento e o curam
   particulas_de_cura_de_luz: {
     id: 'particulas_de_cura_de_luz', name: 'Partículas de Cura de Luz', description: 'Gera uma esfera de luz ao redor da parte ferida do corpo; pequenos grãos de luz envolvem a lesão e a curam. Ação bônus que recupera a sua vida.', actionText: 'Partículas de Cura de Luz', gif: 'luz_particulas_de_cura_de_luz.gif', grimoire: 'luz', magic: true,
     type: 'bonus', manaCost: 35, cooldown: 3, heal: [12, 18], attribute: 'magiaSuplementar',
     minLevel: 10, after: 'espada_de_luz_do_julgamento',
-    // Rank II: cura mais e recarrega mais rápido
-    ranks: [
-      { minLevel: 26, heal: [18, 26], cooldown: 2 },
-    ],
     use(battle, user) {
       const healed = Math.max(0, Math.min(user.maxHp - user.hp, rollPower(user, this, this.heal)));
       user.hp += healed;
@@ -1548,6 +1533,7 @@ const abilities = {
   // Dois caminhos: o das Luvas e Botas (velocidade, golpes corpo a corpo com embalo, a forma de Fera da Batalha e o Ceranos,
   // que exige as Botas) e o do grimório (raios de longe cada vez mais fortes, até a Apocalypra Astrauza, que gasta vida).
   // Elemento `relampago`: quem está Encharcado leva mais dano. Escala de atributo da raridade (1,15x).
+  // Sem ranks: com tantas magias, a progressão é a própria árvore, da mais fraca para a mais forte.
   // Árvore: Destruição do Relâmpago -> { Botas Sagradas -> { Demônio do Trovão -> Fera da Batalha Relâmpago }, { Ceranos } },
   //         { Tenjiolia -> Salim Crescente -> Irial Astrauza -> Navio de Batalha da Fênix do Trovão -> Apocalypra Astrauza }.
   // Esfera de raio lançada da ponta dos dedos, que explode ao tocar: média distância, barata (dá para lançar várias), pode queimar
@@ -1556,10 +1542,6 @@ const abilities = {
     type: 'attack', range: 4, damage: [8, 12], attribute: 'magiaOfensiva', manaCost: 18,
     applies: [{ effect: 'queimadura', turns: 2, chance: 0.4, to: 'enemy' }],
     minLevel: 4, // raiz da árvore do Relâmpago
-    // Rank II: esferas mais fortes, queimam com mais frequência
-    ranks: [
-      { minLevel: 16, damage: [11, 16], applies: [{ effect: 'queimadura', turns: 2, chance: 0.6, to: 'enemy' }] },
-    ],
   },
   // Botas de raio: ativa de velocidade (casas extras já no turno atual), esquiva melhor e chutes reforçados
   botas_sagradas_do_relampago: {
@@ -1567,10 +1549,6 @@ const abilities = {
     type: 'bonus', manaCost: 28, cooldown: 4,
     active: { emoji: '👢', turns: 3, mods: { moveDelta: 2, dodgeDelta: 0.1, damageBonus: 2 } },
     minLevel: 8, after: 'destruicao_do_relampago',
-    // Rank II: as botas duram mais
-    ranks: [
-      { minLevel: 20, active: { emoji: '👢', turns: 4, mods: { moveDelta: 2, dodgeDelta: 0.1, damageBonus: 3 } } },
-    ],
   },
   // Mãos e pés revestidos de raio, ricocheteando pelo lugar: quanto mais você andou no turno, mais forte o golpe
   demonio_do_trovao: {
@@ -1578,10 +1556,6 @@ const abilities = {
     type: 'attack', range: 3, damage: [9, 13], attribute: 'magiaOfensiva', manaCost: 26, cooldown: 2, dodgePenalty: 0.15,
     momentum: 2, momentumCap: 10,
     minLevel: 12, after: 'botas_sagradas_do_relampago',
-    // Rank II: mais dano e o embalo rende mais
-    ranks: [
-      { minLevel: 26, damage: [12, 17], momentum: 3, momentumCap: 15 },
-    ],
   },
   // Vira um raio disparado contra o alvo, com Botas e Luvas: longo alcance, atravessa defesas, muita mana; exige as Botas ativas
   ceranos: {
@@ -1589,10 +1563,6 @@ const abilities = {
     type: 'attack', range: 5, damage: [16, 22], attribute: 'magiaOfensiva', manaCost: 55, cooldown: 3, ignoreBlock: true, dodgePenalty: 0.2,
     requiresActive: 'botas_sagradas_do_relampago',
     minLevel: 24, after: 'botas_sagradas_do_relampago',
-    // Rank II: o raio fica ainda mais forte
-    ranks: [
-      { minLevel: 38, damage: [21, 28] },
-    ],
   },
   // Forma de Fera da Batalha: o corpo inteiro coberto de relâmpago, velocidade do raio e golpes que cortam
   fera_da_batalha_relampago: {
@@ -1600,30 +1570,18 @@ const abilities = {
     type: 'bonus', manaCost: 70, cooldown: 6,
     active: { emoji: '🐉', turns: 3, mods: { moveDelta: 3, dodgeDelta: 0.2, damageBonus: 7 } },
     minLevel: 32, after: 'demonio_do_trovao',
-    // Rank II: a forma dura mais e fica ainda mais forte
-    ranks: [
-      { minLevel: 44, active: { emoji: '🐉', turns: 4, mods: { moveDelta: 3, dodgeDelta: 0.2, damageBonus: 9 } } },
-    ],
   },
   // Relâmpago da palma da mão, incrivelmente rápido e que muda de direção para perseguir o alvo: longo alcance, quase impossível de esquivar
   tenjiolia: {
     id: 'tenjiolia', name: 'Tenjiolia', description: 'Estende a mão direita e libera um relâmpago da palma, incrivelmente rápido, que pode mudar de direção e perseguir o alvo. Ataque de longo alcance, muito difícil de esquivar.', actionText: 'Tenjiolia', gif: 'relampago_tenjiolia.gif', grimoire: 'relampago', magic: true, element: 'relampago',
     type: 'attack', range: 5, damage: [9, 13], attribute: 'magiaOfensiva', manaCost: 26, dodgePenalty: 0.4,
     minLevel: 10, after: 'destruicao_do_relampago',
-    // Rank II: mais dano
-    ranks: [
-      { minLevel: 24, damage: [12, 17] },
-    ],
   },
   // Grande bola de raios lançada com um gesto: média distância, forte, e as faíscas atingem quem está perto do alvo
   salim_crescente: {
     id: 'salim_crescente', name: 'Salim Crescente do Deus dos Raios', description: 'Cria uma grande bola de raios à sua frente e, com um movimento da mão, a direciona ao adversário; as faíscas são vistas de longe. Ataque de média distância, forte, cujas faíscas também atingem quem estiver colado no alvo.', actionText: 'Salim Crescente do Deus dos Raios', gif: 'relampago_salim_crescente.gif', grimoire: 'relampago', magic: true, element: 'relampago',
     type: 'attack', range: 4, damage: [13, 18], attribute: 'magiaOfensiva', manaCost: 38, cooldown: 2, splash: { radius: 1, share: 0.4 },
     minLevel: 16, after: 'tenjiolia',
-    // Rank II: bola maior, mais dano
-    ranks: [
-      { minLevel: 30, damage: [17, 23] },
-    ],
   },
   // Círculo mágico no céu junta nuvens de tempestade e um grande relâmpago cai sobre o alvo: pode deixar Paralisado
   irial_astrauza: {
@@ -1631,20 +1589,12 @@ const abilities = {
     type: 'attack', range: 4, damage: [15, 21], attribute: 'magiaOfensiva', manaCost: 44, cooldown: 3,
     applies: [{ effect: 'paralisado', turns: 1, chance: 0.4, to: 'enemy' }],
     minLevel: 20, after: 'salim_crescente',
-    // Rank II: relâmpago maior, paralisa com mais frequência
-    ranks: [
-      { minLevel: 34, damage: [19, 26], applies: [{ effect: 'paralisado', turns: 1, chance: 0.55, to: 'enemy' }] },
-    ],
   },
   // Arco de raio com seis flechas grandes: longo alcance, atravessa barreiras (ignora o Bloqueio)
   navio_da_fenix_do_trovao: {
     id: 'navio_da_fenix_do_trovao', name: 'Navio de Batalha da Fênix do Trovão', description: 'Estende o braço direito e cria um grande arco de raio com seis flechas enormes, fortes o bastante para atravessar uma barreira mantida por cinquenta homens. Ataque de longo alcance, muito forte, que ignora o Bloqueio.', actionText: 'Navio de Batalha da Fênix do Trovão', gif: 'relampago_navio_da_fenix_do_trovao.gif', grimoire: 'relampago', magic: true, element: 'relampago',
     type: 'attack', range: 5, damage: [18, 25], attribute: 'magiaOfensiva', manaCost: 55, cooldown: 4, ignoreBlock: true,
     minLevel: 28, after: 'irial_astrauza',
-    // Rank II: flechas ainda mais fortes
-    ranks: [
-      { minLevel: 42, damage: [23, 31] },
-    ],
   },
   // O raio supremo: matrizes de mana natural convertem a força vital em magia. Golpe mais forte do Relâmpago, mas custa vida
   apocalypra_astrauza: {
@@ -1653,13 +1603,10 @@ const abilities = {
     hpCost: 0.25,
     hpCostText: me => `🔥 As matrizes converteram a força vital de ${me.name} em magia: o corpo começa a carbonizar.`,
     minLevel: 40, after: 'navio_da_fenix_do_trovao',
-    // Rank II: o feixe fica ainda mais devastador
-    ranks: [
-      { minLevel: 50, damage: [38, 50] },
-    ],
   },
 
   // ---- Grimório do Espelho (RARO) ----
+  // Sem ranks: com tantas magias, a progressão é a própria árvore, da mais fraca para a mais forte.
   // Espelhos que disparam e refletem raios de luz (longo alcance), teletransporte até um espelho, reflexo de magias e
   // a Duplicata Real: um clone saído do espelho que luta sozinho e libera o Refrão de Reflexão Dupla. Escala da raridade (1,15x).
   // Árvore: Raio Refletido -> { Refrão de Reflexão -> Refrão de Reflexão Grande }, { Raio de Reflexão Grande },
@@ -1669,10 +1616,6 @@ const abilities = {
     id: 'raio_refletido', name: 'Raio Refletido', description: 'Manifesta um espelho e dispara dele um raio de luz mágica no alvo, sem precisar de gesto nenhum, rápido e forte o bastante para atravessar uma parede. Ataque de longo alcance, barato e difícil de esquivar.', actionText: 'Raio Refletido', gif: 'espelho_raio_refletido.gif', grimoire: 'espelho', magic: true,
     type: 'attack', range: 5, damage: [8, 12], attribute: 'magiaOfensiva', manaCost: 18, dodgePenalty: 0.1,
     minLevel: 4, // raiz da árvore do Espelho
-    // Rank II: raios em sucessão mais rápida, mais dano
-    ranks: [
-      { minLevel: 16, damage: [11, 16] },
-    ],
   },
   // Teletransporte até um espelho invocado onde você quiser (use `direcao` e `casas`)
   magia_de_espelhos: {
@@ -1680,30 +1623,18 @@ const abilities = {
     type: 'bonus', manaCost: 24, cooldown: 2, teleport: 'self', destRange: 5,
     teleportText: me => `🪞 ${me.name} entrou num espelho e surgiu na frente de outro, em outro ponto do mapa.`,
     minLevel: 8, after: 'raio_refletido',
-    // Rank II: espelhos mais longe
-    ranks: [
-      { minLevel: 22, destRange: 7 },
-    ],
   },
   // Espelho ampliado até o tamanho da magia: devolve o feitiço para quem lançou
   reflexao_completa: {
     id: 'reflexao_completa', name: 'Reflexão Completa', description: 'Salta na frente da magia que se aproxima com um espelho e o amplia até o tamanho dela, refletindo-a de volta para o conjurador. Reação contra magia: você não sofre dano e quem lançou recebe parte dele.', actionText: 'Reflexão Completa', gif: 'espelho_reflexao_completa.gif', grimoire: 'espelho', magic: true,
     type: 'reaction', kind: 'reflect', reflect: 0.5, onlyVsMagic: true, manaCost: 40, emoji: '🪞',
     minLevel: 10, after: 'raio_refletido',
-    // Rank II: devolve mais
-    ranks: [
-      { minLevel: 26, reflect: 0.65 },
-    ],
   },
   // Espelhos refletem a luz uns nos outros: acerta o alvo e quem está entre os espelhos (perto dele)
   refrao_de_reflexao: {
     id: 'refrao_de_reflexao', name: 'Refrão de Reflexão', description: 'Manifesta vários espelhos que refletem a luz uns nos outros e destroem tudo o que estiver entre eles. Ataque de longo alcance que também acerta quem está perto do alvo.', actionText: 'Refrão de Reflexão', gif: 'espelho_refrao_de_reflexao.gif', grimoire: 'espelho', magic: true,
     type: 'attack', range: 5, damage: [10, 15], attribute: 'magiaOfensiva', manaCost: 32, cooldown: 2, splash: { radius: 1, share: 0.5 },
     minLevel: 12, after: 'raio_refletido',
-    // Rank II: mais espelhos, mais dano
-    ranks: [
-      { minLevel: 26, damage: [13, 19] },
-    ],
   },
   // Esquiva por espelho: some na frente do golpe e reaparece colado no atacante
   mudanca_de_espelhos: {
@@ -1711,20 +1642,12 @@ const abilities = {
     type: 'reaction', kind: 'dodge', chance: 0.55, blink: 5, blinkTo: 'attacker', manaCost: 24, cooldown: 2, emoji: '🪞',
     blinkText: (me, foe) => `🪞 ${me.name} sumiu num espelho e reapareceu bem ao lado de ${foe.name}.`,
     minLevel: 16, after: 'magia_de_espelhos',
-    // Rank II: esquiva mais fácil
-    ranks: [
-      { minLevel: 30, chance: 0.65 },
-    ],
   },
   // Espelho grande: raio enorme, mais dano e mais difícil de esquivar, mas gasta muita mana
   raio_de_reflexao_grande: {
     id: 'raio_de_reflexao_grande', name: 'Raio de Reflexão Grande', description: 'Manifesta um grande espelho e dispara dele um grande raio de luz no alvo. O espelho ampliado pede mais magia: dano alto, longo alcance e difícil de esquivar, mas custa caro.', actionText: 'Raio de Reflexão Grande', gif: 'espelho_raio_de_reflexao_grande.gif', grimoire: 'espelho', magic: true,
     type: 'attack', range: 6, damage: [16, 23], attribute: 'magiaOfensiva', manaCost: 46, cooldown: 3, dodgePenalty: 0.2,
     minLevel: 18, after: 'raio_refletido',
-    // Rank II: espelho ainda maior
-    ranks: [
-      { minLevel: 32, damage: [20, 28] },
-    ],
   },
   // O reflexo sai do espelho: luta sozinho no mapa e repete as suas magias (mais dano); libera o Refrão de Reflexão Dupla
   duplicata_real: {
@@ -1737,15 +1660,6 @@ const abilities = {
         : `🪞 Não havia espaço livre para o reflexo de ${owner.name} sair do espelho.`),
     },
     minLevel: 22, after: 'raio_refletido',
-    // Rank II: o reflexo bate mais forte e aguenta mais
-    ranks: [
-      { minLevel: 34, summon: {
-        count: 1, hp: 45, damage: [7, 11], share: 0.4, label: 'Reflexo', look: 'espelho', emoji: '🪞', linkedActive: { id: 'duplicata_real', name: 'Duplicata Real', emoji: '🪞', mods: { damageBonus: 4 } },
-        text: (owner, n, hp) => (n
-          ? `🪞 O reflexo de ${owner.name} saiu do espelho, com ${hp} de vida. Ele luta sozinho até ser destruído.`
-          : `🪞 Não havia espaço livre para o reflexo de ${owner.name} sair do espelho.`),
-      } },
-    ],
   },
   // Série de espelhos grandes ao seu redor: a luz refletida atinge todos os inimigos por perto
   refrao_de_reflexao_grande: {
