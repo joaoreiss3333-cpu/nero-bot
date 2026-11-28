@@ -47,6 +47,11 @@ module.exports = {
   // Trevos do grimório (clovers.js): multiplicam a força INTEIRA das magias do próprio grimório (valor sorteado + atributo).
   // 4 e 5 folhas têm a mesma força; o de 5 se diferencia pela magia de demônio.
   CLOVER_MULT: { 3: 1, 4: 1.2, 5: 1.2 },
+  // Chance de cada trevo no sorteio da Cerimônia dos Grimórios (/cerimonia)
+  CLOVER_CHANCES: { 3: 0.89, 4: 0.1, 5: 0.01 },
+  CEREMONY_MIN_LEVEL: 3,          // nível mínimo para a cerimônia
+  CEREMONY_INTRO_MS: 13_500,      // quanto tempo o GIF da torre fica na tela antes do sorteio
+  CEREMONY_ROULETTE_MS: 9_000,    // quanto tempo a roleta fica na tela antes do resultado
   DEFENSE_PER_POINT: { resistencia: 0.5, magiaDefensiva: 0.6 },
   // Destreza soma em TODA esquiva (normal e mágicas), mas rende cada vez menos: bônus = MAX × D / (D + HALF).
   // Com HALF 60: 30 pontos = +6,7%, 60 = +10%, 100 = +12,5%. Nunca chega a +20%.

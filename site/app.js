@@ -140,7 +140,8 @@ async function pageGuide() {
         <li>Crie sua ficha com <code>/ficha</code> no canal de criação de fichas.</li>
         <li>Veja seu personagem com <code>/perfil</code> (ou aqui no site, em <a href="#/perfil">Perfil</a>).</li>
         <li>Distribua seus pontos de atributo com <code>/distribuir</code>.</li>
-        <li>Quando a staff definir o seu grimório, compre magias na <a href="#/arvore">Árvore</a>.</li>
+        <li>No nível 3, vá à <b>Torre dos Grimórios</b> e use <code>/cerimonia</code> para receber o seu grimório e o seu trevo (só uma vez).</li>
+        <li>Compre as magias do seu grimório na <a href="#/arvore">Árvore</a>.</li>
         <li>Desafie alguém com <code>/batalha desafiar</code>.</li>
       </ol>`],
     ['progressao', 'Progressão', `
@@ -179,7 +180,7 @@ async function pageGuide() {
       <h3>Habilidades de todo mundo</h3>
       <table><tr><th>Habilidade</th><th>Tipo</th><th>Custo</th><th>Detalhes</th></tr>${basic}</table>`],
     ['grimorios', 'Grimórios e raridades', `
-      <p>O grimório define a sua árvore de magias. Quanto mais raro, maior a escala do bônus de atributo nas magias dele.</p>
+      <p>O grimório define a sua árvore de magias. Ele é sorteado na <b>Cerimônia dos Grimórios</b> (<code>/cerimonia</code>, a partir do nível 3, uma única vez), junto com o trevo. Quanto mais raro, maior a escala do bônus de atributo nas magias dele.</p>
       <table><tr><th>Raridade</th><th>Chance</th><th>Escala do atributo</th></tr>
         ${g.rarities.map(r => `<tr><td><span class="tag rar-${r.id}">${esc(r.name)}</span></td><td>${esc(r.chance)}</td><td>${g.raritiesScale[r.id]}×</td></tr>`).join('')}</table>
       <p style="margin-top:1em"><a href="#/grimorios">Ver todos os grimórios →</a></p>`],
@@ -591,7 +592,7 @@ async function pageArvore() {
   const { tree } = await api('/api/arvore');
   if (!tree) {
     $app.innerHTML = `<div class="card empty-state">${ICONS.book}<h2>Você ainda não tem um grimório</h2>
-      <p class="muted">Quando a staff definir o seu grimório, a árvore de magias aparece aqui.</p>
+      <p class="muted">A partir do nível 3, use <code>/cerimonia</code> na Torre dos Grimórios para receber o seu grimório. A árvore de magias aparece aqui.</p>
       <a class="btn" href="#/grimorios">Conhecer os grimórios</a></div>`;
     return;
   }
