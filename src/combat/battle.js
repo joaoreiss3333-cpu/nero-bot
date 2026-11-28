@@ -261,6 +261,15 @@ function planBonus(battle, me, ability, dir, steps, foe) {
   if (ability.targetRange !== undefined && distance(me.pos, foe.pos) > ability.targetRange) {
     return { error: `Alvo fora de alcance: **${ability.name}** alcança ${ability.targetRange} casas (sem diagonal).` };
   }
+  // Invocação em lugar escolhido (`summon.placed`): com `direcao` e `casas`, a criatura nasce ali; sem eles, perto de você
+  if (ability.summon?.placed) {
+    if (!dir || !steps) return {};
+    if (steps > ability.destRange) return { error: `**${ability.name}** alcança no máximo ${ability.destRange} casas.` };
+    const { dc, dr } = DIRECTIONS[dir];
+    const dest = { col: me.pos.col + dc * steps, row: me.pos.row + dr * steps };
+    if (!fits(battle, dest, ability.summon.size ?? 1, null)) return { error: `Não cabe **${ability.summon.label}** ali: fica fora do mapa ou tem alguém no caminho.` };
+    return { dest };
+  }
   if (!ability.teleport) return {};
   const who = ability.teleport === 'self' ? me : foe;
   if (ability.teleport === 'self' && fx.getMods(me).noMove) return { error: 'Você está imobilizado: nem um portal tira você daqui.' };
@@ -288,12 +297,15 @@ function freeCellsNear(battle, from, except) {
 // Invoca as criaturas de `owner` nas casas livres mais próximas. Elas têm vida (`hp`) e ficam até serem destruídas.
 // Invocar de novo com a mesma magia troca as antigas pelas novas (vida cheia); as de outras magias continuam.
 // `linkedActive`: magia ativa ({ id, name, emoji, mods }) que o dono mantém enquanto alguma dessas criaturas estiver viva (ex: Duplicata Real).
-function summonClones(battle, owner, ability) {
-  const { count, damage, share, label, size = 1, push, look, emoji, icon, hp, linkedActive, applies } = ability.summon;
+// `at`: casa escolhida para a invocação nascer (`summon.placed`); sem ela, nasce perto do dono.
+// Outros campos da invocação: `cleave` (o ataque pega todos os inimigos colados nela), `armor` (fração do dano que ela não sofre),
+// `remains` (do que ela se desfaz ao ser destruída, ex: 'areia').
+function summonClones(battle, owner, ability, at = null) {
+  const { count, damage, share, label, size = 1, push, look, emoji, icon, hp, linkedActive, applies, cleave, armor, remains } = ability.summon;
   battle.summons = battle.summons.filter(s => !(s.ownerId === owner.id && s.source === ability.id));
-  // Cantos livres mais perto do dono onde a invocação inteira cabe, sem uma encostar na outra
+  // Cantos livres mais perto do dono (ou da casa escolhida) onde a invocação inteira cabe, sem uma encostar na outra
   const cells = [];
-  for (const c of freeCellsNear(battle, owner.pos, null)) {
+  for (const c of freeCellsNear(battle, at ?? owner.pos, null)) {
     if (cells.length >= count) break;
     const fp = footprint({ pos: c, size });
     if (fits(battle, c, size, null) && !cells.some(q => footprint({ pos: q, size }).some(a => fp.some(b => samePos(a, b))))) cells.push(c);
@@ -301,7 +313,7 @@ function summonClones(battle, owner, ability) {
   for (const pos of cells) {
     battle.summons.push({
       id: `s${battle.summonSeq = (battle.summonSeq ?? 0) + 1}`, source: ability.id, hp, maxHp: hp, linkedActive: linkedActive?.id,
-      ownerId: owner.id, name: `${label ?? 'Clone'} de ${owner.name}`, pos, damage, size, push, look, emoji, icon, applies,
+      ownerId: owner.id, name: `${label ?? 'Clone'} de ${owner.name}`, pos, damage, size, push, look, emoji, icon, applies, cleave, armor, remains,
       bonus: Math.round(attributeBonus(owner, ability) * share), mult: cloverMult(owner, ability), // mult: as folhas do grimório do dono
     });
   }
@@ -316,14 +328,19 @@ function destroySummon(battle, summon) {
   if (owner && summon.linkedActive && !battle.summons.some(s => s.ownerId === owner.id && s.linkedActive === summon.linkedActive)) {
     fx.removeActive(owner, summon.linkedActive);
   }
-  return summon.look === 'ovelha' ? `🐏 A ${summon.name} foi destruída e se desfez em algodão.` : `💥 ${summon.name} foi destruído.`;
+  if (summon.look === 'ovelha') return `🐏 A ${summon.name} foi destruída e se desfez em algodão.`;
+  return summon.remains ? `💥 ${summon.name} foi destruído e se desfez em ${summon.remains}.` : `💥 ${summon.name} foi destruído.`;
 }
+
+// Dano que uma invocação realmente sofre: a armadura (`armor`) tira uma parte
+const summonTakes = (summon, damage) => Math.max(1, Math.round(damage * (1 - (summon.armor ?? 0))));
 
 // Invocações inimigas de `player` (as que ele pode atacar)
 const enemySummons = (battle, player) => (battle.summons ?? []).filter(s => battle.players.find(p => p.id === s.ownerId)?.team !== player.team);
 
 // Tira `damage` da vida de uma invocação atingida de raspão (área ou respingo). Retorna as linhas do log.
 function damageSummon(battle, summon, damage) {
+  damage = summonTakes(summon, damage);
   summon.hp = Math.max(0, summon.hp - damage);
   return [`💢 ${summon.name} também foi atingido (**${damage}** de dano).`, summon.hp > 0 ? `❤️ ${summon.name}: ${summon.hp}/${summon.maxHp} de vida.` : destroySummon(battle, summon)];
 }
@@ -351,11 +368,12 @@ function hitSummon(battle, attacker, summon, attack) {
   let raw = attackDamage(attacker, attack) + fx.getMods(attacker).damageBonus;
   const crit = Math.random() < C.CRIT_CHANCE_BASE + fx.getMods(attacker).critChance;
   if (crit) raw *= C.CRIT_MULTIPLIER;
-  const damage = Math.max(1, Math.round(raw));
+  const damage = summonTakes(summon, raw);
   const center = footprint(summon).sort((a, b) => distance(a, attacker.pos) - distance(b, attacker.pos))[0];
   summon.hp = Math.max(0, summon.hp - damage);
   let log = `${attacker.name} usou **${attack.name}** em ${summon.name} (${damage} de dano).`;
   if (crit) log += `\n💥 **Golpe crítico!**`;
+  if (summon.armor) log += `\n🛡️ A armadura de ${summon.name} segurou parte do golpe.`;
   log += summon.hp > 0 ? `\n❤️ ${summon.name} ficou com ${summon.hp}/${summon.maxHp} de vida.` : `\n${destroySummon(battle, summon)}`;
   if (attack.splash) {
     const lines = splashAround(battle, attacker, attack, center, raw, summon);
@@ -381,7 +399,7 @@ function applyBonus(battle, me, ability, dest, foe) {
     }
   }
   if (ability.teleport === 'enemy') { foe.pos = dest; lines.push(ability.teleportText?.(me, foe) ?? `⬛ ${foe.name} foi engolido pela escuridão e levado para outro ponto do mapa.`); }
-  if (ability.summon) lines.push(...summonClones(battle, me, ability));
+  if (ability.summon) lines.push(...summonClones(battle, me, ability, ability.summon.placed ? dest : null));
   if (ability.push) lines.push(...pushAway(battle, me, foe, ability.push));
   return lines;
 }
@@ -419,11 +437,15 @@ function runSummons(battle, owner) {
       s.pos = steps[0];
     }
     if (summonDistance(s, foe.pos) <= 1) {
-      const dmg = Math.max(1, Math.round((rand(s.damage) + s.bonus) * (s.mult ?? 1)));
-      foe.hp = Math.max(0, foe.hp - dmg);
-      lines.push(`${s.emoji ?? '🗡️'} ${s.name} atacou ${foe.name} (**${dmg}** de dano).`, ...fx.onHit(foe));
-      // `applies` da invocação (ex: veneno dos texugos e do basilisco): efeitos que a mordida deixa no alvo
-      if (s.applies && foe.hp > 0) lines.push(...fx.applyAbilityEffects(s, owner, foe));
+      // `cleave` (golems de areia): o golpe pega todos os inimigos colados na invocação, não só o alvo
+      const targets = s.cleave ? enemiesOf(battle, owner).filter(e => summonDistance(s, e.pos) <= 1) : [foe];
+      for (const t of targets) {
+        const dmg = Math.max(1, Math.round((rand(s.damage) + s.bonus) * (s.mult ?? 1)));
+        t.hp = Math.max(0, t.hp - dmg);
+        lines.push(`${s.emoji ?? '🗡️'} ${s.name} atacou ${t.name} (**${dmg}** de dano).`, ...fx.onHit(t));
+        // `applies` da invocação (ex: veneno dos texugos e do basilisco): efeitos que a mordida deixa no alvo
+        if (s.applies && t.hp > 0) lines.push(...fx.applyAbilityEffects(s, owner, t));
+      }
       // `push` (Ovelha Dorminhoca): o impacto arremessa o alvo para longe, a partir da casa da invocação mais perto dele
       if (s.push && foe.hp > 0) {
         const from = footprint(s).sort((a, b) => distance(a, foe.pos) - distance(b, foe.pos))[0];
@@ -573,6 +595,13 @@ function resolveAttack(attacker, defender, attack, reaction, battle, guardian = 
   // Efeitos: só se o golpe causou dano e o alvo continua de pé (o golpe também pode acordar/descongelar o alvo)
   if (damage > 0 && defender.hp > 0) {
     const lines = [...fx.onHit(defender, attack.element, attack), ...fx.applyAbilityEffects(attack, attacker, defender)];
+    // `removesEffects` (Nuvem de Areia Esmagadora): o golpe tira esses efeitos do alvo (a areia absorve a água do Encharcado)
+    for (const id of attack.removesEffects ?? []) {
+      if (!fx.hasEffect(defender, id)) continue;
+      fx.removeEffect(defender, id);
+      const def = fx.getEffect(id);
+      lines.push(attack.removesText?.(defender, def) ?? `${def.emoji} **${def.name}** de ${defender.name} acabou.`);
+    }
     const activeLine = fx.applyAbilityActive(attack, attacker); // ex: a Garra de Urso acende o Instinto Selvagem em quem bateu
     if (activeLine) lines.push(activeLine);
     if (battle && attack.displace && displaceFar(battle, defender, attacker.pos, attack.displace)) {

@@ -1059,7 +1059,7 @@ const abilities = {
 
   // ---- Grimório do Algodão (RARO) ----
   // Ovelhas de algodão: cordas que prendem, ovelhas cozinheiras que curam vida e mana, uma almofada que lança o golpe de volta
-  // e um carneiro gigante invocado (ocupa 2×2 casas) que arremessa o alvo para longe. Escala de atributo da raridade (1,15x).
+  // e um carneiro gigante invocado (ocupa 3×3 casas) que arremessa o alvo para longe. Escala de atributo da raridade (1,15x).
   // Árvore: Laços de Ovelha -> { Almofada Macia de Ovelha }, { Ovelha Cozinheira -> Mestre Cozinheiro }, { Ovelha Dorminhoca }.
   // Cordas de algodão prendem o alvo ao ambiente: suspenso no ar, sem se mover e sem esquivar
   lacos_de_ovelha: {
@@ -1121,12 +1121,12 @@ const abilities = {
       return lines.join(NL);
     },
   },
-  // Carneiro gigante de algodão invocado no mapa (2×2 casas): persegue o inimigo e, como um aríete, o arremessa longe
+  // Carneiro gigante de algodão invocado no mapa (3×3 casas): persegue o inimigo e, como um aríete, o arremessa longe
   ovelha_dorminhoca: {
-    id: 'ovelha_dorminhoca', name: 'Ataque da Ovelha Dorminhoca', description: 'Gera uma grande quantidade de algodão e a molda num carneiro gigante com chifres, que funciona como um aríete de curto alcance. Ação bônus que invoca o carneiro no mapa (ocupa 2×2 casas): ele persegue o inimigo, e o impacto o arremessa para longe.', actionText: 'Ataque da Ovelha Dorminhoca', gif: 'algodao_ovelha_dorminhoca.gif', grimoire: 'algodao', magic: true,
+    id: 'ovelha_dorminhoca', name: 'Ataque da Ovelha Dorminhoca', description: 'Gera uma grande quantidade de algodão e a molda num carneiro gigante com chifres, que funciona como um aríete de curto alcance. Ação bônus que invoca o carneiro no mapa (ocupa 3×3 casas): ele persegue o inimigo, e o impacto o arremessa para longe.', actionText: 'Ataque da Ovelha Dorminhoca', gif: 'algodao_ovelha_dorminhoca.gif', grimoire: 'algodao', magic: true,
     type: 'bonus', manaCost: 50, cooldown: 5, attribute: 'magiaOfensiva',
     summon: {
-      count: 1, size: 2, hp: 50, damage: [8, 12], share: 0.5, push: 3, label: 'Ovelha Dorminhoca', look: 'ovelha', icon: 'ovelha_dorminhoca.png', emoji: '🐏',
+      count: 1, size: 3, hp: 50, damage: [8, 12], share: 0.5, push: 3, label: 'Ovelha Dorminhoca', look: 'ovelha', icon: 'ovelha_dorminhoca.png', emoji: '🐏',
       text: (owner, n, hp) => (n
         ? `🐏 ${owner.name} moldou uma **Ovelha Dorminhoca** gigante de algodão, com ${hp} de vida. Ela investe sozinha contra os inimigos até ser destruída.`
         : `🐏 O algodão de ${owner.name} não encontrou espaço livre para formar a Ovelha Dorminhoca.`),
@@ -1135,7 +1135,7 @@ const abilities = {
     // Rank II: o carneiro bate mais forte e aguenta mais
     ranks: [
       { minLevel: 30, summon: {
-        count: 1, size: 2, hp: 70, damage: [11, 16], share: 0.5, push: 4, label: 'Ovelha Dorminhoca', look: 'ovelha', icon: 'ovelha_dorminhoca.png', emoji: '🐏',
+        count: 1, size: 3, hp: 70, damage: [11, 16], share: 0.5, push: 4, label: 'Ovelha Dorminhoca', look: 'ovelha', icon: 'ovelha_dorminhoca.png', emoji: '🐏',
         text: (owner, n, hp) => (n
           ? `🐏 ${owner.name} moldou uma **Ovelha Dorminhoca** gigante de algodão, com ${hp} de vida. Ela investe sozinha contra os inimigos até ser destruída.`
           : `🐏 O algodão de ${owner.name} não encontrou espaço livre para formar a Ovelha Dorminhoca.`),
@@ -1278,12 +1278,12 @@ const abilities = {
       } },
     ],
   },
-  // Serpente gigante de veneno (2×2 casas): persegue o inimigo e a névoa que ela exala envenena e debilita
+  // Serpente gigante de veneno (3×3 casas): persegue o inimigo e a névoa que ela exala envenena e debilita
   sopro_do_basilisco: {
-    id: 'sopro_do_basilisco', name: 'Sopro do Basilisco', description: 'Transforma uma grande massa de veneno líquido num monstro serpentino gigante que exala uma névoa venenosa, causando tremores, espuma na boca e manchas escuras na pele. Ação bônus que invoca o basilisco no mapa (ocupa 2×2 casas): ele persegue o inimigo e deixa o alvo Envenenado e com Lentidão.', actionText: 'Sopro do Basilisco', gif: 'veneno_sopro_do_basilisco.gif', grimoire: 'veneno', magic: true,
+    id: 'sopro_do_basilisco', name: 'Sopro do Basilisco', description: 'Transforma uma grande massa de veneno líquido num monstro serpentino gigante que exala uma névoa venenosa, causando tremores, espuma na boca e manchas escuras na pele. Ação bônus que invoca o basilisco no mapa (ocupa 3×3 casas): ele persegue o inimigo e deixa o alvo Envenenado e com Lentidão.', actionText: 'Sopro do Basilisco', gif: 'veneno_sopro_do_basilisco.gif', grimoire: 'veneno', magic: true,
     type: 'bonus', manaCost: 55, cooldown: 5, attribute: 'magiaOfensiva',
     summon: {
-      count: 1, size: 2, hp: 50, damage: [7, 11], share: 0.5, label: 'Basilisco', icon: 'basilisco.png', emoji: '🐍',
+      count: 1, size: 3, hp: 50, damage: [7, 11], share: 0.5, label: 'Basilisco', icon: 'basilisco.png', emoji: '🐍',
       applies: [{ effect: 'envenenado', turns: 3, stacks: 2, power: 1, to: 'enemy' }, { effect: 'lentidao', turns: 2, to: 'enemy' }],
       text: (owner, n, hp) => (n
         ? `🐍 ${owner.name} transformou o veneno num **Basilisco** gigante, com ${hp} de vida. Ele exala névoa venenosa nos inimigos até ser destruído.`
@@ -1293,11 +1293,105 @@ const abilities = {
     // Rank II: serpente maior e névoa mais forte
     ranks: [
       { minLevel: 32, summon: {
-        count: 1, size: 2, hp: 70, damage: [10, 15], share: 0.5, label: 'Basilisco', icon: 'basilisco.png', emoji: '🐍',
+        count: 1, size: 3, hp: 70, damage: [10, 15], share: 0.5, label: 'Basilisco', icon: 'basilisco.png', emoji: '🐍',
         applies: [{ effect: 'envenenado', turns: 4, stacks: 2, power: 2, to: 'enemy' }, { effect: 'lentidao', turns: 2, to: 'enemy' }],
         text: (owner, n, hp) => (n
           ? `🐍 ${owner.name} transformou o veneno num **Basilisco** gigante, com ${hp} de vida. Ele exala névoa venenosa nos inimigos até ser destruído.`
           : `🐍 O veneno de ${owner.name} não encontrou espaço livre para formar o Basilisco.`),
+      } },
+    ],
+  },
+
+  // ---- Grimório da Areia (RARO) ----
+  // Blocos de areia que absorvem água, um cubo que prende o alvo e três golems de areia que nascem onde você escolher
+  // (`direcao` e `casas` no /habilidade). Escala de atributo da raridade (1,15x).
+  // Árvore: Nuvem de Areia Esmagadora -> { Caixa de Areia },
+  //         { Cavaleiro de Areia -> Cavaleiro de Armadura Pesada de Areia -> Cavaleiro de Armadura Blindada de Areia }.
+  // Bloco de areia arremessado no alvo: médio alcance; a areia absorve a água e seca o Encharcado
+  nuvem_de_areia_esmagadora: {
+    id: 'nuvem_de_areia_esmagadora', name: 'Nuvem de Areia Esmagadora', description: 'Gera um grande bloco de areia e o joga no alvo; a areia é capaz de absorver água. Ataque de médio alcance que também tira o Encharcado do alvo.', actionText: 'Nuvem de Areia Esmagadora', gif: 'areia_nuvem_de_areia_esmagadora.gif', grimoire: 'areia', magic: true, element: 'areia',
+    type: 'attack', range: 4, damage: [9, 13], attribute: 'magiaOfensiva', manaCost: 20,
+    removesEffects: ['encharcado'],
+    removesText: (target, def) => `🏜️ A areia absorveu a água: ${def.emoji} **${def.name}** de ${target.name} acabou.`,
+    minLevel: 4, // raiz da árvore da Areia
+    // Rank II: bloco maior, mais dano
+    ranks: [
+      { minLevel: 16, damage: [12, 17] },
+    ],
+  },
+  // Areia concentrada em volta do alvo forma um cubo que o prende: curto alcance
+  caixa_de_areia: {
+    id: 'caixa_de_areia', name: 'Caixa de Areia', description: 'Concentra areia em volta do alvo, que se fecha num cubo e o prende lá dentro. O alvo fica Imobilizado (sem se mover nem esquivar).', actionText: 'Caixa de Areia', gif: 'areia_caixa_de_areia.gif', grimoire: 'areia', magic: true,
+    type: 'bonus', usesAttack: true, manaCost: 28, cooldown: 4, targetRange: 2,
+    applies: [{ effect: 'imobilizado', turns: 2, to: 'enemy' }],
+    minLevel: 8, after: 'nuvem_de_areia_esmagadora',
+    // Rank II: alcança mais longe e o cubo segura por mais um turno
+    ranks: [
+      { minLevel: 22, targetRange: 3, applies: [{ effect: 'imobilizado', turns: 3, to: 'enemy' }] },
+    ],
+  },
+  // Golem sentinela, nasce onde você escolher: segura o inimigo (o golpe deixa Preso)
+  cavaleiro_de_areia: {
+    id: 'cavaleiro_de_areia', name: 'Cavaleiro de Areia', description: 'Invoca um golem sentinela feito só de areia, no lugar que você escolher, que faz o que o usuário mandar, como conter um adversário. Ação bônus que invoca o golem (use `direcao` e `casas` para escolher onde): ele persegue o inimigo e o golpe deixa o alvo Preso.', actionText: 'Cavaleiro de Areia', gif: 'areia_cavaleiro_de_areia.gif', grimoire: 'areia', magic: true,
+    type: 'bonus', manaCost: 40, cooldown: 5, attribute: 'magiaOfensiva', destRange: 5,
+    summon: {
+      placed: true, count: 1, hp: 30, damage: [3, 5], share: 0.25, label: 'Cavaleiro de Areia', icon: 'cavaleiro_de_areia.png', emoji: '🗿', remains: 'areia',
+      applies: [{ effect: 'preso', turns: 1, to: 'enemy' }],
+      text: (owner, n, hp) => (n
+        ? `🗿 ${owner.name} ergueu um **Cavaleiro de Areia**, com ${hp} de vida. A sentinela vai atrás do inimigo para contê-lo.`
+        : `🗿 A areia de ${owner.name} não encontrou espaço livre para formar o Cavaleiro de Areia.`),
+    },
+    minLevel: 12, after: 'nuvem_de_areia_esmagadora',
+    // Rank II: sentinela mais resistente e o inimigo fica preso por mais tempo
+    ranks: [
+      { minLevel: 26, summon: {
+        placed: true, count: 1, hp: 42, damage: [4, 7], share: 0.25, label: 'Cavaleiro de Areia', icon: 'cavaleiro_de_areia.png', emoji: '🗿', remains: 'areia',
+        applies: [{ effect: 'preso', turns: 2, to: 'enemy' }],
+        text: (owner, n, hp) => (n
+          ? `🗿 ${owner.name} ergueu um **Cavaleiro de Areia**, com ${hp} de vida. A sentinela vai atrás do inimigo para contê-lo.`
+          : `🗿 A areia de ${owner.name} não encontrou espaço livre para formar o Cavaleiro de Areia.`),
+      } },
+    ],
+  },
+  // Golem guerreiro grande (2×2), nasce onde você escolher: o golpe pega todos os inimigos colados nele
+  cavaleiro_de_armadura_pesada: {
+    id: 'cavaleiro_de_armadura_pesada', name: 'Cavaleiro de Armadura Pesada de Areia', description: 'Invoca um golem guerreiro feito só de areia, no lugar que você escolher, grande o bastante para dizimar vários alvos num só ataque. Ação bônus que invoca o golem (ocupa 2×2 casas; use `direcao` e `casas` para escolher onde): o golpe dele acerta todos os inimigos colados nele.', actionText: 'Cavaleiro de Armadura Pesada de Areia', gif: 'areia_cavaleiro_de_armadura_pesada.gif', grimoire: 'areia', magic: true,
+    type: 'bonus', manaCost: 55, cooldown: 5, attribute: 'magiaOfensiva', destRange: 5,
+    summon: {
+      placed: true, count: 1, size: 2, hp: 55, damage: [8, 12], share: 0.5, cleave: true, label: 'Cavaleiro de Armadura Pesada', icon: 'cavaleiro_de_armadura_pesada.png', emoji: '🗿', remains: 'areia',
+      text: (owner, n, hp) => (n
+        ? `🗿 ${owner.name} ergueu um **Cavaleiro de Armadura Pesada** de areia, com ${hp} de vida. O golpe dele varre todos os inimigos por perto.`
+        : `🗿 A areia de ${owner.name} não encontrou espaço livre para formar o Cavaleiro de Armadura Pesada.`),
+    },
+    minLevel: 18, after: 'cavaleiro_de_areia',
+    // Rank II: golem mais forte e mais resistente
+    ranks: [
+      { minLevel: 30, summon: {
+        placed: true, count: 1, size: 2, hp: 75, damage: [11, 16], share: 0.5, cleave: true, label: 'Cavaleiro de Armadura Pesada', icon: 'cavaleiro_de_armadura_pesada.png', emoji: '🗿', remains: 'areia',
+        text: (owner, n, hp) => (n
+          ? `🗿 ${owner.name} ergueu um **Cavaleiro de Armadura Pesada** de areia, com ${hp} de vida. O golpe dele varre todos os inimigos por perto.`
+          : `🗿 A areia de ${owner.name} não encontrou espaço livre para formar o Cavaleiro de Armadura Pesada.`),
+      } },
+    ],
+  },
+  // Golem gigante (3×3) e blindado com duas lâminas de meia-lua: o mais forte no ataque e na defesa (armadura reduz o dano que sofre)
+  cavaleiro_de_armadura_blindada: {
+    id: 'cavaleiro_de_armadura_blindada', name: 'Cavaleiro de Armadura Blindada de Areia', description: 'Invoca um golem de areia gigante e fortemente blindado, que empunha um par de facas com lâminas de meia-lua: a força máxima no ataque e na defesa. Ação bônus que invoca o golem gigante (ocupa 3×3 casas; use `direcao` e `casas` para escolher onde): a armadura reduz o dano que ele sofre e as lâminas acertam todos os inimigos colados nele.', actionText: 'Cavaleiro de Armadura Blindada de Areia', gif: 'areia_cavaleiro_de_armadura_blindada.gif', grimoire: 'areia', magic: true,
+    type: 'bonus', manaCost: 75, cooldown: 6, attribute: 'magiaOfensiva', destRange: 5,
+    summon: {
+      placed: true, count: 1, size: 3, hp: 90, armor: 0.35, damage: [12, 17], share: 0.6, cleave: true, label: 'Cavaleiro de Armadura Blindada', icon: 'cavaleiro_de_armadura_blindada.png', emoji: '⚔️', remains: 'areia',
+      text: (owner, n, hp) => (n
+        ? `⚔️ ${owner.name} ergueu o **Cavaleiro de Armadura Blindada** de areia, com ${hp} de vida e as lâminas de meia-lua em punho.`
+        : `⚔️ A areia de ${owner.name} não encontrou espaço livre para formar o Cavaleiro de Armadura Blindada.`),
+    },
+    minLevel: 28, after: 'cavaleiro_de_armadura_pesada',
+    // Rank II: o golem chega ao auge
+    ranks: [
+      { minLevel: 40, summon: {
+        placed: true, count: 1, size: 3, hp: 120, armor: 0.35, damage: [15, 21], share: 0.6, cleave: true, label: 'Cavaleiro de Armadura Blindada', icon: 'cavaleiro_de_armadura_blindada.png', emoji: '⚔️', remains: 'areia',
+        text: (owner, n, hp) => (n
+          ? `⚔️ ${owner.name} ergueu o **Cavaleiro de Armadura Blindada** de areia, com ${hp} de vida e as lâminas de meia-lua em punho.`
+          : `⚔️ A areia de ${owner.name} não encontrou espaço livre para formar o Cavaleiro de Armadura Blindada.`),
       } },
     ],
   },

@@ -65,6 +65,10 @@ function details(a) {
   if (a.physicalBonus) out.push(`Absorve +${Math.round((a.physicalBonus - 1) * 100)}% contra ataques físicos`);
   if (a.weakVsSplash) out.push(`Só cobre uma direção: contra golpes em área absorve ${Math.round(a.weakVsSplash * 100)}%`);
   if (a.magicBonus) out.push(`Absorve +${Math.round((a.magicBonus - 1) * 100)}% contra magias`);
+  for (const id of a.removesEffects ?? []) {
+    const fx = getEffect(id);
+    if (fx) out.push(`Tira ${fx.emoji} ${fx.name} do alvo`);
+  }
   if (a.cursedBonus) out.push(`Contra alvos amaldiçoados: +${Math.round((a.cursedBonus - 1) * 100)}% de dano e absorve ${a.cursedDrain} de mana`);
   if (a.lifesteal) out.push(`Recupera ${Math.round(a.lifesteal * 100)}% do dano causado em vida`);
   if (a.requiresTargetEffect) out.push(`Só em alvos com ${getEffect(a.requiresTargetEffect)?.name}`);
@@ -88,6 +92,9 @@ function details(a) {
     if (s.linkedActive) out.push(describeActive(s.linkedActive, a.name, { linked: true }));
     if (s.size > 1) out.push(`Ocupa ${s.size}×${s.size} casas no mapa`);
     if (s.push) out.push(`O impacto arremessa o alvo ${s.push} casas`);
+    if (s.placed) out.push(`Nasce onde você escolher, até ${a.destRange} casas (direcao e casas)`);
+    if (s.cleave) out.push('O golpe acerta todos os inimigos colados nela');
+    if (s.armor) out.push(`Armadura: sofre ${Math.round(s.armor * 100)}% menos dano`);
   }
   if (a.restoreMana) out.push(`Recupera ${a.restoreMana[0]}–${a.restoreMana[1]} de mana`);
   if (a.healCap) out.push(`Volta até ${Math.round(a.healCap * 100)}% da vida`);

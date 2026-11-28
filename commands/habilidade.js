@@ -43,7 +43,7 @@ module.exports = {
       .setDescription('Quem atacar (obrigatório se houver mais de um inimigo vivo)'))
     .addStringOption(o => o
       .setName('direcao')
-      .setDescription('Só para habilidades de teleporte (portais): para onde levar')
+      .setDescription('Teleportes: para onde levar. Golems de areia: onde nascer')
       .addChoices(
         { name: 'Cima', value: 'up' },
         { name: 'Baixo', value: 'down' },
@@ -52,7 +52,7 @@ module.exports = {
       ))
     .addIntegerOption(o => o
       .setName('casas')
-      .setDescription('Só para habilidades de teleporte: quantas casas')
+      .setDescription('Teleportes e golems de areia: quantas casas')
       .setMinValue(1)
       .setMaxValue(10))
     .addStringOption(o => o
