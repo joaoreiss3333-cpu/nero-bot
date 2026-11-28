@@ -11,7 +11,7 @@ const { getProfile, save } = require('../src/combat/profiles');
 const { RARITIES } = require('../src/combat/grimoires');
 const { abilities } = require('../src/combat/abilities');
 const { cloverName } = require('../src/combat/clovers');
-const { rollGrimoire, rollClovers, renderCeremony, rarityHex } = require('../src/combat/ceremony');
+const { rollGrimoire, rollClovers, renderCeremony, rarityHex, CLOVER_LINES } = require('../src/combat/ceremony');
 const { treeHint } = require('../src/web/links');
 
 const TOWER_GIF = path.join(__dirname, '..', 'assets', 'ceremony', 'torre.gif');
@@ -20,11 +20,6 @@ const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 const text = content => new TextDisplayBuilder().setContent(content);
 const gallery = url => new MediaGalleryBuilder().addItems(new MediaGalleryItemBuilder().setURL(url));
 
-const CLOVER_LINES = {
-  3: 'Um trevo de três folhas: fé, esperança e amor, como a maioria dos magos.',
-  4: 'Um trevo de **quatro folhas**! A quarta folha traz sorte, e as magias do seu grimório ficam mais fortes.',
-  5: 'Um trevo de **cinco folhas**... *dizem que nos grimórios de cinco folhas habita um demônio.* As magias do seu grimório ficam mais fortes.',
-};
 
 module.exports = {
   data: new SlashCommandBuilder()
