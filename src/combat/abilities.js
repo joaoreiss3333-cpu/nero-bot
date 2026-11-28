@@ -116,10 +116,6 @@ const abilities = {
     id: 'raio_refletor_do_tempo', name: 'Raio Refletor do Tempo', description: 'Solta um feixe de luz e cria Chrono Stasis pelo caminho para refletir o feixe de volta na direção do alvo até acertar. Ataque de longo alcance muito difícil de esquivar.', actionText: 'Raio Refletor do Tempo', gif: 'tempo_raio_refletor_do_tempo.gif', grimoire: 'tempo', magic: true,
     type: 'attack', range: 5, damage: [8, 12], attribute: 'magiaOfensiva', manaCost: 24, dodgePenalty: 0.35,
     minLevel: 4, after: 'esferas_do_tempo',
-    // Rank II: feixe mais forte
-    ranks: [
-      { minLevel: 13, damage: [11, 16] },
-    ],
   },
   // A magia de ataque mais forte do servidor. Dano bem acima do Soco e deixa o alvo Paralisado (imóvel e sem reação, ainda pode atacar)
   chrono_stasis: {
@@ -139,9 +135,6 @@ const abilities = {
     id: 'chrono_stasis_grigora', name: 'Chrono Stasis Grigora', description: 'Toma o controle da mana ao redor e captura com Chrono Stasis qualquer feitiço inimigo, até os mais rápidos. Reação que anula por completo uma magia lançada contra você.', actionText: 'Chrono Stasis Grigora', gif: 'chrono_stasis_grigora.gif', grimoire: 'tempo',
     type: 'reaction', kind: 'capture', onlyVsMagic: true, manaCost: 35, emoji: '🕰️',
     minLevel: 12, after: 'chrono_stasis',
-    ranks: [
-      { minLevel: 24, manaCost: 25 },
-    ],
   },
   // Volta no tempo em área: a vida de quem usa e dos aliados a até `radius` casas volta ao que era no início do turno anterior
   // (limitada a `healCap` da vida máxima, para não desfazer um golpe enorme de uma vez) e os debuffs somem. É o feitiço mais forte
@@ -151,9 +144,6 @@ const abilities = {
     id: 'chrono_anastasis', name: 'Chrono Anastasis', description: 'Um mostrador de relógio cobre a área e faz o tempo voltar. Você e os aliados próximos recuperam a vida perdida desde o turno anterior, perdem os efeitos negativos e parte da mana gasta volta.', actionText: 'Chrono Anastasis', gif: 'chrono_anastasis.gif', grimoire: 'tempo', magic: true,
     type: 'bonus', manaCost: 70, cooldown: 4, minLevel: 18, after: 'chrono_stasis_grigora',
     radius: 3, healCap: 0.4, manaRefund: 15,
-    ranks: [
-      { minLevel: 30, cooldown: 3, healCap: 0.6, manaRefund: 25 },
-    ],
     use(battle, user) {
       const affected = battle.players.filter(p => p === user
         || (user.team !== undefined && p.team === user.team && p.hp > 0 && p.pos && user.pos && distance(p.pos, user.pos) <= this.radius));
@@ -332,10 +322,9 @@ const abilities = {
     id: 'florescer_da_yggdrasil', name: 'Florescer da Yggdrasil', description: 'Brota uma árvore maciça que se espalha pela área e envolve os feridos com os galhos, levantando-os e curando lesões de todo tipo. Ação bônus que cura você e os aliados por perto.', actionText: 'Florescer da Yggdrasil', gif: 'arvore_florescer_da_yggdrasil.gif', grimoire: 'arvore_do_mundo', magic: true,
     type: 'bonus', manaCost: 55, cooldown: 4, radius: 4, heal: [10, 16], attribute: 'magiaSuplementar',
     minLevel: 16, after: 'semente_de_mistilteinn',
-    // Rank II: cura mais. Rank III: cura ainda mais e recarrega mais rápido.
+    // Rank II: cura mais
     ranks: [
       { minLevel: 26, heal: [15, 22] },
-      { minLevel: 40, heal: [20, 30], cooldown: 3 },
     ],
     use(battle, user) {
       const affected = battle.players.filter(p => p.hp > 0 && (p === user
@@ -354,10 +343,6 @@ const abilities = {
     id: 'descida_da_arvore_magica', name: 'Descida da Árvore Mágica', description: 'Emite um brilho esverdeado enquanto o céu se fecha em nuvens negras e ventanias; das nuvens descem as raízes de uma árvore gigante, que atacam os alvos e depois recuam. Atinge todos os inimigos ao seu redor.', actionText: 'Descida da Árvore Mágica', gif: 'arvore_descida_da_arvore_magica.gif', grimoire: 'arvore_do_mundo', magic: true, element: 'planta',
     type: 'bonus', usesAttack: true, manaCost: 48, cooldown: 4, area: { radius: 4 }, damage: [12, 17], attribute: 'magiaOfensiva',
     minLevel: 20, after: 'semente_de_mistilteinn',
-    // Rank II: raízes mais fortes
-    ranks: [
-      { minLevel: 34, damage: [16, 22] },
-    ],
     use(battle, user) {
       const lines = [`🌩️ O céu se fechou em nuvens negras e as raízes da **Árvore Mágica** desceram sobre os inimigos de ${user.name}.`];
       for (const foe of foesInArea(battle, user, this.area.radius)) {
@@ -373,10 +358,6 @@ const abilities = {
     type: 'attack', range: 2, damage: [17, 24], attribute: 'magiaOfensiva', manaCost: 44, cooldown: 3,
     applies: [{ effect: 'preso', turns: 1 }],
     minLevel: 22, after: 'semente_de_mistilteinn',
-    // Rank II: aperta mais forte e prende por mais tempo
-    ranks: [
-      { minLevel: 36, damage: [22, 30], applies: [{ effect: 'preso', turns: 2 }] },
-    ],
   },
   // Raízes numa área ampla absorvem a mana de todos os inimigos dentro dela; com essa mana nasce a Grande Árvore, que os prende
   grande_arvore_mistilteinn: {
@@ -384,10 +365,6 @@ const abilities = {
     type: 'bonus', usesAttack: true, manaCost: 50, cooldown: 5, area: { radius: 5 }, drainArea: 20,
     applies: [{ effect: 'preso', turns: 2, to: 'enemy' }],
     minLevel: 30, after: 'formacao_dracaena',
-    // Rank II: as raízes sugam mais e prendem por mais tempo
-    ranks: [
-      { minLevel: 42, drainArea: 30, applies: [{ effect: 'preso', turns: 3, to: 'enemy' }] },
-    ],
     // A drenagem acontece aqui; o Preso de cada inimigo da área vem do `applies`
     use(battle, user) {
       const lines = [`🌳 As raízes de ${user.name} tomaram o campo e absorveram a mana ao redor: nasceu a **Grande Árvore Mistilteinn**.`];
@@ -409,7 +386,8 @@ const abilities = {
   // Controle pelo sono: o Mundo do Glamour puxa os inimigos para um sonho, onde ficam Sonolentos e Vulneráveis às magias
   // dos Sonhos (Sonolento x3 = dormindo, sem agir). As outras magias só funcionam com o Mundo ativo e acontecem DENTRO do sonho:
   // `keepsAsleep` faz elas não acordarem quem está dormindo, e o elemento `sonho` causa +25% em quem está Vulnerável a ele.
-  // Qualquer outro golpe acorda o alvo. Escala de atributo da raridade (1,7x). Todas têm ranks: a árvore tem só 4 magias.
+  // Qualquer outro golpe acorda o alvo. Escala de atributo da raridade (1,7x).
+  // Sem ranks: com tantas magias, a progressão é a própria árvore, da mais fraca para a mais forte.
   // Árvore: Mundo do Glamour -> { Materialização dos Sonhos -> Manipulação do Mundo dos Sonhos }, { Névoa do Sono -> Fitas do Sono Profundo },
   //         { Materialização de Defesa -> Anéis da Vigília }.
   // Névoa escura em área: puxa os inimigos próximos para o mundo dos sonhos e deixa o Mundo do Glamour ativo em quem usou
@@ -419,11 +397,6 @@ const abilities = {
     applies: [{ effect: 'vulneravel', turns: 4, elements: { sonho: 1.25 }, to: 'enemy' }, { effect: 'sonolento', turns: 2, to: 'enemy' }],
     active: { emoji: '🌙', turns: 4 },
     minLevel: 8, // raiz da árvore dos Sonhos
-    // Rank II: a névoa puxa de mais longe. Rank III: o sonho dura mais (o inimigo fica vulnerável e o Mundo fica ativo por mais tempo).
-    ranks: [
-      { minLevel: 20, area: { radius: 5 } },
-      { minLevel: 34, applies: [{ effect: 'vulneravel', turns: 5, elements: { sonho: 1.25 }, to: 'enemy' }, { effect: 'sonolento', turns: 2, to: 'enemy' }], active: { emoji: '🌙', turns: 5 } },
-    ],
   },
   // A imaginação ganha forma dentro do sonho e ataca o alvo (não o acorda)
   materializacao_dos_sonhos: {
@@ -431,11 +404,6 @@ const abilities = {
     type: 'attack', range: 4, damage: [10, 15], attribute: 'magiaOfensiva', manaCost: 34, dodgePenalty: 0.15, keepsAsleep: true,
     requiresActive: 'mundo_do_glamour',
     minLevel: 12, after: 'mundo_do_glamour',
-    // Rank II: mais dano. Rank III: as criaturas também atacam quem está colado no alvo.
-    ranks: [
-      { minLevel: 24, damage: [14, 20] },
-      { minLevel: 36, damage: [18, 26], splash: { radius: 1, share: 0.4 } },
-    ],
   },
   // Dano baixo e muito sono: com o Mundo do Glamour, o alvo adormece rápido
   nevoa_do_sono: {
@@ -444,10 +412,6 @@ const abilities = {
     applies: [{ effect: 'sonolento', turns: 2, stacks: 2 }],
     requiresActive: 'mundo_do_glamour',
     minLevel: 16, after: 'mundo_do_glamour',
-    // Rank II: o alvo adormece num golpe só (3 acúmulos), mas a recarga sobe
-    ranks: [
-      { minLevel: 32, applies: [{ effect: 'sonolento', turns: 2, stacks: 3 }], cooldown: 3 },
-    ],
   },
   // O cenário muda à vontade de quem usa: você se move pelo sonho (use `direcao` e `casas`) e montanhas e construções te protegem
   manipulacao_do_mundo_dos_sonhos: {
@@ -457,10 +421,6 @@ const abilities = {
     teleportText: me => `🏔️ O cenário do sonho se moveu e levou ${me.name} para outro ponto do mapa.`,
     requiresActive: 'mundo_do_glamour',
     minLevel: 22, after: 'materializacao_dos_sonhos',
-    // Rank II: leva mais longe e o Cenário Onírico protege por mais um turno
-    ranks: [
-      { minLevel: 34, destRange: 8, active: { id: 'cenario_onirico', name: 'Cenário Onírico', emoji: '🏔️', turns: 3, mods: { damageResist: 0.25 } } },
-    ],
   },
   // Fitas roxas prendem o alvo no sonho: imobilizado, com sono, e enquanto as fitas o prendem nenhum golpe o acorda
   fitas_do_sono_profundo: {
@@ -469,10 +429,6 @@ const abilities = {
     applies: [{ effect: 'imobilizado', turns: 2, holdsSleep: true }, { effect: 'sonolento', turns: 2, stacks: 2 }],
     requiresActive: 'mundo_do_glamour',
     minLevel: 26, after: 'nevoa_do_sono',
-    // Rank II: mais dano e as fitas seguram por mais um turno
-    ranks: [
-      { minLevel: 38, damage: [11, 16], applies: [{ effect: 'imobilizado', turns: 3, holdsSleep: true }, { effect: 'sonolento', turns: 3, stacks: 2 }] },
-    ],
   },
   // Materializa objetos ou magias sob medida para segurar o golpe: absorve mais contra magia
   materializacao_de_defesa: {
@@ -480,10 +436,6 @@ const abilities = {
     type: 'reaction', kind: 'block', absorb: [5, 8], attribute: 'magiaDefensiva', magicBonus: 1.4, manaCost: 28, emoji: '🧸',
     requiresActive: 'mundo_do_glamour',
     minLevel: 14, after: 'mundo_do_glamour',
-    // Rank II: segura mais
-    ranks: [
-      { minLevel: 30, absorb: [7, 11] },
-    ],
   },
   // Esfera rosa com anéis de letras de sonho: por alguns turnos segura os ataques que vêm de fora
   aneis_da_vigilia: {
@@ -491,10 +443,6 @@ const abilities = {
     type: 'bonus', manaCost: 45, cooldown: 5, active: { emoji: '💗', turns: 2, mods: { damageResist: 0.35 } },
     requiresActive: 'mundo_do_glamour',
     minLevel: 28, after: 'materializacao_de_defesa',
-    // Rank II: a esfera dura mais um turno
-    ranks: [
-      { minLevel: 40, active: { emoji: '💗', turns: 3, mods: { damageResist: 0.35 } } },
-    ],
   },
 
   // ---- Grimório da Fera (ÉPICO) ----
@@ -1236,10 +1184,6 @@ const abilities = {
     splash: { radius: 1, share: 0.5 }, splashApplies: true,
     applies: [{ effect: 'envenenado', turns: 3, stacks: 1, power: 1, to: 'enemy' }],
     minLevel: 16, after: 'fruta_proibida',
-    // Rank II: a nuvem fica maior
-    ranks: [
-      { minLevel: 30, damage: [12, 17], splash: { radius: 2, share: 0.5 } },
-    ],
   },
   // Vários texugos de veneno invocados no mapa: perseguem os inimigos e a mordida envenena
   aufwachen_dachs: {
@@ -1276,16 +1220,6 @@ const abilities = {
         : `🐍 O veneno de ${owner.name} não encontrou espaço livre para formar o Basilisco.`),
     },
     minLevel: 20, after: 'aufwachen_dachs',
-    // Rank II: serpente maior e névoa mais forte
-    ranks: [
-      { minLevel: 32, summon: {
-        count: 1, size: 3, hp: 70, damage: [10, 15], share: 0.5, label: 'Basilisco', icon: 'basilisco.png', emoji: '🐍',
-        applies: [{ effect: 'envenenado', turns: 4, stacks: 2, power: 2, to: 'enemy' }, { effect: 'lentidao', turns: 2, to: 'enemy' }],
-        text: (owner, n, hp) => (n
-          ? `🐍 ${owner.name} transformou o veneno num **Basilisco** gigante, com ${hp} de vida. Ele exala névoa venenosa nos inimigos até ser destruído.`
-          : `🐍 O veneno de ${owner.name} não encontrou espaço livre para formar o Basilisco.`),
-      } },
-    ],
   },
 
   // ---- Grimório da Areia (RARO) ----
