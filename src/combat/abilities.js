@@ -1661,6 +1661,79 @@ const abilities = {
   },
 
 
+  // ---- Grimório da Névoa (COMUM) ----
+  // Teias e mãos de névoa que prendem e selam, projéteis de água condensada, um redemoinho que faz o atacante se perder,
+  // ilusões que servem de isca e clones sólidos que lutam. Escala de atributo da raridade (1x).
+  // Com 6 magias, ganha ranks nas magias do começo e do meio (9 nós).
+  // Árvore: Teia de Aranha das Brumas -> { Projéteis de Água Condensada }, { Redemoinho de Bruma Ilusória -> Ilusões de Névoa },
+  //         { Mãos Espectrais Seladoras -> Clones Sólidos de Brumas }.
+  // Fio de névoa em forma de teia lançado no alvo: médio alcance, barato, prende o alvo
+  teia_de_aranha_das_brumas: {
+    id: 'teia_de_aranha_das_brumas', name: 'Teia de Aranha das Brumas', description: 'Lança no alvo um fio de névoa em forma de teia, que o captura e restringe. Ataque de médio alcance, barato, que deixa o alvo Preso.', actionText: 'Teia de Aranha das Brumas', gif: 'nevoa_teia_de_aranha_das_brumas.gif', grimoire: 'nevoa', magic: true, element: 'nevoa',
+    type: 'attack', range: 3, damage: [7, 11], attribute: 'magiaOfensiva', manaCost: 16,
+    applies: [{ effect: 'preso', turns: 1, to: 'enemy' }],
+    minLevel: 4, // raiz da árvore da Névoa
+    // Rank II: teia mais grossa, mais dano e prende por mais tempo
+    ranks: [
+      { minLevel: 14, damage: [10, 14], applies: [{ effect: 'preso', turns: 2, to: 'enemy' }] },
+    ],
+  },
+  // Névoa comprimida em projéteis de água em alta velocidade: longo alcance, passa pelas defesas e encharca
+  projeteis_de_agua_condensada: {
+    id: 'projeteis_de_agua_condensada', name: 'Projéteis de Água Condensada', description: 'Concentra e comprime a névoa ao redor em pequenos projéteis de água altamente condensada e os dispara em alta velocidade, usando a pressão do impacto para danificar defesas e estruturas mágicas. Ataque de longo alcance que passa pelas defesas e deixa o alvo Encharcado.', actionText: 'Projéteis de Água Condensada', gif: 'nevoa_projeteis_de_agua_condensada.gif', grimoire: 'nevoa', magic: true, element: 'agua',
+    type: 'attack', range: 5, damage: [9, 13], attribute: 'magiaOfensiva', manaCost: 22, pierceBlock: 0.3,
+    pierceText: '💧 A pressão da água rachou parte da defesa.',
+    applies: [{ effect: 'encharcado', turns: 2, to: 'enemy' }],
+    minLevel: 8, after: 'teia_de_aranha_das_brumas',
+    // Rank II: mais projéteis, mais dano
+    ranks: [
+      { minLevel: 18, damage: [12, 17] },
+    ],
+  },
+  // Véu de névoa que envolve quem atacou: você some no meio dela e o atacante fica perdido, errando os golpes
+  redemoinho_de_bruma_ilusoria: {
+    id: 'redemoinho_de_bruma_ilusoria', name: 'Redemoinho de Bruma Ilusória', description: 'Levanta as mãos em direção ao atacante e gera um véu de névoa que o envolve, fazendo-o se perder e vagar sem rumo dentro dela. Reação de esquiva; se der certo, quem atacou fica com Cegueira e Lentidão, perdido na névoa.', actionText: 'Redemoinho de Bruma Ilusória', gif: 'nevoa_redemoinho_de_bruma_ilusoria.gif', grimoire: 'nevoa', magic: true,
+    type: 'reaction', kind: 'dodge', chance: 0.5, manaCost: 22, cooldown: 2, emoji: '🌫️',
+    applies: [{ effect: 'cegueira', turns: 2, power: 0.3, to: 'enemy' }, { effect: 'lentidao', turns: 2, to: 'enemy' }],
+    dodgeText: (me, defender, attacker) => `🌫️ ${me.name} sumiu num redemoinho de névoa: ${attacker.name} errou o golpe e ficou perdido na bruma.`,
+    minLevel: 10, after: 'teia_de_aranha_das_brumas',
+  },
+  // Imagens falsas de si mesmo na névoa: não atacam, mas cada golpe em você pode acertar uma delas (e ela se desfaz)
+  ilusoes_de_nevoa: {
+    id: 'ilusoes_de_nevoa', name: 'Ilusões de Névoa', description: 'Espalha uma densa camada de névoa e cria imagens falsas de si mesmo, trocando de lugar com elas para esconder onde está de verdade. Ação bônus que cria 2 ilusões: elas não atacam, mas cada ataque contra você pode acertar uma delas no lugar (25% por ilusão, até 50%); atingida, a ilusão se desfaz.', actionText: 'Ilusões de Névoa', gif: 'nevoa_ilusoes_de_nevoa.gif', grimoire: 'nevoa', magic: true,
+    type: 'bonus', manaCost: 26, cooldown: 4, attribute: 'magiaOfensiva',
+    summon: {
+      count: 2, hp: 1, damage: [0, 0], share: 0, decoy: 0.25, idle: true, label: 'Ilusão de Névoa', look: 'espelho', emoji: '🌫️', remains: 'névoa',
+      text: (owner, n) => (n
+        ? `🌫️ ${owner.name} espalhou a névoa e criou **${n} ilusão(ões)** de si mesmo. Quem atacar pode acabar acertando uma imagem falsa.`
+        : `🌫️ A névoa de ${owner.name} não encontrou espaço livre para formar as ilusões.`),
+    },
+    minLevel: 16, after: 'redemoinho_de_bruma_ilusoria',
+  },
+  // Névoa espessa moldada em mãos com garras: agarram o alvo e quem está colado nele, e selam a magia deles
+  maos_espectrais_seladoras: {
+    id: 'maos_espectrais_seladoras', name: 'Mãos Espectrais Seladoras', description: 'Cobre a área com uma névoa espessa e a molda em várias mãos com garras, que agarram e atacam o alvo. Ataque de médio alcance que também pega quem estiver colado no alvo e deixa todos eles Selados (sem magias) no próximo turno.', actionText: 'Mãos Espectrais Seladoras', gif: 'nevoa_maos_espectrais_seladoras.gif', grimoire: 'nevoa', magic: true, element: 'nevoa',
+    type: 'attack', range: 3, damage: [11, 15], attribute: 'magiaOfensiva', manaCost: 32, cooldown: 3, splash: { radius: 1, share: 0.5 }, splashApplies: true,
+    applies: [{ effect: 'selado', turns: 1, to: 'enemy' }],
+    minLevel: 14, after: 'teia_de_aranha_das_brumas',
+    // Rank II: mãos maiores, mais dano
+    ranks: [
+      { minLevel: 24, damage: [14, 19] },
+    ],
+  },
+  // Clones sólidos de névoa, com o seu equipamento: lutam ao seu lado, atacam vários alvos e servem de escudo
+  clones_solidos_de_brumas: {
+    id: 'clones_solidos_de_brumas', name: 'Clones Sólidos de Brumas', description: 'Gera clones sólidos de si mesmo, com todo o equipamento, que imitam os seus movimentos e servem de estrutura física para atacar ou defender. Ação bônus que invoca 2 clones resistentes: eles lutam ao seu lado, atacando os inimigos, e cada ataque contra você pode acertar um deles no lugar (10% por clone).', actionText: 'Clones Sólidos de Brumas', gif: 'nevoa_clones_solidos_de_brumas.gif', grimoire: 'nevoa', magic: true,
+    type: 'bonus', manaCost: 40, cooldown: 5, attribute: 'magiaOfensiva',
+    summon: {
+      count: 2, hp: 18, damage: [3, 6], share: 0.2, decoy: 0.1, label: 'Clone de Brumas', look: 'espelho', emoji: '🌫️', remains: 'névoa',
+      text: (owner, n, hp) => (n
+        ? `🌫️ ${owner.name} gerou **${n} clone(s) sólido(s) de brumas**, com ${hp} de vida cada, prontos para lutar.`
+        : `🌫️ A névoa de ${owner.name} não encontrou espaço livre para formar os clones.`),
+    },
+    minLevel: 22, after: 'maos_espectrais_seladoras',
+  },
+
   // ---- Grimório do Espelho (RARO) ----
   // Sem ranks: com tantas magias, a progressão é a própria árvore, da mais fraca para a mais forte.
   // Espelhos que disparam e refletem raios de luz (longo alcance), teletransporte até um espelho, reflexo de magias e

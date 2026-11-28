@@ -101,6 +101,7 @@ function details(a) {
     if (s.placed) out.push(`Nasce onde você escolher, até ${a.destRange} casas (direcao e casas)`);
     if (s.cleave) out.push('O golpe acerta todos os inimigos colados nela');
     if (s.decoy) out.push(`Isca: cada uma dá ${Math.round(s.decoy * 100)}% de chance de um ataque contra ${s.decoyTeam ? 'você ou um aliado' : 'você'} acertá-la no lugar (até 50%)`);
+    if (s.idle) out.push('Não anda nem ataca: só serve de isca');
     if (s.armor) out.push(`Armadura: sofre ${Math.round(s.armor * 100)}% menos dano`);
   }
   if (a.restoreMana) out.push(`Recupera ${a.restoreMana[0]}–${a.restoreMana[1]} de mana`);

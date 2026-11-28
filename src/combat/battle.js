@@ -308,7 +308,7 @@ function freeCellsNear(battle, from, except) {
 // Outros campos da invocação: `cleave` (o ataque pega todos os inimigos colados nela), `armor` (fração do dano que ela não sofre),
 // `remains` (do que ela se desfaz ao ser destruída, ex: 'areia').
 function summonClones(battle, owner, ability, at = null) {
-  const { count, damage, share, label, size = 1, push, look, emoji, icon, hp, linkedActive, applies, cleave, armor, remains, decoy, decoyTeam } = ability.summon;
+  const { count, damage, share, label, size = 1, push, look, emoji, icon, hp, linkedActive, applies, cleave, armor, remains, decoy, decoyTeam, idle } = ability.summon;
   battle.summons = battle.summons.filter(s => !(s.ownerId === owner.id && s.source === ability.id));
   // Cantos livres mais perto do dono (ou da casa escolhida) onde a invocação inteira cabe, sem uma encostar na outra
   const cells = [];
@@ -320,7 +320,7 @@ function summonClones(battle, owner, ability, at = null) {
   for (const pos of cells) {
     battle.summons.push({
       id: `s${battle.summonSeq = (battle.summonSeq ?? 0) + 1}`, source: ability.id, hp, maxHp: hp, linkedActive: linkedActive?.id,
-      ownerId: owner.id, name: `${label ?? 'Clone'} de ${owner.name}`, pos, damage, size, push, look, emoji, icon, applies, cleave, armor, remains, decoy, decoyTeam,
+      ownerId: owner.id, name: `${label ?? 'Clone'} de ${owner.name}`, pos, damage, size, push, look, emoji, icon, applies, cleave, armor, remains, decoy, decoyTeam, idle,
       bonus: Math.round(attributeBonus(owner, ability) * share), mult: cloverMult(owner, ability), // mult: as folhas do grimório do dono
     });
   }
@@ -452,7 +452,7 @@ function pushAway(battle, from, target, steps) {
 // Retorna { lines }.
 function runSummons(battle, owner) {
   const lines = [];
-  for (const s of battle.summons.filter(x => x.ownerId === owner.id)) {
+  for (const s of battle.summons.filter(x => x.ownerId === owner.id && !x.idle)) { // `idle` (Ilusões de Névoa): só fica parada, de isca
     // Cada clone persegue o inimigo vivo mais próximo
     const foe = enemiesOf(battle, owner).sort((a, b) => summonDistance(s, a.pos) - summonDistance(s, b.pos))[0];
     if (!foe) break;
@@ -552,6 +552,11 @@ function resolveAttack(attacker, defender, attack, reaction, battle, guardian = 
         damage = 0;
         if (reaction.dodgeText) log += `\n${reaction.dodgeText(reactor, defender, attacker, fatal)}`;
         else log += `\n${reaction.emoji} ${defender.name} usou **${reaction.name}** e desviou! Nenhum dano.`;
+        // `applies` numa esquiva (Redemoinho de Bruma Ilusória): quem atacou sofre esses efeitos quando o golpe erra
+        if (reaction.applies) {
+          const lines = fx.applyAbilityEffects(reaction, reactor, attacker);
+          if (lines.length) log += `\n${lines.join('\n')}`;
+        }
         // `blink` (Salto Fotônico): reaparece numa casa livre a até `blink` casas, a mais longe possível do atacante.
         // `blinkTo: 'attacker'` (Mudança de Espelhos): reaparece colado no atacante, para surpreendê-lo
         if (battle && reaction.blink && defender.pos && attacker.pos && !fx.getMods(defender).noMove) {
