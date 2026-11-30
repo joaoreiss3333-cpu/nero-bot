@@ -18,6 +18,7 @@ const newProfile = () => ({
   points: C.STARTING_POINTS,
   skillPoints: C.SKILL_POINTS_START, // pontos de habilidade para comprar magias (árvore do site)
   learned: [], // ids das magias de grimório já aprendidas (árvore do site)
+  inventory: {}, // id do item -> quantidade (src/combat/items.js)
   attrs: Object.fromEntries(Object.keys(ATTRIBUTES).map(k => [k, 0])),
 });
 

@@ -53,6 +53,10 @@ function start() {
     }
   });
 
+  app.get('/api/inventario', auth.requireUser, (req, res) => {
+    res.json(view.playerInventory(getProfile(req.user.id)));
+  });
+
   app.get('/api/arvore', auth.requireUser, (req, res) => {
     res.json({ tree: view.playerTree(getProfile(req.user.id)) });
   });

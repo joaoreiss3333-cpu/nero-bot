@@ -28,6 +28,7 @@ function getProfile(userId) {
   // Atributos novos adicionados no futuro entram zerados nas fichas antigas
   profiles[userId].attrs = { ...newProfile().attrs, ...profiles[userId].attrs };
   profiles[userId].learned ??= [];
+  profiles[userId].inventory ??= {}; // fichas de antes do inventário
   profiles[userId].ranks ??= {}; // id da magia -> rank comprado (1 = a magia base)
   // Fichas de antes dos pontos de habilidade: recebem os pontos do nível menos o que já foi comprado
   // (nunca negativo: quem já tinha mais magias do que os pontos pagariam fica com elas e 0 pontos)

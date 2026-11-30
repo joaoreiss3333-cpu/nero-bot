@@ -2,6 +2,7 @@
 const { abilities, resolveAbility, typeLabel } = require('../combat/abilities');
 const { grimoires, getGrimoire, RARITIES } = require('../combat/grimoires');
 const { cloversOf } = require('../combat/clovers');
+const { CATEGORIES, inventoryOf } = require('../combat/items');
 const { EFFECTS, getEffect } = require('../combat/effects');
 const activeName = id => abilities[id]?.name ?? id;
 const { learnCost, learnBlocker, nextStep, rankOf } = require('../combat/characters');
@@ -228,6 +229,21 @@ function playerProfile(profile, user) {
   };
 }
 
+// Inventário do jogador, já agrupado por categoria (só as categorias com itens)
+function playerInventory(profile) {
+  const entries = inventoryOf(profile);
+  return {
+    categories: Object.entries(CATEGORIES)
+      .map(([id, c]) => ({
+        id, name: c.name, emoji: c.emoji,
+        items: entries.filter(e => e.item.category === id)
+          .map(({ item, qty }) => ({ id: item.id, name: item.name, emoji: item.emoji ?? null, description: item.description ?? '', qty })),
+      }))
+      .filter(c => c.items.length),
+    total: entries.reduce((s, e) => s + e.qty, 0),
+  };
+}
+
 // Números do jogo para o guia (sempre iguais ao config.js)
 function guide() {
   return {
@@ -257,4 +273,4 @@ function guide() {
   };
 }
 
-module.exports = { catalog, playerTree, playerProfile, guide };
+module.exports = { catalog, playerTree, playerProfile, playerInventory, guide };

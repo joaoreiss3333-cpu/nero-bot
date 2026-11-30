@@ -247,6 +247,15 @@ tbody tr:nth-child(even) td, tr:nth-child(even) td { background: rgba(217, 192, 
 .spell .medal b { font: 34px var(--display); color: var(--gold); font-weight: 400; }
 .spell .sname { font-weight: 800; font-size: 14px; line-height: 1.25; margin-top: 6px; }
 .spell .stype { font-size: 12px; color: var(--text-soft); font-weight: 700; }
+/* Inventário: um espaço quadrado por item, com a quantidade no canto */
+.items { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 18px; }
+.item { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 4px; color: var(--ink); }
+.item .slot { position: relative; width: 78px; height: 78px; border-radius: 12px; border: var(--line); background: var(--ink-3); box-shadow: var(--shadow-sm); display: grid; place-items: center; }
+.item .slot .emoji { font-size: 38px; line-height: 1; }
+.item .slot b { font: 32px var(--display); color: var(--gold); font-weight: 400; }
+.item .qty { position: absolute; right: -8px; bottom: -8px; font: 14px var(--display); padding: 1px 7px; border-radius: 9px; border: var(--line); background: var(--gold); color: var(--ink); }
+.item .iname { font-weight: 800; font-size: 14px; line-height: 1.25; margin-top: 8px; }
+.item .idesc { font-size: 12px; color: var(--text-soft); line-height: 1.35; }
 .pips { display: flex; gap: 4px; }
 .pips i { width: 14px; height: 7px; border: 2px solid var(--ink); border-radius: 3px; background: var(--paper-2); }
 .pips i.on { background: var(--gold); }

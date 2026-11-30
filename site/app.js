@@ -47,6 +47,7 @@ const ICONS = {
   wind: I('<path d="M3 8h10.5a2.5 2.5 0 1 0-2.4-3.2M3 12h15.5a2.5 2.5 0 1 1-2.4 3.2M3 16h8"/>'),
   cart: I('<path d="M3 4h2.5l2.2 10.5h10.6L20.5 7H7" fill="#f2b632"/><circle cx="9" cy="19" r="1.6" fill="#17121c"/><circle cx="17" cy="19" r="1.6" fill="#17121c"/>'),
   lock: I('<path d="M7 11V8a5 5 0 0 1 10 0v3"/><rect x="4.5" y="11" width="15" height="10" rx="2.5" fill="#f2b632"/><path d="M12 15v2.5"/>'),
+  bag: I('<path d="M9 7V5.5a3 3 0 0 1 6 0V7"/><path d="M5.5 9.5A2.5 2.5 0 0 1 8 7h8a2.5 2.5 0 0 1 2.5 2.5V19a2 2 0 0 1-2 2h-9a2 2 0 0 1-2-2Z" fill="#a8693a"/><path d="M8.5 13h7v4h-7Z" fill="#f2b632"/><path d="M12 13v1.6"/>'),
   download: I('<path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 20h14"/>'),
 };
 
@@ -607,8 +608,31 @@ function pageLoja() {
       <p class="muted">A loja do servidor está sendo preparada. Os itens aparecem aqui assim que ela abrir.</p></div>`;
 }
 
+// ================= Inventário =================
+async function pageInventario() {
+  if (!me?.user) { $app.innerHTML = needLogin('o seu inventário'); return; }
+  const inv = await api('/api/inventario');
+  const head = `<div class="page-title"><div><div class="kicker">Mochila do mago</div><h1>Inventário</h1></div>
+    ${inv.total ? `<span class="pt-chip"><b>${inv.total}</b> ${inv.total === 1 ? 'item' : 'itens'}</span>` : ''}</div>`;
+  if (!inv.categories.length) {
+    $app.innerHTML = `${head}
+      <div class="card empty-state">${ICONS.bag}<h2>Inventário vazio</h2>
+        <p class="muted">Você ainda não tem nenhum item. Os itens que você conseguir pelo caminho aparecem aqui
+        (e no Discord, com <code>/inventario</code>).</p></div>`;
+    return;
+  }
+  $app.innerHTML = `${head}${inv.categories.map(c => `
+    <h2>${esc(c.emoji)} ${esc(c.name)}</h2>
+    <div class="card"><div class="items">${c.items.map(it => `
+      <div class="item" title="${esc(it.description)}">
+        <span class="slot">${it.emoji ? `<span class="emoji">${esc(it.emoji)}</span>` : `<b>${esc(it.name[0])}</b>`}<span class="qty">×${it.qty}</span></span>
+        <span class="iname">${esc(it.name)}</span>
+        ${it.description ? `<span class="idesc">${esc(it.description)}</span>` : ''}
+      </div>`).join('')}</div></div>`).join('')}`;
+}
+
 // ================= Rotas =================
-const routes = { '': pageHome, guia: pageGuide, grimorios: pageGrimoires, arvore: pageArvore, perfil: pagePerfil, loja: pageLoja };
+const routes = { '': pageHome, guia: pageGuide, grimorios: pageGrimoires, arvore: pageArvore, perfil: pagePerfil, inventario: pageInventario, loja: pageLoja };
 
 async function route() {
   const [name = '', arg] = location.hash.replace(/^#\/?/, '').split('/');
