@@ -187,6 +187,7 @@ function reactionBlock(player, reaction, attack) {
   if (mods.noReact) return 'não consegue reagir';
   if (mods.noMagic && reaction.magic) return 'está Selado e não consegue usar magias';
   if (reaction.onlyVsMagic && attack && !attack.magic) return 'só pode usar isso contra magia';
+  if (reaction.onlyVsElement && attack && attack.element !== reaction.onlyVsElement) return `só pode usar isso contra magia de ${reaction.onlyVsElement}`; // ex: Dissolver só derrete gelo
   if (mods.noDodge && reaction.kind === 'dodge') return 'não consegue esquivar';
   if (player.cooldowns?.[reaction.id] > 0) return 'está com essa reação em recarga';
   if (reaction.requiresActive && !fx.hasActive(player, reaction.requiresActive)) return `precisa de ${getAbility(reaction.requiresActive)?.name ?? 'outra magia'} ativo`; // ex: defesas dos Sonhos só dentro do Mundo do Glamour
@@ -406,7 +407,8 @@ function applyBonus(battle, me, ability, dest, foe) {
   const lines = [];
   if (ability.teleport === 'self') { me.pos = dest; lines.push(ability.teleportText?.(me) ?? `🌀 ${me.name} atravessou um portal e reapareceu em outro ponto do mapa.`); }
   if (ability.teleport === 'enemy') { foe.pos = dest; lines.push(ability.teleportText?.(me, foe) ?? `⬛ ${foe.name} foi engolido pela escuridão e levado para outro ponto do mapa.`); }
-  if (ability.summon) lines.push(...summonClones(battle, me, ability, ability.summon.placed ? dest : null));
+  // `ambush` (Garras de Caçador de Bruxas): a criatura cava por baixo da terra e nasce colada no alvo
+  if (ability.summon) lines.push(...summonClones(battle, me, ability, ability.summon.placed ? dest : ability.summon.ambush ? foe?.pos : null));
   if (ability.push) lines.push(...pushAway(battle, me, foe, ability.push));
   if (ability.pull) lines.push(...pullTo(battle, me, foe, ability));
   return lines;
@@ -585,7 +587,7 @@ function resolveAttack(attacker, defender, attack, reaction, battle, guardian = 
     } else if (reaction.kind === 'capture') {
       // Captura a magia: ela é anulada; se a reação tiver `applies`, quem a lançou sofre esses efeitos
       damage = 0;
-      log += `\n${reaction.emoji} ${defender.name} usou **${reaction.name}** e capturou a magia!`;
+      log += `\n${reaction.captureText?.(defender, attacker, attack) ?? `${reaction.emoji} ${defender.name} usou **${reaction.name}** e capturou a magia!`}`;
       const lines = fx.applyAbilityEffects(reaction, defender, attacker);
       if (lines.length) log += `\n${lines.join('\n')}`;
       if (reaction.drainMana) { // domina a mana do atacante junto com a magia

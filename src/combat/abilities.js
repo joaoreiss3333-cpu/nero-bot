@@ -1797,6 +1797,146 @@ const abilities = {
     minLevel: 20, after: 'locomotiva_do_vigario',
   },
 
+  // ---- Grimório do Gelo (COMUM) ----
+  // Pingentes, espinhos e blocos de gelo que brotam do chão ou caem do alto, barreiras de flocos de neve e o Dissolver,
+  // que derrete qualquer gelo (até o do inimigo). Escala de atributo da raridade (1x). Os golpes são do elemento gelo
+  // (Encharcado leva mais dano). Sem ranks: com 8 magias, a árvore cresce pela escalada entre elas.
+  // Árvore: Presa de Gelo Celestial -> { Escudo de Gelo de Cristal -> Dissolver },
+  //         { Cortador de Gelo -> Agulha de Gelo -> Ponte de Sincelo }, { Execução Glacial -> Bloco de Gelo de Jötunn }.
+  // Pingente que sai do chão rápido demais para o alvo reagir: médio alcance, difícil de esquivar, pode cortar o ataque do inimigo
+  presa_de_gelo_celestial: {
+    id: 'presa_de_gelo_celestial', name: 'Presa de Gelo Celestial', description: 'Balança os braços na direção do alvo e um grande pingente de gelo sai do chão e o atinge, mais com impacto e corte do que com a ponta. Forma-se tão rápido que pode impedir o inimigo de atacar. Médio alcance, difícil de esquivar, com chance de deixar o alvo Atordoado.', actionText: 'Presa de Gelo Celestial', gif: 'gelo_presa_de_gelo_celestial.gif', grimoire: 'gelo', magic: true, element: 'gelo',
+    type: 'attack', range: 3, damage: [8, 12], attribute: 'magiaOfensiva', manaCost: 16, dodgePenalty: 0.2,
+    applies: [{ effect: 'atordoado', turns: 1, chance: 0.2, to: 'enemy' }],
+    minLevel: 4, // raiz da árvore do Gelo
+  },
+  // Barreiras de flocos de neve que aguentam até fogo, mas só cobrem a frente: golpes em área contornam e passam por trás
+  escudo_de_gelo_de_cristal: {
+    id: 'escudo_de_gelo_de_cristal', name: 'Escudo de Gelo de Cristal', description: 'Estende o braço e cria barreiras de flocos de neve de vários formatos e tamanhos, que aguentam ataques até de fogo, mas não protegem as costas. Reação de bloqueio um pouco mais forte contra magias; golpes em área contornam as barreiras e passam por trás.', actionText: 'Escudo de Gelo de Cristal', gif: 'gelo_escudo_de_gelo_de_cristal.gif', grimoire: 'gelo', magic: true,
+    type: 'reaction', kind: 'block', absorb: [7, 11], attribute: 'magiaDefensiva', manaCost: 20, cooldown: 1, emoji: '❄️', magicBonus: 1.15, weakVsSplash: 0.5,
+    minLevel: 8, after: 'presa_de_gelo_celestial',
+  },
+  // Derrete na hora qualquer gelo, comum ou mágico: anula por completo uma magia de gelo (a do inimigo ou a própria refletida)
+  dissolver: {
+    id: 'dissolver', name: 'Dissolver', description: 'Levanta a mão e derrete na hora qualquer gelo, comum ou mágico, para se defender da magia de gelo do inimigo ou da própria, se for refletida de volta. Reação barata que anula por completo um golpe de gelo; não serve contra outros elementos.', actionText: 'Dissolver', gif: 'gelo_dissolver.gif', grimoire: 'gelo', magic: true,
+    type: 'reaction', kind: 'capture', onlyVsElement: 'gelo', manaCost: 14, emoji: '💧',
+    captureText: (me, foe, attack) => `💧 ${me.name} levantou a mão e **${attack.name}** derreteu na hora! Nenhum dano.`,
+    minLevel: 12, after: 'escudo_de_gelo_de_cristal',
+  },
+  // Espinhos brotam das superfícies em volta do alvo, todos apontados para ele: cercado, difícil de esquivar, sangra
+  cortador_de_gelo: {
+    id: 'cortador_de_gelo', name: 'Cortador de Gelo', description: 'Estende o braço na direção do alvo e espinhos de gelo brotam das superfícies ao redor dele, todos apontados para o centro. Médio alcance: cercado, o alvo esquiva bem menos e fica Sangrando.', actionText: 'Cortador de Gelo', gif: 'gelo_cortador_de_gelo.gif', grimoire: 'gelo', magic: true, element: 'gelo',
+    type: 'attack', range: 3, damage: [9, 13], attribute: 'magiaOfensiva', manaCost: 24, cooldown: 2, dodgePenalty: 0.3,
+    applies: [{ effect: 'sangramento', turns: 3, stacks: 2, to: 'enemy' }],
+    minLevel: 10, after: 'presa_de_gelo_celestial',
+  },
+  // Série de espinhos gigantes disparados do grimório que perfuram o que estiver no caminho: longo alcance, passa pelo Bloqueio
+  agulha_de_gelo: {
+    id: 'agulha_de_gelo', name: 'Agulha de Gelo', description: 'Dispara do grimório uma série de espinhos gigantes de gelo que voam até o alvo e perfuram tudo no caminho. Longo alcance: perfura as defesas (o Bloqueio segura bem menos) e deixa o alvo com Lentidão.', actionText: 'Agulha de Gelo', gif: 'gelo_agulha_de_gelo.gif', grimoire: 'gelo', magic: true, element: 'gelo',
+    type: 'attack', range: 5, damage: [10, 14], attribute: 'magiaOfensiva', manaCost: 28, cooldown: 2, pierceBlock: 0.35,
+    pierceText: '🧊 Os espinhos de gelo perfuraram a defesa.',
+    applies: [{ effect: 'lentidao', turns: 2, to: 'enemy' }],
+    minLevel: 14, after: 'cortador_de_gelo',
+  },
+  // Bloco de gelo pontiagudo que se estende até o alvo ao ser liberado: forte e empurra o alvo para trás
+  ponte_de_sincelo: {
+    id: 'ponte_de_sincelo', name: 'Ponte de Sincelo', description: 'Cria um grande bloco de gelo pontiagudo que, ao ser liberado, se estende até o alvo. Ataque forte de médio alcance que empurra o alvo 2 casas.', actionText: 'Ponte de Sincelo', gif: 'gelo_ponte_de_sincelo.gif', grimoire: 'gelo', magic: true, element: 'gelo',
+    type: 'attack', range: 3, damage: [12, 17], attribute: 'magiaOfensiva', manaCost: 32, cooldown: 3, push: 2,
+    minLevel: 18, after: 'agulha_de_gelo',
+  },
+  // Massa enorme de gelo maciço que avança para esmagar e congelar: pega vários inimigos, mas é lenta (fácil de esquivar)
+  execucao_glacial: {
+    id: 'execucao_glacial', name: 'Execução Glacial', description: 'Estende a mão e forma uma enorme massa de gelo maciço que avança para esmagar e congelar os alvos ao mesmo tempo. Médio alcance: pelo tamanho, atinge também quem está perto do alvo e deixa todos Congelados, mas é lenta e mais fácil de esquivar.', actionText: 'Execução Glacial', gif: 'gelo_execucao_glacial.gif', gifDurationMs: 12_000, grimoire: 'gelo', magic: true, element: 'gelo',
+    type: 'attack', range: 3, damage: [11, 16], attribute: 'magiaOfensiva', manaCost: 40, cooldown: 4, dodgePenalty: -0.2,
+    splash: { radius: 1, share: 0.6 }, splashApplies: true,
+    applies: [{ effect: 'congelado', turns: 1, to: 'enemy' }],
+    minLevel: 16, after: 'presa_de_gelo_celestial',
+  },
+  // Bloco de gelo gigantesco derrubado sobre o oponente: a magia mais forte do Gelo, esmaga quem está embaixo
+  bloco_de_gelo_de_jotunn: {
+    id: 'bloco_de_gelo_de_jotunn', name: 'Bloco de Gelo de Jötunn', description: 'Cria um bloco de gelo gigantesco e o derruba sobre o oponente, esmagando-o com o peso. A magia mais forte do Gelo: médio alcance, atinge também quem está colado no alvo, deixa com Lentidão e tem chance de deixar Atordoado.', actionText: 'Bloco de Gelo de Jötunn', gif: 'gelo_bloco_de_gelo_de_jotunn.gif', grimoire: 'gelo', magic: true, element: 'gelo',
+    type: 'attack', range: 3, damage: [16, 22], attribute: 'magiaOfensiva', manaCost: 50, cooldown: 5,
+    splash: { radius: 1, share: 0.5 },
+    applies: [{ effect: 'lentidao', turns: 2, to: 'enemy' }, { effect: 'atordoado', turns: 1, chance: 0.35, to: 'enemy' }],
+    cost: 5, // a magia mais forte do Gelo é a mais cara da árvore
+    minLevel: 26, after: 'execucao_glacial',
+  },
+
+  // ---- Grimório da Terra (COMUM) ----
+  // Colunas e massas de terra, uma muralha gigante que protege o grupo, golems feitos da terra sob os pés e uma toupeira
+  // gigante que cava até o alvo e o embosca. Escala de atributo da raridade (1x). Com 6 magias, ganha 3 ranks (9 nós).
+  // Árvore: Solo Ascendente -> { Artição da Muralha de Terra }, { Obstrução de Solo },
+  //         { Mãe Terra Furiosa -> Mãe-Terra Dividida -> Garras de Caçador de Bruxas }.
+  // Colunas de terra que brotam do solo e se chocam contra o alvo: longo alcance, barata
+  solo_ascendente: {
+    id: 'solo_ascendente', name: 'Solo Ascendente', description: 'Ajoelha-se e põe as mãos no chão: uma série de grandes colunas de terra brota do solo e se choca contra o alvo. Ataque de longo alcance e barato.', actionText: 'Solo Ascendente', gif: 'terra_solo_ascendente.gif', grimoire: 'terra', magic: true, element: 'terra',
+    type: 'attack', range: 5, damage: [8, 12], attribute: 'magiaOfensiva', manaCost: 18,
+    minLevel: 4, // raiz da árvore da Terra
+    // Rank II: colunas maiores
+    ranks: [
+      { minLevel: 16, damage: [11, 16] },
+    ],
+  },
+  // Muralha de terra de vários metros de espessura e andares de altura: bloqueio forte que protege aliados longe
+  articao_da_muralha_de_terra: {
+    id: 'articao_da_muralha_de_terra', name: 'Artição da Muralha de Terra', description: 'Bate as mãos no chão e ergue uma grande muralha de terra, com vários metros de espessura e a altura de vários andares. Reação de bloqueio forte, ainda melhor contra golpes físicos, que pode proteger um aliado a até 4 casas.', actionText: 'Artição da Muralha de Terra', gif: 'terra_articao_da_muralha_de_terra.gif', grimoire: 'terra', magic: true,
+    type: 'reaction', kind: 'block', absorb: [9, 14], attribute: 'magiaDefensiva', manaCost: 26, cooldown: 2, emoji: '🧱', physicalBonus: 1.2, guardsAllies: 4,
+    minLevel: 8, after: 'solo_ascendente',
+    // Rank II: muralha mais grossa
+    ranks: [
+      { minLevel: 22, absorb: [12, 18] },
+    ],
+  },
+  // Massa de terra derrubada sobre o oponente: soterra, deixa Atordoado e depois Preso
+  obstrucao_de_solo: {
+    id: 'obstrucao_de_solo', name: 'Obstrução de Solo', description: 'Derruba uma grande massa de terra sobre o oponente, soterrando-o e prendendo seus movimentos. Médio alcance, pouco dano: deixa o alvo Atordoado por 1 turno e Preso por 2.', actionText: 'Obstrução de Solo', gif: 'terra_obstrucao_de_solo.gif', grimoire: 'terra', magic: true, element: 'terra',
+    type: 'attack', range: 3, damage: [6, 9], attribute: 'magiaOfensiva', manaCost: 34, cooldown: 4,
+    applies: [{ effect: 'atordoado', turns: 1, to: 'enemy' }, { effect: 'preso', turns: 2, to: 'enemy' }],
+    minLevel: 10, after: 'solo_ascendente',
+    // Rank II: mais terra, o alvo fica soterrado por mais tempo
+    ranks: [
+      { minLevel: 24, damage: [8, 12], applies: [{ effect: 'atordoado', turns: 1, to: 'enemy' }, { effect: 'preso', turns: 3, to: 'enemy' }] },
+    ],
+  },
+  // Golem grande (2×2) feito da terra sob os pés, nasce ao seu lado: esmaga o alvo com as mãos
+  mae_terra_furiosa: {
+    id: 'mae_terra_furiosa', name: 'Mãe Terra Furiosa', description: 'Invoca um golem musculoso e de forma simples, feito só da terra sob os seus pés, forte o bastante para esmagar o alvo com as mãos e que obedece aos seus comandos com facilidade. Ação bônus que invoca o golem ao seu lado (ocupa 2×2 casas): ele persegue o inimigo e bate forte.', actionText: 'Mãe Terra Furiosa', gif: 'terra_mae_terra_furiosa.gif', grimoire: 'terra', magic: true,
+    type: 'bonus', manaCost: 45, cooldown: 5, attribute: 'magiaOfensiva',
+    summon: {
+      count: 1, size: 2, hp: 50, damage: [7, 11], share: 0.45, label: 'Golem da Mãe Terra', icon: 'golem_mae_terra.png', emoji: '🗿', remains: 'terra',
+      text: (owner, n, hp) => (n
+        ? `🗿 A terra sob os pés de ${owner.name} se ergueu num **Golem da Mãe Terra**, com ${hp} de vida, pronto para esmagar o inimigo.`
+        : `🗿 A terra de ${owner.name} não encontrou espaço livre para formar o golem.`),
+    },
+    minLevel: 12, after: 'solo_ascendente',
+  },
+  // Vários golems menores, nascem onde você escolher: cercam e atacam de vários lados
+  mae_terra_dividida: {
+    id: 'mae_terra_dividida', name: 'Mãe-Terra Dividida', description: 'Invoca vários golems feitos da terra sob os seus pés, como os da Mãe Terra Furiosa, porém menores, para atacar de vários lados ao mesmo tempo. Ação bônus que invoca 3 golems no lugar que você escolher (use `direcao` e `casas`, até 4): eles perseguem os inimigos até serem destruídos.', actionText: 'Mãe-Terra Dividida', gif: 'terra_mae_terra_dividida.gif', grimoire: 'terra', magic: true,
+    type: 'bonus', manaCost: 50, cooldown: 5, attribute: 'magiaOfensiva', destRange: 4,
+    summon: {
+      placed: true, count: 3, hp: 18, damage: [3, 6], share: 0.25, label: 'Golem Menor de Terra', icon: 'golem_menor_de_terra.png', emoji: '🪨', remains: 'terra',
+      text: (owner, n, hp) => (n
+        ? `🪨 ${owner.name} dividiu a terra em **${n} Golem(s) Menor(es)**, com ${hp} de vida cada. Eles cercam os inimigos por vários lados.`
+        : `🪨 A terra de ${owner.name} não encontrou espaço livre para formar os golems.`),
+    },
+    minLevel: 18, after: 'mae_terra_furiosa',
+  },
+  // Toupeira gigante (3×3) que cava por baixo da terra e nasce colada no alvo: a pegada esmaga e deixa Imobilizado
+  garras_de_cacador_de_bruxas: {
+    id: 'garras_de_cacador_de_bruxas', name: 'Garras de Caçador de Bruxas', description: 'Cria uma toupeira gigante de terra que cava rapidamente por baixo do chão e embosca os alvos pelas costas, com uma pegada forte o bastante para esmagar um adulto. Ação bônus que invoca a toupeira (ocupa 3×3 casas) colada num inimigo a até 6 casas: ela ataca na hora e a pegada deixa o alvo Imobilizado.', actionText: 'Garras de Caçador de Bruxas', gif: 'terra_garras_de_cacador_de_bruxas.gif', grimoire: 'terra', magic: true,
+    type: 'bonus', manaCost: 55, cooldown: 5, attribute: 'magiaOfensiva', targetRange: 6,
+    summon: {
+      ambush: true, count: 1, size: 3, hp: 60, damage: [9, 13], share: 0.5, label: 'Toupeira Caçadora de Bruxas', icon: 'toupeira_de_terra.png', emoji: '🦫', remains: 'terra',
+      applies: [{ effect: 'imobilizado', turns: 1, to: 'enemy' }],
+      text: (owner, n, hp) => (n
+        ? `🦫 A terra tremeu: a **Toupeira Caçadora de Bruxas** de ${owner.name} cavou por baixo do chão e brotou atrás do alvo, com ${hp} de vida.`
+        : `🦫 A toupeira de ${owner.name} não encontrou espaço livre perto do alvo para sair da terra.`),
+    },
+    cost: 5, // a magia mais forte da Terra é a mais cara da árvore
+    minLevel: 24, after: 'mae_terra_dividida',
+  },
+
   // ---- Grimório Estelar (MÍTICO) ----
   // Estrelas que o usuário gera e liga com feixes de luz: um disparo concentrado, um chicote de luz que corta tudo,
   // uma barreira retangular que segura até magia de demônio e o teletransporte até uma das estrelas.

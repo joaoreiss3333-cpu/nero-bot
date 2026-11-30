@@ -77,10 +77,12 @@ function details(a) {
   if (a.lifesteal) out.push(`Recupera ${Math.round(a.lifesteal * 100)}% do dano causado em vida`);
   if (a.requiresTargetEffect) out.push(`Só em alvos com ${getEffect(a.requiresTargetEffect)?.name}`);
   if (a.dodgePenalty >= 1) out.push('Impossível de esquivar');
-  else if (a.dodgePenalty) out.push(`-${Math.round(a.dodgePenalty * 100)}% de esquiva do alvo`);
+  else if (a.dodgePenalty > 0) out.push(`-${Math.round(a.dodgePenalty * 100)}% de esquiva do alvo`);
+  else if (a.dodgePenalty < 0) out.push(`Golpe lento: +${Math.round(-a.dodgePenalty * 100)}% de esquiva do alvo`);
   if (a.ignoresSpeed) out.push('A velocidade do golpe não reduz a chance de esquiva');
   if (a.piercesDarkness) out.push('A Magia de Escuridão não consegue absorver (ignora a Lua Negra e as defesas das Trevas)');
   if (a.onlyVsMagic) out.push('Só contra magia');
+  if (a.onlyVsElement) out.push(`Só contra magia de ${a.onlyVsElement}`);
   if (a.senseText) out.push('Ao acertar, mostra a mana atual do alvo');
   if (a.reflect) out.push(`Devolve ${Math.round(a.reflect * 100)}% do dano`);
   if (a.drainMana) out.push(`Drena ${a.drainMana} de mana`);
@@ -99,6 +101,7 @@ function details(a) {
     if (s.linkedActive) out.push(describeActive(s.linkedActive, a.name, { linked: true }));
     if (s.size > 1) out.push(`Ocupa ${s.size}×${s.size} casas no mapa`);
     if (s.push) out.push(`O impacto arremessa o alvo ${s.push} casas`);
+    if (s.ambush) out.push(`Emboscada: nasce colada no alvo, a até ${a.targetRange} casas`);
     if (s.placed) out.push(`Nasce onde você escolher, até ${a.destRange} casas (direcao e casas)`);
     if (s.cleave) out.push('O golpe acerta todos os inimigos colados nela');
     if (s.decoy) out.push(`Isca: cada uma dá ${Math.round(s.decoy * 100)}% de chance de um ataque contra ${s.decoyTeam ? 'você ou um aliado' : 'você'} acertá-la no lugar (até 50%)`);
