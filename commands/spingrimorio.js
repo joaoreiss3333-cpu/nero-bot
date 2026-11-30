@@ -5,7 +5,6 @@ const {
   MediaGalleryItemBuilder, SeparatorBuilder,
 } = require('discord.js');
 const C = require('../src/combat/config');
-const { getSetting } = require('../src/settings');
 const { getProfile, save } = require('../src/combat/profiles');
 const { getGrimoire, RARITIES } = require('../src/combat/grimoires');
 const { abilities } = require('../src/combat/abilities');
@@ -24,9 +23,6 @@ module.exports = {
 
   async execute(interaction) {
     const fail = content => interaction.reply({ content, flags: MessageFlags.Ephemeral });
-    const channelId = getSetting('torreChannelId');
-    if (!channelId) return fail('A Torre dos Grimórios ainda não foi aberta: a staff precisa usar `/canaltorre` no canal da cerimônia.');
-    if (interaction.channelId !== channelId) return fail(`Os spins de grimório acontecem na Torre dos Grimórios: <#${channelId}>.`);
 
     if (isAnimating(interaction.user.id)) return fail(BUSY_TEXT);
     const profile = getProfile(interaction.user.id);
