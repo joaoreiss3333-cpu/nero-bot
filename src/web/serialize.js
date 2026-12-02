@@ -81,7 +81,7 @@ function details(a) {
   else if (a.dodgePenalty > 0) out.push(`-${Math.round(a.dodgePenalty * 100)}% de esquiva do alvo`);
   else if (a.dodgePenalty < 0) out.push(`Golpe lento: +${Math.round(-a.dodgePenalty * 100)}% de esquiva do alvo`);
   if (a.ignoresSpeed) out.push('A velocidade do golpe não reduz a chance de esquiva');
-  if (a.piercesDarkness) out.push('A Magia de Escuridão não consegue absorver (ignora a Lua Negra e as defesas das Trevas)');
+  if (a.piercesDarkness) out.push('A Magia de Escuridão não consegue absorver (ignora a Lua Negra e as defesas da Escuridão)');
   if (a.onlyVsMagic) out.push('Só contra magia');
   if (a.onlyVsElement) out.push(`Só contra magia de ${a.onlyVsElement}`);
   if (a.senseText) out.push('Ao acertar, mostra a mana atual do alvo');

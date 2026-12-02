@@ -236,55 +236,55 @@ const abilities = {
     minLevel: 38, after: 'unopening_red_room',
   },
 
-  // ---- Grimório das Trevas (LENDÁRIO) ----
+  // ---- Grimório da Escuridão (LENDÁRIO) ----
   // Espadeiro: tudo gira em torno da espada imbuída em trevas. Escala de atributo da raridade (1,7x). Sem `ranks`.
   // Árvore: Lâmina Negra -> { Corte da Escuridão -> { Corte Selvagem, Corte Dimensional } }, { Casulo Negro },
   //         { Lâmina Sem Fio -> Lua Negra -> Impulso da Morte }.
   // Lua Negra: magia ativa que apaga parte da magia recebida e libera o Impulso da Morte (que a consome).
   lamina_negra: {
-    id: 'lamina_negra', name: 'Lâmina Negra Imbuída em Trevas', description: 'Cobre a espada de escuridão e a transforma numa lâmina mais longa. Um corte que alcança mais longe que um golpe comum.', actionText: 'Lâmina Negra Imbuída em Trevas', gif: 'trevas_lamina_negra.gif', grimoire: 'trevas', magic: true, element: 'trevas',
+    id: 'lamina_negra', name: 'Lâmina Negra Imbuída em Trevas', description: 'Cobre a espada de escuridão e a transforma numa lâmina mais longa. Um corte que alcança mais longe que um golpe comum.', actionText: 'Lâmina Negra Imbuída em Trevas', gif: 'escuridao_lamina_negra.gif', grimoire: 'escuridao', magic: true, element: 'trevas',
     type: 'attack', range: 2, damage: [8, 12], attribute: 'magiaAtaque', manaCost: 22, // a lâmina longa dá alcance 2, mas é o golpe mais fraco
-    minLevel: 8, // raiz da árvore das Trevas
+    minLevel: 8, // raiz da árvore da Escuridão
   },
   // Onda de escuridão afiada que voa até o alvo (alcance longo)
   corte_da_escuridao: {
-    id: 'corte_da_escuridao', name: 'Corte da Escuridão Imbuído em Trevas', description: 'Canaliza a escuridão na espada e a libera num corte afiado que voa até o oponente. Atinge de longe e cega o alvo com a Escuridão.', actionText: 'Corte da Escuridão Imbuído em Trevas', gif: 'trevas_corte_da_escuridao.gif', grimoire: 'trevas', magic: true, element: 'trevas',
+    id: 'corte_da_escuridao', name: 'Corte da Escuridão Imbuído em Trevas', description: 'Canaliza a escuridão na espada e a libera num corte afiado que voa até o oponente. Atinge de longe e cega o alvo com a Escuridão.', actionText: 'Corte da Escuridão Imbuído em Trevas', gif: 'escuridao_corte_da_escuridao.gif', grimoire: 'escuridao', magic: true, element: 'trevas',
     type: 'attack', range: 4, damage: [10, 15], attribute: 'magiaAtaque', manaCost: 32, applies: [{ effect: 'escuridao', turns: 1 }], // a escuridão cega o alvo por 1 turno
     minLevel: 12, after: 'lamina_negra',
   },
   // Vários cortes desordenados: dano menor, mas difíceis de esquivar
   corte_selvagem: {
-    id: 'corte_selvagem', name: 'Corte Selvagem Imbuído em Trevas', description: 'Balança a espada imbuída em trevas de forma desordenada, soltando vários cortes de escuridão. Difícil de esquivar, cega o alvo e atinge quem estiver colado nele.', actionText: 'Corte Selvagem Imbuído em Trevas', gif: 'trevas_corte_selvagem.gif', grimoire: 'trevas', magic: true, element: 'trevas',
+    id: 'corte_selvagem', name: 'Corte Selvagem Imbuído em Trevas', description: 'Balança a espada imbuída em trevas de forma desordenada, soltando vários cortes de escuridão. Difícil de esquivar, cega o alvo e atinge quem estiver colado nele.', actionText: 'Corte Selvagem Imbuído em Trevas', gif: 'escuridao_corte_selvagem.gif', grimoire: 'escuridao', magic: true, element: 'trevas',
     type: 'attack', range: 3, damage: [9, 13], attribute: 'magiaAtaque', manaCost: 38, cooldown: 2, dodgePenalty: 0.3, splash: { radius: 1, share: 0.5 }, applies: [{ effect: 'escuridao', turns: 2 }], // os cortes desordenados também pegam quem está colado no alvo
     minLevel: 18, after: 'corte_da_escuridao',
   },
   // Barra descendente que corta até magia espacial: ignora Bloqueio e derruba as defesas do Espaço (Reflexo e Captura)
   corte_dimensional: {
-    id: 'corte_dimensional', name: 'Corte Dimensional Imbuído em Trevas', description: 'Uma barra descendente de escuridão que voa até o oponente e corta até Magia Espacial. Ignora o Bloqueio e atravessa as defesas do Espaço.', actionText: 'Corte Dimensional Imbuído em Trevas', gif: 'trevas_corte_dimensional.gif', grimoire: 'trevas', magic: true, element: 'trevas',
+    id: 'corte_dimensional', name: 'Corte Dimensional Imbuído em Trevas', description: 'Uma barra descendente de escuridão que voa até o oponente e corta até Magia Espacial. Ignora o Bloqueio e atravessa as defesas do Espaço.', actionText: 'Corte Dimensional Imbuído em Trevas', gif: 'escuridao_corte_dimensional.gif', grimoire: 'escuridao', magic: true, element: 'trevas',
     type: 'attack', range: 5, damage: [17, 24], attribute: 'magiaAtaque', manaCost: 52, cooldown: 3, ignoreBlock: true, cutsSpace: true,
     minLevel: 28, after: 'corte_da_escuridao',
   },
   // Esfera oca de escuridão: a defesa mais forte do grimório (absorve como um bloqueio mágico)
   casulo_negro: {
-    id: 'casulo_negro', name: 'Casulo Negro', description: 'Cria uma esfera oca de escuridão ao seu redor. Reação que absorve boa parte do golpe recebido.', actionText: 'Casulo Negro', gif: 'trevas_casulo_negro.gif', grimoire: 'trevas',
+    id: 'casulo_negro', name: 'Casulo Negro', description: 'Cria uma esfera oca de escuridão ao seu redor. Reação que absorve boa parte do golpe recebido.', actionText: 'Casulo Negro', gif: 'escuridao_casulo_negro.gif', grimoire: 'escuridao',
     type: 'reaction', kind: 'block', absorb: [5, 9], attribute: 'magiaDefesa', manaCost: 30, emoji: '⚫',
     minLevel: 14, after: 'lamina_negra',
   },
   // Lado cego da lâmina: afasta o alvo do corpo a corpo (sem dano)
   lamina_negra_sem_fio: {
-    id: 'lamina_negra_sem_fio', name: 'Lâmina Negra Sem Fio Imbuída em Trevas', description: 'Estende a lâmina de escuridão e acerta o alvo com o lado sem corte. Empurra o inimigo para longe, sem causar dano.', actionText: 'Lâmina Negra Sem Fio Imbuída em Trevas', gif: 'trevas_lamina_negra_sem_fio.gif', grimoire: 'trevas', magic: true,
+    id: 'lamina_negra_sem_fio', name: 'Lâmina Negra Sem Fio Imbuída em Trevas', description: 'Estende a lâmina de escuridão e acerta o alvo com o lado sem corte. Empurra o inimigo para longe, sem causar dano.', actionText: 'Lâmina Negra Sem Fio Imbuída em Trevas', gif: 'escuridao_lamina_negra_sem_fio.gif', grimoire: 'escuridao', magic: true,
     type: 'bonus', attribute: 'magiaRestricao', usesAttack: true, manaCost: 25, cooldown: 3, targetRange: 2, push: 3,
     minLevel: 14, after: 'lamina_negra',
   },
   // Buraco negro: 3 turnos absorvendo 35% do dano de magia que você sofre; libera o Impulso da Morte
   lua_negra: {
-    id: 'lua_negra', name: 'Lua Negra', description: 'Assume o controle da mana ao redor e cria um Buraco Negro que apaga a magia inimiga. Por alguns turnos, absorve parte do dano mágico que você recebe e libera o Impulso da Morte.', actionText: 'Lua Negra', gif: 'trevas_lua_negra.gif', grimoire: 'trevas', magic: true,
+    id: 'lua_negra', name: 'Lua Negra', description: 'Assume o controle da mana ao redor e cria um Buraco Negro que apaga a magia inimiga. Por alguns turnos, absorve parte do dano mágico que você recebe e libera o Impulso da Morte.', actionText: 'Lua Negra', gif: 'escuridao_lua_negra.gif', grimoire: 'escuridao', magic: true,
     type: 'bonus', attribute: 'magiaReforco', manaCost: 40, cooldown: 4, active: { emoji: '🌑', turns: 3, mods: { magicResist: 0.35 } },
     minLevel: 22, after: 'lamina_negra_sem_fio',
   },
   // Explosão focada no braço: só com a Lua Negra ativa (que é gasta no golpe). Corpo a corpo, enorme e ignora Bloqueio
   impulso_da_morte: {
-    id: 'impulso_da_morte', name: 'Impulso da Morte', description: 'Condensa a Lua Negra no braço e empurra a espada contra o alvo numa explosão focada. Golpe corpo a corpo enorme que ignora o Bloqueio; exige a Lua Negra ativa e a consome.', actionText: 'Impulso da Morte', gif: 'trevas_impulso_da_morte.gif', grimoire: 'trevas', magic: true, element: 'trevas',
+    id: 'impulso_da_morte', name: 'Impulso da Morte', description: 'Condensa a Lua Negra no braço e empurra a espada contra o alvo numa explosão focada. Golpe corpo a corpo enorme que ignora o Bloqueio; exige a Lua Negra ativa e a consome.', actionText: 'Impulso da Morte', gif: 'escuridao_impulso_da_morte.gif', grimoire: 'escuridao', magic: true, element: 'escuridao',
     type: 'attack', range: 1, damage: [24, 32], attribute: 'magiaAtaque', manaCost: 50, cooldown: 2, ignoreBlock: true, applies: [{ effect: 'escuridao', turns: 2 }],
     requiresActive: 'lua_negra', consumesActive: 'lua_negra',
     minLevel: 32, after: 'lua_negra',
@@ -1533,7 +1533,7 @@ const abilities = {
   },
   // O raio supremo: matrizes de mana natural convertem a força vital em magia. Golpe mais forte do Relâmpago, mas custa vida
   apocalypra_astrauza: {
-    id: 'apocalypra_astrauza', name: 'Apocalypra Astrauza', description: 'Forma várias matrizes de mana natural em volta da mão direita, que concentram mana e convertem a própria força vital em magia, e as libera num feixe de raios capaz de dominar o Mundo em Decadência e desintegrar um demônio; o corpo de quem usa fica carbonizado. O golpe mais forte do Relâmpago: longo alcance, ignora o Bloqueio e as defesas das Trevas, mas consome 25% da sua vida máxima.', actionText: 'Apocalypra Astrauza', gif: 'relampago_apocalypra_astrauza.gif', grimoire: 'relampago', magic: true, element: 'relampago',
+    id: 'apocalypra_astrauza', name: 'Apocalypra Astrauza', description: 'Forma várias matrizes de mana natural em volta da mão direita, que concentram mana e convertem a própria força vital em magia, e as libera num feixe de raios capaz de dominar o Mundo em Decadência e desintegrar um demônio; o corpo de quem usa fica carbonizado. O golpe mais forte do Relâmpago: longo alcance, ignora o Bloqueio e as defesas da Escuridão, mas consome 25% da sua vida máxima.', actionText: 'Apocalypra Astrauza', gif: 'relampago_apocalypra_astrauza.gif', grimoire: 'relampago', magic: true, element: 'relampago',
     type: 'attack', range: 5, damage: [30, 40], attribute: 'magiaAtaque', manaCost: 80, cooldown: 6, ignoreBlock: true, piercesDarkness: true,
     hpCost: 0.25,
     hpCostText: me => `🔥 As matrizes converteram a força vital de ${me.name} em magia: o corpo começa a carbonizar.`,

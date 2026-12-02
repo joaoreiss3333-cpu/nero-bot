@@ -15,7 +15,7 @@ const NAMES_BY_RARITY = {
   comum: ['Fogo', 'Água', 'Vento', 'Terra', 'Plantas', 'Gelo', 'Fumaça', 'Névoa', 'Corrente', 'Pedra'],
   raro: ['Relâmpago', 'Veneno', 'Areia', 'Cerejeira', 'Aço', 'Fios', 'Espelho', 'Algodão'],
   epico: ['Mercúrio', 'Roseira', 'Pintura', 'Sangue', 'Corte', 'Cópia', 'Fera'],
-  lendario: ['Trevas', 'Sonhos', 'Árvore do Mundo', 'Luz', 'Espaço'],
+  lendario: ['Escuridão', 'Sonhos', 'Árvore do Mundo', 'Luz', 'Espaço'],
   mitico: ['Tempo', 'Estelar'],
 };
 

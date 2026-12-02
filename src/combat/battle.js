@@ -537,7 +537,7 @@ function resolveAttack(attacker, defender, attack, reaction, battle, guardian = 
   if (crit) raw *= C.CRIT_MULTIPLIER;
   const vuln = fx.vulnerability(defender, attack.element);
   const dm = fx.getMods(defender);
-  // `piercesDarkness` (Raio do Castigo Divino): a Escuridão não absorve o golpe (ignora a Lua Negra e as defesas das Trevas)
+  // `piercesDarkness` (Raio do Castigo Divino): a Escuridão não absorve o golpe (ignora a Lua Negra e as defesas da Escuridão)
   const darkFails = attack.piercesDarkness && dm.magicResist > 0;
   const spellResist = dm.damageResist + (attack.magic && !attack.piercesDarkness ? dm.magicResist : 0); // Lua Negra (só magia) e escudos como os Anéis da Vigília (tudo)
   const resist = Math.min(C.DAMAGE_RESIST_CAP, spellResist + bodyResist(defender)); // + Resistência do corpo, contra qualquer golpe
@@ -550,7 +550,7 @@ function resolveAttack(attacker, defender, attack, reaction, battle, guardian = 
   if (vuln > 1) log += `\n💧 ${defender.name} está vulnerável a esse elemento (dano x${+vuln.toFixed(2)}).`;
 
   if (reaction) {
-    if (attack.piercesDarkness && reaction.grimoire === 'trevas') {
+    if (attack.piercesDarkness && reaction.grimoire === 'escuridao') {
       log += `\n${reaction.emoji} ${defender.name} usou **${reaction.name}**, mas a escuridão não consegue absorver **${attack.name}**: a luz passou direto.`;
     } else if (attack.cutsSpace && reaction.grimoire === 'espaco' && ['capture', 'reflect'].includes(reaction.kind)) {
       log += `\n${reaction.emoji} ${defender.name} usou **${reaction.name}**, mas **${attack.name}** corta a magia espacial ao meio: a defesa falhou.`;
