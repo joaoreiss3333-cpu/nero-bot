@@ -48,18 +48,20 @@ const spentSkillPoints = profile => profile.learned.reduce((sum, id) => {
 }, 0);
 
 // Atributos exigidos para comprar o rank `rank` da magia: { atributo: pontos }. Regra em config.ATTRIBUTE_REQUIREMENTS;
-// `requires` na magia (rank 1) ou no rank sobrescreve. Magias sem atributo (esquivas) e sem grimório não exigem nada.
+// `requires` na magia (rank 1) ou no rank sobrescreve. Magias sem atributo (as esquivas mágicas) usam `requiresAttribute`:
+// ele só vale para o requisito (as esquivas pedem Destreza). Sem nenhum dos dois (Magia de Cópia), só o nível conta.
 function attributeRequirements(ability, rank = 1) {
   const spec = rank === 1 ? ability : ability.ranks?.[rank - 2];
   if (spec?.requires) return { ...spec.requires };
-  if (!ability.grimoire || !ability.attribute) return {};
+  const attr = ability.attribute ?? ability.requiresAttribute;
+  if (!ability.grimoire || !attr) return {};
   const R = C.ATTRIBUTE_REQUIREMENTS;
   const round = n => Math.max(R.min, Math.round(n / R.roundTo) * R.roundTo);
   const level = spec?.minLevel ?? ability.minLevel ?? 1;
   const main = round(level * R.perLevel);
-  const req = { [ability.attribute]: main };
+  const req = { [attr]: main };
   // Restrição/Maldição que também causam dano pedem um pouco de Ataque
-  if (resolveAbility(ability, rank).damage && ['magiaRestricao', 'magiaMaldicao'].includes(ability.attribute)) {
+  if (resolveAbility(ability, rank).damage && ['magiaRestricao', 'magiaMaldicao'].includes(attr)) {
     req.magiaAtaque = round(main * R.secondaryShare);
   }
   return req;

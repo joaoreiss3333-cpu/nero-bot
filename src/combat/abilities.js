@@ -105,7 +105,7 @@ const abilities = {
   // do Salto Fotônico da Luz (65%/75%)
   deslocamento_atemporal: {
     id: 'deslocamento_atemporal', name: 'Deslocamento Atemporal', description: 'Desloca-se rapidamente diante de ataques de alta velocidade. Reação de esquiva que não perde chance contra golpes rápidos ou difíceis de esquivar.', actionText: 'Deslocamento Atemporal', gif: 'tempo_deslocamento_atemporal.gif', grimoire: 'tempo', magic: true,
-    type: 'reaction', kind: 'dodge', chance: 0.68, ignoresSpeed: true, manaCost: 18, cooldown: 2, emoji: '⏱️',
+    type: 'reaction', kind: 'dodge', requiresAttribute: 'destreza', chance: 0.68, ignoresSpeed: true, manaCost: 18, cooldown: 2, emoji: '⏱️',
     minLevel: 3, after: 'esferas_do_tempo',
     // Rank II: esquiva mais fácil
     ranks: [
@@ -871,7 +871,7 @@ const abilities = {
   // Vira luz e se teletransporta: esquiva com chance alta e, se der certo, reaparece longe do atacante (`blink` casas)
   salto_fotonico: {
     id: 'salto_fotonico', name: 'Salto Fotônico', description: 'Vira luz pura por um instante e se teletransporta na velocidade da luz: o ataque acerta só o rastro de brilho deixado para trás. Reação de esquiva com chance alta; se der certo, você reaparece até 3 casas longe do atacante.', actionText: 'Salto Fotônico', gif: 'luz_salto_fotonico.gif', grimoire: 'luz', magic: true,
-    type: 'reaction', kind: 'dodge', chance: 0.65, blink: 3, manaCost: 28, cooldown: 2, emoji: '✨',
+    type: 'reaction', kind: 'dodge', requiresAttribute: 'destreza', chance: 0.65, blink: 3, manaCost: 28, cooldown: 2, emoji: '✨',
     minLevel: 12, after: 'espada_de_luz_do_julgamento',
   },
   // Grãos de luz envolvem o ferimento e o curam
@@ -1408,7 +1408,7 @@ const abilities = {
   // O gato Rouge, feito de linhas vermelhas, muda o destino: esquiva que também salva aliados próximos, mais forte contra golpes fatais
   fio_vermelho_do_destino: {
     id: 'fio_vermelho_do_destino', name: 'Fio Vermelho do Destino — "Rouge"', description: 'Gera um gato de linhas vermelhas capaz de controlar o destino: ao tocar alguém com quem você tem laços, transforma um golpe certo num golpe que não acerta. Reação de esquiva que protege você ou um aliado a até 3 casas, e fica muito mais forte quando o golpe seria fatal.', actionText: 'Fio Vermelho do Destino — "Rouge"', gif: 'fios_fio_vermelho_do_destino.gif', grimoire: 'fios', magic: true,
-    type: 'reaction', kind: 'dodge', chance: 0.45, manaCost: 32, cooldown: 3, emoji: '🐈', ignoresSpeed: true,
+    type: 'reaction', kind: 'dodge', requiresAttribute: 'destreza', chance: 0.45, manaCost: 32, cooldown: 3, emoji: '🐈', ignoresSpeed: true,
     guardsAllies: 3, fateBonus: 0.3,
     dodgeText: (reactor, defender, attacker, fatal) => (reactor === defender
       ? `🐈 Rouge tocou ${defender.name} e mudou o destino${fatal ? ' de um golpe fatal' : ''}: o ataque de ${attacker.name} não acertou!`
@@ -1693,7 +1693,7 @@ const abilities = {
   // Véu de névoa que envolve quem atacou: você some no meio dela e o atacante fica perdido, errando os golpes
   redemoinho_de_bruma_ilusoria: {
     id: 'redemoinho_de_bruma_ilusoria', name: 'Redemoinho de Bruma Ilusória', description: 'Levanta as mãos em direção ao atacante e gera um véu de névoa que o envolve, fazendo-o se perder e vagar sem rumo dentro dela. Reação de esquiva; se der certo, quem atacou fica com Cegueira e Lentidão, perdido na névoa.', actionText: 'Redemoinho de Bruma Ilusória', gif: 'nevoa_redemoinho_de_bruma_ilusoria.gif', grimoire: 'nevoa', magic: true,
-    type: 'reaction', kind: 'dodge', chance: 0.5, manaCost: 22, cooldown: 2, emoji: '🌫️',
+    type: 'reaction', kind: 'dodge', requiresAttribute: 'destreza', chance: 0.5, manaCost: 22, cooldown: 2, emoji: '🌫️',
     applies: [{ effect: 'cegueira', turns: 2, power: 0.3, to: 'enemy' }, { effect: 'lentidao', turns: 2, to: 'enemy' }],
     dodgeText: (me, defender, attacker) => `🌫️ ${me.name} sumiu num redemoinho de névoa: ${attacker.name} errou o golpe e ficou perdido na bruma.`,
     minLevel: 10, after: 'teia_de_aranha_das_brumas',
@@ -1778,7 +1778,7 @@ const abilities = {
   // O corpo vira fumaça na hora do golpe: esquiva e reaparece um pouco longe
   cortina_de_fumaca: {
     id: 'cortina_de_fumaca', name: 'Cortina de Fumaça', description: 'Dispersa o corpo numa nuvem de fumaça e some por um instante da vista do adversário, evitando o golpe e reaparecendo em outra posição próxima. Reação de esquiva; se der certo, você reaparece até 3 casas longe de quem atacou.', actionText: 'Cortina de Fumaça', gif: 'fumaca_cortina_de_fumaca.gif', grimoire: 'fumaca', magic: true,
-    type: 'reaction', kind: 'dodge', chance: 0.55, blink: 3, manaCost: 20, cooldown: 1, emoji: '💨',
+    type: 'reaction', kind: 'dodge', requiresAttribute: 'destreza', chance: 0.55, blink: 3, manaCost: 20, cooldown: 1, emoji: '💨',
     blinkText: me => `💨 O golpe atravessou só fumaça: ${me.name} se recompôs em outra casa, longe do atacante.`,
     minLevel: 8, after: 'rajada_de_fumaca',
   },
@@ -2054,7 +2054,7 @@ const abilities = {
   // Estrela acima da cabeça e um círculo com dois dedos: teletransporte instantâneo até o ponto embaixo de outra estrela
   conjuncao: {
     id: 'conjuncao', name: 'Conjunção', description: 'Coloca uma estrela acima da cabeça, ergue dois dedos e faz um círculo com eles, teletransportando-se para o ponto embaixo de uma das suas estrelas. Serve até para escapar de Magia Espacial. Reação de esquiva instantânea (a velocidade do golpe não atrapalha); se der certo, você reaparece até 5 casas longe de quem atacou.', actionText: 'Conjunção', gif: 'estelar_conjuncao.gif', grimoire: 'estelar', magic: true,
-    type: 'reaction', kind: 'dodge', chance: 0.6, ignoresSpeed: true, blink: 5, manaCost: 22, cooldown: 2, emoji: '🌟',
+    type: 'reaction', kind: 'dodge', requiresAttribute: 'destreza', chance: 0.6, ignoresSpeed: true, blink: 5, manaCost: 22, cooldown: 2, emoji: '🌟',
     blinkText: me => `🌟 ${me.name} fez um círculo com os dedos e se teletransportou para baixo de outra estrela, longe do golpe.`,
     minLevel: 18, after: 'quartile_scutum',
     // Rank II: o círculo sai mais rápido
@@ -2097,7 +2097,7 @@ const abilities = {
   // Esquiva por espelho: some na frente do golpe e reaparece colado no atacante
   mudanca_de_espelhos: {
     id: 'mudanca_de_espelhos', name: 'Mudança de Espelhos', description: 'Invoca um espelho num ponto que quiser e aparece na hora em frente a ele, esquivando o ataque ou ganhando uma posição melhor. Reação de esquiva; se der certo, você reaparece colado em quem atacou.', actionText: 'Mudança de Espelhos', gif: 'espelho_mudanca_de_espelhos.gif', grimoire: 'espelho', magic: true,
-    type: 'reaction', kind: 'dodge', chance: 0.55, blink: 5, blinkTo: 'attacker', manaCost: 24, cooldown: 2, emoji: '🪞',
+    type: 'reaction', kind: 'dodge', requiresAttribute: 'destreza', chance: 0.55, blink: 5, blinkTo: 'attacker', manaCost: 24, cooldown: 2, emoji: '🪞',
     blinkText: (me, foe) => `🪞 ${me.name} sumiu num espelho e reapareceu bem ao lado de ${foe.name}.`,
     minLevel: 16, after: 'magia_de_espelhos',
   },
