@@ -175,13 +175,12 @@ async function pageGuide() {
         <tr><td><b>Magia de Cura</b></td><td>Vida e mana recuperadas pelas magias de cura.</td></tr>
         <tr><td><b>Magia de Reforço</b></td><td>A força dos buffs que você lança, como o dano extra e a redução de dano (+${pct(g.parts.reinforcementPerPoint * 100)} com 100 pontos).
           Cresce a cada ponto; a duração e as casas extras de movimento não mudam.</td></tr>
-        <tr><td><b>Magia de Restrição</b></td><td>Efeitos que prendem, travam ou atrapalham (Preso, Imobilizado, Paralisado, Congelado, Selado, Atordoado, Sonolento, Lentidão, Cegueira, Escuridão, Sufocamento):
-          mais chance de pegar e, a partir de ${g.parts.restrictionExtraTurnAt} pontos, +1 turno (menos o Atordoado).</td></tr>
+        <tr><td><b>Magia de Restrição</b></td><td>Dano das magias de Restrição (as que prendem, travam ou atrapalham). Os efeitos delas duram o que a magia diz.</td></tr>
         <tr><td><b>Magia de Maldição</b></td><td>Efeitos que tiram vida a cada turno (Sangramento, Queimadura, Envenenado): mais chance de pegar
           e mais dano por turno (+${pct(g.parts.cursePowerPerPoint * 100)} com 100 pontos).</td></tr>
       </table>
-      <p class="muted">Cada magia tem um atributo principal, que aumenta o número dela (dano, cura ou absorção). Além disso, Criação, Reforço,
-         Restrição e Maldição melhoram essas partes de <b>qualquer</b> magia sua: um ataque que prende também fica mais forte com Restrição.</p>
+      <p class="muted">Cada magia tem um atributo principal, que aumenta o número dela (dano, cura ou absorção). Além disso, Criação, Reforço
+         e Maldição melhoram essas partes de <b>qualquer</b> magia sua: um ataque que causa sangramento também sangra mais com Maldição.</p>
       <p class="muted">Para comprar uma magia (ou um rank) na Árvore, além do nível e dos pontos de habilidade, você precisa de pontos no atributo dela.
          Quanto mais alto o nível da magia, mais pontos ela exige. Magias de Restrição e Maldição que causam dano também pedem um pouco de Magia de Ataque.</p>
       <p class="muted">As reações de esquiva têm recarga: a Esquiva só pode ser usada uma vez por rodada, e as esquivas mágicas precisam de mais tempo.</p>`; })()],

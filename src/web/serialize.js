@@ -143,7 +143,6 @@ function boostedBy(a) {
   const out = [];
   const schools = new Set([...(a.applies ?? []), ...(a.summon?.applies ?? [])]
     .filter(e => e.to !== 'self').map(e => getEffect(e.effect)?.school).filter(Boolean));
-  if (schools.has('magiaRestricao')) out.push(`Os efeitos que prendem, travam ou atrapalham ficam mais fortes com ${ATTRIBUTES.magiaRestricao}`);
   if (schools.has('magiaMaldicao')) out.push(`O dano por turno fica mais forte com ${ATTRIBUTES.magiaMaldicao}`);
   if (a.summon) out.push(`A vida das invocações cresce com ${ATTRIBUTES.magiaCriacao}`);
   if ((a.active || a.alsoActive) && a.attribute !== 'magiaCriacao') out.push(`O buff fica mais forte com ${ATTRIBUTES.magiaReforco}`); // veículos e objetos de Criação não crescem

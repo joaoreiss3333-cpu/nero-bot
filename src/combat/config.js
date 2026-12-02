@@ -52,8 +52,7 @@ module.exports = {
   // Quem já tem a magia fica com ela: a regra vale para as próximas compras.
   ATTRIBUTE_REQUIREMENTS: { perLevel: 1, roundTo: 5, min: 5, secondaryShare: 0.5 },
   SPELL_PART_BONUS: {
-    effectChance: { max: 0.25, half: 60 },   // Restrição/Maldição: +chance de o efeito pegar (rende cada vez menos: 60 pontos = +12,5%)
-    restrictionExtraTurnAt: 60,              // Restrição: a partir daqui, prender/travar dura +1 turno (menos o Atordoado)
+    effectChance: { max: 0.25, half: 60 },   // Maldição: +chance de o efeito pegar (rende cada vez menos: 60 pontos = +12,5%)
     cursePowerPerPoint: 0.01,                // Maldição: dano por turno (Sangramento, Queimadura, Envenenado) × (1 + 1% por ponto)
     reinforcementPerPoint: 0.005,            // Reforço: números dos buffs × (1 + 0,5% por ponto): 100 pontos = +50%
     reinforcementResistCap: 0.6,             // redução de dano de um buff nunca passa disso

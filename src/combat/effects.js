@@ -25,10 +25,9 @@
 const C = require('./config');
 
 // `school`: o atributo mágico de quem aplica que fortalece o efeito (ver boostEntry):
-//   'magiaRestricao' -> efeitos que prendem, travam ou atrapalham o alvo de agir (mais chance de pegar e, com pontos altos, +1 turno)
+//   (os efeitos que prendem ou travam não crescem com atributo: a Magia de Restrição aumenta o dano das magias dela)
 //   'magiaMaldicao'  -> só efeitos que tiram vida a cada turno (mais chance de pegar e mais dano por turno)
-//   sem school       -> fraquezas a um elemento (Encharcado, Vulnerável): o número vem fixo da magia
-const R = 'magiaRestricao';
+//   sem school       -> o número vem fixo da magia (efeitos de prender/travar, Encharcado, Vulnerável)
 const M = 'magiaMaldicao';
 const EFFECTS = {
   // Dano por turno
@@ -37,23 +36,23 @@ const EFFECTS = {
   envenenado: { name: 'Envenenado', emoji: '☠️', school: M, stackable: true, dot: 1, desc: 'Dano a cada turno; acumula.' },
   // Elementais
   encharcado: { name: 'Encharcado', emoji: '💧', vulnerable: { relampago: 1.3, gelo: 1.3 }, desc: 'Leva mais dano de relâmpago e gelo; apaga a Queimadura.' },
-  congelado: { name: 'Congelado', emoji: '🧊', school: R, mods: { noMove: true, noDodge: true }, endsOnElement: 'fogo', desc: 'Não se move nem esquiva; o fogo descongela.' },
+  congelado: { name: 'Congelado', emoji: '🧊', mods: { noMove: true, noDodge: true }, endsOnElement: 'fogo', desc: 'Não se move nem esquiva; o fogo descongela.' },
   // Controle
-  preso: { name: 'Preso', emoji: '🌿', school: R, mods: { noMove: true }, desc: 'Não se move (ainda ataca e reage).' },
-  imobilizado: { name: 'Imobilizado', emoji: '⛓️', school: R, mods: { noMove: true, noDodge: true }, desc: 'Não se move nem esquiva.' },
-  paralisado: { name: 'Paralisado', emoji: '🕰️', school: R, mods: { noMove: true, noReact: true }, desc: 'Não se move nem reage (ainda ataca).' },
-  selado: { name: 'Selado', emoji: '🔒', school: R, mods: { noMagic: true }, desc: 'Não consegue usar magias (ainda usa golpes físicos e as reações básicas).' },
-  atordoado: { name: 'Atordoado', emoji: '💫', school: R, noExtraTurn: true, mods: { noAct: true, noMove: true, noReact: true, skipTurn: true }, desc: 'Perde o turno inteiro.' }, // +1 turno seria forte demais
+  preso: { name: 'Preso', emoji: '🌿', mods: { noMove: true }, desc: 'Não se move (ainda ataca e reage).' },
+  imobilizado: { name: 'Imobilizado', emoji: '⛓️', mods: { noMove: true, noDodge: true }, desc: 'Não se move nem esquiva.' },
+  paralisado: { name: 'Paralisado', emoji: '🕰️', mods: { noMove: true, noReact: true }, desc: 'Não se move nem reage (ainda ataca).' },
+  selado: { name: 'Selado', emoji: '🔒', mods: { noMagic: true }, desc: 'Não consegue usar magias (ainda usa golpes físicos e as reações básicas).' },
+  atordoado: { name: 'Atordoado', emoji: '💫', mods: { noAct: true, noMove: true, noReact: true, skipTurn: true }, desc: 'Perde o turno inteiro.' }, // +1 turno seria forte demais
   sonolento: {
-    name: 'Sonolento', emoji: '😴', school: R, stackable: true, endsOnHit: true,
+    name: 'Sonolento', emoji: '😴', stackable: true, endsOnHit: true,
     mods: { oneAction: true }, stackMods: { 3: { noAct: true } }, // com 3 stacks o alvo dorme de vez
     desc: 'Só uma ação por turno; com 3 acúmulos dorme. Acorda ao levar um golpe.',
   },
-  lentidao: { name: 'Lentidão', emoji: '🐌', school: R, mods: { moveDelta: -1, dodgeDelta: -0.15 }, desc: 'Anda menos e esquiva menos.' },
+  lentidao: { name: 'Lentidão', emoji: '🐌', mods: { moveDelta: -1, dodgeDelta: -0.15 }, desc: 'Anda menos e esquiva menos.' },
   // Sentidos e energia
-  cegueira: { name: 'Cegueira', emoji: '🙈', school: R, mods: s => ({ missChance: s.power || 0.4 }), desc: 'Chance de errar os golpes (a força vem da magia).' },
-  escuridao: { name: 'Escuridão', emoji: '🌑', school: R, mods: { visionCap: 2 }, desc: 'Só enxerga alvos a até 2 casas.' },
-  sufocamento: { name: 'Sufocamento', emoji: '😮‍💨', school: R, drainEnergy: 5, mods: { energyCostMult: 1.5 }, desc: 'Perde energia a cada turno e os golpes custam mais.' },
+  cegueira: { name: 'Cegueira', emoji: '🙈', mods: s => ({ missChance: s.power || 0.4 }), desc: 'Chance de errar os golpes (a força vem da magia).' },
+  escuridao: { name: 'Escuridão', emoji: '🌑', mods: { visionCap: 2 }, desc: 'Só enxerga alvos a até 2 casas.' },
+  sufocamento: { name: 'Sufocamento', emoji: '😮‍💨', drainEnergy: 5, mods: { energyCostMult: 1.5 }, desc: 'Perde energia a cada turno e os golpes custam mais.' },
   // Fraqueza
   vulneravel: { name: 'Vulnerável', emoji: '🎯', vulnerable: s => s.elements ?? {}, desc: 'Leva mais dano de um elemento (definido pela magia).' },
 };
@@ -64,10 +63,8 @@ const attrOf = (player, attr) => player?.attrs?.[attr] ?? 0;
 // Bônus que rende cada vez menos (como a Destreza): max × pontos / (pontos + half)
 const diminishing = (points, { max, half }) => (points > 0 ? (max * points) / (points + half) : 0);
 
-// Entrada de `applies` fortalecida pelo atributo de quem aplica (só vale para efeitos no inimigo):
-// - qualquer escola: a chance de pegar (`chance`) sobe;
-// - Restrição: com pontos altos, +1 turno (menos no Atordoado);
-// - Maldição: dano por turno, chance de errar da Cegueira e multiplicadores do Vulnerável ficam mais fortes.
+// Entrada de `applies` fortalecida pelo atributo de quem aplica (só vale para efeitos no inimigo). Hoje só a Maldição:
+// a chance de pegar (`chance`) sobe e o dano por turno fica mais forte, a cada ponto.
 function boostEntry(entry, source) {
   const def = EFFECTS[entry.effect];
   const points = attrOf(source, def?.school);
@@ -75,13 +72,7 @@ function boostEntry(entry, source) {
   const B = C.SPELL_PART_BONUS;
   const out = { ...entry };
   if (entry.chance !== undefined) out.chance = Math.min(1, entry.chance + diminishing(points, B.effectChance));
-  if (def.school === R && !def.noExtraTurn && points >= B.restrictionExtraTurnAt && Number.isFinite(entry.turns ?? 2)) {
-    out.turns = (entry.turns ?? 2) + 1;
-  }
-  if (def.school === M) {
-    const mult = 1 + points * B.cursePowerPerPoint;
-    if (def.dot) out.power = Math.round((entry.power ?? def.dot) * mult);
-  }
+  if (def.dot) out.power = Math.round((entry.power ?? def.dot) * (1 + points * B.cursePowerPerPoint));
   return out;
 }
 
