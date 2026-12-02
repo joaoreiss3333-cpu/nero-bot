@@ -147,7 +147,7 @@ function boostedBy(a) {
   if (schools.has('magiaRestricao')) out.push(`Os efeitos de prender e travar ficam mais fortes com ${ATTRIBUTES.magiaRestricao}`);
   if (schools.has('magiaMaldicao')) out.push(`Os efeitos de desgaste e a mana drenada ficam mais fortes com ${ATTRIBUTES.magiaMaldicao}`);
   if (a.summon) out.push(`A vida das invocações cresce com ${ATTRIBUTES.magiaCriacao}`);
-  if (a.active || a.alsoActive) out.push(`O buff fica mais forte com ${ATTRIBUTES.magiaReforco}`);
+  if ((a.active || a.alsoActive) && a.attribute !== 'magiaCriacao') out.push(`O buff fica mais forte com ${ATTRIBUTES.magiaReforco}`); // veículos e objetos de Criação não crescem
   return out;
 }
 

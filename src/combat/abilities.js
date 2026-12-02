@@ -1128,7 +1128,7 @@ const abilities = {
   // cabem 4, então até 3 aliados colados em você também ganham
   carruagem_de_aco: {
     id: 'carruagem_de_aco', name: 'Carruagem de Aço', description: 'Com o grimório aberto, molda uma carruagem de três rodas em aço, com um cavalo de metal na frente, que anda pela terra e também voa com as rodas brilhando em mana azul. Por 3 turnos, contando com o atual, você anda 3 casas a mais por turno, e até 3 aliados colados em você também. Não funciona imobilizado.', actionText: 'Carruagem de Aço', gif: 'aco_carruagem_de_aco.gif', grimoire: 'aco', magic: true,
-    type: 'bonus', attribute: 'magiaReforco', manaCost: 30, cooldown: 4,
+    type: 'bonus', attribute: 'magiaCriacao', manaCost: 30, cooldown: 4,
     active: { emoji: '🐎', turns: 3, mods: { moveDelta: 3 } }, activeAllies: 3,
     minLevel: 12, after: 'lanca_espiral_impetuosa',
     // Rank II: a carruagem dura mais
@@ -1336,7 +1336,7 @@ const abilities = {
   // Nuvem de pétalas fofas para se locomover rápido: ativa que dá casas extras de movimento por alguns turnos
   nuvem_de_petala: {
     id: 'nuvem_de_petala', name: 'Nuvem de Pétala de Cerejeira', description: 'Forma uma nuvem de pétalas de cerejeira fofas para se locomover rapidamente. Por 3 turnos, contando com o atual, você anda 2 casas a mais por turno. Não funciona imobilizado.', actionText: 'Nuvem de Pétala de Cerejeira', gif: 'cerejeira_nuvem_de_petala.gif', grimoire: 'cerejeira', magic: true,
-    type: 'bonus', attribute: 'magiaReforco', manaCost: 25, cooldown: 4,
+    type: 'bonus', attribute: 'magiaCriacao', manaCost: 25, cooldown: 4,
     active: { emoji: '🌸', turns: 3, mods: { moveDelta: 2 } },
     minLevel: 8, after: 'danca_das_belas_laminas',
     // Rank II: a nuvem fica mais rápida
@@ -1785,7 +1785,7 @@ const abilities = {
   // Carro a vapor de fumaça que corre e voa, com lugar para o grupo; a chaminé solta fumaça que despista quem persegue
   locomotiva_do_vigario: {
     id: 'locomotiva_do_vigario', name: 'Locomotiva do Vigário', description: 'Condensa a fumaça num veículo parecido com um carro a vapor, com quatro rodas, uma cabine para umas cinco pessoas e uma chaminé atrás. Ele corre em altíssima velocidade, sobe e viaja pelo ar, e a chaminé solta fumaça que cega quem persegue. Por 3 turnos, contando com o atual, você anda 3 casas a mais e esquiva um pouco mais, e até 4 aliados colados em você também. Não funciona imobilizado.', actionText: 'Locomotiva do Vigário', gif: 'fumaca_locomotiva_do_vigario.gif', grimoire: 'fumaca', magic: true,
-    type: 'bonus', attribute: 'magiaReforco', manaCost: 30, cooldown: 4,
+    type: 'bonus', attribute: 'magiaCriacao', manaCost: 30, cooldown: 4,
     active: { emoji: '🚂', turns: 3, mods: { moveDelta: 3, dodgeDelta: 0.1 } }, activeAllies: 4,
     minLevel: 12, after: 'cortina_de_fumaca',
   },
@@ -1988,7 +1988,7 @@ const abilities = {
   // Arca de redemoinhos para viajar e carregar o grupo: casas extras de movimento para você e os aliados colados
   arca_do_vento_celestial: {
     id: 'arca_do_vento_celestial', name: 'Arca do Vento Celestial', description: 'Consolida rajadas de vento em espiral sob os pés numa embarcação parecida com uma arca, feita de redemoinhos e movida por dois redemoinhos na traseira, que carrega mais de três pessoas por longas distâncias. Por 3 turnos, contando com o atual, você anda 3 casas a mais, e até 4 aliados colados em você também. Não funciona imobilizado.', actionText: 'Arca do Vento Celestial', gif: 'vento_arca_do_vento_celestial.gif', grimoire: 'vento', magic: true,
-    type: 'bonus', attribute: 'magiaReforco', manaCost: 30, cooldown: 4,
+    type: 'bonus', attribute: 'magiaCriacao', manaCost: 30, cooldown: 4,
     active: { emoji: '⛵', turns: 3, mods: { moveDelta: 3 } }, activeAllies: 4,
     minLevel: 16, after: 'falcao_branco_veloz',
   },
@@ -2078,7 +2078,7 @@ const abilities = {
   // Teletransporte até um espelho invocado onde você quiser (use `direcao` e `casas`)
   magia_de_espelhos: {
     id: 'magia_de_espelhos', name: 'Magia de Espelhos', description: 'Invoca um espelho no lugar que quiser e se teletransporta na hora até ele, surgindo à sua frente. Ação bônus para escapar, se reposicionar ou surpreender o adversário.', actionText: 'Magia de Espelhos', gif: 'espelho_magia_de_espelhos.gif', grimoire: 'espelho', magic: true,
-    type: 'bonus', attribute: 'magiaReforco', manaCost: 24, cooldown: 2, teleport: 'self', destRange: 5,
+    type: 'bonus', attribute: 'magiaCriacao', manaCost: 24, cooldown: 2, teleport: 'self', destRange: 5,
     teleportText: me => `🪞 ${me.name} entrou num espelho e surgiu na frente de outro, em outro ponto do mapa.`,
     minLevel: 8, after: 'raio_refletido',
   },

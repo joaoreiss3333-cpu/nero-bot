@@ -170,7 +170,8 @@ async function pageGuide() {
       <table style="margin-top:1em"><tr><th>Atributo mágico</th><th>O que faz</th></tr>
         <tr><td><b>Magia de Ataque</b></td><td>Dano das magias de ataque.</td></tr>
         <tr><td><b>Magia de Defesa</b></td><td>Quanto as barreiras mágicas (reações de bloqueio) absorvem.</td></tr>
-        <tr><td><b>Magia de Criação</b></td><td>Vida das invocações (+${pct(g.parts.creationHpPerPoint * 100)} com 100 pontos) e o dano das magias de invocação.</td></tr>
+        <tr><td><b>Magia de Criação</b></td><td>Vida das invocações (+${pct(g.parts.creationHpPerPoint * 100)} com 100 pontos) e o dano das magias de invocação.
+          As magias que criam veículos e objetos (Carruagem de Aço, Locomotiva do Vigário...) só exigem Criação para aprender: o efeito delas não muda.</td></tr>
         <tr><td><b>Magia de Cura</b></td><td>Vida e mana recuperadas pelas magias de cura.</td></tr>
         <tr><td><b>Magia de Reforço</b></td><td>A força dos buffs que você lança, como o dano extra e a redução de dano (+${pct(g.parts.reinforcementPerPoint * 100)} com 100 pontos).
           Cresce a cada ponto; a duração e as casas extras de movimento não mudam.</td></tr>

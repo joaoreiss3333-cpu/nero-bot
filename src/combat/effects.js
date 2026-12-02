@@ -232,10 +232,13 @@ function setActive(player, spec) {
 // A magia ativa que a habilidade liga (campo `active`) em `player`. Retorna a linha de log, ou '' se a habilidade não tem.
 // `alsoActive`: uma segunda ativa ligada junto (ex: a Investida de Guepardo liga a própria aura e acende o Instinto Selvagem)
 // `caster`: quem lançou (o Reforço dele fortalece a ativa); por padrão, o próprio `player`.
+// Magias de Criação (veículos e objetos, ex: Carruagem de Aço) não crescem com atributo: a Criação só é requisito para aprender.
+const activeGrows = ability => ability.attribute !== 'magiaCriacao';
 function applyAbilityActive(ability, player, caster = player) {
   const lines = [];
-  if (ability.active) lines.push(setActive(player, boostActive({ id: ability.id, name: ability.name, ...ability.active }, caster)));
-  if (ability.alsoActive) lines.push(setActive(player, boostActive(ability.alsoActive, caster)));
+  const boost = spec => (activeGrows(ability) ? boostActive(spec, caster) : spec);
+  if (ability.active) lines.push(setActive(player, boost({ id: ability.id, name: ability.name, ...ability.active })));
+  if (ability.alsoActive) lines.push(setActive(player, boost(ability.alsoActive)));
   return lines.join('\n');
 }
 
