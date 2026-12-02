@@ -25,8 +25,9 @@
 const C = require('./config');
 
 // `school`: o atributo mágico de quem aplica que fortalece o efeito (ver boostEntry):
-//   'magiaRestricao' -> efeitos que prendem ou travam (mais chance de pegar e, com pontos altos, +1 turno)
-//   'magiaMaldicao'  -> efeitos que desgastam ou enfraquecem (mais chance de pegar e mais força)
+//   'magiaRestricao' -> efeitos que prendem, travam ou atrapalham o alvo de agir (mais chance de pegar e, com pontos altos, +1 turno)
+//   'magiaMaldicao'  -> só efeitos que tiram vida a cada turno (mais chance de pegar e mais dano por turno)
+//   sem school       -> fraquezas a um elemento (Encharcado, Vulnerável): o número vem fixo da magia
 const R = 'magiaRestricao';
 const M = 'magiaMaldicao';
 const EFFECTS = {
@@ -35,7 +36,7 @@ const EFFECTS = {
   queimadura: { name: 'Queimadura', emoji: '🔥', school: M, dot: 2, desc: 'Dano a cada turno; a água apaga.' },
   envenenado: { name: 'Envenenado', emoji: '☠️', school: M, stackable: true, dot: 1, desc: 'Dano a cada turno; acumula.' },
   // Elementais
-  encharcado: { name: 'Encharcado', emoji: '💧', school: M, vulnerable: { relampago: 1.3, gelo: 1.3 }, desc: 'Leva mais dano de relâmpago e gelo; apaga a Queimadura.' },
+  encharcado: { name: 'Encharcado', emoji: '💧', vulnerable: { relampago: 1.3, gelo: 1.3 }, desc: 'Leva mais dano de relâmpago e gelo; apaga a Queimadura.' },
   congelado: { name: 'Congelado', emoji: '🧊', school: R, mods: { noMove: true, noDodge: true }, endsOnElement: 'fogo', desc: 'Não se move nem esquiva; o fogo descongela.' },
   // Controle
   preso: { name: 'Preso', emoji: '🌿', school: R, mods: { noMove: true }, desc: 'Não se move (ainda ataca e reage).' },
@@ -50,11 +51,11 @@ const EFFECTS = {
   },
   lentidao: { name: 'Lentidão', emoji: '🐌', school: R, mods: { moveDelta: -1, dodgeDelta: -0.15 }, desc: 'Anda menos e esquiva menos.' },
   // Sentidos e energia
-  cegueira: { name: 'Cegueira', emoji: '🙈', school: M, mods: s => ({ missChance: s.power || 0.4 }), desc: 'Chance de errar os golpes (a força vem da magia).' },
-  escuridao: { name: 'Escuridão', emoji: '🌑', school: M, mods: { visionCap: 2 }, desc: 'Só enxerga alvos a até 2 casas.' },
-  sufocamento: { name: 'Sufocamento', emoji: '😮‍💨', school: M, drainEnergy: 5, mods: { energyCostMult: 1.5 }, desc: 'Perde energia a cada turno e os golpes custam mais.' },
+  cegueira: { name: 'Cegueira', emoji: '🙈', school: R, mods: s => ({ missChance: s.power || 0.4 }), desc: 'Chance de errar os golpes (a força vem da magia).' },
+  escuridao: { name: 'Escuridão', emoji: '🌑', school: R, mods: { visionCap: 2 }, desc: 'Só enxerga alvos a até 2 casas.' },
+  sufocamento: { name: 'Sufocamento', emoji: '😮‍💨', school: R, drainEnergy: 5, mods: { energyCostMult: 1.5 }, desc: 'Perde energia a cada turno e os golpes custam mais.' },
   // Fraqueza
-  vulneravel: { name: 'Vulnerável', emoji: '🎯', school: M, vulnerable: s => s.elements ?? {}, desc: 'Leva mais dano de um elemento (definido pela magia).' },
+  vulneravel: { name: 'Vulnerável', emoji: '🎯', vulnerable: s => s.elements ?? {}, desc: 'Leva mais dano de um elemento (definido pela magia).' },
 };
 
 // Pontos que `player` tem num atributo (0 para quem não tem ficha, como as invocações)
@@ -80,14 +81,10 @@ function boostEntry(entry, source) {
   if (def.school === M) {
     const mult = 1 + points * B.cursePowerPerPoint;
     if (def.dot) out.power = Math.round((entry.power ?? def.dot) * mult);
-    if (entry.effect === 'cegueira') out.power = Math.min(B.blindnessCap, (entry.power || 0.4) * mult);
-    if (entry.elements) out.elements = Object.fromEntries(Object.entries(entry.elements).map(([el, m]) => [el, 1 + (m - 1) * mult]));
   }
   return out;
 }
 
-// Mana drenada por uma magia, fortalecida pela Maldição de quem drena
-const drainAmount = (base, source) => Math.round(base * (1 + attrOf(source, M) * C.SPELL_PART_BONUS.cursePowerPerPoint));
 
 // Ativa (buff) fortalecida pelo Reforço de quem lançou: os números dos `mods` crescem a cada ponto (a duração não muda).
 // Não crescem: bônus sim/não (ex: noMove), efeitos negativos e as casas extras (`moveDelta`: não existe meia casa, e
@@ -313,6 +310,6 @@ function describeEffects(player) {
 }
 
 module.exports = {
-  EFFECTS, getEffect, hasEffect, hasActive, getMods, vulnerability, applyEffect, applyAbilityEffects, boostEntry, boostActive, drainAmount,
+  EFFECTS, getEffect, hasEffect, hasActive, getMods, vulnerability, applyEffect, applyAbilityEffects, boostEntry, boostActive,
   setActive, applyAbilityActive, removeEffect, removeActive, clearDebuffs, onHit, endOfTurn, describeEffects,
 };

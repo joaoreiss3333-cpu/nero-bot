@@ -175,10 +175,10 @@ async function pageGuide() {
         <tr><td><b>Magia de Cura</b></td><td>Vida e mana recuperadas pelas magias de cura.</td></tr>
         <tr><td><b>Magia de Reforço</b></td><td>A força dos buffs que você lança, como o dano extra e a redução de dano (+${pct(g.parts.reinforcementPerPoint * 100)} com 100 pontos).
           Cresce a cada ponto; a duração e as casas extras de movimento não mudam.</td></tr>
-        <tr><td><b>Magia de Restrição</b></td><td>Efeitos que prendem ou travam (Preso, Imobilizado, Paralisado, Congelado, Selado, Atordoado, Sonolento, Lentidão):
+        <tr><td><b>Magia de Restrição</b></td><td>Efeitos que prendem, travam ou atrapalham (Preso, Imobilizado, Paralisado, Congelado, Selado, Atordoado, Sonolento, Lentidão, Cegueira, Escuridão, Sufocamento):
           mais chance de pegar e, a partir de ${g.parts.restrictionExtraTurnAt} pontos, +1 turno (menos o Atordoado).</td></tr>
-        <tr><td><b>Magia de Maldição</b></td><td>Efeitos que desgastam (Sangramento, Queimadura, Envenenado, Cegueira, Vulnerável...): mais chance de pegar
-          e mais força (+${pct(g.parts.cursePowerPerPoint * 100)} com 100 pontos), e mais mana drenada.</td></tr>
+        <tr><td><b>Magia de Maldição</b></td><td>Efeitos que tiram vida a cada turno (Sangramento, Queimadura, Envenenado): mais chance de pegar
+          e mais dano por turno (+${pct(g.parts.cursePowerPerPoint * 100)} com 100 pontos).</td></tr>
       </table>
       <p class="muted">Cada magia tem um atributo principal, que aumenta o número dela (dano, cura ou absorção). Além disso, Criação, Reforço,
          Restrição e Maldição melhoram essas partes de <b>qualquer</b> magia sua: um ataque que prende também fica mais forte com Restrição.</p>

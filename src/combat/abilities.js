@@ -249,13 +249,13 @@ const abilities = {
   // Onda de escuridão afiada que voa até o alvo (alcance longo)
   corte_da_escuridao: {
     id: 'corte_da_escuridao', name: 'Corte da Escuridão Imbuído em Trevas', description: 'Canaliza a escuridão na espada e a libera num corte afiado que voa até o oponente. Atinge de longe e cega o alvo com a Escuridão.', actionText: 'Corte da Escuridão Imbuído em Trevas', gif: 'trevas_corte_da_escuridao.gif', grimoire: 'trevas', magic: true, element: 'trevas',
-    type: 'attack', range: 4, damage: [10, 15], attribute: 'magiaMaldicao', manaCost: 32, applies: [{ effect: 'escuridao', turns: 1 }], // a escuridão cega o alvo por 1 turno
+    type: 'attack', range: 4, damage: [10, 15], attribute: 'magiaAtaque', manaCost: 32, applies: [{ effect: 'escuridao', turns: 1 }], // a escuridão cega o alvo por 1 turno
     minLevel: 12, after: 'lamina_negra',
   },
   // Vários cortes desordenados: dano menor, mas difíceis de esquivar
   corte_selvagem: {
     id: 'corte_selvagem', name: 'Corte Selvagem Imbuído em Trevas', description: 'Balança a espada imbuída em trevas de forma desordenada, soltando vários cortes de escuridão. Difícil de esquivar, cega o alvo e atinge quem estiver colado nele.', actionText: 'Corte Selvagem Imbuído em Trevas', gif: 'trevas_corte_selvagem.gif', grimoire: 'trevas', magic: true, element: 'trevas',
-    type: 'attack', range: 3, damage: [9, 13], attribute: 'magiaMaldicao', manaCost: 38, cooldown: 2, dodgePenalty: 0.3, splash: { radius: 1, share: 0.5 }, applies: [{ effect: 'escuridao', turns: 2 }], // os cortes desordenados também pegam quem está colado no alvo
+    type: 'attack', range: 3, damage: [9, 13], attribute: 'magiaAtaque', manaCost: 38, cooldown: 2, dodgePenalty: 0.3, splash: { radius: 1, share: 0.5 }, applies: [{ effect: 'escuridao', turns: 2 }], // os cortes desordenados também pegam quem está colado no alvo
     minLevel: 18, after: 'corte_da_escuridao',
   },
   // Barra descendente que corta até magia espacial: ignora Bloqueio e derruba as defesas do Espaço (Reflexo e Captura)
@@ -285,7 +285,7 @@ const abilities = {
   // Explosão focada no braço: só com a Lua Negra ativa (que é gasta no golpe). Corpo a corpo, enorme e ignora Bloqueio
   impulso_da_morte: {
     id: 'impulso_da_morte', name: 'Impulso da Morte', description: 'Condensa a Lua Negra no braço e empurra a espada contra o alvo numa explosão focada. Golpe corpo a corpo enorme que ignora o Bloqueio; exige a Lua Negra ativa e a consome.', actionText: 'Impulso da Morte', gif: 'trevas_impulso_da_morte.gif', grimoire: 'trevas', magic: true, element: 'trevas',
-    type: 'attack', range: 1, damage: [24, 32], attribute: 'magiaMaldicao', manaCost: 50, cooldown: 2, ignoreBlock: true, applies: [{ effect: 'escuridao', turns: 2 }],
+    type: 'attack', range: 1, damage: [24, 32], attribute: 'magiaAtaque', manaCost: 50, cooldown: 2, ignoreBlock: true, applies: [{ effect: 'escuridao', turns: 2 }],
     requiresActive: 'lua_negra', consumesActive: 'lua_negra',
     minLevel: 32, after: 'lua_negra',
   },
@@ -1347,7 +1347,7 @@ const abilities = {
   // Tempestade de pétalas em volta de você: os inimigos perdem a visão e a percepção de mana (Escuridão e Cegueira)
   tempestade_magica_de_petalas: {
     id: 'tempestade_magica_de_petalas', name: 'Tempestade Mágica de Pétalas de Cerejeira', description: 'Cobre a área com um enxame denso de pétalas que bloqueia a visão e a percepção de mana dos adversários, esconde você e seus aliados e desorienta os inimigos. Todos os inimigos na área ficam com Escuridão (só enxergam alvos a até 2 casas) e Cegueira (erram mais golpes).', actionText: 'Tempestade Mágica de Pétalas de Cerejeira', gif: 'cerejeira_tempestade_magica_de_petalas.gif', grimoire: 'cerejeira', magic: true,
-    type: 'bonus', attribute: 'magiaMaldicao', usesAttack: true, manaCost: 45, cooldown: 5, area: { radius: 5 },
+    type: 'bonus', attribute: 'magiaRestricao', usesAttack: true, manaCost: 45, cooldown: 5, area: { radius: 5 },
     applies: [{ effect: 'escuridao', turns: 2, to: 'enemy' }, { effect: 'cegueira', turns: 2, power: 0.25, to: 'enemy' }],
     minLevel: 12, after: 'danca_das_belas_laminas',
     // Rank II: a tempestade dura mais e desorienta mais
@@ -1681,7 +1681,7 @@ const abilities = {
   // Névoa comprimida em projéteis de água em alta velocidade: longo alcance, passa pelas defesas e encharca
   projeteis_de_agua_condensada: {
     id: 'projeteis_de_agua_condensada', name: 'Projéteis de Água Condensada', description: 'Concentra e comprime a névoa ao redor em pequenos projéteis de água altamente condensada e os dispara em alta velocidade, usando a pressão do impacto para danificar defesas e estruturas mágicas. Ataque de longo alcance que passa pelas defesas e deixa o alvo Encharcado.', actionText: 'Projéteis de Água Condensada', gif: 'nevoa_projeteis_de_agua_condensada.gif', grimoire: 'nevoa', magic: true, element: 'agua',
-    type: 'attack', range: 5, damage: [9, 13], attribute: 'magiaMaldicao', manaCost: 22, pierceBlock: 0.3,
+    type: 'attack', range: 5, damage: [9, 13], attribute: 'magiaAtaque', manaCost: 22, pierceBlock: 0.3,
     pierceText: '💧 A pressão da água rachou parte da defesa.',
     applies: [{ effect: 'encharcado', turns: 2, to: 'enemy' }],
     minLevel: 8, after: 'teia_de_aranha_das_brumas',

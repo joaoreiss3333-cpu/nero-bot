@@ -593,7 +593,7 @@ function resolveAttack(attacker, defender, attack, reaction, battle, guardian = 
       const lines = fx.applyAbilityEffects(reaction, defender, attacker);
       if (lines.length) log += `\n${lines.join('\n')}`;
       if (reaction.drainMana) { // domina a mana do atacante junto com a magia
-        const lost = Math.min(attacker.mana, fx.drainAmount(reaction.drainMana, defender)); // a Maldição de quem drena aumenta
+        const lost = Math.min(attacker.mana, reaction.drainMana);
         attacker.mana -= lost;
         log += `\n🔷 ${attacker.name} perdeu ${lost} de mana.`;
       }
@@ -676,7 +676,7 @@ function resolveAttack(attacker, defender, attack, reaction, battle, guardian = 
     if (battle && attack.push) lines.push(...pushAway(battle, attacker, defender, attack.push)); // explosão que joga o alvo para trás (Luz de Avior)
     // `drainMana` num ataque (Semente de Mistilteinn): o alvo perde mana e quem atacou absorve o que foi sugado
     if (attack.drainMana) {
-      const lost = Math.min(defender.mana, fx.drainAmount(attack.drainMana, attacker)); // a Maldição de quem drena aumenta
+      const lost = Math.min(defender.mana, attack.drainMana);
       defender.mana -= lost;
       attacker.mana = Math.min(attacker.maxMana, attacker.mana + lost);
       if (lost) lines.push(`🔷 ${attacker.name} sugou **${lost}** de mana de ${defender.name}.`);

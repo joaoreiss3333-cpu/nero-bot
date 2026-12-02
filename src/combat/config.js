@@ -54,8 +54,7 @@ module.exports = {
   SPELL_PART_BONUS: {
     effectChance: { max: 0.25, half: 60 },   // Restrição/Maldição: +chance de o efeito pegar (rende cada vez menos: 60 pontos = +12,5%)
     restrictionExtraTurnAt: 60,              // Restrição: a partir daqui, prender/travar dura +1 turno (menos o Atordoado)
-    cursePowerPerPoint: 0.01,                // Maldição: dano por turno, Cegueira, Vulnerável e mana drenada × (1 + 1% por ponto)
-    blindnessCap: 0.8,                       // a chance de errar da Cegueira nunca passa disso
+    cursePowerPerPoint: 0.01,                // Maldição: dano por turno (Sangramento, Queimadura, Envenenado) × (1 + 1% por ponto)
     reinforcementPerPoint: 0.005,            // Reforço: números dos buffs × (1 + 0,5% por ponto): 100 pontos = +50%
     reinforcementResistCap: 0.6,             // redução de dano de um buff nunca passa disso
     creationHpPerPoint: 0.01,                // Criação: vida das invocações × (1 + 1% por ponto): 100 pontos = o dobro
