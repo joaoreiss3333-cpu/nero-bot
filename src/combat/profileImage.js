@@ -1,7 +1,7 @@
 // Imagem do /perfil: uma "página de grimório" (fundo escuro, moldura dourada, círculo mágico e o
 // trevo de cinco folhas) com a foto do personagem, o grimório, nome, idade, nível e atributos.
 const { createCanvas } = require('@napi-rs/canvas');
-const { ATTRIBUTES } = require('./progression');
+const { ATTRIBUTES, PHYSICAL_ATTRIBUTES, MAGIC_ATTRIBUTES } = require('./progression');
 const { ATTRIBUTE_CAP } = require('./config');
 
 const W = 1000;
@@ -14,11 +14,9 @@ const GOLD_DARK = '#8a6a22';
 const TEXT = '#efe6d2';
 const MUTED = '#a89c82';
 
-// Atributos na ordem em que aparecem, em dois grupos
-const GROUPS = [
-  { title: 'FÍSICOS', keys: ['forca', 'destreza', 'resistencia', 'inteligencia', 'armasBrancas'], light: '#f08a3c', dark: '#a8321f' },
-  { title: 'MÁGICOS', keys: ['magiaOfensiva', 'magiaDefensiva', 'magiaSuplementar'], light: '#a98bff', dark: '#4a3aa8' },
-];
+// Atributos de cada página: físicos no perfil do personagem, mágicos no perfil do grimório
+const PHYSICAL_GROUP = { title: 'ATRIBUTOS FÍSICOS', keys: Object.keys(PHYSICAL_ATTRIBUTES), light: '#f08a3c', dark: '#a8321f' };
+const MAGIC_GROUP = { title: 'ATRIBUTOS MÁGICOS', keys: Object.keys(MAGIC_ATTRIBUTES), light: '#a98bff', dark: '#4a3aa8' };
 
 function goldGradient(ctx, x0, y0, x1, y1) {
   const g = ctx.createLinearGradient(x0, y0, x1, y1);
@@ -310,13 +308,92 @@ function drawPointsTag(ctx, cx, y, points, singular = 'PONTO', plural = 'PONTOS'
   ctx.letterSpacing = '0px';
 }
 
-// data: { name, age, level, xp, xpNext, points, skillPoints, attrs, portrait, grimoire, grimoireName, grimoireRarity, clovers }  (portrait/grimoire: imagens já carregadas, ou null)
+// Trevo do grimório (3, 4 ou 5 folhas); o de 5 folhas é escuro (o grimório do demônio)
+function drawGrimoireClover(ctx, cx, cy, clovers) {
+  const demon = clovers === 5;
+  drawClover(ctx, cx, cy, 15, { leaves: clovers, fill: demon ? '#1a1024' : goldGradient(ctx, cx - 15, cy - 15, cx + 15, cy + 15), stroke: demon ? GOLD : GOLD_DARK, lineWidth: 1.5 });
+}
+
+// Cabeçalho da direita (igual nas duas páginas): nome, subtítulo, nível, pontos e XP
+function drawHeader(ctx, data, subtitle, points) {
+  ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+  let nameSize = 58;
+  ctx.font = `bold ${nameSize}px ${FONT}`;
+  while (nameSize > 34 && ctx.measureText(data.name).width > 410) {
+    nameSize -= 2;
+    ctx.font = `bold ${nameSize}px ${FONT}`;
+  }
+  ctx.fillStyle = goldGradient(ctx, 0, 60, 0, 130);
+  ctx.shadowColor = 'rgba(0,0,0,0.7)'; ctx.shadowBlur = 8; ctx.shadowOffsetY = 3;
+  ctx.fillText(fitText(ctx, data.name, 410), 392, 110);
+  ctx.shadowColor = 'transparent'; ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
+
+  ctx.font = `italic 26px ${FONT}`;
+  ctx.fillStyle = MUTED;
+  ctx.fillText(fitText(ctx, subtitle, 290), 394, 150);
+
+  drawLevelBadge(ctx, 880, 100, data.level);
+  drawPointsTag(ctx, 880, 178, points ?? 0, 'ATRIBUTO', 'ATRIBUTOS');
+  drawPointsTag(ctx, 700, 142, data.skillPoints ?? 0, 'HABILIDADE', 'HABILIDADES', 184); // pontos para comprar magias (árvore do site)
+  drawXpBar(ctx, 392, 180, 400, data.xp ?? 0, data.xpNext ?? null);
+}
+
+// Lista de atributos de um grupo, começando em y = 205
+function drawAttributes(ctx, group, attrs, gap, title = group.title) {
+  let y = 205;
+  ornamentLine(ctx, 392, 962, y, title);
+  y += 36;
+  for (const key of group.keys) {
+    drawAttributeRow(ctx, ATTRIBUTES[key], attrs[key] ?? 0, y, group);
+    y += gap;
+  }
+}
+
+// Página do grimório: capa grande, nome, raridade e trevo à esquerda; atributos mágicos e os pontos mágicos à direita
+function renderGrimoirePage(ctx, data) {
+  drawGrimoire(ctx, data.grimoire, 72, 58, 260, 340);
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.font = `bold 17px ${FONT}`; ctx.letterSpacing = '4px';
+  ctx.fillStyle = GOLD;
+  ctx.fillText('GRIMÓRIO', 204, 432);
+  ctx.letterSpacing = '0px';
+  ctx.strokeStyle = 'rgba(217,180,90,0.5)'; ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.moveTo(80, 450); ctx.lineTo(328, 450); ctx.stroke();
+
+  let gSize = 40;
+  const gName = data.grimoireName ?? 'Sem grimório';
+  ctx.font = `bold ${gSize}px ${FONT}`;
+  while (gSize > 20 && ctx.measureText(gName).width > 290) { gSize -= 2; ctx.font = `bold ${gSize}px ${FONT}`; }
+  ctx.fillStyle = data.grimoireName ? goldGradient(ctx, 0, 470, 0, 510) : MUTED;
+  ctx.fillText(gName, 204, 490);
+
+  ctx.font = `italic 22px ${FONT}`; ctx.fillStyle = MUTED;
+  if (data.grimoireRarity) {
+    const tw = ctx.measureText(data.grimoireRarity).width;
+    const shift = data.clovers ? 20 : 0; // abre espaço para o trevo ao lado da raridade
+    ctx.fillText(data.grimoireRarity, 204 - shift, 536);
+    if (data.clovers) drawGrimoireClover(ctx, 204 - shift + tw / 2 + 24, 536, data.clovers);
+  } else {
+    ctx.fillText('Recebido na Cerimônia', 204, 536);
+  }
+
+  drawHeader(ctx, data, 'Página do Grimório', data.magicPoints);
+  drawAttributes(ctx, MAGIC_GROUP, data.attrs, 47, data.grimoireName ? MAGIC_GROUP.title : 'BLOQUEADOS ATÉ A CERIMÔNIA');
+}
+
+// data: { view, name, age, level, xp, xpNext, points, magicPoints, skillPoints, attrs, portrait, grimoire, grimoireName,
+//         grimoireRarity, clovers }  (portrait/grimoire: imagens já carregadas, ou null). view: 'personagem' (padrão) ou 'grimorio'.
 async function renderProfileImage(data) {
   const canvas = createCanvas(W, H);
   const ctx = canvas.getContext('2d');
 
   background(ctx);
   border(ctx);
+
+  if (data.view === 'grimorio') {
+    renderGrimoirePage(ctx, data);
+    return canvas.toBuffer('image/png');
+  }
 
   // Coluna esquerda: retrato e grimório
   drawPortrait(ctx, data.portrait, 50, 52, 304, 372);
@@ -338,48 +415,12 @@ async function renderProfileImage(data) {
   if (data.grimoireRarity) {
     ctx.font = `italic 20px ${FONT}`; ctx.fillStyle = MUTED;
     ctx.fillText(data.grimoireRarity, 177, 552);
-    // Trevo do grimório (3, 4 ou 5 folhas) logo depois da raridade; o de 5 folhas é escuro (o grimório do demônio)
-    if (data.clovers) {
-      const cx = 177 + ctx.measureText(data.grimoireRarity).width + 24;
-      const demon = data.clovers === 5;
-      drawClover(ctx, cx, 552, 15, { leaves: data.clovers, fill: demon ? '#1a1024' : goldGradient(ctx, cx - 15, 537, cx + 15, 567), stroke: demon ? GOLD : GOLD_DARK, lineWidth: 1.5 });
-    }
+    // Trevo do grimório logo depois da raridade
+    if (data.clovers) drawGrimoireClover(ctx, 177 + ctx.measureText(data.grimoireRarity).width + 24, 552, data.clovers);
   }
 
-  // Cabeçalho: nome, idade e nível
-  ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
-  let nameSize = 58;
-  ctx.font = `bold ${nameSize}px ${FONT}`;
-  while (nameSize > 34 && ctx.measureText(data.name).width > 410) {
-    nameSize -= 2;
-    ctx.font = `bold ${nameSize}px ${FONT}`;
-  }
-  ctx.fillStyle = goldGradient(ctx, 0, 60, 0, 130);
-  ctx.shadowColor = 'rgba(0,0,0,0.7)'; ctx.shadowBlur = 8; ctx.shadowOffsetY = 3;
-  ctx.fillText(fitText(ctx, data.name, 410), 392, 110);
-  ctx.shadowColor = 'transparent'; ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
-
-  ctx.font = `italic 26px ${FONT}`;
-  ctx.fillStyle = MUTED;
-  const age = data.age == null ? 'Idade desconhecida' : `${data.age} anos`;
-  ctx.fillText(age, 394, 150);
-
-  drawLevelBadge(ctx, 880, 100, data.level);
-  drawPointsTag(ctx, 880, 178, data.points ?? 0, 'ATRIBUTO', 'ATRIBUTOS');
-  drawPointsTag(ctx, 700, 142, data.skillPoints ?? 0, 'HABILIDADE', 'HABILIDADES', 184); // pontos para comprar magias (árvore do site)
-  drawXpBar(ctx, 392, 180, 400, data.xp ?? 0, data.xpNext ?? null);
-
-  // Atributos
-  let y = 205;
-  for (const group of GROUPS) {
-    ornamentLine(ctx, 392, 962, y, group.title);
-    y += 36;
-    for (const key of group.keys) {
-      drawAttributeRow(ctx, ATTRIBUTES[key], data.attrs[key] ?? 0, y, group);
-      y += 38;
-    }
-    y += 12;
-  }
+  drawHeader(ctx, data, data.age == null ? 'Idade desconhecida' : `${data.age} anos`, data.points);
+  drawAttributes(ctx, PHYSICAL_GROUP, data.attrs, 56);
 
   return canvas.toBuffer('image/png');
 }

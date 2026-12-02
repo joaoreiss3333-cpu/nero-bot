@@ -146,8 +146,9 @@ async function pageGuide() {
         <li>Desafie alguém com <code>/batalha desafiar</code>.</li>
       </ol>`],
     ['progressao', 'Progressão', `
-      <p>O nível máximo é <b>${g.maxLevel}</b>. Cada nível dá <b>${g.pointsPerLevel}</b> pontos de atributo
-         (você começa com ${g.startingPoints}). Você ganha <b>${g.skillPointsStart}</b> ponto de habilidade no nível 1
+      <p>O nível máximo é <b>${g.maxLevel}</b>. Cada nível dá <b>${g.pointsPerLevel}</b> pontos de atributo físico
+         (você começa com ${g.startingPoints}) e <b>${g.magicPointsPerLevel}</b> de atributo mágico (começa com ${g.magicStartingPoints}).
+         Os pontos mágicos ficam guardados até você receber o grimório na cerimônia. Você ganha <b>${g.skillPointsStart}</b> ponto de habilidade no nível 1
          e mais <b>1 a cada ${g.skillPointsEvery} níveis</b>: não dá para comprar uma árvore inteira, então escolha um caminho.</p>
       <table><tr><th>Nível</th><th>XP para o próximo</th></tr>
         ${g.xpTable.map(r => `<tr><td>${r.level}</td><td>${r.xp.toLocaleString('pt-BR')}</td></tr>`).join('')}</table>
@@ -155,8 +156,9 @@ async function pageGuide() {
       <p>Vida: <b>${g.hp.base}</b> no nível 1, +<b>${g.hp.perLevel}</b> por nível.<br>
          Mana: ${steps(g.manaSteps)}<br>Energia: ${steps(g.energySteps)}</p>`],
     ['atributos', 'Atributos', (() => { const pct = (v, d = 0) => `${(v * 100).toFixed(d).replace('.', ',')}%`; const dexAt = d => g.dodge.max * d / (d + g.dodge.half); return `
-      <p>Cada atributo vai até <b>${g.attributeCap}</b>.</p>
-      <table style="margin-top:1em"><tr><th>Atributo</th><th>O que faz</th></tr>
+      <p>Cada atributo vai até <b>${g.attributeCap}</b>. Os <b>físicos</b> aparecem no perfil do personagem e os <b>mágicos</b>
+         na página do grimório (botão <b>Grimório</b> no <code>/perfil</code>). Cada grupo tem os próprios pontos.</p>
+      <table style="margin-top:1em"><tr><th>Atributo físico</th><th>O que faz</th></tr>
         <tr><td><b>Força</b></td><td>Dano dos golpes físicos (Soco, Chute).</td></tr>
         <tr><td><b>Destreza</b></td><td>Decide quem começa a batalha e soma em <b>toda</b> esquiva (normal e mágicas). Rende cada vez menos:
           30 pontos = +${pct(dexAt(30))}, 60 = +${pct(dexAt(60))}, 100 = +${pct(dexAt(100))}. A chance de esquiva nunca passa de <b>${pct(g.dodge.cap)}</b>.</td></tr>
@@ -164,9 +166,23 @@ async function pageGuide() {
           Somada às proteções das magias, a redução vai até ${pct(g.resistCap)}.</td></tr>
         <tr><td><b>Inteligência</b></td><td>Fabricação de itens (em breve).</td></tr>
         <tr><td><b>Armas Brancas</b></td><td>Dano com armas e magias de espada (em breve).</td></tr>
-        <tr><td><b>Magia Ofensiva / Suplementar</b></td><td>Dano e cura das magias desse tipo.</td></tr>
-        <tr><td><b>Magia Defensiva</b></td><td>Quanto as barreiras mágicas (reações de bloqueio) absorvem.</td></tr>
       </table>
+      <table style="margin-top:1em"><tr><th>Atributo mágico</th><th>O que faz</th></tr>
+        <tr><td><b>Magia de Ataque</b></td><td>Dano das magias de ataque.</td></tr>
+        <tr><td><b>Magia de Defesa</b></td><td>Quanto as barreiras mágicas (reações de bloqueio) absorvem.</td></tr>
+        <tr><td><b>Magia de Criação</b></td><td>Vida das invocações (+${pct(g.parts.creationHpPerPoint * 100)} com 100 pontos) e o dano das magias de invocação.</td></tr>
+        <tr><td><b>Magia de Cura</b></td><td>Vida e mana recuperadas pelas magias de cura.</td></tr>
+        <tr><td><b>Magia de Reforço</b></td><td>A força dos buffs que você lança, como o dano extra e a redução de dano (+${pct(g.parts.reinforcementPerPoint * 100)} com 100 pontos).
+          Cresce a cada ponto; a duração e as casas extras de movimento não mudam.</td></tr>
+        <tr><td><b>Magia de Restrição</b></td><td>Efeitos que prendem ou travam (Preso, Imobilizado, Paralisado, Congelado, Selado, Atordoado, Sonolento, Lentidão):
+          mais chance de pegar e, a partir de ${g.parts.restrictionExtraTurnAt} pontos, +1 turno (menos o Atordoado).</td></tr>
+        <tr><td><b>Magia de Maldição</b></td><td>Efeitos que desgastam (Sangramento, Queimadura, Envenenado, Cegueira, Vulnerável...): mais chance de pegar
+          e mais força (+${pct(g.parts.cursePowerPerPoint * 100)} com 100 pontos), e mais mana drenada.</td></tr>
+      </table>
+      <p class="muted">Cada magia tem um atributo principal, que aumenta o número dela (dano, cura ou absorção). Além disso, Criação, Reforço,
+         Restrição e Maldição melhoram essas partes de <b>qualquer</b> magia sua: um ataque que prende também fica mais forte com Restrição.</p>
+      <p class="muted">Para comprar uma magia (ou um rank) na Árvore, além do nível e dos pontos de habilidade, você precisa de pontos no atributo dela.
+         Quanto mais alto o nível da magia, mais pontos ela exige. Magias de Restrição e Maldição que causam dano também pedem um pouco de Magia de Ataque.</p>
       <p class="muted">As reações de esquiva têm recarga: a Esquiva só pode ser usada uma vez por rodada, e as esquivas mágicas precisam de mais tempo.</p>`; })()],
     ['combate', 'Combate', `
       <p>As batalhas acontecem num mapa em grade. No seu turno você primeiro se move (até <b>${g.movesPerTurn}</b> casas, sem diagonal)
@@ -322,7 +338,8 @@ function pagePerfil() {
              <div><div class="gname">Sem grimório</div><div class="muted">A staff define o seu grimório.</div></div>`}
         </div>
         <div class="points">
-          <span class="pt-chip ${p.points ? 'hot' : ''}"><b>${p.points}</b> ponto${p.points === 1 ? '' : 's'} de atributo</span>
+          <span class="pt-chip ${p.points ? 'hot' : ''}"><b>${p.points}</b> ponto${p.points === 1 ? '' : 's'} físico${p.points === 1 ? '' : 's'}</span>
+          <span class="pt-chip ${p.magicPoints && p.grimoire ? 'hot' : ''}"><b>${p.magicPoints}</b> ponto${p.magicPoints === 1 ? '' : 's'} mágico${p.magicPoints === 1 ? '' : 's'}</span>
           <span class="pt-chip ${p.skillPoints ? 'hot' : ''}"><b>${p.skillPoints}</b> ponto${p.skillPoints === 1 ? '' : 's'} de habilidade</span>
         </div>
       </div>
@@ -337,8 +354,11 @@ function pagePerfil() {
 
     <h2>Atributos</h2>
     <div class="card">
-      <div class="attr-cols">${group('fisico', 'Físicos')}${group('magico', 'Mágicos')}</div>
-      ${p.points ? `<p class="muted" style="margin:14px 0 0">Você tem ${p.points} ponto(s) para distribuir com <code>/distribuir</code> no Discord.</p>` : ''}
+      <div class="attr-cols">${group('fisico', 'Físicos')}${group('magico', 'Mágicos · Grimório')}</div>
+      ${p.points ? `<p class="muted" style="margin:14px 0 0">Você tem ${p.points} ponto(s) físico(s) para distribuir com <code>/distribuir</code> no Discord.</p>` : ''}
+      ${p.magicPoints ? `<p class="muted" style="margin:6px 0 0">${p.grimoire
+        ? `Você tem ${p.magicPoints} ponto(s) mágico(s) para distribuir com <code>/distribuir</code> no Discord.`
+        : `Você tem ${p.magicPoints} ponto(s) mágico(s) guardados: eles liberam quando você receber o grimório na cerimônia.`}</p>` : ''}
     </div>
 
     ${c.story ? `<h2>História</h2><div class="card"><p class="story">${esc(c.story)}</p></div>` : ''}
@@ -556,6 +576,7 @@ function renderDetail(n, tree) {
     ${children.length ? `<div class="req">↓ Libera: ${children.map(selLink).join(', ')}</div>` : ''}
     <div class="rank-block">
       <b>${r > 1 ? `Rank ${ROMAN[r - 1]}` : 'Rank I'}</b> · nível ${spec.minLevel} · ${spec.cost} pt · ${rankLine(spec)}
+      ${spec.requires?.length ? `<div class="muted" style="font-size:13px;margin-top:4px">Exige ${spec.requires.map(q => `<b>${q.value}</b> de ${esc(q.name)}`).join(' e ')}</div>` : ''}
       <ul>${spec.details.map(d => `<li>${esc(d)}</li>`).join('')}</ul>
     </div>
     ${prev ? `<div class="rank-block muted" style="font-size:13px"><b>Antes (rank ${ROMAN[r - 2]})</b> · ${rankLine(prev)}

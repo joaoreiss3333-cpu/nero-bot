@@ -1,7 +1,7 @@
 const { SlashCommandBuilder } = require('discord.js');
 const C = require('../src/combat/config');
 const { getProfile, save } = require('../src/combat/profiles');
-const { ATTRIBUTES, roomFor } = require('../src/combat/progression');
+const { ATTRIBUTES, roomFor, isMagicAttr } = require('../src/combat/progression');
 const { getBattle, findPlayer } = require('../src/combat/battle');
 
 const fail = (interaction, content) => interaction.reply({ content, ephemeral: true });
@@ -9,7 +9,7 @@ const fail = (interaction, content) => interaction.reply({ content, ephemeral: t
 module.exports = {
   data: new SlashCommandBuilder()
     .setName('distribuir')
-    .setDescription('Gasta seus pontos de atributo (não dá para desfazer). Veja o resultado no /perfil')
+    .setDescription('Gasta seus pontos de atributo, físicos ou mágicos (não dá para desfazer). Veja no /perfil')
     .addStringOption(o => o
       .setName('atributo')
       .setDescription('Qual atributo aumentar')
@@ -29,16 +29,23 @@ module.exports = {
     const profile = getProfile(interaction.user.id);
     const attr = interaction.options.getString('atributo');
     const amount = interaction.options.getInteger('pontos');
-    if (amount > profile.points) return fail(interaction, `Você só tem **${profile.points}** ponto(s) para distribuir.`);
+    // Atributos mágicos gastam o saldo do grimório (separado do físico) e só liberam depois da cerimônia
+    const magic = isMagicAttr(attr);
+    const pool = magic ? 'magicPoints' : 'points';
+    const kind = magic ? 'mágico(s)' : 'físico(s)';
+    if (magic && !profile.grimoire) {
+      return fail(interaction, 'Os atributos mágicos só liberam depois que você recebe o seu grimório na `/cerimonia`. Os pontos ficam guardados até lá.');
+    }
+    if (amount > profile[pool]) return fail(interaction, `Você só tem **${profile[pool]}** ponto(s) ${kind} para distribuir.`);
     if (amount > roomFor(profile, attr)) {
       return fail(interaction, `${ATTRIBUTES[attr]} não pode passar de ${C.ATTRIBUTE_CAP} (você tem ${profile.attrs[attr]}).`);
     }
 
-    profile.points -= amount;
+    profile[pool] -= amount;
     profile.attrs[attr] += amount;
     save();
     return interaction.reply({
-      content: `✅ **${ATTRIBUTES[attr]}** subiu para **${profile.attrs[attr]}** (-${amount} ponto${amount > 1 ? 's' : ''}). Pontos restantes: **${profile.points}**.`,
+      content: `✅ **${ATTRIBUTES[attr]}** subiu para **${profile.attrs[attr]}** (-${amount} ponto${amount > 1 ? 's' : ''}). Pontos ${kind} restantes: **${profile[pool]}**.`,
       ephemeral: true,
     });
   },

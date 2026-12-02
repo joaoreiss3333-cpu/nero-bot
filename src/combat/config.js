@@ -30,6 +30,10 @@ module.exports = {
   SKILL_POINTS_START: 1,
   SKILL_POINTS_EVERY: 2,
   POINTS_PER_LEVEL: 3,            // pontos ganhos a cada nível (3 iniciais + 49 níveis × 3 = 150 pontos no total: dá para maximizar 1 atributo e sobra pouco)
+  // Atributos mágicos (perfil do grimório) têm o próprio saldo de pontos, separado dos físicos. Contam desde o nível 1,
+  // mas só podem ser gastos depois de ganhar o grimório (quem faz a cerimônia mais tarde não perde nada).
+  MAGIC_STARTING_POINTS: 3,
+  MAGIC_POINTS_PER_LEVEL: 3,
   XP_BASE: 100,                   // XP para sair do nível n = XP_BASE * n^XP_EXPONENT (arredondado para 10)
   XP_EXPONENT: 1.5,
   HP_BASE: 20,                    // vida no nível 1 (começa baixa de propósito)
@@ -38,7 +42,24 @@ module.exports = {
   MANA_STEPS: [[1, 100], [10, 120], [20, 150], [35, 200]],
   ENERGY_STEPS: [[1, 100], [10, 120], [20, 150], [35, 200]],
   // Dano = valor sorteado no intervalo da habilidade + atributo * multiplicador (um multiplicador por atributo)
-  DAMAGE_PER_POINT: { forca: 1, armasBrancas: 1, magiaOfensiva: 1.25, magiaSuplementar: 1 }, // 1 ponto de Força = +1 de dano
+  // O número principal de cada magia (dano, cura) cresce com o atributo dela (`attribute`). Ataque rende mais no dano; as magias
+  // de Restrição, Maldição e Criação têm o forte no efeito/invocação, então o dano delas cresce menos por ponto.
+  DAMAGE_PER_POINT: { forca: 1, armasBrancas: 1, magiaAtaque: 1.25, magiaCura: 1, magiaRestricao: 0.9, magiaMaldicao: 0.9, magiaCriacao: 1 }, // 1 ponto de Força = +1 de dano
+  // Partes das magias que crescem com um atributo mágico, seja qual for o atributo principal da magia:
+  // Atributos exigidos para comprar uma magia (ou um rank) na árvore. O atributo principal da magia precisa de
+  // nível mínimo × perLevel, arredondado para múltiplos de `roundTo` (no mínimo `min`). Magias de Restrição/Maldição que
+  // causam dano também pedem `secondaryShare` disso em Magia de Ataque. `requires: { atributo: n }` na magia ou no rank sobrescreve.
+  // Quem já tem a magia fica com ela: a regra vale para as próximas compras.
+  ATTRIBUTE_REQUIREMENTS: { perLevel: 1, roundTo: 5, min: 5, secondaryShare: 0.5 },
+  SPELL_PART_BONUS: {
+    effectChance: { max: 0.25, half: 60 },   // Restrição/Maldição: +chance de o efeito pegar (rende cada vez menos: 60 pontos = +12,5%)
+    restrictionExtraTurnAt: 60,              // Restrição: a partir daqui, prender/travar dura +1 turno (menos o Atordoado)
+    cursePowerPerPoint: 0.01,                // Maldição: dano por turno, Cegueira, Vulnerável e mana drenada × (1 + 1% por ponto)
+    blindnessCap: 0.8,                       // a chance de errar da Cegueira nunca passa disso
+    reinforcementPerPoint: 0.005,            // Reforço: números dos buffs × (1 + 0,5% por ponto): 100 pontos = +50%
+    reinforcementResistCap: 0.6,             // redução de dano de um buff nunca passa disso
+    creationHpPerPoint: 0.01,                // Criação: vida das invocações × (1 + 1% por ponto): 100 pontos = o dobro
+  },
   // Defesa (Bloqueio e afins) absorve um valor sorteado no intervalo da habilidade + atributo × multiplicador, como um ataque ao contrário.
   // Os multiplicadores são ~metade dos de ataque: uma defesa absorve cerca de metade de um golpe de atributo igual.
   // Escala do bônus de atributo por raridade do grimório da habilidade (a habilidade pode sobrescrever com `attributeScale`).
@@ -53,7 +74,7 @@ module.exports = {
   CEREMONY_INTRO_MS: 7_000,       // quanto tempo o GIF da torre fica na tela antes do sorteio
   CEREMONY_ROULETTE_MS: 9_000,    // quanto tempo a roleta fica na tela antes do resultado
   CEREMONY_SPIN_MS: 8_000,        // o mesmo, no spin de grimório (a roleta só do grimório é mais curta)
-  DEFENSE_PER_POINT: { resistencia: 0.5, magiaDefensiva: 0.6 },
+  DEFENSE_PER_POINT: { resistencia: 0.5, magiaDefesa: 0.6 },
   // Destreza soma em TODA esquiva (normal e mágicas), mas rende cada vez menos: bônus = MAX × D / (D + HALF).
   // Com HALF 60: 30 pontos = +6,7%, 60 = +10%, 100 = +12,5%. Nunca chega a +20%.
   DEXTERITY_DODGE_MAX: 0.2,

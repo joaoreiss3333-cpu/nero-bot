@@ -24,33 +24,87 @@
 // Os turnos contam no FIM de cada turno de quem tem o efeito/ativa (o dano contínuo também acontece nessa hora).
 const C = require('./config');
 
+// `school`: o atributo mágico de quem aplica que fortalece o efeito (ver boostEntry):
+//   'magiaRestricao' -> efeitos que prendem ou travam (mais chance de pegar e, com pontos altos, +1 turno)
+//   'magiaMaldicao'  -> efeitos que desgastam ou enfraquecem (mais chance de pegar e mais força)
+const R = 'magiaRestricao';
+const M = 'magiaMaldicao';
 const EFFECTS = {
   // Dano por turno
-  sangramento: { name: 'Sangramento', emoji: '🩸', stackable: true, dot: 1, desc: 'Dano a cada turno; acumula.' },
-  queimadura: { name: 'Queimadura', emoji: '🔥', dot: 2, desc: 'Dano a cada turno; a água apaga.' },
-  envenenado: { name: 'Envenenado', emoji: '☠️', stackable: true, dot: 1, desc: 'Dano a cada turno; acumula.' },
+  sangramento: { name: 'Sangramento', emoji: '🩸', school: M, stackable: true, dot: 1, desc: 'Dano a cada turno; acumula.' },
+  queimadura: { name: 'Queimadura', emoji: '🔥', school: M, dot: 2, desc: 'Dano a cada turno; a água apaga.' },
+  envenenado: { name: 'Envenenado', emoji: '☠️', school: M, stackable: true, dot: 1, desc: 'Dano a cada turno; acumula.' },
   // Elementais
-  encharcado: { name: 'Encharcado', emoji: '💧', vulnerable: { relampago: 1.3, gelo: 1.3 }, desc: 'Leva mais dano de relâmpago e gelo; apaga a Queimadura.' },
-  congelado: { name: 'Congelado', emoji: '🧊', mods: { noMove: true, noDodge: true }, endsOnElement: 'fogo', desc: 'Não se move nem esquiva; o fogo descongela.' },
+  encharcado: { name: 'Encharcado', emoji: '💧', school: M, vulnerable: { relampago: 1.3, gelo: 1.3 }, desc: 'Leva mais dano de relâmpago e gelo; apaga a Queimadura.' },
+  congelado: { name: 'Congelado', emoji: '🧊', school: R, mods: { noMove: true, noDodge: true }, endsOnElement: 'fogo', desc: 'Não se move nem esquiva; o fogo descongela.' },
   // Controle
-  preso: { name: 'Preso', emoji: '🌿', mods: { noMove: true }, desc: 'Não se move (ainda ataca e reage).' },
-  imobilizado: { name: 'Imobilizado', emoji: '⛓️', mods: { noMove: true, noDodge: true }, desc: 'Não se move nem esquiva.' },
-  paralisado: { name: 'Paralisado', emoji: '🕰️', mods: { noMove: true, noReact: true }, desc: 'Não se move nem reage (ainda ataca).' },
-  selado: { name: 'Selado', emoji: '🔒', mods: { noMagic: true }, desc: 'Não consegue usar magias (ainda usa golpes físicos e as reações básicas).' },
-  atordoado: { name: 'Atordoado', emoji: '💫', mods: { noAct: true, noMove: true, noReact: true, skipTurn: true }, desc: 'Perde o turno inteiro.' },
+  preso: { name: 'Preso', emoji: '🌿', school: R, mods: { noMove: true }, desc: 'Não se move (ainda ataca e reage).' },
+  imobilizado: { name: 'Imobilizado', emoji: '⛓️', school: R, mods: { noMove: true, noDodge: true }, desc: 'Não se move nem esquiva.' },
+  paralisado: { name: 'Paralisado', emoji: '🕰️', school: R, mods: { noMove: true, noReact: true }, desc: 'Não se move nem reage (ainda ataca).' },
+  selado: { name: 'Selado', emoji: '🔒', school: R, mods: { noMagic: true }, desc: 'Não consegue usar magias (ainda usa golpes físicos e as reações básicas).' },
+  atordoado: { name: 'Atordoado', emoji: '💫', school: R, noExtraTurn: true, mods: { noAct: true, noMove: true, noReact: true, skipTurn: true }, desc: 'Perde o turno inteiro.' }, // +1 turno seria forte demais
   sonolento: {
-    name: 'Sonolento', emoji: '😴', stackable: true, endsOnHit: true,
+    name: 'Sonolento', emoji: '😴', school: R, stackable: true, endsOnHit: true,
     mods: { oneAction: true }, stackMods: { 3: { noAct: true } }, // com 3 stacks o alvo dorme de vez
     desc: 'Só uma ação por turno; com 3 acúmulos dorme. Acorda ao levar um golpe.',
   },
-  lentidao: { name: 'Lentidão', emoji: '🐌', mods: { moveDelta: -1, dodgeDelta: -0.15 }, desc: 'Anda menos e esquiva menos.' },
+  lentidao: { name: 'Lentidão', emoji: '🐌', school: R, mods: { moveDelta: -1, dodgeDelta: -0.15 }, desc: 'Anda menos e esquiva menos.' },
   // Sentidos e energia
-  cegueira: { name: 'Cegueira', emoji: '🙈', mods: s => ({ missChance: s.power || 0.4 }), desc: 'Chance de errar os golpes (a força vem da magia).' },
-  escuridao: { name: 'Escuridão', emoji: '🌑', mods: { visionCap: 2 }, desc: 'Só enxerga alvos a até 2 casas.' },
-  sufocamento: { name: 'Sufocamento', emoji: '😮‍💨', drainEnergy: 5, mods: { energyCostMult: 1.5 }, desc: 'Perde energia a cada turno e os golpes custam mais.' },
+  cegueira: { name: 'Cegueira', emoji: '🙈', school: M, mods: s => ({ missChance: s.power || 0.4 }), desc: 'Chance de errar os golpes (a força vem da magia).' },
+  escuridao: { name: 'Escuridão', emoji: '🌑', school: M, mods: { visionCap: 2 }, desc: 'Só enxerga alvos a até 2 casas.' },
+  sufocamento: { name: 'Sufocamento', emoji: '😮‍💨', school: M, drainEnergy: 5, mods: { energyCostMult: 1.5 }, desc: 'Perde energia a cada turno e os golpes custam mais.' },
   // Fraqueza
-  vulneravel: { name: 'Vulnerável', emoji: '🎯', vulnerable: s => s.elements ?? {}, desc: 'Leva mais dano de um elemento (definido pela magia).' },
+  vulneravel: { name: 'Vulnerável', emoji: '🎯', school: M, vulnerable: s => s.elements ?? {}, desc: 'Leva mais dano de um elemento (definido pela magia).' },
 };
+
+// Pontos que `player` tem num atributo (0 para quem não tem ficha, como as invocações)
+const attrOf = (player, attr) => player?.attrs?.[attr] ?? 0;
+
+// Bônus que rende cada vez menos (como a Destreza): max × pontos / (pontos + half)
+const diminishing = (points, { max, half }) => (points > 0 ? (max * points) / (points + half) : 0);
+
+// Entrada de `applies` fortalecida pelo atributo de quem aplica (só vale para efeitos no inimigo):
+// - qualquer escola: a chance de pegar (`chance`) sobe;
+// - Restrição: com pontos altos, +1 turno (menos no Atordoado);
+// - Maldição: dano por turno, chance de errar da Cegueira e multiplicadores do Vulnerável ficam mais fortes.
+function boostEntry(entry, source) {
+  const def = EFFECTS[entry.effect];
+  const points = attrOf(source, def?.school);
+  if (!def?.school || points <= 0) return entry;
+  const B = C.SPELL_PART_BONUS;
+  const out = { ...entry };
+  if (entry.chance !== undefined) out.chance = Math.min(1, entry.chance + diminishing(points, B.effectChance));
+  if (def.school === R && !def.noExtraTurn && points >= B.restrictionExtraTurnAt && Number.isFinite(entry.turns ?? 2)) {
+    out.turns = (entry.turns ?? 2) + 1;
+  }
+  if (def.school === M) {
+    const mult = 1 + points * B.cursePowerPerPoint;
+    if (def.dot) out.power = Math.round((entry.power ?? def.dot) * mult);
+    if (entry.effect === 'cegueira') out.power = Math.min(B.blindnessCap, (entry.power || 0.4) * mult);
+    if (entry.elements) out.elements = Object.fromEntries(Object.entries(entry.elements).map(([el, m]) => [el, 1 + (m - 1) * mult]));
+  }
+  return out;
+}
+
+// Mana drenada por uma magia, fortalecida pela Maldição de quem drena
+const drainAmount = (base, source) => Math.round(base * (1 + attrOf(source, M) * C.SPELL_PART_BONUS.cursePowerPerPoint));
+
+// Ativa (buff) fortalecida pelo Reforço de quem lançou: os números dos `mods` crescem a cada ponto (a duração não muda).
+// Não crescem: bônus sim/não (ex: noMove), efeitos negativos e as casas extras (`moveDelta`: não existe meia casa, e
+// arredondar faria o bônus aparecer de uma vez num número fixo de pontos).
+function boostActive(spec, caster) {
+  const points = attrOf(caster, 'magiaReforco');
+  if (points <= 0) return spec;
+  const B = C.SPELL_PART_BONUS;
+  const mult = 1 + points * B.reinforcementPerPoint;
+  const scale = mods => mods && Object.fromEntries(Object.entries(mods).map(([k, v]) => {
+    if (typeof v !== 'number' || v <= 0 || k === 'energyCostMult' || k === 'visionCap' || k === 'moveDelta') return [k, v];
+    if (k === 'damageResist' || k === 'magicResist') return [k, Math.min(B.reinforcementResistCap, v * mult)];
+    if (k === 'damageBonus') return [k, Math.round(v * mult)];
+    return [k, v * mult];
+  }));
+  return { ...spec, mods: scale(spec.mods), lowHpMods: scale(spec.lowHpMods) };
+}
 
 const getEffect = id => EFFECTS[id];
 
@@ -157,8 +211,10 @@ function applyAbilityEffects(ability, source, target, { hit = true, defaultTo = 
   for (const entry of ability.applies ?? []) {
     const to = entry.to ?? defaultTo;
     if (to === 'enemy' && !hit) continue;
-    if (entry.chance !== undefined && Math.random() >= entry.chance) continue;
-    const line = applyEffect(to === 'self' ? source : target, entry.effect, entry);
+    const who = to === 'self' ? source : target;
+    const boosted = who !== source ? boostEntry(entry, source) : entry; // Restrição/Maldição só fortalecem o que vai no inimigo
+    if (boosted.chance !== undefined && Math.random() >= boosted.chance) continue;
+    const line = applyEffect(who, boosted.effect, boosted);
     if (line) lines.push(line);
   }
   return lines;
@@ -175,10 +231,11 @@ function setActive(player, spec) {
 
 // A magia ativa que a habilidade liga (campo `active`) em `player`. Retorna a linha de log, ou '' se a habilidade não tem.
 // `alsoActive`: uma segunda ativa ligada junto (ex: a Investida de Guepardo liga a própria aura e acende o Instinto Selvagem)
-function applyAbilityActive(ability, player) {
+// `caster`: quem lançou (o Reforço dele fortalece a ativa); por padrão, o próprio `player`.
+function applyAbilityActive(ability, player, caster = player) {
   const lines = [];
-  if (ability.active) lines.push(setActive(player, { id: ability.id, name: ability.name, ...ability.active }));
-  if (ability.alsoActive) lines.push(setActive(player, ability.alsoActive));
+  if (ability.active) lines.push(setActive(player, boostActive({ id: ability.id, name: ability.name, ...ability.active }, caster)));
+  if (ability.alsoActive) lines.push(setActive(player, boostActive(ability.alsoActive, caster)));
   return lines.join('\n');
 }
 
@@ -253,6 +310,6 @@ function describeEffects(player) {
 }
 
 module.exports = {
-  EFFECTS, getEffect, hasEffect, hasActive, getMods, vulnerability, applyEffect, applyAbilityEffects,
+  EFFECTS, getEffect, hasEffect, hasActive, getMods, vulnerability, applyEffect, applyAbilityEffects, boostEntry, boostActive, drainAmount,
   setActive, applyAbilityActive, removeEffect, removeActive, clearDebuffs, onHit, endOfTurn, describeEffects,
 };

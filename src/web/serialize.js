@@ -5,12 +5,11 @@ const { cloversOf } = require('../combat/clovers');
 const { CATEGORIES, inventoryOf } = require('../combat/items');
 const { EFFECTS, getEffect } = require('../combat/effects');
 const activeName = id => abilities[id]?.name ?? id;
-const { learnCost, learnBlocker, nextStep, rankOf } = require('../combat/characters');
-const { ATTRIBUTES, xpToNext, maxHp, maxMana, maxEnergy, speed } = require('../combat/progression');
+const { learnCost, learnBlocker, nextStep, rankOf, attributeRequirements } = require('../combat/characters');
+const { ATTRIBUTES, isMagicAttr, xpToNext, maxHp, maxMana, maxEnergy, speed } = require('../combat/progression');
 const C = require('../combat/config');
 const { grimoireImagePath } = require('../combat/profileView');
 
-const MAGIC_ATTRS = new Set(['magiaOfensiva', 'magiaDefensiva', 'magiaSuplementar']); // o resto é físico (mesma divisão do /perfil)
 
 const fs = require('fs');
 const path = require('path');
@@ -51,6 +50,7 @@ function describeApplied(e) {
 
 function details(a) {
   const out = [];
+  if (a.attribute) out.push(`Atributo: ${ATTRIBUTES[a.attribute]}`); // o atributo principal da magia (o que aumenta o número dela)
   if (a.damage) out.push(`Dano ${a.damage[0]}–${a.damage[1]}${a.attribute ? ` + ${ATTRIBUTES[a.attribute]}` : ''}`);
   if (a.heal) out.push(`Cura ${a.heal[0]}–${a.heal[1]}${a.attribute ? ` + ${ATTRIBUTES[a.attribute]}` : ''}`);
   if (a.absorb) out.push(`Absorve ${a.absorb[0]}–${a.absorb[1]}${a.attribute ? ` + ${ATTRIBUTES[a.attribute]}` : ''}`);
@@ -95,6 +95,7 @@ function details(a) {
   if (a.blink) out.push(a.blinkTo === 'attacker' ? 'Se esquivar, reaparece colado em quem atacou' : `Se esquivar, reaparece até ${a.blink} casas longe do atacante`);
   if (a.displace) out.push(`Joga o alvo para ${a.displace}+ casas de distância`);
   if (a.push) out.push(`Empurra o alvo ${a.push} casas`);
+  if (a.pushAttacker) out.push(`Joga quem atacou ${a.pushAttacker} casas para longe`);
   if (a.pull) out.push('Puxa o alvo para o seu lado (aliado: ação bônus; inimigo: gasta a ação de ataque)');
   if (a.summon) {
     const s = a.summon;
@@ -133,6 +134,20 @@ function details(a) {
   if (a.splashApplies) out.push('Quem leva o respingo também sofre os efeitos');
   if (a.active) out.push(describeActive(a.active, a.name));
   if (a.alsoActive) out.push(describeActive(a.alsoActive, a.alsoActive.name));
+  out.push(...boostedBy(a));
+  return out;
+}
+
+// Quais atributos mágicos fortalecem as partes da magia (além do atributo principal, que já aparece no dano/cura/absorção)
+function boostedBy(a) {
+  const out = [];
+  const schools = new Set([...(a.applies ?? []), ...(a.summon?.applies ?? [])]
+    .filter(e => e.to !== 'self').map(e => getEffect(e.effect)?.school).filter(Boolean));
+  if (a.drainMana) schools.add('magiaMaldicao');
+  if (schools.has('magiaRestricao')) out.push(`Os efeitos de prender e travar ficam mais fortes com ${ATTRIBUTES.magiaRestricao}`);
+  if (schools.has('magiaMaldicao')) out.push(`Os efeitos de desgaste e a mana drenada ficam mais fortes com ${ATTRIBUTES.magiaMaldicao}`);
+  if (a.summon) out.push(`A vida das invocações cresce com ${ATTRIBUTES.magiaCriacao}`);
+  if (a.active || a.alsoActive) out.push(`O buff fica mais forte com ${ATTRIBUTES.magiaReforco}`);
   return out;
 }
 
@@ -157,6 +172,8 @@ function publicAbility(a) {
         rank,
         minLevel: rank === 1 ? a.minLevel ?? 1 : a.ranks[i - 1].minLevel ?? 1,
         cost: learnCost(a, rank),
+        // atributos exigidos para comprar este rank: [{ id, name, value }]
+        requires: Object.entries(attributeRequirements(a, rank)).map(([id, value]) => ({ id, name: ATTRIBUTES[id], value })),
         resourceCost: costOf(r),
         cooldown: r.cooldown ?? 0,
         details: details(r),
@@ -217,8 +234,9 @@ function playerProfile(profile, user) {
     xp: profile.xp,
     xpToNext: profile.level >= C.MAX_LEVEL ? 0 : xpToNext(profile.level),
     points: profile.points,
+    magicPoints: profile.magicPoints ?? 0,
     skillPoints: profile.skillPoints ?? 0,
-    attrs: Object.entries(ATTRIBUTES).map(([id, name]) => ({ id, name, value: profile.attrs[id] ?? 0, group: MAGIC_ATTRS.has(id) ? 'magico' : 'fisico' })),
+    attrs: Object.entries(ATTRIBUTES).map(([id, name]) => ({ id, name, value: profile.attrs[id] ?? 0, group: isMagicAttr(id) ? 'magico' : 'fisico' })),
     attributeCap: C.ATTRIBUTE_CAP,
     stats: { hp: maxHp(profile.level), mana: maxMana(profile.level), energy: maxEnergy(profile.level), speed: speed(profile) },
     grimoire: g ? { ...g, rarityName: RARITIES[g.rarity].name, clovers: cloversOf(profile), cover: grimoireImagePath(g.id) ? `/api/grimorios/${g.id}/capa` : null } : null,
@@ -251,6 +269,9 @@ function guide() {
     attributeCap: C.ATTRIBUTE_CAP,
     startingPoints: C.STARTING_POINTS,
     pointsPerLevel: C.POINTS_PER_LEVEL,
+    magicStartingPoints: C.MAGIC_STARTING_POINTS,
+    magicPointsPerLevel: C.MAGIC_POINTS_PER_LEVEL,
+    parts: C.SPELL_PART_BONUS,
     skillPointsStart: C.SKILL_POINTS_START,
     skillPointsEvery: C.SKILL_POINTS_EVERY,
     movesPerTurn: C.MOVES_PER_TURN,

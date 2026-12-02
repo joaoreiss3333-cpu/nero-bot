@@ -1,9 +1,10 @@
 // Habilidades que cada personagem possui (ids de abilities.js) e as estatísticas que vêm da ficha.
 // Por enquanto todo mundo usa o kit padrão. Para dar habilidades diferentes a um jogador,
 // adicione o ID do usuário do Discord em `kits`.
-const { getAbility, abilities } = require('./abilities');
+const { getAbility, abilities, resolveAbility } = require('./abilities');
+const C = require('./config');
 const { getProfile } = require('./profiles');
-const { maxHp, maxMana, maxEnergy, speed } = require('./progression');
+const { maxHp, maxMana, maxEnergy, speed, ATTRIBUTES } = require('./progression');
 const { cloversOf } = require('./clovers');
 
 const DEFAULT_KIT = ['soco', 'chute', 'esquiva', 'bloqueio'];
@@ -46,6 +47,29 @@ const spentSkillPoints = profile => profile.learned.reduce((sum, id) => {
   return sum;
 }, 0);
 
+// Atributos exigidos para comprar o rank `rank` da magia: { atributo: pontos }. Regra em config.ATTRIBUTE_REQUIREMENTS;
+// `requires` na magia (rank 1) ou no rank sobrescreve. Magias sem atributo (esquivas) e sem grimório não exigem nada.
+function attributeRequirements(ability, rank = 1) {
+  const spec = rank === 1 ? ability : ability.ranks?.[rank - 2];
+  if (spec?.requires) return { ...spec.requires };
+  if (!ability.grimoire || !ability.attribute) return {};
+  const R = C.ATTRIBUTE_REQUIREMENTS;
+  const round = n => Math.max(R.min, Math.round(n / R.roundTo) * R.roundTo);
+  const level = spec?.minLevel ?? ability.minLevel ?? 1;
+  const main = round(level * R.perLevel);
+  const req = { [ability.attribute]: main };
+  // Restrição/Maldição que também causam dano pedem um pouco de Ataque
+  if (resolveAbility(ability, rank).damage && ['magiaRestricao', 'magiaMaldicao'].includes(ability.attribute)) {
+    req.magiaAtaque = round(main * R.secondaryShare);
+  }
+  return req;
+}
+
+// Atributos que faltam para `profile` cumprir `req`: [{ attr, need, have }]
+const missingAttributes = (profile, req) => Object.entries(req)
+  .map(([attr, need]) => ({ attr, need, have: profile.attrs?.[attr] ?? 0 }))
+  .filter(m => m.have < m.need);
+
 // Por que o jogador ainda não pode aprender/evoluir a magia (texto), ou null se pode
 function learnBlocker(profile, ability) {
   if (ability.grimoire !== profile.grimoire) return 'não pertence ao seu grimório';
@@ -54,6 +78,10 @@ function learnBlocker(profile, ability) {
   const { spec, rank } = step;
   if (rank === 1 && ability.after && !profile.learned.includes(ability.after)) return `aprenda antes **${getAbility(ability.after).name}**`;
   if (spec.minLevel && profile.level < spec.minLevel) return `precisa do nível ${spec.minLevel} (você está no ${profile.level})`;
+  const missing = missingAttributes(profile, attributeRequirements(ability, rank));
+  if (missing.length) {
+    return `precisa de ${missing.map(m => `**${m.need} de ${ATTRIBUTES[m.attr]}**`).join(' e ')} (você tem ${missing.map(m => m.have).join(' e ')})`;
+  }
   const cost = learnCost(ability, rank);
   if ((profile.skillPoints ?? 0) < cost) return `custa ${cost} ponto(s) de habilidade e você tem ${profile.skillPoints ?? 0}`;
   return null;
@@ -101,4 +129,6 @@ const getRanks = userId => {
   return Object.fromEntries(profile.learned.map(id => [id, rankOf(profile, id)]));
 };
 
-module.exports = { getKit, getCombatStats, getRanks, grimoireTree, learnBlocker, nextStep, rankOf, learnCost, spentSkillPoints, learn };
+module.exports = {
+  getKit, getCombatStats, getRanks, grimoireTree, learnBlocker, nextStep, rankOf, learnCost, spentSkillPoints, learn, attributeRequirements,
+};

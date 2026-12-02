@@ -309,7 +309,9 @@ function freeCellsNear(battle, from, except) {
 // Outros campos da invocação: `cleave` (o ataque pega todos os inimigos colados nela), `armor` (fração do dano que ela não sofre),
 // `remains` (do que ela se desfaz ao ser destruída, ex: 'areia').
 function summonClones(battle, owner, ability, at = null) {
-  const { count, damage, share, label, size = 1, push, look, emoji, icon, hp, linkedActive, applies, cleave, armor, remains, decoy, decoyTeam, idle } = ability.summon;
+  const { count, damage, share, label, size = 1, push, look, emoji, icon, linkedActive, applies, cleave, armor, remains, decoy, decoyTeam, idle } = ability.summon;
+  // Magia de Criação do dono: invocações mais resistentes (o dano delas já cresce pelo atributo da magia, via `bonus`)
+  const hp = Math.round(ability.summon.hp * (1 + (owner.attrs?.magiaCriacao ?? 0) * C.SPELL_PART_BONUS.creationHpPerPoint));
   battle.summons = battle.summons.filter(s => !(s.ownerId === owner.id && s.source === ability.id));
   // Cantos livres mais perto do dono (ou da casa escolhida) onde a invocação inteira cabe, sem uma encostar na outra
   const cells = [];
@@ -425,7 +427,7 @@ function boostMovement(battle, me, ability) {
     const riders = battle.players
       .filter(p => p !== me && p.team === me.team && p.hp > 0 && p.pos && distance(p.pos, me.pos) === 1)
       .slice(0, ability.activeAllies);
-    for (const p of riders) lines.push(fx.applyAbilityActive(ability, p));
+    for (const p of riders) lines.push(fx.applyAbilityActive(ability, p, me)); // o Reforço de quem lançou vale para os passageiros
   }
   if (extra > 0 && currentPlayer(battle) === me && !fx.getMods(me).noMove) {
     battle.turn.phase = 'move';
@@ -591,7 +593,7 @@ function resolveAttack(attacker, defender, attack, reaction, battle, guardian = 
       const lines = fx.applyAbilityEffects(reaction, defender, attacker);
       if (lines.length) log += `\n${lines.join('\n')}`;
       if (reaction.drainMana) { // domina a mana do atacante junto com a magia
-        const lost = Math.min(attacker.mana, reaction.drainMana);
+        const lost = Math.min(attacker.mana, fx.drainAmount(reaction.drainMana, defender)); // a Maldição de quem drena aumenta
         attacker.mana -= lost;
         log += `\n🔷 ${attacker.name} perdeu ${lost} de mana.`;
       }
@@ -605,7 +607,7 @@ function resolveAttack(attacker, defender, attack, reaction, battle, guardian = 
     } else if (reaction.kind === 'block' && attack.ignoreBlock && !reaction.cutsThrough) { // `cutsThrough` (Foice Defensiva) parte até golpes que ignoram Bloqueio
       log += `\n${reaction.emoji} ${reactor.name} usou **${reaction.name}**${guardian ? ` para proteger ${defender.name}` : ''}, mas **${attack.name}** ${attack.grimoire === 'espaco' ? 'apaga tudo que toca' : 'atravessa a defesa'}: nada foi absorvido.`;
     } else if (reaction.kind === 'block') {
-      // Defesa escala como um ataque: valor sorteado + atributo × multiplicador (Bloqueio usa Resistência; defesas mágicas, Magia Defensiva)
+      // Defesa escala como um ataque: valor sorteado + atributo × multiplicador (Bloqueio usa Resistência; defesas mágicas, Magia de Defesa)
       // `physicalBonus` (Escudo de Mercúrio): o metal pesado absorve mais contra golpes físicos
       // `magicBonus` (Materialização de Defesa): o objeto imaginado é feito sob medida contra a magia que vem
       const physical = reaction.physicalBonus && !attack.magic ? reaction.physicalBonus : reaction.magicBonus && attack.magic ? reaction.magicBonus : 1;
@@ -620,6 +622,10 @@ function resolveAttack(attacker, defender, attack, reaction, battle, guardian = 
         : `\n${reaction.emoji} ${defender.name} usou **${reaction.name}** e absorveu ${absorbed} de dano.`;
       if (spread < 1) log += `\n↔️ **${attack.name}** veio de vários lados: o muro só segurou uma parte.`;
       if (gaps < 1) log += `\n${attack.pierceText ?? `🗡️ Parte de **${attack.name}** passou pelas brechas da defesa.`}`;
+      // `pushAttacker` (Imperador do Vento Cortante: Indisposição): a defesa joga quem atacou para longe
+      if (battle && reaction.pushAttacker && attacker.pos && reactor.pos) {
+        log += `\n${pushAway(battle, reactor, attacker, reaction.pushAttacker).join('\n')}`;
+      }
       // Barreira com espinhos (`thorns`): quem atacou se fere nela (nunca morre disso) e sofre os efeitos da barreira
       if (reaction.thorns) {
         const hurt = rand(reaction.thorns);
@@ -670,7 +676,7 @@ function resolveAttack(attacker, defender, attack, reaction, battle, guardian = 
     if (battle && attack.push) lines.push(...pushAway(battle, attacker, defender, attack.push)); // explosão que joga o alvo para trás (Luz de Avior)
     // `drainMana` num ataque (Semente de Mistilteinn): o alvo perde mana e quem atacou absorve o que foi sugado
     if (attack.drainMana) {
-      const lost = Math.min(defender.mana, attack.drainMana);
+      const lost = Math.min(defender.mana, fx.drainAmount(attack.drainMana, attacker)); // a Maldição de quem drena aumenta
       defender.mana -= lost;
       attacker.mana = Math.min(attacker.maxMana, attacker.mana + lost);
       if (lost) lines.push(`🔷 ${attacker.name} sugou **${lost}** de mana de ${defender.name}.`);

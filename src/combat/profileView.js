@@ -27,18 +27,20 @@ const tryLoad = async src => {
 };
 
 // PNG do card do perfil. `fallbackName` e `avatarUrl` valem enquanto o jogador não tiver ficha (nome e imagem próprios).
-async function profileCard(profile, { fallbackName, avatarUrl }) {
+async function profileCard(profile, { fallbackName, avatarUrl, view = 'personagem' }) {
   const grimoire = profile.grimoire ? getGrimoire(profile.grimoire) : null;
   return renderProfileImage({
+    view,
     name: profile.name ?? fallbackName,
     age: profile.age ?? null,
     level: profile.level,
     xp: profile.xp,
     xpNext: profile.level >= MAX_LEVEL ? null : xpToNext(profile.level),
     points: profile.points,
+    magicPoints: profile.magicPoints ?? 0,
     skillPoints: profile.skillPoints,
     attrs: profile.attrs,
-    portrait: await tryLoad(profile.portraitUrl ?? avatarUrl),
+    portrait: view === 'grimorio' ? null : await tryLoad(profile.portraitUrl ?? avatarUrl), // a página do grimório não mostra o retrato
     grimoire: await tryLoad(profile.grimoireUrl ?? (grimoire && grimoireImagePath(grimoire.id))),
     grimoireName: grimoire?.name ?? null,
     grimoireRarity: grimoire ? RARITIES[grimoire.rarity].name : null,
@@ -46,11 +48,13 @@ async function profileCard(profile, { fallbackName, avatarUrl }) {
   });
 }
 
-// Retorna o anexo PNG do perfil de `user` (nome/idade/retrato da ficha, ou padrões enquanto não houver ficha)
-async function profileAttachment(user, member) {
+// Retorna o anexo PNG do perfil de `user` (nome/idade/retrato da ficha, ou padrões enquanto não houver ficha).
+// view: 'personagem' (atributos físicos) ou 'grimorio' (página do grimório, com os atributos mágicos).
+async function profileAttachment(user, member, view = 'personagem') {
   const png = await profileCard(getProfile(user.id), {
     fallbackName: member?.displayName ?? user.displayName ?? user.username,
     avatarUrl: user.displayAvatarURL({ extension: 'png', size: 512 }),
+    view,
   });
   return new AttachmentBuilder(png, { name: 'perfil.png' });
 }
