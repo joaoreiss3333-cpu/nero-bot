@@ -280,7 +280,7 @@ td.fx + td { vertical-align: middle; }
 /* ---- Árvore de habilidades ---- */
 .tree-head { display: flex; justify-content: space-between; align-items: end; gap: 18px; flex-wrap: wrap; margin-bottom: 22px; }
 .tree-head .who { display: flex; gap: 24px; align-items: center; }
-.tree-head .cover { width: 112px; aspect-ratio: 3 / 4; object-fit: cover; border: 2px solid var(--gold-deep); box-shadow: 8px 10px 22px rgba(0, 0, 0, .7); transform: rotate(-4deg); }
+.tree-head .cover { width: 112px; aspect-ratio: 3 / 4; object-fit: contain; filter: drop-shadow(8px 10px 12px rgba(0, 0, 0, .7)); transform: rotate(-4deg); }
 .tree-head h1 { margin: 4px 0 8px; font-size: clamp(38px, 5.4vw, 60px); text-shadow: 0 4px 0 var(--ink); }
 .tree-head .meta { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; color: var(--light-soft); font-weight: 700; }
 .banner { background: var(--parchment); color: var(--text); border: 2px solid var(--ink); box-shadow: var(--shadow); padding: 12px 20px; margin-bottom: 18px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; font-weight: 700; }
@@ -366,19 +366,20 @@ img.fx-icon, .detail img.fx-icon { display: inline-block; width: 28px; height: 2
 .books { display: grid; gap: 32px 26px; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); }
 .book {
   --c: var(--comum);
-  position: relative; display: flex; flex-direction: column; justify-content: flex-end; aspect-ratio: 3 / 4;
-  border: 2px solid var(--ink); background: linear-gradient(160deg, var(--c), var(--ink)); color: #fff; cursor: pointer;
-  box-shadow: 0 0 0 2px var(--c), 10px 14px 24px rgba(0, 0, 0, .65); transition: transform .18s, box-shadow .18s;
+  position: relative; display: flex; flex-direction: column; color: #fff; cursor: pointer; transition: transform .18s;
 }
-.book > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-.book .plate { position: relative; padding: 44px 12px 12px; text-align: center; background: linear-gradient(transparent, rgba(11, 9, 10, .94) 52%); }
-.book h3 { margin: 0; font-size: 28px; color: #fff; text-shadow: 0 3px 0 var(--ink); }
+/* A capa aparece inteira (lombada e páginas); o nome fica numa placa embaixo, na cor da raridade */
+.book > img { display: block; width: 100%; aspect-ratio: 3 / 4; object-fit: contain; filter: drop-shadow(8px 12px 14px rgba(0, 0, 0, .7)); transition: filter .18s; }
+.book .plate { margin-top: 10px; padding: 9px 8px 10px; text-align: center; background: rgba(11, 9, 10, .9); border-bottom: 3px solid var(--c); }
+.book h3 { margin: 0 0 2px; font-size: 25px; color: #fff; text-shadow: 0 3px 0 var(--ink); }
 .book .count { font: 700 11px var(--body); letter-spacing: .2em; text-transform: uppercase; color: var(--gold-light); }
-.book:hover { transform: translateY(-8px) rotate(-1.5deg); box-shadow: 0 0 0 2px var(--c), 0 0 30px var(--c), 14px 24px 30px rgba(0, 0, 0, .7); }
+.book:hover { transform: translateY(-8px) rotate(-1.5deg); }
+.book:hover > img { filter: drop-shadow(0 0 14px var(--c)) drop-shadow(10px 18px 18px rgba(0, 0, 0, .7)); }
 .book.rar-raro { --c: var(--raro); } .book.rar-epico { --c: var(--epico); } .book.rar-lendario { --c: var(--lendario); }
 .book.rar-mitico { --c: var(--mitico); } .book.rar-comum { --c: var(--comum); }
 .book.empty { cursor: default; filter: grayscale(.85) brightness(.55); }
-.book.empty:hover { transform: none; box-shadow: 0 0 0 2px var(--c), 10px 14px 24px rgba(0, 0, 0, .65); }
+.book.empty:hover { transform: none; }
+.book.empty:hover > img { filter: drop-shadow(8px 12px 14px rgba(0, 0, 0, .7)); }
 .book.mine { outline: 2px solid var(--gold-light); outline-offset: 6px; }
 .mine-tag { position: absolute; z-index: 2; top: -14px; right: 10px; background: var(--red) !important; color: #fff !important; }
 

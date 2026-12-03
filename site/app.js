@@ -64,7 +64,7 @@ const bannerArt = (art, kicker, title, text = '', side = '') => `
     <div><div class="kicker">${kicker}</div><h1>${title}</h1>${text ? `<p>${text}</p>` : ''}</div>${side}</div></div>`;
 
 // Capa ilustrada de um grimório (some se o arquivo não existir)
-const coverImg = (id, cls = '') => `<img class="${cls}" src="/api/grimorios/${esc(id)}/capa" alt="" loading="lazy" onerror="this.remove()">`;
+const coverImg = (id, cls = '') => `<img class="${cls}" src="/api/grimorios/${esc(id)}/capa?v=4" alt="" loading="lazy" onerror="this.remove()">`;
 
 const loginButton = () => '<a class="btn discord" href="/auth/login">Entrar com Discord</a>';
 const needLogin = what => `
