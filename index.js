@@ -3,6 +3,7 @@ const fs = require('fs');
 const path = require('path');
 const { Client, Collection, Events, GatewayIntentBits } = require('discord.js');
 const { handleComponent } = require('./src/combat/components');
+const { registerEffectIcons } = require('./src/combat/effectIcons');
 
 const client = new Client({ intents: [GatewayIntentBits.Guilds] });
 client.commands = new Collection();
@@ -12,7 +13,10 @@ for (const file of fs.readdirSync(path.join(__dirname, 'commands')).filter(f => 
   client.commands.set(command.data.name, command);
 }
 
-client.once(Events.ClientReady, c => console.log(`Online como ${c.user.tag}`));
+client.once(Events.ClientReady, c => {
+  console.log(`Online como ${c.user.tag}`);
+  registerEffectIcons(c).catch(err => console.error('Ícones dos efeitos indisponíveis (usando emojis comuns):', err.message));
+});
 
 client.on(Events.InteractionCreate, async interaction => {
   if (interaction.isAutocomplete()) {

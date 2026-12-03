@@ -5,6 +5,13 @@ let me = null; // ficha do jogador logado (ou null)
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const pct = n => `${Math.round(n * 100)}%`;
 
+// Efeitos e magias ativas (do /api/guia), para trocar o emoji deles pelo ícone desenhado nas descrições das magias
+let EFFECT_LIST = [];
+function fxText(text) {
+  return EFFECT_LIST.reduce((html, e) => html.split(`${e.emoji} ${esc(e.name)}`)
+    .join(`<img class="fx-icon" src="/img/efeitos/${esc(e.id)}.png" alt="" onerror="this.replaceWith('${e.emoji}')"> ${esc(e.name)}`), esc(text));
+}
+
 async function api(path, opts = {}) {
   const res = await fetch(path, {
     ...opts,
@@ -26,55 +33,38 @@ function toast(msg, kind = '') {
 
 // ================= Desenhos (SVG) =================
 // Trevo de `n` folhas. O de 5 folhas sai escuro com contorno dourado (o grimório do demônio, como no /perfil).
-function clover(n = 4, { fill, stroke = '#17121c', sw = 3 } = {}) {
+function clover(n = 4, { fill, stroke = '#0b090a', sw = 3 } = {}) {
   const demon = n >= 5;
   const leaf = 'M0,-3 C-7,-9 -17,-13 -13,-23 C-10,-29 -2,-27 0,-21 C2,-27 10,-29 13,-23 C17,-13 7,-9 0,-3Z';
   const s = n >= 5 ? 0.86 : 1;
   const leaves = Array.from({ length: n }, (_, i) => `<path d="${leaf}" transform="rotate(${(360 / n) * i}) scale(${s})"/>`).join('');
-  return `<svg viewBox="-30 -30 60 60" aria-hidden="true"><g fill="${fill ?? (demon ? '#2a1f2f' : '#f2b632')}" stroke="${demon ? '#f2b632' : stroke}" stroke-width="${sw}" stroke-linejoin="round">${leaves}</g><circle r="3.4" fill="${demon ? '#c8342c' : '#17121c'}"/></svg>`;
+  return `<svg viewBox="-30 -30 60 60" aria-hidden="true"><g fill="${fill ?? (demon ? '#2a1f2f' : '#d6ab4e')}" stroke="${demon ? '#d6ab4e' : stroke}" stroke-width="${sw}" stroke-linejoin="round">${leaves}</g><circle r="3.4" fill="${demon ? '#b3141c' : '#0b090a'}"/></svg>`;
 }
 
 // Ícones de traço grosso (24×24): contorno de tinta + preenchimento colorido
-const I = (body, fill = 'none') => `<svg viewBox="0 0 24 24" fill="${fill}" stroke="#17121c" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${body}</svg>`;
+const I = (body, fill = 'none') => `<svg viewBox="0 0 24 24" fill="${fill}" stroke="#0b090a" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${body}</svg>`;
 const ICONS = {
   tree: I('<path d="M12 21v-7M9 21h6"/><path d="M12 14c-4.5 0-7-2.3-7-5.2C5 6 7.6 3 12 3s7 3 7 5.8c0 2.9-2.5 5.2-7 5.2Z" fill="#3f9a55"/><path d="M12 14l-3-3M12 12l3-2.5"/>'),
   scroll: I('<path d="M6 4h11a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H8" fill="#f4e7c9"/><path d="M6 4a2 2 0 0 0-2 2v2h4V6a2 2 0 0 0-2-2Z" fill="#e9d6ac"/><path d="M8 20a2 2 0 0 1-2-2v-2h4v2a2 2 0 0 1-2 2ZM10 9h6M10 12h6M10 15h4"/>'),
-  book: I('<path d="M5 4.5A1.5 1.5 0 0 1 6.5 3H19v15H6.5A1.5 1.5 0 0 0 5 19.5Z" fill="#c8342c"/><path d="M5 19.5A1.5 1.5 0 0 0 6.5 21H19v-3"/><path d="M12 7.5l1.2 2.3 2.3.3-1.7 1.6.4 2.3-2.2-1.2-2.2 1.2.4-2.3-1.7-1.6 2.3-.3Z" fill="#f2b632" stroke-width="1.4"/>'),
+  book: I('<path d="M5 4.5A1.5 1.5 0 0 1 6.5 3H19v15H6.5A1.5 1.5 0 0 0 5 19.5Z" fill="#b3141c"/><path d="M5 19.5A1.5 1.5 0 0 0 6.5 21H19v-3"/><path d="M12 7.5l1.2 2.3 2.3.3-1.7 1.6.4 2.3-2.2-1.2-2.2 1.2.4-2.3-1.7-1.6 2.3-.3Z" fill="#d6ab4e" stroke-width="1.4"/>'),
   hood: I('<path d="M12 3c-4 0-6.5 3.5-6.5 8 0 2-.6 3.8-1.5 5h16c-.9-1.2-1.5-3-1.5-5 0-4.5-2.5-8-6.5-8Z" fill="#2f7dd1"/><path d="M9 11.5c0-1.8 1.3-3 3-3s3 1.2 3 3-1.3 3-3 3-3-1.2-3-3Z" fill="#f4e7c9"/><path d="M4 16c1 2.8 4.2 5 8 5s7-2.2 8-5" fill="#2f7dd1"/>'),
-  heart: I('<path d="M12 20s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.2a4.3 4.3 0 0 1 7.5 2.6C19.5 15.4 12 20 12 20Z" fill="#c8342c"/><path d="M8 9.5c.3-.9 1-1.5 1.8-1.6" stroke="#fff"/>'),
+  heart: I('<path d="M12 20s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.2a4.3 4.3 0 0 1 7.5 2.6C19.5 15.4 12 20 12 20Z" fill="#b3141c"/><path d="M8 9.5c.3-.9 1-1.5 1.8-1.6" stroke="#fff"/>'),
   crystal: I('<path d="M12 2.5 18.5 9 12 21.5 5.5 9Z" fill="#2f7dd1"/><path d="M5.5 9h13M9 9l3 12.5M15 9l-3 12.5M9 9l3-6.5L15 9"/>'),
-  bolt: I('<path d="M13.5 2.5 5 13.5h6l-1 8 8.5-11h-6Z" fill="#f2b632"/>'),
+  bolt: I('<path d="M13.5 2.5 5 13.5h6l-1 8 8.5-11h-6Z" fill="#d6ab4e"/>'),
   wind: I('<path d="M3 8h10.5a2.5 2.5 0 1 0-2.4-3.2M3 12h15.5a2.5 2.5 0 1 1-2.4 3.2M3 16h8"/>'),
-  cart: I('<path d="M3 4h2.5l2.2 10.5h10.6L20.5 7H7" fill="#f2b632"/><circle cx="9" cy="19" r="1.6" fill="#17121c"/><circle cx="17" cy="19" r="1.6" fill="#17121c"/>'),
-  lock: I('<path d="M7 11V8a5 5 0 0 1 10 0v3"/><rect x="4.5" y="11" width="15" height="10" rx="2.5" fill="#f2b632"/><path d="M12 15v2.5"/>'),
-  bag: I('<path d="M9 7V5.5a3 3 0 0 1 6 0V7"/><path d="M5.5 9.5A2.5 2.5 0 0 1 8 7h8a2.5 2.5 0 0 1 2.5 2.5V19a2 2 0 0 1-2 2h-9a2 2 0 0 1-2-2Z" fill="#a8693a"/><path d="M8.5 13h7v4h-7Z" fill="#f2b632"/><path d="M12 13v1.6"/>'),
+  cart: I('<path d="M3 4h2.5l2.2 10.5h10.6L20.5 7H7" fill="#d6ab4e"/><circle cx="9" cy="19" r="1.6" fill="#0b090a"/><circle cx="17" cy="19" r="1.6" fill="#0b090a"/>'),
+  lock: I('<path d="M7 11V8a5 5 0 0 1 10 0v3"/><rect x="4.5" y="11" width="15" height="10" rx="2.5" fill="#d6ab4e"/><path d="M12 15v2.5"/>'),
+  bag: I('<path d="M9 7V5.5a3 3 0 0 1 6 0V7"/><path d="M5.5 9.5A2.5 2.5 0 0 1 8 7h8a2.5 2.5 0 0 1 2.5 2.5V19a2 2 0 0 1-2 2h-9a2 2 0 0 1-2-2Z" fill="#a8693a"/><path d="M8.5 13h7v4h-7Z" fill="#d6ab4e"/><path d="M12 13v1.6"/>'),
   download: I('<path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 20h14"/>'),
 };
 
-// Selo de estrela da capa dos grimórios na estante
-const STAR = '<svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="17" fill="rgba(23,18,28,.45)" stroke="#f2b632" stroke-width="3"/><path d="M20 8l3.4 7.4 8 .9-6 5.4 1.7 7.9L20 25.5l-7.1 4.1 1.7-7.9-6-5.4 8-.9Z" fill="#f2b632" stroke="#17121c" stroke-width="2" stroke-linejoin="round"/></svg>';
+// Faixa ilustrada do topo de uma página (arte em /img)
+const bannerArt = (art, kicker, title, text = '', side = '') => `
+  <div class="banner-art" style="--art:url('/img/${art}.jpg')"><div class="page-title">
+    <div><div class="kicker">${kicker}</div><h1>${title}</h1>${text ? `<p>${text}</p>` : ''}</div>${side}</div></div>`;
 
-// O grimório fechado da página inicial (capa com o trevo, cantoneiras e brilhos)
-const heroBook = () => `
-<svg viewBox="0 0 300 340" aria-hidden="true">
-  <g stroke="#17121c" stroke-width="6" stroke-linejoin="round">
-    <path d="M70 40h170a16 16 0 0 1 16 16v232a16 16 0 0 1-16 16H70Z" fill="#f4e7c9"/>
-    <path d="M78 50h160v240H78" fill="none" stroke-width="3" stroke-dasharray="2 9"/>
-    <rect x="40" y="26" width="196" height="276" rx="16" fill="#8f1f1b"/>
-    <rect x="40" y="26" width="34" height="276" rx="12" fill="#5e1412"/>
-    <path d="M74 26v276" />
-    <path d="M40 70h34M40 258h34" stroke="#f2b632" stroke-width="7"/>
-    <path d="M196 26h40v40M236 262v40h-40M114 26H90v24M90 278v24h24" fill="none" stroke="#f2b632" stroke-width="7"/>
-    <circle cx="155" cy="164" r="66" fill="#2a1f2f"/>
-    <circle cx="155" cy="164" r="54" fill="none" stroke="#f2b632" stroke-width="3" stroke-dasharray="4 7"/>
-  </g>
-  <g transform="translate(155 166) scale(1.75)">${clover(4, { sw: 2.6 }).replace(/<\/?svg[^>]*>/g, '')}</g>
-  <g fill="#f2b632" stroke="#17121c" stroke-width="3" stroke-linejoin="round">
-    <path d="M262 52l5 12 12 5-12 5-5 12-5-12-12-5 12-5Z"/>
-    <path d="M24 196l4 9 9 4-9 4-4 9-4-9-9-4 9-4Z"/>
-    <path d="M268 230l3 7 7 3-7 3-3 7-3-7-7-3 7-3Z"/>
-  </g>
-</svg>`;
+// Capa ilustrada de um grimório (some se o arquivo não existir)
+const coverImg = (id, cls = '') => `<img class="${cls}" src="/api/grimorios/${esc(id)}/capa" alt="" loading="lazy" onerror="this.remove()">`;
 
 const loginButton = () => '<a class="btn discord" href="/auth/login">Entrar com Discord</a>';
 const needLogin = what => `
@@ -103,29 +93,26 @@ function renderAccount() {
 // ================= Início =================
 function pageHome() {
   const who = me?.character?.name ?? me?.user?.username;
+  const feature = (href, art, title, text, go, pos = '50%') => `
+    <a class="feature" href="${href}" style="--art:url('/img/${art}.jpg');--pos:${pos}"><h3>${title}</h3><p>${text}</p><span class="go">${go} →</span></a>`;
   $app.innerHTML = `
     <section class="hero">
-      <div>
+      <div class="hero-text">
         <div class="kicker">${who ? `Bem-vindo de volta, ${esc(who)}` : 'RPG de batalhas no Discord'}</div>
         <h1>Desperte o seu <em>grimório</em></h1>
-        <p>Batalhas táticas por turnos, num mapa em grade. Suba de nível, distribua atributos e escolha o seu
-           caminho na árvore de magias do seu grimório.</p>
+        <p>Batalhas táticas por turnos, num mapa em grade. Suba de nível, distribua atributos, escolha o seu
+           caminho na árvore de magias e supere os seus limites.</p>
         <div class="actions">
           ${me?.user ? '<a class="btn primary" href="#/arvore">Abrir minha árvore</a><a class="btn" href="#/perfil">Ver minha ficha</a>' : loginButton()}
           <a class="btn" href="#/guia">Ler o guia</a>
         </div>
       </div>
-      <div class="hero-art">${heroBook()}</div>
     </section>
     <div class="grid features">
-      <a class="card feature" href="#/arvore"><div class="icon ico-green">${ICONS.tree}</div><h3>Árvore de magias</h3>
-        <p>Gaste pontos de habilidade para aprender magias e evoluir os ranks.</p><span class="go">Abrir →</span></a>
-      <a class="card feature" href="#/perfil"><div class="icon ico-blue">${ICONS.hood}</div><h3>Sua ficha</h3>
-        <p>O seu personagem, com aparência, história, atributos e magias.</p><span class="go">Ver ficha →</span></a>
-      <a class="card feature" href="#/grimorios"><div class="icon ico-red">${ICONS.book}</div><h3>Grimórios</h3>
-        <p>Todos os grimórios do servidor, as raridades e as magias de cada um.</p><span class="go">Ver estante →</span></a>
-      <a class="card feature" href="#/guia"><div class="icon ico-gold">${ICONS.scroll}</div><h3>Guia</h3>
-        <p>Combate, progressão, atributos, efeitos e parties explicados.</p><span class="go">Ler →</span></a>
+      ${feature('#/arvore', 'g_atributos', 'Árvore de magias', 'Gaste pontos de habilidade para aprender magias e evoluir os ranks.', 'Abrir')}
+      ${feature('#/perfil', 'g_comecar', 'Sua ficha', 'O seu personagem, com aparência, história, atributos e magias.', 'Ver ficha', '0%')}
+      ${feature('#/grimorios', 'g_grimorios', 'Grimórios', 'Todos os grimórios do servidor, as raridades e as magias de cada um.', 'Ver estante', '15%')}
+      ${feature('#/guia', 'g_combate', 'Guia', 'Combate, progressão, atributos, efeitos e parties explicados.', 'Ler')}
     </div>`;
 }
 
@@ -134,7 +121,7 @@ async function pageGuide() {
   const g = await api('/api/guia');
   const steps = s => s.map(([lvl, v]) => `nível ${lvl}+: <b>${v}</b>`).join(' · ');
   const basic = g.basics.map(a => `<tr><td><b>${esc(a.name)}</b></td><td>${esc(a.typeLabel)}</td>
-    <td>${a.ranks[0].resourceCost.amount} ${a.ranks[0].resourceCost.resource}</td><td>${esc(a.ranks[0].details.join(' · '))}</td></tr>`).join('');
+    <td>${a.ranks[0].resourceCost.amount} ${a.ranks[0].resourceCost.resource}</td><td>${fxText(a.ranks[0].details.join(' · '))}</td></tr>`).join('');
   const sections = [
     ['comecar', 'Começando', `
       <ol>
@@ -205,7 +192,7 @@ async function pageGuide() {
       <p>Efeitos negativos que as magias colocam no alvo. São os mesmos para todos os grimórios: cada magia escolhe quais
          aplica, por quantos turnos e com que força.</p>
       <table><tr><th>Efeito</th><th>O que faz</th></tr>
-        ${g.effects.map(e => `<tr><td>${e.emoji} <b>${esc(e.name)}</b></td><td>${esc(e.desc ?? '')}</td></tr>`).join('')}</table>
+        ${g.effects.map(e => `<tr><td class="fx"><img src="/img/efeitos/${esc(e.id)}.png" alt="" loading="lazy" onerror="this.replaceWith('${e.emoji}')"> <b>${esc(e.name)}</b></td><td>${esc(e.desc ?? '')}</td></tr>`).join('')}</table>
       <p style="margin-top:1em">Os fortalecimentos não são efeitos: são <b>magias ativas</b>. Cada magia diz o que dá enquanto
          estiver ativa (mais dano, menos dano recebido, mais movimento...), e algumas liberam outras magias do grimório.
          Veja os detalhes de cada uma na árvore do grimório.</p>`],
@@ -214,11 +201,10 @@ async function pageGuide() {
          Em party, o líder desafia e todos lutam juntos. O mapa cresce com o número de jogadores.</p>`],
   ];
   $app.innerHTML = `
-    <div class="page-title"><div><div class="kicker">Manual do mago</div><h1>Guia</h1></div>
-      <p class="muted">Tudo o que você precisa saber para lutar, evoluir e montar o seu grimório.</p></div>
+    ${bannerArt('b_estante', 'Manual do cavaleiro mágico', 'Guia', 'Tudo o que você precisa saber para lutar, evoluir e montar o seu grimório.')}
     <div class="guide">
       <nav class="toc">${sections.map(([id, t]) => `<a href="#/guia" data-jump="${id}">${t}</a>`).join('')}</nav>
-      <div>${sections.map(([id, t, body]) => `<section id="g-${id}" class="card"><h2>${t}</h2>${body}</section>`).join('')}</div>
+      <div>${sections.map(([id, t, body]) => `<section id="g-${id}" class="card"><div class="sec-art" style="--art:url('/img/g_${id}.jpg')"><h2>${t}</h2></div>${body}</section>`).join('')}</div>
     </div>`;
   $app.querySelectorAll('[data-jump]').forEach(a => a.onclick = e => {
     e.preventDefault();
@@ -242,8 +228,7 @@ async function pageGrimoires(id) {
   }
   const order = ['mitico', 'lendario', 'epico', 'raro', 'comum'];
   $app.innerHTML = `
-    <div class="page-title"><div><div class="kicker">A estante</div><h1>Grimórios</h1></div>
-      <p class="muted">Abra um grimório para ver a árvore de magias. Os apagados ainda estão sendo escritos.</p></div>
+    ${bannerArt('tower', 'A Torre dos Grimórios', 'Grimórios', 'Abra um grimório para ver a árvore de magias. Os apagados ainda estão sendo escritos.')}
     ${order.map(rar => {
       const list = all.filter(x => x.rarity === rar);
       if (!list.length) return '';
@@ -254,9 +239,9 @@ async function pageGrimoires(id) {
           <div class="book rar-${rar} ${x.abilities.length ? '' : 'empty'} ${me?.grimoire?.id === x.id ? 'mine' : ''}" data-id="${x.abilities.length ? x.id : ''}"
                ${x.abilities.length ? 'role="link" tabindex="0"' : ''}>
             ${me?.grimoire?.id === x.id ? '<span class="tag mine-tag">Seu grimório</span>' : ''}
-            <span class="seal">${STAR}</span>
-            <h3>${esc(x.name)}</h3>
-            <span class="count">${x.abilities.length ? `${x.abilities.length} magia${x.abilities.length === 1 ? '' : 's'}` : 'Em breve'}</span>
+            ${coverImg(x.id)}
+            <div class="plate"><h3>${esc(x.name)}</h3>
+              <span class="count">${x.abilities.length ? `${x.abilities.length} magia${x.abilities.length === 1 ? '' : 's'}` : 'Em breve'}</span></div>
           </div>`).join('')}</div>`;
     }).join('')}`;
   $app.querySelectorAll('.book[data-id]').forEach(c => {
@@ -268,17 +253,8 @@ async function pageGrimoires(id) {
 }
 
 // ================= Perfil =================
-// Medalha de nível: selo dourado com borda recortada
-const levelBadge = level => `
-  <div class="level-badge" title="Nível">
-    <svg viewBox="-52 -52 104 104" aria-hidden="true">
-      <path d="${Array.from({ length: 24 }, (_, i) => { const a = (i / 24) * Math.PI * 2, r = i % 2 ? 44 : 50; return `${i ? 'L' : 'M'}${(Math.cos(a) * r).toFixed(1)},${(Math.sin(a) * r).toFixed(1)}`; }).join('')}Z"
-        fill="#f2b632" stroke="#17121c" stroke-width="4" stroke-linejoin="round"/>
-      <circle r="34" fill="#f7d77e" stroke="#17121c" stroke-width="3"/>
-      <circle r="28" fill="none" stroke="#c4861a" stroke-width="2" stroke-dasharray="3 5"/>
-    </svg>
-    <div class="lv"><small>NÍVEL</small><b>${level}</b></div>
-  </div>`;
+// Medalha de nível (o losango é desenhado no CSS)
+const levelBadge = level => `<div class="level-badge" title="Nível"><div class="lv"><small>NÍVEL</small><b>${level}</b></div></div>`;
 
 // Barra de 10 gomos (como no /perfil): cada gomo vale um décimo do limite do atributo
 function segments(value, cap) {
@@ -312,7 +288,7 @@ function pagePerfil() {
       <div class="sheet-main">
         <div class="sheet-head">
           <div>
-            <div class="kicker" style="color:var(--red-deep)">Ficha do mago</div>
+            <div class="kicker">Ficha do cavaleiro mágico</div>
             <h1>${esc(name)}</h1>
             <div class="sub">${c.age != null ? `${esc(c.age)} anos` : 'Idade desconhecida'}</div>
           </div>
@@ -385,11 +361,11 @@ function pagePerfil() {
 // Livro desenhado (quando o grimório não tem imagem de capa), na cor da raridade
 const bookIcon = rarity => `
   <svg viewBox="0 0 70 86" aria-hidden="true" style="width:100%;height:100%">
-    <rect x="3" y="3" width="62" height="78" rx="6" fill="var(--${rarity})" stroke="#17121c" stroke-width="4"/>
-    <rect x="3" y="3" width="14" height="78" rx="4" fill="rgba(23,18,28,.35)" stroke="#17121c" stroke-width="4"/>
-    <path d="M3 20h14M3 64h14" stroke="#f2b632" stroke-width="4"/>
-    <circle cx="41" cy="42" r="15" fill="#2a1f2f" stroke="#17121c" stroke-width="3"/>
-    <g transform="translate(41 43) scale(.42)" fill="#f2b632" stroke="#17121c" stroke-width="4">
+    <rect x="3" y="3" width="62" height="78" rx="6" fill="var(--${rarity})" stroke="#0b090a" stroke-width="4"/>
+    <rect x="3" y="3" width="14" height="78" rx="4" fill="rgba(23,18,28,.35)" stroke="#0b090a" stroke-width="4"/>
+    <path d="M3 20h14M3 64h14" stroke="#d6ab4e" stroke-width="4"/>
+    <circle cx="41" cy="42" r="15" fill="#2a1f2f" stroke="#0b090a" stroke-width="3"/>
+    <g transform="translate(41 43) scale(.42)" fill="#d6ab4e" stroke="#0b090a" stroke-width="4">
       ${[0, 90, 180, 270].map(r => `<path transform="rotate(${r})" d="M0,-3 C-7,-9 -17,-13 -13,-23 C-10,-29 -2,-27 0,-21 C2,-27 10,-29 13,-23 C17,-13 7,-9 0,-3Z"/>`).join('')}
     </g>
   </svg>`;
@@ -501,12 +477,12 @@ function renderTree(tree) {
   $app.innerHTML = `
     <p style="margin-bottom:8px"><a href="#/grimorios">← Estante de grimórios</a></p>
     <div class="tree-head">
-      <div>
+      <div class="who">${coverImg(g.id, 'cover')}<div>
         <div class="kicker">Árvore de magias</div>
         <h1>Grimório ${esc(g.name)}</h1>
         <div class="meta"><span class="tag rar-${g.rarity}">${esc(g.rarityName)}</span>
           <span>${tree.abilities.length} magia${tree.abilities.length === 1 ? '' : 's'}${owned ? ` · ${learnedCount} aprendida(s) · nível ${tree.level}` : ''}</span></div>
-      </div>
+      </div></div>
       ${owned ? `<span class="points-pill">${tree.skillPoints} ponto${tree.skillPoints === 1 ? '' : 's'} de habilidade</span>` : ''}
     </div>
     ${note}
@@ -577,10 +553,10 @@ function renderDetail(n, tree) {
     <div class="rank-block">
       <b>${r > 1 ? `Rank ${ROMAN[r - 1]}` : 'Rank I'}</b> · nível ${spec.minLevel} · ${spec.cost} pt · ${rankLine(spec)}
       ${spec.requires?.length ? `<div class="muted" style="font-size:13px;margin-top:4px">Exige ${spec.requires.map(q => `<b>${q.value}</b> de ${esc(q.name)}`).join(' e ')}</div>` : ''}
-      <ul>${spec.details.map(d => `<li>${esc(d)}</li>`).join('')}</ul>
+      <ul>${spec.details.map(d => `<li>${fxText(d)}</li>`).join('')}</ul>
     </div>
     ${prev ? `<div class="rank-block muted" style="font-size:13px"><b>Antes (rank ${ROMAN[r - 2]})</b> · ${rankLine(prev)}
-      <ul>${prev.details.map(d => `<li>${esc(d)}</li>`).join('')}</ul></div>` : ''}
+      <ul>${prev.details.map(d => `<li>${fxText(d)}</li>`).join('')}</ul></div>` : ''}
     ${action}`;
 
   el.querySelectorAll('[data-sel]').forEach(l => l.onclick = e => {
@@ -624,7 +600,7 @@ async function pageArvore() {
 // ================= Loja =================
 function pageLoja() {
   $app.innerHTML = `
-    <div class="page-title"><div><div class="kicker">Mercado do reino</div><h1>Loja</h1></div></div>
+    ${bannerArt('b_loja', 'Mercado negro do reino', 'Loja')}
     <div class="card empty-state">${ICONS.cart}<h2>Em breve</h2>
       <p class="muted">A loja do servidor está sendo preparada. Os itens aparecem aqui assim que ela abrir.</p></div>`;
 }
@@ -633,8 +609,8 @@ function pageLoja() {
 async function pageInventario() {
   if (!me?.user) { $app.innerHTML = needLogin('o seu inventário'); return; }
   const inv = await api('/api/inventario');
-  const head = `<div class="page-title"><div><div class="kicker">Mochila do mago</div><h1>Inventário</h1></div>
-    ${inv.total ? `<span class="pt-chip"><b>${inv.total}</b> ${inv.total === 1 ? 'item' : 'itens'}</span>` : ''}</div>`;
+  const head = bannerArt('b_inventario', 'Mochila do mago', 'Inventário', '',
+    inv.total ? `<span class="pt-chip"><b>${inv.total}</b> ${inv.total === 1 ? 'item' : 'itens'}</span>` : '');
   if (!inv.categories.length) {
     $app.innerHTML = `${head}
       <div class="card empty-state">${ICONS.bag}<h2>Inventário vazio</h2>
@@ -678,6 +654,7 @@ async function route() {
   document.getElementById('footer').innerHTML = `${clover(4)} Grimórios RPG · um jogo do servidor, jogado no Discord`;
   try { me = await api('/api/me'); if (!me.user) me = null; } catch { me = null; }
   renderAccount();
+  try { const g = await api('/api/guia'); EFFECT_LIST = [...g.effects, ...(g.buffs ?? [])]; } catch { /* sem a lista, as descrições ficam com os emojis */ }
   window.addEventListener('hashchange', route);
   route();
 })();

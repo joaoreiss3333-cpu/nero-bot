@@ -3,7 +3,7 @@ const {
   movePlayer, startActions, resolveAttack, nextTurn, reactionBlock, abilityCost, resourceLabel, resourceOf, summonDistance, hitSummon,
   guardOptions, decoyFor,
 } = require('./battle');
-const { getMods } = require('./effects');
+const { getMods, emojiOf } = require('./effects');
 const { panelPayload, asEdit } = require('./render');
 const { playAction } = require('./actions');
 const { formatCoord, distance } = require('./grid');
@@ -38,7 +38,7 @@ async function skipIfStunned(battle) {
   if (!getMods(me).skipTurn) return;
   await new Promise(resolve => setTimeout(resolve, 4000));
   if (battle.over || battle.pending || currentPlayer(battle) !== me) return;
-  return passTurn(battle, `💫 ${me.name} está **Atordoado** e perdeu o turno.`);
+  return passTurn(battle, `${emojiOf('atordoado')} ${me.name} está **Atordoado** e perdeu o turno.`);
 }
 
 // Resolve o ataque pendente com a reação escolhida (ou nenhuma). O painel atual é o da reação do alvo.
@@ -73,7 +73,7 @@ async function endTurn(battle, me, interaction) {
       return passTurn(battle, `⏭️ ${me.name} encerrou o turno. O ataque **${attack.name}** não alcançou o alvo.`);
     }
     if (Math.random() < getMods(me).missChance) {
-      return passTurn(battle, `🙈 ${me.name} encerrou o turno, mas **${attack.name}** errou ${summon.name}.`);
+      return passTurn(battle, `${emojiOf('cegueira')} ${me.name} encerrou o turno, mas **${attack.name}** errou ${summon.name}.`);
     }
     return passTurn(battle, `⏭️ ${me.name} encerrou o turno.\n${hitSummon(battle, me, summon, attack)}`);
   }
@@ -87,7 +87,7 @@ async function endTurn(battle, me, interaction) {
   // Cegueira: o ataque pode errar o alvo por completo (o defensor nem precisa reagir)
   if (Math.random() < getMods(me).missChance) {
     await interaction.deferUpdate();
-    return passTurn(battle, `🙈 ${me.name} encerrou o turno, mas a **Cegueira** fez **${attack.name}** errar o alvo.`);
+    return passTurn(battle, `${emojiOf('cegueira')} ${me.name} encerrou o turno, mas a **Cegueira** fez **${attack.name}** errar o alvo.`);
   }
   // Iscas do defensor ou do time dele (Meus Belos Clones, Bonecos de Fios): o golpe pode acertar um clone no lugar dele, sem reação
   const decoy = decoyFor(battle, defender);

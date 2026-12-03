@@ -2,11 +2,15 @@
 // a roleta animada (GIF) que mostra o sorteio, mais a imagem final com o resultado.
 const { createCanvas } = require('@napi-rs/canvas');
 const { GIFEncoder, quantize, applyPalette } = require('gifenc');
-require('./image'); // registra a fonte Lilita One
+const { loadArt, drawCover } = require('./art');
 const C = require('./config');
 const { grimoires, RARITIES } = require('./grimoires');
 
-const FONT = 'Lilita One';
+const FONT = 'Pirata One';
+
+// A arte da torre é carregada quando o bot liga (a animação é desenhada de forma síncrona)
+let towerArt = null;
+loadArt('tower').then(img => { towerArt = img; });
 const W = 480;
 const H = 270;
 
@@ -137,23 +141,13 @@ function drawClover(ctx, cx, cy, size, n) {
 }
 
 function background(ctx, glow, gBox, cBox) {
-  const g = ctx.createLinearGradient(0, 0, 0, H);
-  g.addColorStop(0, '#0d0906');
-  g.addColorStop(1, '#2a1a0e');
-  ctx.fillStyle = g;
+  ctx.fillStyle = '#0d0906';
   ctx.fillRect(0, 0, W, H);
-  // Estantes ao fundo (linhas e lombadas apagadas)
-  ctx.globalAlpha = 0.12;
-  for (let row = 0; row < 6; row++) {
-    const y = 18 + row * 46;
-    ctx.fillStyle = '#6b4a2a';
-    ctx.fillRect(0, y + 38, W, 3);
-    for (let x = (row * 13) % 17; x < W; x += 11 + ((x * 7 + row) % 9)) {
-      ctx.fillStyle = ['#7a3b22', '#5b3a1e', '#8a6a3a', '#3e2a18'][(x + row) % 4];
-      ctx.fillRect(x, y + 6 + ((x + row) % 7), 8, 32 - ((x + row) % 7));
-    }
+  if (towerArt) {
+    drawCover(ctx, towerArt, 0, 0, W, H);
+    ctx.fillStyle = 'rgba(8,5,4,0.42)';
+    ctx.fillRect(0, 0, W, H);
   }
-  ctx.globalAlpha = 1;
   if (glow) {
     const r = ctx.createRadialGradient(W / 2, H / 2, 10, W / 2, H / 2, W * 0.6);
     r.addColorStop(0, `${glow}55`);
@@ -163,8 +157,8 @@ function background(ctx, glow, gBox, cBox) {
   }
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.font = `22px "${FONT}"`;
-  ctx.fillStyle = '#e8c97a';
+  ctx.font = `28px "${FONT}"`;
+  ctx.fillStyle = '#f2d58b';
   ctx.fillText('TORRE DOS GRIMÓRIOS', W / 2, 26);
   ctx.font = `13px "${FONT}"`;
   ctx.fillStyle = '#b59a68';
@@ -282,8 +276,18 @@ function renderCeremony(grimoire, clovers) {
   const sample = [frames[0], frames[G_FRAMES], frames[frames.length - 1]];
   const all = new Uint8ClampedArray(sample.length * W * H * 4);
   sample.forEach((s, i) => all.set(s.data, i * W * H * 4));
-  const palette = quantize(all, 256);
-  frames.forEach((s, i) => gif.writeFrame(applyPalette(s.data, palette), W, H, i ? { delay: s.delay } : { palette, delay: s.delay, repeat: -1 }));
+  const palette = quantize(all, 255);
+  const SAME = palette.length; // cor extra, transparente: "este pixel não mudou" (a arte parada ao fundo quase não pesa)
+  palette.push([0, 0, 0]);
+  let previous = null;
+  for (const s of frames) {
+    const index = applyPalette(s.data, palette.slice(0, SAME));
+    const out = previous ? index.map((v, p) => (v === previous[p] ? SAME : v)) : index;
+    gif.writeFrame(out, W, H, previous
+      ? { delay: s.delay, transparent: true, transparentIndex: SAME, dispose: 1 }
+      : { palette, delay: s.delay, repeat: -1, dispose: 1 });
+    previous = index;
+  }
   gif.finish();
   return { gif: Buffer.from(gif.bytes()), png: canvas.toBuffer('image/png') };
 }

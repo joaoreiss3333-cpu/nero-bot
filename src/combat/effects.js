@@ -23,6 +23,7 @@
 //
 // Os turnos contam no FIM de cada turno de quem tem o efeito/ativa (o dano contínuo também acontece nessa hora).
 const C = require('./config');
+const { customEmoji, hasIcon } = require('./effectIcons');
 
 // `school`: o atributo mágico de quem aplica que fortalece o efeito (ver boostEntry):
 //   (os efeitos que prendem ou travam não crescem com atributo: a Magia de Restrição aumenta o dano das magias dela)
@@ -95,6 +96,15 @@ function boostActive(spec, caster) {
 }
 
 const getEffect = id => EFFECTS[id];
+// Emoji do efeito nas mensagens do Discord: o ícone desenhado, se registrado. O site usa o `emoji` comum.
+const emojiOf = id => customEmoji(id) ?? EFFECTS[id].emoji;
+// Mesma ideia para uma magia ativa (o ícone é o do `id` dela)
+const activeEmoji = a => customEmoji(a.id) ?? a.emoji ?? '✨';
+// Magias ativas (as que têm ícone) e efeitos que estão em `player`, para desenhar no painel
+const listStatus = player => [
+  ...Object.entries(activesOf(player)).filter(([id]) => hasIcon(id)).map(([id, a]) => ({ id, name: a.name, stacks: 1, turns: a.turns })),
+  ...Object.entries(effectsOf(player)).map(([id, s]) => ({ id, name: EFFECTS[id].name, stacks: s.stacks, turns: s.turns })),
+];
 
 const NEUTRAL_MODS = () => ({
   moveDelta: 0, dodgeDelta: 0, damageBonus: 0, critChance: 0, missChance: 0, magicResist: 0, damageResist: 0, // magicResist: fração do dano de magia que o dono não sofre
@@ -190,7 +200,7 @@ function applyEffect(player, id, { turns = 2, stacks = 1, power, elements, holds
   }
   if (holdsSleep || current?.holdsSleep) active[id].holdsSleep = true;
   const s = active[id].stacks;
-  return `${def.emoji} ${player.name} recebeu **${def.name}**${s > 1 ? ` (x${s})` : ''}${Number.isFinite(active[id].turns) ? ` por ${active[id].turns} turno(s)` : ''}.${extra}`;
+  return `${emojiOf(id)} ${player.name} recebeu **${def.name}**${s > 1 ? ` (x${s})` : ''}${Number.isFinite(active[id].turns) ? ` por ${active[id].turns} turno(s)` : ''}.${extra}`;
 }
 
 // Aplica os efeitos de uma habilidade. `hit` = o golpe acertou (efeitos em quem ataca valem sempre).
@@ -214,7 +224,7 @@ function setActive(player, spec) {
   const current = activesOf(player)[spec.id];
   activesOf(player)[spec.id] = { ...spec, turns: Math.max(current?.turns ?? 0, spec.turns ?? 2) };
   const turns = activesOf(player)[spec.id].turns;
-  return `${spec.emoji ?? '✨'} **${spec.name}** ${current ? 'renovada' : 'ativa'} em ${player.name}${Number.isFinite(turns) ? ` por ${turns} turno(s)` : ''}.`;
+  return `${activeEmoji(spec)} **${spec.name}** ${current ? 'renovada' : 'ativa'} em ${player.name}${Number.isFinite(turns) ? ` por ${turns} turno(s)` : ''}.`;
 }
 
 // A magia ativa que a habilidade liga (campo `active`) em `player`. Retorna a linha de log, ou '' se a habilidade não tem.
@@ -247,13 +257,13 @@ function onHit(player, element, { keepsAsleep = false } = {}) {
     const def = EFFECTS[id];
     if ((def.endsOnHit && !keepsAsleep) || (def.endsOnElement && def.endsOnElement === element)) {
       removeEffect(player, id);
-      lines.push(`${def.emoji} **${def.name}** de ${player.name} acabou ao ser atingido.`);
+      lines.push(`${emojiOf(id)} **${def.name}** de ${player.name} acabou ao ser atingido.`);
     }
   }
   for (const [id, a] of Object.entries(activesOf(player))) {
     if (a.endsOnElement && a.endsOnElement === element) {
       removeActive(player, id);
-      lines.push(`${a.emoji ?? '✨'} **${a.name}** de ${player.name} se desfez com o golpe.`);
+      lines.push(`${activeEmoji(a)} **${a.name}** de ${player.name} se desfez com o golpe.`);
     }
   }
   return lines;
@@ -268,12 +278,12 @@ function endOfTurn(player) {
     if (def.dot) {
       const damage = Math.max(1, state.power * state.stacks);
       player.hp = Math.max(0, player.hp - damage);
-      lines.push(`${def.emoji} ${player.name} sofreu **${damage}** de dano de ${def.name}.`);
+      lines.push(`${emojiOf(id)} ${player.name} sofreu **${damage}** de dano de ${def.name}.`);
     }
     if (def.drainEnergy) {
       const lost = Math.min(player.energy, def.drainEnergy * state.stacks);
       player.energy -= lost;
-      lines.push(`${def.emoji} ${player.name} perdeu ${lost} de energia (${def.name}).`);
+      lines.push(`${emojiOf(id)} ${player.name} perdeu ${lost} de energia (${def.name}).`);
     }
     state.turns -= 1;
     if (state.turns <= 0) {
@@ -295,12 +305,12 @@ function endOfTurn(player) {
 function describeEffects(player) {
   const turns = t => (Number.isFinite(t) ? ` (${t}t)` : '');
   return [
-    ...Object.values(activesOf(player)).map(a => `${a.emoji ?? '✨'} ${a.name}${turns(a.turns)}`),
-    ...Object.entries(effectsOf(player)).map(([id, s]) => `${EFFECTS[id].emoji} ${EFFECTS[id].name}${s.stacks > 1 ? ` x${s.stacks}` : ''}${turns(s.turns)}`),
+    ...Object.values(activesOf(player)).map(a => `${activeEmoji(a)} ${a.name}${turns(a.turns)}`),
+    ...Object.entries(effectsOf(player)).map(([id, s]) => `${emojiOf(id)} ${EFFECTS[id].name}${s.stacks > 1 ? ` x${s.stacks}` : ''}${turns(s.turns)}`),
   ].join(' • ');
 }
 
 module.exports = {
-  EFFECTS, getEffect, hasEffect, hasActive, getMods, vulnerability, applyEffect, applyAbilityEffects, boostEntry, boostActive,
+  EFFECTS, getEffect, emojiOf, listStatus, hasEffect, hasActive, getMods, vulnerability, applyEffect, applyAbilityEffects, boostEntry, boostActive,
   setActive, applyAbilityActive, removeEffect, removeActive, clearDebuffs, onHit, endOfTurn, describeEffects,
 };

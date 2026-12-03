@@ -40,6 +40,23 @@ function describeActive(spec, fallbackName, { linked = false } = {}) {
     + `${spec.endsOnElement ? ` (acaba com um golpe de ${spec.endsOnElement === 'agua' ? 'água' : spec.endsOnElement})` : ''}`;
 }
 
+// Todas as magias ativas que as habilidades ligam, com o mesmo emoji e nome das frases de `describeActive`
+// (o site usa para trocar o emoji pelo ícone desenhado)
+function activeSpells() {
+  const out = new Map();
+  for (const a of Object.values(abilities)) {
+    for (let rank = 1; rank <= (a.ranks?.length ?? 0) + 1; rank++) {
+      const r = resolveAbility(a, rank);
+      for (const [spec, fallback] of [[r.active, a], [r.alsoActive, r.alsoActive], [r.summon?.linkedActive, a]]) {
+        if (!spec) continue;
+        const id = spec.id ?? fallback.id;
+        out.set(id, { id, name: spec.name ?? fallback.name, emoji: spec.emoji ?? '✨' });
+      }
+    }
+  }
+  return [...out.values()];
+}
+
 // Os detalhes de combate da magia num determinado rank, como frases curtas
 // Um efeito do `applies` de uma magia, numa linha (ex: "☠️ Envenenado x2 por 4 turno(s)")
 function describeApplied(e) {
@@ -288,6 +305,7 @@ function guide() {
     resistCap: C.DAMAGE_RESIST_CAP,
     rarities: Object.entries(RARITIES).map(([id, r]) => ({ id, ...r })),
     effects: Object.entries(EFFECTS).map(([id, e]) => ({ id, name: e.name, emoji: e.emoji, desc: e.desc })),
+    buffs: activeSpells(),
     basics: ['soco', 'chute', 'esquiva', 'bloqueio'].map(id => publicAbility(abilities[id])),
   };
 }

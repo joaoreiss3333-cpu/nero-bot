@@ -665,7 +665,7 @@ function resolveAttack(attacker, defender, attack, reaction, battle, guardian = 
       if (!fx.hasEffect(defender, id)) continue;
       fx.removeEffect(defender, id);
       const def = fx.getEffect(id);
-      lines.push(attack.removesText?.(defender, def) ?? `${def.emoji} **${def.name}** de ${defender.name} acabou.`);
+      lines.push(attack.removesText?.(defender, { ...def, emoji: fx.emojiOf(id) }) ?? `${fx.emojiOf(id)} **${def.name}** de ${defender.name} acabou.`);
     }
     if (attack.senseText) lines.push(attack.senseText(attacker, defender)); // `senseText` (Corrente Constritora): quem prende sente a magia do alvo
     const activeLine = fx.applyAbilityActive(attack, attacker); // ex: a Garra de Urso acende o Instinto Selvagem em quem bateu

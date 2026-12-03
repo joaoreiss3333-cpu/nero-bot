@@ -16,7 +16,7 @@ function gridSizeFor(playerCount) {
 }
 
 module.exports = {
-  EMBED_COLOR: 0xc0392b,
+  EMBED_COLOR: 0xb3141c,
   ACTION_GIF_WAIT_MS: 10_000,     // quanto tempo o embed de uma ação fica na tela (o GIF roda) antes de sumir e o jogo seguir (0 = desliga)
   COLUMN_LETTERS,
   gridSizeFor,

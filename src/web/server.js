@@ -82,6 +82,7 @@ function start() {
 
   // ---- Arquivos ----
   app.use('/gifs', express.static(path.join(ROOT, 'assets', 'gifs'), { maxAge: '7d' }));
+  app.use('/fonts', express.static(path.join(ROOT, 'assets', 'fonts'), { maxAge: '7d' }));
   app.use(express.static(path.join(ROOT, 'site')));
 
   const port = Number(process.env.PORT) || 3000;
