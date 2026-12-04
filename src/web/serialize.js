@@ -42,7 +42,7 @@ function describeMods(mods = {}) {
 
 // Frase da magia ativa que a habilidade liga. Ex: "🐺 Instinto Selvagem por 2 turno(s): +3 de dano, +1 casa(s) de movimento"
 function describeActive(spec, fallbackName, { linked = false } = {}) {
-  const bonus = describeMods(spec.mods);
+  const bonus = [describeMods(spec.mods), spec.regen && `recupera vida e ${spec.regen.energy} de energia a cada fim de turno`].filter(Boolean).join(', ');
   const low = spec.lowHpMods && describeMods(spec.lowHpMods);
   return `${spec.emoji ?? '✨'} ${spec.name ?? fallbackName}${linked ? ' enquanto existir' : spec.turns ? ` por ${spec.turns} turno(s)` : ''}`
     + `${bonus ? `: ${bonus}` : ''}${low ? `; com menos da metade da vida, mais ${low}` : ''}`
@@ -56,7 +56,7 @@ function activeSpells() {
   for (const a of Object.values(abilities)) {
     for (let rank = 1; rank <= (a.ranks?.length ?? 0) + 1; rank++) {
       const r = resolveAbility(a, rank);
-      for (const [spec, fallback] of [[r.active, a], [r.alsoActive, r.alsoActive], [r.summon?.linkedActive, a]]) {
+      for (const [spec, fallback] of [[r.active, a], [r.allyActive, a], [r.alsoActive, r.alsoActive], [r.summon?.linkedActive, a]]) {
         if (!spec) continue;
         const id = spec.id ?? fallback.id;
         out.set(id, { id, name: spec.name ?? fallback.name, emoji: spec.emoji ?? '✨' });
@@ -71,7 +71,7 @@ function activeSpells() {
 function describeApplied(e) {
   const fx = getEffect(e.effect);
   if (!fx) return null;
-  return `${fx.emoji} ${fx.name}${e.stacks > 1 ? ` x${e.stacks}` : ''}${e.effect === 'cegueira' && e.power ? ` (${Math.round(e.power * 100)}% de erro)` : ''}${e.elements ? ` a ${Object.entries(e.elements).map(([el, m]) => `${el} (+${Math.round((m - 1) * 100)}%)`).join(', ')}` : ''}${e.turns ? ` por ${e.turns} turno(s)` : ''}${e.chance ? ` (${Math.round(e.chance * 100)}%)` : ''}${e.holdsSleep ? ': enquanto durar, golpes não acordam o alvo' : ''}`;
+  return `${fx.emoji} ${fx.name}${e.stacks > 1 ? ` x${e.stacks}` : ''}${e.effect === 'cegueira' && e.power ? ` (${Math.round(e.power * 100)}% de erro)` : ''}${e.elements ? ` a ${Object.entries(e.elements).map(([el, m]) => `${el} (+${Math.round((m - 1) * 100)}%)`).join(', ')}` : ''}${e.turns ? ` por ${e.turns} turno(s)` : ''}${e.chance ? ` (${Math.round(e.chance * 100)}%)` : ''}${e.holdsSleep ? ': enquanto durar, golpes não acordam o alvo' : ''}${e.to === 'self' ? ' em você' : ''}`;
 }
 
 function details(a) {
@@ -95,6 +95,14 @@ function details(a) {
   if (a.thorns) out.push(`Espinhos: ${a.thorns[0]}–${a.thorns[1]} de dano em quem atacar`);
   if (a.physicalBonus) out.push(`Absorve +${Math.round((a.physicalBonus - 1) * 100)}% contra ataques físicos`);
   if (a.weakVsSplash) out.push(`Só cobre uma direção: contra golpes em área absorve ${Math.round(a.weakVsSplash * 100)}%`);
+  for (const [el, m] of Object.entries(a.elementBonus ?? {})) out.push(`Absorve +${Math.round((m - 1) * 100)}% contra magia de ${el === 'relampago' ? 'relâmpago' : el}`);
+  if (a.speedBonus) out.push(`Absorve +${Math.round((a.speedBonus - 1) * 100)}% contra golpes difíceis de esquivar`);
+  if (a.ifBurning) out.push(`Em alvo já com Queimadura: ${a.ifBurning.map(describeApplied).join(', ')}`);
+  if (a.bomb) out.push(`Área de ${a.bomb.radius} casa(s) em volta do alvo, marcada no mapa: explode no fim do seu próximo turno`);
+  if (a.soulChain) out.push(`Puxa o alvo para o seu lado e divide a mana dos dois; ambos ficam ${getEffect('preso').emoji} Presos por ${a.soulChain} turnos`, `Nivela o duelo: vida máxima e atributos andam ${Math.round(C.SOUL_DUEL_EQUALIZE * 100)}% do caminho até a média (a vida atual mantém a mesma porcentagem)`, 'Ninguém de fora ataca, protege ou cura os dois; tudo volta ao normal quando a corrente acaba');
+  if (a.ignoresPierce) out.push('Nada passa pelas brechas: segura inteiro até golpes que atravessam defesas');
+  for (const id of a.cleanses ?? []) out.push(`Remove ${getEffect(id).emoji} ${getEffect(id).name}`);
+  if (a.drown) out.push(`Em alvo já Preso ou Imobilizado: causa o dano e aplica ${a.drown.map(describeApplied).join(', ')}`);
   if (a.magicBonus) out.push(`Absorve +${Math.round((a.magicBonus - 1) * 100)}% contra magias`);
   for (const id of a.removesEffects ?? []) {
     const fx = getEffect(id);
@@ -116,7 +124,7 @@ function details(a) {
   if (a.drainArea) out.push(`Rouba ${a.drainArea} de mana de cada inimigo na área`);
   if (a.teleport === 'self') out.push(`Teleporta você até ${a.destRange} casas`);
   if (a.activeAllies) out.push(`Até ${a.activeAllies} aliados colados em você também ganham`);
-  if ((a.active?.mods?.moveDelta ?? 0) > 0) out.push('Já vale no turno em que é usada: o movimento reabre com as casas extras');
+  if ((a.active?.mods?.moveDelta ?? 0) > 0 && a.type !== 'reaction') out.push('Já vale no turno em que é usada: o movimento reabre com as casas extras');
   if (a.teleport === 'enemy') out.push(`Teleporta o alvo até ${a.destRange} casas`);
   if (a.blink) out.push(a.blinkTo === 'attacker' ? 'Se esquivar, reaparece colado em quem atacou' : `Se esquivar, reaparece até ${a.blink} casas longe do atacante`);
   if (a.displace) out.push(`Joga o alvo para ${a.displace}+ casas de distância`);
@@ -159,6 +167,8 @@ function details(a) {
   }
   if (a.splashApplies) out.push('Quem leva o respingo também sofre os efeitos');
   if (a.active) out.push(describeActive(a.active, a.name));
+  if (a.allyRange !== undefined) out.push(`Em você ou num aliado a até ${a.allyRange} casas`);
+  if (a.allyActive) out.push(describeActive(a.allyActive, a.name));
   if (a.alsoActive) out.push(describeActive(a.alsoActive, a.alsoActive.name));
   out.push(...boostedBy(a));
   return out;
@@ -171,7 +181,7 @@ function boostedBy(a) {
     .filter(e => e.to !== 'self').map(e => getEffect(e.effect)?.school).filter(Boolean));
   if (schools.has('magiaMaldicao')) out.push(`O dano por turno fica mais forte com ${ATTRIBUTES.magiaMaldicao}`);
   if (a.summon) out.push(`A vida das invocações cresce com ${ATTRIBUTES.magiaCriacao}`);
-  if ((a.active || a.alsoActive) && a.attribute !== 'magiaCriacao') out.push(`O buff fica mais forte com ${ATTRIBUTES.magiaReforco}`); // veículos e objetos de Criação não crescem
+  if ((a.active?.mods || a.alsoActive || a.allyActive?.mods) && a.attribute !== 'magiaCriacao') out.push(`O buff fica mais forte com ${ATTRIBUTES.magiaReforco}`); // veículos e objetos de Criação não crescem
   return out;
 }
 

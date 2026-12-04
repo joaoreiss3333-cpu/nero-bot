@@ -121,6 +121,10 @@ function mergeMods(total, mods) {
   }
 }
 
+// Quem está num duelo (`player.duel`, Corrente de Almas) fica isolado: só ele e o par do duelo se alcançam,
+// seja para atacar, proteger ou curar
+const canReach = (a, b) => a === b || (!a.duel && !b.duel) || a.duel?.with === b.id;
+
 const effectsOf = player => (player.effects ??= {});
 const activesOf = player => (player.actives ??= {});
 
@@ -292,6 +296,14 @@ function endOfTurn(player) {
     }
   }
   for (const [id, a] of Object.entries({ ...activesOf(player) })) {
+    // `regen` (Manto da Fênix): a ativa devolve vida e energia no fim de cada turno de quem a tem
+    if (a.regen && player.hp > 0) {
+      const hp = Math.min(player.maxHp - player.hp, a.regen.hp ?? 0);
+      const energy = Math.min(player.maxEnergy - player.energy, a.regen.energy ?? 0);
+      player.hp += hp;
+      player.energy += energy;
+      if (hp || energy) lines.push(`${activeEmoji(a)} ${player.name} recuperou ${hp} de vida e ${energy} de energia (${a.name}).`);
+    }
     a.turns -= 1;
     if (a.turns <= 0) {
       removeActive(player, id);
@@ -311,6 +323,6 @@ function describeEffects(player) {
 }
 
 module.exports = {
-  EFFECTS, getEffect, emojiOf, listStatus, hasEffect, hasActive, getMods, vulnerability, applyEffect, applyAbilityEffects, boostEntry, boostActive,
+  EFFECTS, canReach, getEffect, emojiOf, listStatus, hasEffect, hasActive, getMods, vulnerability, applyEffect, applyAbilityEffects, boostEntry, boostActive,
   setActive, applyAbilityActive, removeEffect, removeActive, clearDebuffs, onHit, endOfTurn, describeEffects,
 };

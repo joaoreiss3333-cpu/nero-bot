@@ -72,6 +72,9 @@ module.exports = {
   CEREMONY_INTRO_MS: 7_000,       // quanto tempo o GIF da torre fica na tela antes do sorteio
   CEREMONY_ROULETTE_MS: 9_000,    // quanto tempo a roleta fica na tela antes do resultado
   CEREMONY_SPIN_MS: 8_000,        // o mesmo, no spin de grimório (a roleta só do grimório é mais curta)
+  // Duelo da Corrente de Almas: quanto a vida máxima e os atributos dos dois andam rumo à média (1 = ficam iguais,
+  // 0 = nada muda). Em 0,75 o mais forte ainda fica um pouco na frente.
+  SOUL_DUEL_EQUALIZE: 0.75,
   DEFENSE_PER_POINT: { resistencia: 0.5, magiaDefesa: 0.6 },
   // Destreza soma em TODA esquiva (normal e mágicas), mas rende cada vez menos: bônus = MAX × D / (D + HALF).
   // Com HALF 60: 30 pontos = +6,7%, 60 = +10%, 100 = +12,5%. Nunca chega a +20%.

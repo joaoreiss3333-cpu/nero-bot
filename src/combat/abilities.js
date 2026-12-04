@@ -45,7 +45,7 @@ const { distance } = require('./grid');
 const NL = '\n';
 
 // `user` e os aliados vivos a até `radius` casas dele (curas em grupo)
-const alliesNear = (battle, user, radius) => battle.players.filter(p => p.hp > 0 && (p === user || (p.team === user.team && p.pos && user.pos && distance(p.pos, user.pos) <= radius)));
+const alliesNear = (battle, user, radius) => battle.players.filter(p => p.hp > 0 && fx.canReach(user, p) && (p === user || (p.team === user.team && p.pos && user.pos && distance(p.pos, user.pos) <= radius)));
 // Inimigos vivos de `user` a até `radius` casas dele (magias de área lançadas por ação bônus)
 const foesInArea = (battle, user, radius) => battle.players.filter(p => p.hp > 0 && p.team !== user.team && p.pos && user.pos && distance(p.pos, user.pos) <= radius);
 
@@ -146,7 +146,7 @@ const abilities = {
     type: 'bonus', attribute: 'magiaCura', manaCost: 70, cooldown: 4, minLevel: 18, after: 'chrono_stasis_grigora',
     radius: 3, healCap: 0.4, manaRefund: 15,
     use(battle, user) {
-      const affected = battle.players.filter(p => p === user
+      const affected = battle.players.filter(p => fx.canReach(user, p) && p === user
         || (user.team !== undefined && p.team === user.team && p.hp > 0 && p.pos && user.pos && distance(p.pos, user.pos) <= this.radius));
       let text = `⏪ ${user.name} usou **Chrono Anastasis** e voltou o tempo${affected.length > 1 ? ' de todos os aliados próximos' : ''}.`;
       for (const p of affected) {
@@ -328,7 +328,7 @@ const abilities = {
       { minLevel: 26, heal: [15, 22] },
     ],
     use(battle, user) {
-      const affected = battle.players.filter(p => p.hp > 0 && (p === user
+      const affected = battle.players.filter(p => fx.canReach(user, p) && p.hp > 0 && (p === user
         || (p.team === user.team && p.pos && user.pos && distance(p.pos, user.pos) <= this.radius)));
       let text = `🌳 ${user.name} usou **Florescer da Yggdrasil**: os galhos curam ${affected.length > 1 ? 'o time' : 'quem os invocou'}.`;
       for (const p of affected) {
@@ -691,7 +691,7 @@ const abilities = {
       { minLevel: 28, heal: [18, 26], cooldown: 3 },
     ],
     use(battle, user) {
-      const near = battle.players.filter(p => p.hp > 0 && (p === user
+      const near = battle.players.filter(p => fx.canReach(user, p) && p.hp > 0 && (p === user
         || (p.team === user.team && p.pos && user.pos && distance(p.pos, user.pos) <= this.radius)));
       const target = near.sort((a, b) => a.hp / a.maxHp - b.hp / b.maxHp)[0]; // o mais ferido
       const healed = Math.max(0, Math.min(target.maxHp - target.hp, rollPower(user, this, this.heal)));
@@ -2139,6 +2139,413 @@ const abilities = {
     type: 'attack', range: 3, damage: [20, 28], attribute: 'magiaAtaque', manaCost: 52, cooldown: 3, splash: { radius: 1, share: 0.6 },
     requiresActive: 'duplicata_real',
     minLevel: 34, after: 'duplicata_real',
+  },
+
+  // ---- Grimório da Água (COMUM) ----
+  // Lanças, punhos e martelos de água, o Dragão e a Serpente do Mar, prisões de água, três defesas (o Escudo segura até
+  // relâmpago), cura com águas-vivas. Escala de atributo da raridade (1x). Com 15 magias, sem ranks.
+  // Árvore: Lança de Água -> { Punho Sagrado do Amor -> Martelo do Deus do Mar -> Rugido do Dragão do Mar },
+  //         { Esferas de Água -> Cascata Destruidora -> Projétil de Água Benta },
+  //         { Serpente Marinha -> Bobina Leviatã -> Cilindro de Água }, { Cortina de Água -> Operação Meduza },
+  //         { Escudo do Deus do Mar -> Berço do Dragão do Mar -> Ninho do Dragão do Mar }.
+  // Lança de água com uma fita: golpe barato, a raiz da árvore
+  lanca_de_agua: {
+    id: 'lanca_de_agua', name: 'Lança de Água', description: 'Cria uma lança feita de água, com uma fita de água presa a ela, que pode ser lançada no alvo. Ataque de curto alcance, barato.', actionText: 'Lança de Água', gif: 'agua_lanca_de_agua.gif', grimoire: 'agua', magic: true, element: 'agua',
+    type: 'attack', range: 2, damage: [8, 12], attribute: 'magiaAtaque', manaCost: 14,
+    minLevel: 4, // raiz da árvore da Água
+  },
+  // Punho de água que copia os movimentos do usuário e esmaga o alvo
+  punho_sagrado_do_amor: {
+    id: 'punho_sagrado_do_amor', name: 'Punho Sagrado do Amor', description: 'Um punho de água, com uma cruz branca brilhante dentro, repete os seus movimentos em qualquer direção para esmagar o alvo, forte o bastante para abrir crateras. Ataque de curto alcance, forte, que esmaga parte da defesa.', actionText: 'Punho Sagrado do Amor', gif: 'agua_punho_sagrado_do_amor.gif', grimoire: 'agua', magic: true, element: 'agua',
+    type: 'attack', range: 2, damage: [13, 18], attribute: 'magiaAtaque', manaCost: 22, pierceBlock: 0.25,
+    pierceText: '👊 O punho esmagou parte da defesa.',
+    minLevel: 8, after: 'lanca_de_agua',
+  },
+  // Antebraço gigante com um martelo, balançado como o braço do usuário
+  martelo_do_deus_do_mar: {
+    id: 'martelo_do_deus_do_mar', name: 'Martelo do Deus do Mar', description: 'Manifesta um enorme antebraço com um martelo igualmente grande acima de você, que golpeia na horizontal ou na vertical junto com o seu braço. Ataque de médio alcance que atinge quem estiver colado no alvo e o arremessa para trás.', actionText: 'Martelo do Deus do Mar', gif: 'agua_martelo_do_deus_do_mar.gif', grimoire: 'agua', magic: true, element: 'agua',
+    type: 'attack', range: 3, damage: [15, 21], attribute: 'magiaAtaque', manaCost: 34, cooldown: 2, push: 2, splash: { radius: 1, share: 0.4 },
+    minLevel: 18, after: 'punho_sagrado_do_amor',
+  },
+  // O ataque mais forte da Água: o dragão faz a volta se o alvo desviar
+  rugido_do_dragao_do_mar: {
+    id: 'rugido_do_dragao_do_mar', name: 'Rugido do Dragão do Mar', description: 'Aponta o braço e dispara em voo um dragão do mar de dentes afiados e corpo em redemoinho; se o alvo desviar, você muda a direção no ar e o acerta pelas costas. Ataque de longo alcance, o mais forte da Água e muito difícil de esquivar.', actionText: 'Rugido do Dragão do Mar', gif: 'agua_rugido_do_dragao_do_mar.gif', grimoire: 'agua', magic: true, element: 'agua',
+    type: 'attack', range: 5, damage: [19, 27], attribute: 'magiaAtaque', manaCost: 48, cooldown: 3, dodgePenalty: 0.35,
+    minLevel: 32, after: 'martelo_do_deus_do_mar',
+  },
+  // Esferas giratórias: abrem crateras, jogam longe e encharcam
+  esferas_de_agua_do_dragao_do_mar: {
+    id: 'esferas_de_agua_do_dragao_do_mar', name: 'Esferas de Água do Dragão do Mar', description: 'Cria grandes esferas giratórias de água nas mãos e ao redor e as lança no alvo, com força para abrir crateras e jogar pessoas pelo ar. Ataque de médio alcance que atinge quem estiver perto, empurra o alvo e o deixa Encharcado.', actionText: 'Esferas de Água do Dragão do Mar', gif: 'agua_esferas_de_agua_do_dragao_do_mar.gif', grimoire: 'agua', magic: true, element: 'agua',
+    type: 'attack', range: 3, damage: [10, 15], attribute: 'magiaMaldicao', manaCost: 24, cooldown: 1, push: 1, splash: { radius: 1, share: 0.4 },
+    applies: [{ effect: 'encharcado', turns: 2, to: 'enemy' }],
+    minLevel: 10, after: 'lanca_de_agua',
+  },
+  // Cinco bolas de água acima da cabeça disparando jatos pressurizados
+  cascata_destruidora: {
+    id: 'cascata_destruidora', name: 'Cascata Destruidora', description: 'Levanta a mão e manifesta cinco bolas de água acima da cabeça, que disparam jatos de água pressurizada no alvo. Ataque de médio alcance, forte, difícil de esquivar, que fura parte da defesa e deixa o alvo Encharcado.', actionText: 'Cascata Destruidora', gif: 'agua_cascata_destruidora.gif', grimoire: 'agua', magic: true, element: 'agua',
+    type: 'attack', range: 3, damage: [14, 20], attribute: 'magiaMaldicao', manaCost: 34, cooldown: 2, dodgePenalty: 0.2, pierceBlock: 0.3,
+    pierceText: '💦 A pressão dos jatos furou parte da defesa.',
+    applies: [{ effect: 'encharcado', turns: 2, to: 'enemy' }],
+    minLevel: 20, after: 'esferas_de_agua_do_dragao_do_mar',
+  },
+  // Grande bala de água benta: o impacto arremessa longe
+  projetil_de_agua_benta: {
+    id: 'projetil_de_agua_benta', name: 'Projétil de Água Benta', description: 'Junta massas de água numa grande bala e a lança no alvo, com tanta força que, mesmo desviada, arremessa quem a recebe. Ataque de longo alcance, muito forte, que empurra o alvo 3 casas.', actionText: 'Projétil de Água Benta', gif: 'agua_projetil_de_agua_benta.gif', grimoire: 'agua', magic: true, element: 'agua',
+    type: 'attack', range: 5, damage: [17, 23], attribute: 'magiaAtaque', manaCost: 40, cooldown: 3, push: 3,
+    minLevel: 28, after: 'cascata_destruidora',
+  },
+  // Serpente veloz que circula e mutila os alvos
+  serpente_marinha: {
+    id: 'serpente_marinha', name: 'Serpente Marinha Que Negocia a Morte', description: 'Libera do grimório um jato de água em forma de serpente, veloz a ponto de mutilar só ao avançar e capaz de derrubar vários alvos próximos. Ataque de médio alcance que atinge quem estiver colado no alvo e o deixa Sangrando.', actionText: 'Serpente Marinha Que Negocia a Morte', gif: 'agua_serpente_marinha.gif', grimoire: 'agua', magic: true, element: 'agua',
+    type: 'attack', range: 3, damage: [10, 14], attribute: 'magiaMaldicao', manaCost: 26, cooldown: 1, splash: { radius: 1, share: 0.5 },
+    applies: [{ effect: 'sangramento', turns: 3, stacks: 1, to: 'enemy' }],
+    minLevel: 12, after: 'lanca_de_agua',
+  },
+  // Fio de água em forma de serpente que se enrola no alvo
+  bobina_leviata: {
+    id: 'bobina_leviata', name: 'Bobina Leviatã', description: 'Lança um fio de água em forma de serpente que se enrola numa bobina em volta do alvo para contê-lo. Ataque de médio alcance, de pouco dano, que deixa o alvo Preso e Encharcado.', actionText: 'Bobina Leviatã', gif: 'agua_bobina_leviata.gif', grimoire: 'agua', magic: true, element: 'agua',
+    type: 'attack', range: 3, damage: [7, 11], attribute: 'magiaRestricao', manaCost: 28, cooldown: 3,
+    applies: [{ effect: 'preso', turns: 2, to: 'enemy' }, { effect: 'encharcado', turns: 2, to: 'enemy' }],
+    minLevel: 16, after: 'serpente_marinha',
+  },
+  // Cilindro que prende (o centro fica seco); num alvo já preso, vira esfera e afoga
+  cilindro_de_agua: {
+    id: 'cilindro_de_agua', name: 'Cilindro de Água', description: 'Faz surgir aos pés do alvo um círculo de água que sobe num cilindro e o prende, deixando o centro seco para ele respirar; o cilindro também pode virar uma esfera para afogar. O alvo fica Preso e Encharcado; se já estava Preso ou Imobilizado, é afogado: leva dano e fica Sufocando.', actionText: 'Cilindro de Água', gif: 'agua_cilindro_de_agua.gif', grimoire: 'agua', magic: true,
+    type: 'bonus', usesAttack: true, attribute: 'magiaRestricao', manaCost: 36, cooldown: 4, targetRange: 3, damage: [12, 17],
+    drown: [{ effect: 'sufocamento', turns: 3 }],
+    use(battle, user, foe) {
+      const trapped = fx.hasEffect(foe, 'preso') || fx.hasEffect(foe, 'imobilizado');
+      const lines = [trapped
+        ? `🌊 O **Cilindro de Água** de ${user.name} se fechou numa esfera e começou a afogar ${foe.name}.`
+        : `🌊 Um **Cilindro de Água** subiu em volta de ${foe.name}.`];
+      if (trapped) {
+        lines.push(`💢 ${foe.name} sofreu **${hitWithMagic(this, user, foe)}** de dano.`, ...fx.onHit(foe, 'agua'));
+        if (foe.hp > 0) lines.push(...fx.applyAbilityEffects({ applies: this.drown }, user, foe));
+      }
+      if (foe.hp > 0) lines.push(...fx.applyAbilityEffects({ applies: [{ effect: 'preso', turns: 2 }, { effect: 'encharcado', turns: 2 }] }, user, foe));
+      return lines.join(NL);
+    },
+    minLevel: 26, after: 'bobina_leviata',
+  },
+  // Cobre o corpo de água: apaga o fogo e amortece golpes
+  cortina_de_agua: {
+    id: 'cortina_de_agua', name: 'Cortina de Água', description: 'Cobre você com uma grande quantidade de água, útil para apagar o fogo que tomou o corpo. Ação bônus que apaga a sua Queimadura e reduz o dano que você sofre por 2 turnos.', actionText: 'Cortina de Água', gif: 'agua_cortina_de_agua.gif', grimoire: 'agua', magic: true,
+    type: 'bonus', attribute: 'magiaReforco', manaCost: 18, cooldown: 3, cleanses: ['queimadura'],
+    active: { emoji: '🌊', turns: 2, mods: { damageResist: 0.2 } },
+    use(battle, user) {
+      const had = fx.hasEffect(user, 'queimadura');
+      fx.removeEffect(user, 'queimadura');
+      return `🌊 ${user.name} se cobriu com uma **Cortina de Água**${had ? ' e apagou as chamas' : ''}.`;
+    },
+    minLevel: 6, after: 'lanca_de_agua',
+  },
+  // Enxame de águas-vivas que examina e cura a ferida
+  operacao_meduza: {
+    id: 'operacao_meduza', name: 'Operação Meduza', description: 'Cria um enxame de águas-vivas de água cujos tentáculos envolvem a ferida, permitindo analisá-la e curá-la. Ação bônus que cura você ou o aliado mais ferido a até 3 casas e estanca o Sangramento.', actionText: 'Operação Meduza', gif: 'agua_operacao_meduza.gif', grimoire: 'agua', magic: true,
+    type: 'bonus', attribute: 'magiaCura', manaCost: 30, cooldown: 3, radius: 3, heal: [14, 20], cleanses: ['sangramento'],
+    use(battle, user) {
+      const target = alliesNear(battle, user, this.radius).sort((a, b) => a.hp / a.maxHp - b.hp / b.maxHp)[0]; // o mais ferido
+      const healed = Math.max(0, Math.min(target.maxHp - target.hp, rollPower(user, this, this.heal)));
+      target.hp += healed;
+      const lines = [`🪼 As águas-vivas de ${user.name} envolveram ${target === user ? 'as próprias feridas' : `as feridas de ${target.name}`}: ❤️ +${healed} de vida.`];
+      if (fx.hasEffect(target, 'sangramento')) {
+        fx.removeEffect(target, 'sangramento');
+        lines.push(`🩹 O Sangramento de ${target.name} foi estancado.`);
+      }
+      return lines.join(NL);
+    },
+    minLevel: 14, after: 'cortina_de_agua',
+  },
+  // Enorme escudo de água que, mesmo sendo água, segura relâmpago
+  escudo_do_deus_do_mar: {
+    id: 'escudo_do_deus_do_mar', name: 'Escudo do Deus do Mar', description: 'Manifesta um enorme escudo de água que levita perto de você e, apesar de ser água, consegue bloquear Magia de Relâmpago. Reação de bloqueio, muito mais forte contra relâmpago.', actionText: 'Escudo do Deus do Mar', gif: 'agua_escudo_do_deus_do_mar.gif', grimoire: 'agua', magic: true,
+    type: 'reaction', kind: 'block', absorb: [7, 11], attribute: 'magiaDefesa', manaCost: 22, emoji: '🛡️', elementBonus: { relampago: 1.6 },
+    minLevel: 8, after: 'lanca_de_agua',
+  },
+  // Esfera suave de turbilhão que acolhe e depois transporta
+  berco_do_dragao_do_mar: {
+    id: 'berco_do_dragao_do_mar', name: 'Berço do Dragão do Mar', description: 'Manifesta uma enorme e suave esfera de turbilhão com um anel de gotas, capaz de transportar grupos de pessoas. Reação de bloqueio que protege você ou um aliado a até 3 casas; quem foi acolhido anda 2 casas a mais no próximo turno.', actionText: 'Berço do Dragão do Mar', gif: 'agua_berco_do_dragao_do_mar.gif', grimoire: 'agua', magic: true,
+    type: 'reaction', kind: 'block', absorb: [8, 12], attribute: 'magiaDefesa', manaCost: 28, cooldown: 2, emoji: '🫧', guardsAllies: 3,
+    active: { emoji: '🫧', turns: 1, mods: { moveDelta: 2 } },
+    minLevel: 18, after: 'escudo_do_deus_do_mar',
+  },
+  // Cúpula de redemoinhos: segura perfurações de todos os lados e permite sair de surpresa
+  ninho_do_dragao_do_mar: {
+    id: 'ninho_do_dragao_do_mar', name: 'Ninho do Dragão do Mar', description: 'Agachado, com as mãos perto do chão, você ergue uma cúpula de redemoinhos de tamanho controlável, que segura várias perfurações de qualquer direção e da qual dá para sair atacando de surpresa. Reação de bloqueio muito forte, que segura até golpes que atravessam defesas, protege um aliado a até 3 casas e dá +4 de dano no próximo turno de quem estava dentro.', actionText: 'Ninho do Dragão do Mar', gif: 'agua_ninho_do_dragao_do_mar.gif', grimoire: 'agua', magic: true,
+    type: 'reaction', kind: 'block', absorb: [13, 18], attribute: 'magiaDefesa', manaCost: 40, cooldown: 3, emoji: '🌀', guardsAllies: 3,
+    cutsThrough: true, ignoresPierce: true,
+    active: { emoji: '🌀', turns: 1, mods: { damageBonus: 4 } },
+    minLevel: 28, after: 'berco_do_dragao_do_mar',
+  },
+
+  // ---- Grimório das Plantas (COMUM) ----
+  // Vinhas, raízes e flores: um chicote, um canhão de mana, vinhas que furam e prendem de longe e muito suporte (cura em
+  // grupo, o Manto que libera o Paraíso de Cura e o Pólen que fortalece um aliado). Escala de atributo da raridade (1x).
+  // Com 7 magias, só a raiz tem rank (8 nós).
+  // Árvore: Flor do Canteiro -> { Flor de Canhão Mágico -> Vida Valtoria Verdejante }, { Pólen Mágico },
+  //         { Berço de Flores -> Manto de Cura Floral -> Paraíso de Cura Floral }.
+  // Raiz que surge do solo e chicoteia: golpe barato, a raiz da árvore
+  flor_do_canteiro: {
+    id: 'flor_do_canteiro', name: 'Flor do Canteiro', description: 'Estende a mão e uma raiz surge do solo para chicotear o alvo. Ataque de médio alcance, barato.', actionText: 'Flor do Canteiro', gif: 'plantas_flor_do_canteiro.gif', grimoire: 'plantas', magic: true, element: 'planta',
+    type: 'attack', range: 3, damage: [8, 12], attribute: 'magiaAtaque', manaCost: 14,
+    minLevel: 4, // raiz da árvore das Plantas
+    // Rank II: raiz mais grossa
+    ranks: [
+      { minLevel: 16, damage: [11, 16] },
+    ],
+  },
+  // Flor gigante que junta mana entre as pétalas e dispara um feixe explosivo
+  flor_de_canhao_magico: {
+    id: 'flor_de_canhao_magico', name: 'Flor de Canhão Mágico', description: 'Faz brotar inúmeras vinhas das quais nasce uma flor gigante, que reúne mana entre as pétalas e a dispara num feixe concentrado que explode no alvo. Ataque de médio alcance, forte, cuja explosão atinge quem estiver colado no alvo.', actionText: 'Flor de Canhão Mágico', gif: 'plantas_flor_de_canhao_magico.gif', grimoire: 'plantas', magic: true, element: 'planta',
+    type: 'attack', range: 3, damage: [14, 20], attribute: 'magiaAtaque', manaCost: 30, cooldown: 2, splash: { radius: 1, share: 0.5 },
+    minLevel: 10, after: 'flor_do_canteiro',
+  },
+  // Círculo mágico de onde brotam vinhas enormes que furam e restringem
+  vida_valtoria_verdejante: {
+    id: 'vida_valtoria_verdejante', name: 'Vida Valtoria Verdejante', description: 'Cria um grande círculo mágico no chão, de onde brotam vinhas capazes de crescer a comprimentos enormes para furar e restringir. Ataque de longo alcance que deixa o alvo Preso e Sangrando.', actionText: 'Vida Valtoria Verdejante', gif: 'plantas_vida_valtoria_verdejante.gif', grimoire: 'plantas', magic: true, element: 'planta',
+    type: 'attack', range: 5, damage: [12, 17], attribute: 'magiaRestricao', manaCost: 40, cooldown: 3,
+    applies: [{ effect: 'preso', turns: 2, to: 'enemy' }, { effect: 'sangramento', turns: 3, stacks: 1, to: 'enemy' }],
+    minLevel: 24, after: 'flor_de_canhao_magico',
+  },
+  // Vinhas que levam flores até o alvo: o pólen amplifica o poder mágico dele
+  polen_magico: {
+    id: 'polen_magico', name: 'Pólen Mágico', description: 'Estende as mãos e faz brotar vinhas do corpo até o alvo, onde flores liberam um pólen que amplifica o poder mágico dele. Ação bônus em você ou num aliado a até 3 casas (opção alvo): mais dano e chance de crítico por 3 turnos.', actionText: 'Pólen Mágico', gif: 'plantas_polen_magico.gif', grimoire: 'plantas', magic: true,
+    type: 'bonus', attribute: 'magiaReforco', manaCost: 26, cooldown: 4, allyRange: 3,
+    allyActive: { id: 'polen_magico', name: 'Pólen Mágico', emoji: '🌼', turns: 3, mods: { damageBonus: 5, critChance: 0.1 } },
+    use(battle, user, target) {
+      const who = target === user ? 'em si mesmo' : `em ${target.name}`;
+      return [`🌼 ${user.name} espalhou o **Pólen Mágico** ${who}.`, fx.setActive(target, fx.boostActive(this.allyActive, user))].join(NL);
+    },
+    minLevel: 8, after: 'flor_do_canteiro',
+  },
+  // Berços florais esféricos, um para cada pessoa
+  berco_de_flores_onirico_de_cura: {
+    id: 'berco_de_flores_onirico_de_cura', name: 'Berço de Flores Onírico de Cura', description: 'Invoca vinhas que formam berços florais esféricos, um para cada pessoa, envolvendo-a em pétalas e lírios que curam as feridas. Ação bônus que cura você e todos os aliados a até 3 casas.', actionText: 'Berço de Flores Onírico de Cura', gif: 'plantas_berco_de_flores_onirico_de_cura.gif', grimoire: 'plantas', magic: true,
+    type: 'bonus', attribute: 'magiaCura', manaCost: 32, cooldown: 3, radius: 3, heal: [10, 15],
+    use(battle, user) {
+      const lines = [`🌸 ${user.name} formou os **Berços de Flores**.`];
+      for (const p of alliesNear(battle, user, this.radius)) {
+        const healed = Math.max(0, Math.min(p.maxHp - p.hp, rollPower(user, this, this.heal)));
+        p.hp += healed;
+        lines.push(`🌷 ${p.name} foi envolvido pelas pétalas: ❤️ +${healed} de vida.`);
+      }
+      return lines.join(NL);
+    },
+    minLevel: 8, after: 'flor_do_canteiro',
+  },
+  // Vestido de flores com asas: cura forte em si mesmo e libera o Paraíso
+  manto_de_cura_floral_da_princesa: {
+    id: 'manto_de_cura_floral_da_princesa', name: 'Manto de Cura Floral da Princesa', description: 'Reveste-se de trepadeiras e flores num vestido com ornamentos em forma de asas e canaliza a mana para curar depressa até ferimentos críticos. Ação bônus que cura muito a sua vida; o Manto dura 4 turnos e libera o Paraíso de Cura Floral.', actionText: 'Manto de Cura Floral da Princesa', gif: 'plantas_manto_de_cura_floral_da_princesa.gif', grimoire: 'plantas', magic: true,
+    type: 'bonus', attribute: 'magiaCura', manaCost: 38, cooldown: 4, heal: [22, 30],
+    active: { emoji: '👑', turns: 4 },
+    use(battle, user) {
+      const healed = Math.max(0, Math.min(user.maxHp - user.hp, rollPower(user, this, this.heal)));
+      user.hp += healed;
+      return `👑 ${user.name} vestiu o **Manto de Cura Floral da Princesa**: ❤️ +${healed} de vida.`;
+    },
+    minLevel: 18, after: 'berco_de_flores_onirico_de_cura',
+  },
+  // Grande círculo com raízes: flores brotam perto dos feridos. Só com o Manto vestido
+  paraiso_de_cura_floral_da_princesa: {
+    id: 'paraiso_de_cura_floral_da_princesa', name: 'Paraíso de Cura Floral da Princesa', description: 'Vestindo o Manto, cria um grande círculo mágico e estende pequenas raízes pelo chão, e flores brotam perto das pessoas feridas, curando-as. Gasta a ação de ataque: cura muito você e todos os aliados a até 5 casas; exige o Manto de Cura Floral ativo.', actionText: 'Paraíso de Cura Floral da Princesa', gif: 'plantas_paraiso_de_cura_floral_da_princesa.gif', grimoire: 'plantas', magic: true,
+    type: 'bonus', usesAttack: true, attribute: 'magiaCura', manaCost: 60, cooldown: 5, radius: 5, heal: [22, 32],
+    requiresActive: 'manto_de_cura_floral_da_princesa',
+    use(battle, user) {
+      const lines = [`🌺 ${user.name} abriu o **Paraíso de Cura Floral**.`];
+      for (const p of alliesNear(battle, user, this.radius)) {
+        const healed = Math.max(0, Math.min(p.maxHp - p.hp, rollPower(user, this, this.heal)));
+        p.hp += healed;
+        lines.push(`💐 Flores brotaram perto de ${p.name}: ❤️ +${healed} de vida.`);
+      }
+      return lines.join(NL);
+    },
+    minLevel: 30, after: 'manto_de_cura_floral_da_princesa',
+  },
+
+  // ---- Grimório do Fogo (COMUM) ----
+  // Bolas de fogo que explodem, punhos e rajadas, espirais que queimam, os leões, amarras que atordoam, bombas-relógio,
+  // a corrente que divide a mana, o Leopardo invocado e as chamas que curam. Escala de atributo da raridade (1x).
+  // Com 19 magias, sem ranks.
+  // Árvore: Bola de Fogo Explosiva -> { Calidos Brachium -> Encarnação -> Barragem -> Purgatório },
+  //         { Chamas Espirais -> Chamas Espiral Profundas -> Arremesso Caótico },
+  //         { Leo Palma -> Amarras de Chamas -> Duelo da Corrente de Almas ; Leo Palma -> Leopardo -> Leo Rugiens },
+  //         { Ignis Columna -> Cruz de Chamas -> Rajada Bomba-Relógio -> Bola de Fogo Gigantesca }, { Luz Santa -> Manto da Fênix }.
+  // A raiz: explode e, mesmo cortada, os estilhaços acertam
+  bola_de_fogo_explosiva: {
+    id: 'bola_de_fogo_explosiva', name: 'Bola de Fogo Explosiva', description: 'Gera uma grande bola de fogo, comprime na palma e a lança; no contato ela explode e, mesmo cortada, ainda acerta com os estilhaços. Ataque de médio alcance cuja explosão atinge quem estiver colado no alvo e passa um pouco do Bloqueio.', actionText: 'Bola de Fogo Explosiva', gif: 'fogo_bola_de_fogo_explosiva.gif', grimoire: 'fogo', magic: true, element: 'fogo',
+    type: 'attack', range: 3, damage: [9, 13], attribute: 'magiaAtaque', manaCost: 18, splash: { radius: 1, share: 0.4 }, pierceBlock: 0.25,
+    pierceText: '🔥 Os estilhaços da bola de fogo passaram pela defesa.',
+    minLevel: 4, // raiz da árvore do Fogo
+  },
+  // Soco envolto em chamas, corpo a corpo
+  calidos_brachium: {
+    id: 'calidos_brachium', name: 'Calidos Brachium', description: 'Envolve o punho numa aura flamejante e soca o oponente, cobrindo-o de chamas. Ataque corpo a corpo, barato, que deixa o alvo com Queimadura.', actionText: 'Calidos Brachium', gif: 'fogo_calidos_brachium.gif', grimoire: 'fogo', magic: true, element: 'fogo',
+    type: 'attack', range: 1, damage: [11, 15], attribute: 'magiaMaldicao', manaCost: 16,
+    applies: [{ effect: 'queimadura', turns: 3, to: 'enemy' }],
+    minLevel: 6, after: 'bola_de_fogo_explosiva',
+  },
+  // Assimila a magia de fogo no corpo: força enorme
+  encarnacao_do_fogo_infernal: {
+    id: 'encarnacao_do_fogo_infernal', name: 'Encarnação do Fogo Infernal', description: 'Assimila uma grande quantidade de Magia de Fogo no corpo, que brilha como se você tivesse virado a própria chama, com a força muito ampliada. Ação bônus: +10 de dano por 3 turnos.', actionText: 'Encarnação do Fogo Infernal', gif: 'fogo_encarnacao_do_fogo_infernal.gif', grimoire: 'fogo', magic: true,
+    type: 'bonus', attribute: 'magiaReforco', manaCost: 42, cooldown: 5,
+    active: { emoji: '😈', turns: 3, mods: { damageBonus: 10 } },
+    minLevel: 18, after: 'calidos_brachium',
+  },
+  // Rajadas de fogo vindas de várias direções
+  calidos_brachium_barragem: {
+    id: 'calidos_brachium_barragem', name: 'Calidos Brachium: Barragem', description: 'Toma o controle da mana ao redor e espanca o alvo com rajadas de fogo vindas de várias direções, num fluxo difícil de escapar ou defender. Ataque de médio alcance, difícil de esquivar e que passa por parte do Bloqueio.', actionText: 'Calidos Brachium: Barragem', gif: 'fogo_calidos_brachium_barragem.gif', grimoire: 'fogo', magic: true, element: 'fogo',
+    type: 'attack', range: 3, damage: [16, 22], attribute: 'magiaAtaque', manaCost: 38, cooldown: 2, dodgePenalty: 0.3, pierceBlock: 0.35,
+    pierceText: '🔥 As rajadas vieram por todos os lados e furaram a defesa.',
+    minLevel: 28, after: 'encarnacao_do_fogo_infernal',
+  },
+  // Rajada de socos em chamas azuis: devastadora, mas cobra do corpo
+  purgatorio_de_calidus_brachium: {
+    id: 'purgatorio_de_calidus_brachium', name: 'Purgatório de Calidus Brachium', description: 'Toma o controle da mana ao redor e despeja toda a força numa rajada de socos que cobre a área de chamas azuis, capazes de incinerar pedra; o esforço piora ferimentos e pode deixar você indefeso. Ataque enorme em área com Queimadura; consome 8% da sua vida e pode deixar você Paralisado.', actionText: 'Purgatório de Calidus Brachium', gif: 'fogo_purgatorio_de_calidus_brachium.gif', grimoire: 'fogo', magic: true, element: 'fogo',
+    type: 'attack', range: 3, damage: [24, 33], attribute: 'magiaMaldicao', manaCost: 62, cooldown: 5, hpCost: 0.08, splash: { radius: 2, share: 0.6 },
+    applies: [{ effect: 'queimadura', turns: 3, power: 3, to: 'enemy' }, { effect: 'paralisado', turns: 2, chance: 0.5, to: 'self' }],
+    minLevel: 40, after: 'calidos_brachium_barragem',
+  },
+  // Tornado de chamas saindo das palmas
+  chamas_espirais: {
+    id: 'chamas_espirais', name: 'Chamas Espirais', description: 'Gera chamas nas palmas que saem em espiral numa explosão em forma de tornado, capaz de incinerar o que estiver no caminho. Ataque de médio alcance que deixa o alvo com Queimadura.', actionText: 'Chamas Espirais', gif: 'fogo_chamas_espirais.gif', grimoire: 'fogo', magic: true, element: 'fogo',
+    type: 'attack', range: 3, damage: [11, 15], attribute: 'magiaMaldicao', manaCost: 24, cooldown: 1,
+    applies: [{ effect: 'queimadura', turns: 3, to: 'enemy' }],
+    minLevel: 10, after: 'bola_de_fogo_explosiva',
+  },
+  // Espiral maior, de longo alcance, com vários círculos
+  chamas_espiral_profundas: {
+    id: 'chamas_espiral_profundas', name: 'Chamas Espiral Profundas', description: 'Cria uma matriz de mana natural que gera uma Chama Espiral maior, que se estende por grandes distâncias, com vários círculos para atacar vários alvos. Ataque de longo alcance que atinge quem estiver perto do alvo e queima todos.', actionText: 'Chamas Espiral Profundas', gif: 'fogo_chamas_espiral_profundas.gif', grimoire: 'fogo', magic: true, element: 'fogo',
+    type: 'attack', range: 5, damage: [14, 20], attribute: 'magiaMaldicao', manaCost: 40, cooldown: 3, splash: { radius: 2, share: 0.6 }, splashApplies: true,
+    applies: [{ effect: 'queimadura', turns: 3, power: 3, to: 'enemy' }],
+    minLevel: 24, after: 'chamas_espirais',
+  },
+  // Bolas de fogo espalhadas numa área ampla, com fogo que não apaga fácil
+  arremesso_caotico_da_prisao_da_morte: {
+    id: 'arremesso_caotico_da_prisao_da_morte', name: 'Arremesso Caótico da Prisão da Morte', description: 'Envolto num manto de fogo, concentra a aura numa esfera e a lança; ela se divide em várias bolas que explodem numa área ampla, e esse fogo demora a se apagar. Gasta a ação de ataque: atinge todos os inimigos a até 5 casas e deixa uma Queimadura longa.', actionText: 'Arremesso Caótico da Prisão da Morte', gif: 'fogo_arremesso_caotico_da_prisao_da_morte.gif', grimoire: 'fogo', magic: true, element: 'fogo',
+    type: 'bonus', usesAttack: true, attribute: 'magiaMaldicao', manaCost: 58, cooldown: 4, area: { radius: 5 }, damage: [14, 20],
+    applies: [{ effect: 'queimadura', turns: 5, power: 3, to: 'enemy' }],
+    use(battle, user) {
+      const lines = [`☄️ O **Arremesso Caótico** de ${user.name} se dividiu em bolas de fogo por toda a área.`];
+      for (const foe of foesInArea(battle, user, this.area.radius)) {
+        lines.push(`💥 ${foe.name} foi atingido (**${hitWithMagic(this, user, foe)}** de dano).`, ...fx.onHit(foe, this.element));
+      }
+      lines.push(...hitSummonsInArea(this, battle, user, this.area.radius));
+      return lines.join(NL);
+    },
+    minLevel: 36, after: 'chamas_espiral_profundas',
+  },
+  // Palmas de leão de fogo ao redor do alvo, para imobilizá-lo
+  leo_palma: {
+    id: 'leo_palma', name: 'Leo Palma', description: 'Conjura várias palmas de leão feitas de fogo ao redor do alvo e as manipula à vontade para imobilizá-lo. Ataque de médio alcance, de pouco dano, que deixa o alvo Imobilizado.', actionText: 'Leo Palma', gif: 'fogo_leo_palma.gif', grimoire: 'fogo', magic: true, element: 'fogo',
+    type: 'attack', range: 3, damage: [7, 11], attribute: 'magiaRestricao', manaCost: 34, cooldown: 4,
+    applies: [{ effect: 'imobilizado', turns: 2, to: 'enemy' }],
+    minLevel: 12, after: 'bola_de_fogo_explosiva',
+  },
+  // Corda de fogo que aproveita o fogo já presente
+  formacao_de_amarras_de_chamas: {
+    id: 'formacao_de_amarras_de_chamas', name: 'Formação de Amarras de Chamas', description: 'Cria uma corda de fogo que se enrola no alvo e aproveita o fogo do ambiente, por isso costuma vir depois de outros ataques de fogo. Ataque de médio alcance que deixa o alvo Preso e pode Atordoá-lo; se ele já estiver em Queimadura, o atordoamento é certo.', actionText: 'Formação de Amarras de Chamas', gif: 'fogo_formacao_de_amarras_de_chamas.gif', grimoire: 'fogo', magic: true, element: 'fogo',
+    type: 'attack', range: 3, damage: [8, 12], attribute: 'magiaRestricao', manaCost: 36, cooldown: 4,
+    applies: [{ effect: 'preso', turns: 2, to: 'enemy' }, { effect: 'atordoado', turns: 1, chance: 0.4, to: 'enemy' }],
+    ifBurning: [{ effect: 'atordoado', turns: 1, to: 'enemy' }],
+    minLevel: 16, after: 'leo_palma',
+  },
+  // Corrente que liga os peitos: divide a mana e prende os dois frente a frente
+  duelo_da_corrente_de_almas: {
+    id: 'duelo_da_corrente_de_almas', name: 'Duelo da Corrente de Almas', description: 'Feitiço secreto: uma corrente de fogo indestrutível liga o seu peito ao do alvo, nivela o poder dos dois e impede a fuga, para um mago mais fraco encarar um muito mais forte. Ação bônus: puxa o alvo para o seu lado, divide a mana, aproxima a vida máxima e os atributos dos dois e os deixa Presos por 4 turnos, num duelo em que ninguém de fora interfere.', actionText: 'Duelo da Corrente de Almas', gif: 'fogo_duelo_da_corrente_de_almas.gif', grimoire: 'fogo', magic: true,
+    type: 'bonus', attribute: 'magiaRestricao', manaCost: 20, cooldown: 8, targetRange: 3, soulChain: 4,
+    canUse: (battle, user, foe) => (user.duel || foe.duel ? 'Um dos dois já está num duelo.' : null),
+    use(battle, user, foe) {
+      const { pullTo, startDuel } = require('./battle'); // aqui dentro: battle.js já depende deste arquivo
+      const half = Math.floor((user.mana + foe.mana) / 2);
+      user.mana = Math.min(user.maxMana, half);
+      foe.mana = Math.min(foe.maxMana, half);
+      const lines = [`⛓️ ${user.name} ligou o próprio peito ao de ${foe.name} com a **Corrente de Almas**.`,
+        ...(distance(user.pos, foe.pos) > 1 ? pullTo(battle, user, foe, { pullText: (me, t) => `🔥 A corrente arrastou ${t.name} até ${me.name}.` }) : []),
+        `🔷 A mana dos dois foi somada e dividida: ${user.name} ficou com ${user.mana} e ${foe.name} com ${foe.mana}.`];
+      // +1 em você: o seu turno atual já conta
+      lines.push(...startDuel(battle, user, foe, this.soulChain + 1));
+      lines.push(fx.applyEffect(foe, 'preso', { turns: this.soulChain }), fx.applyEffect(user, 'preso', { turns: this.soulChain + 1 }));
+      return lines.join(NL);
+    },
+    minLevel: 22, after: 'formacao_de_amarras_de_chamas',
+  },
+  // Leopardo de fogo que obedece como uma criatura viva
+  leopardo_da_luz_guia: {
+    id: 'leopardo_da_luz_guia', name: 'Leopardo da Luz Guia', description: 'Manifesta um leopardo feito de fogo, capaz de cumprir qualquer comando como se fosse uma criatura viva. Ação bônus que invoca o leopardo no mapa: ele persegue e ataca o inimigo, queimando-o.', actionText: 'Leopardo da Luz Guia', gif: 'fogo_leopardo_da_luz_guia.gif', grimoire: 'fogo', magic: true,
+    type: 'bonus', attribute: 'magiaCriacao', manaCost: 40, cooldown: 5,
+    summon: {
+      count: 1, hp: 40, damage: [7, 11], share: 0.5, label: 'Leopardo da Luz Guia', icon: 'leopardo_da_luz_guia.png', emoji: '🐆', remains: 'brasas',
+      applies: [{ effect: 'queimadura', turns: 2 }],
+      text: (owner, n, hp) => (n
+        ? `🐆 ${owner.name} manifestou um **Leopardo da Luz Guia**, com ${hp} de vida. Ele caça os inimigos até ser destruído.`
+        : `🐆 As chamas de ${owner.name} não encontraram espaço livre para formar o leopardo.`),
+    },
+    minLevel: 20, after: 'leo_palma',
+  },
+  // Leão gigante de fogo que ruge uma explosão em área enorme
+  leo_rugiens: {
+    id: 'leo_rugiens', name: 'Leo Rugiens', description: 'Gera uma massa de fogo em forma de leão, grande o bastante para ser montado, e o comanda a soltar da boca uma explosão que incinera tudo no caminho. Ataque de médio alcance, muito forte, que atinge quem estiver até 2 casas do alvo.', actionText: 'Leo Rugiens', gif: 'fogo_leo_rugiens.gif', grimoire: 'fogo', magic: true, element: 'fogo',
+    type: 'attack', range: 3, damage: [20, 28], attribute: 'magiaAtaque', manaCost: 56, cooldown: 4, splash: { radius: 2, share: 0.8 },
+    minLevel: 34, after: 'leopardo_da_luz_guia',
+  },
+  // Pilar de chamas em espiral que aguenta golpes velozes
+  ignis_columna: {
+    id: 'ignis_columna', name: 'Ignis Columna', description: 'Ergue ao seu redor um pilar de chamas espiraladas que protege até de cima e resiste a ataques de alta velocidade sem se quebrar. Reação de bloqueio, mais forte contra golpes difíceis de esquivar, e nada passa pelas brechas.', actionText: 'Ignis Columna', gif: 'fogo_ignis_columna.gif', grimoire: 'fogo', magic: true,
+    type: 'reaction', kind: 'block', absorb: [9, 13], attribute: 'magiaDefesa', manaCost: 24, cooldown: 1, emoji: '🔥', ignoresPierce: true, speedBonus: 1.35,
+    minLevel: 8, after: 'bola_de_fogo_explosiva',
+  },
+  // Explosões que formam uma cruz e ficam como escudo
+  cruz_de_chamas_brilhante: {
+    id: 'cruz_de_chamas_brilhante', name: 'Cruz de Chamas Brilhante', description: 'Cria várias pequenas explosões que juntas formam uma grande cruz, que também serve de escudo. Ataque de médio alcance que atinge quem estiver colado no alvo e deixa a cruz protegendo você (reduz o dano recebido).', actionText: 'Cruz de Chamas Brilhante', gif: 'fogo_cruz_de_chamas_brilhante.gif', grimoire: 'fogo', magic: true, element: 'fogo',
+    type: 'attack', range: 3, damage: [11, 16], attribute: 'magiaAtaque', manaCost: 30, cooldown: 2, splash: { radius: 1, share: 0.5 },
+    active: { emoji: '✝️', turns: 2, mods: { damageResist: 0.2 } },
+    minLevel: 14, after: 'ignis_columna',
+  },
+  // Chuva de bolas de fogo que só explodem depois
+  rajada_explosiva_de_bomba_relogio: {
+    id: 'rajada_explosiva_de_bomba_relogio', name: 'Rajada Explosiva de Bomba-Relógio', description: 'Lança uma chuva de bolas de fogo sobre uma área grande, que só explodem depois de um tempo definido. Gasta a ação de ataque: marca no mapa a área a até 1 casa do alvo, que explode no fim do seu próximo turno e atinge os inimigos que ainda estiverem nela.', actionText: 'Rajada Explosiva de Bomba-Relógio', gif: 'fogo_rajada_explosiva_de_bomba_relogio.gif', grimoire: 'fogo', magic: true, element: 'fogo',
+    type: 'bonus', usesAttack: true, attribute: 'magiaAtaque', manaCost: 46, cooldown: 4, targetRange: 5, damage: [24, 34], bomb: { radius: 1, fuse: 2 },
+    use(battle, user, foe) {
+      (battle.bombs ??= []).push({ ownerId: user.id, name: this.name, element: this.element, pos: { ...foe.pos }, radius: this.bomb.radius, fuse: this.bomb.fuse, raw: rollMagic(this, user) });
+      return `💣 ${user.name} fez chover bolas de fogo ao redor de ${foe.name}. A área marcada no mapa **explode no fim do próximo turno de ${user.name}**: saiam dela!`;
+    },
+    minLevel: 22, after: 'cruz_de_chamas_brilhante',
+  },
+  // A maior explosão do Fogo
+  bola_de_fogo_explosiva_gigantesca: {
+    id: 'bola_de_fogo_explosiva_gigantesca', name: 'Bola de Fogo Explosiva Gigantesca', description: 'Concentra numa das mãos uma bola de fogo gigante e a lança no alvo; a explosão é capaz de destruir uma cidade. Ataque de curto alcance, o mais devastador do Fogo, que atinge quem estiver até 3 casas do alvo.', actionText: 'Bola de Fogo Explosiva Gigantesca', gif: 'fogo_bola_de_fogo_explosiva_gigantesca.gif', grimoire: 'fogo', magic: true, element: 'fogo',
+    type: 'attack', range: 2, damage: [28, 38], attribute: 'magiaAtaque', manaCost: 70, cooldown: 5, splash: { radius: 3, share: 0.6 },
+    cost: 5,
+    minLevel: 42, after: 'rajada_explosiva_de_bomba_relogio',
+  },
+  // Velas flutuantes que cicatrizam as feridas de um grupo
+  luz_santa_calmante: {
+    id: 'luz_santa_calmante', name: 'Luz Santa Calmante', description: 'Manifesta várias velas de brilho suave que flutuam ao redor, e as feridas cicatrizam soltando vapor; dá para usar num grande grupo. Ação bônus que cura você e todos os aliados a até 4 casas.', actionText: 'Luz Santa Calmante', gif: 'fogo_luz_santa_calmante.gif', grimoire: 'fogo', magic: true,
+    type: 'bonus', attribute: 'magiaCura', manaCost: 34, cooldown: 3, radius: 4, heal: [10, 15],
+    use(battle, user) {
+      const lines = [`🕯️ ${user.name} acendeu a **Luz Santa Calmante**.`];
+      for (const p of alliesNear(battle, user, this.radius)) {
+        const healed = Math.max(0, Math.min(p.maxHp - p.hp, rollPower(user, this, this.heal)));
+        p.hp += healed;
+        lines.push(`✨ As feridas de ${p.name} cicatrizaram: ❤️ +${healed} de vida.`);
+      }
+      return lines.join(NL);
+    },
+    minLevel: 10, after: 'bola_de_fogo_explosiva',
+  },
+  // Chamas que curam aos poucos, em você e num aliado ao mesmo tempo
+  manto_da_fenix: {
+    id: 'manto_da_fenix', name: 'Manto da Fênix', description: 'Envolve o corpo em chamas que, enquanto queimam, curam os ferimentos e restauram a resistência; pode ir em outra pessoa ou ser dividido com ela. Ação bônus em você, e também no aliado escolhido (opção alvo): recupera vida e energia no fim dos próximos 3 turnos. Um golpe de água apaga o manto.', actionText: 'Manto da Fênix', gif: 'fogo_manto_da_fenix.gif', grimoire: 'fogo', magic: true,
+    type: 'bonus', attribute: 'magiaCura', manaCost: 40, cooldown: 5, allyRange: 3, heal: [7, 11],
+    allyActive: { id: 'manto_da_fenix', name: 'Manto da Fênix', emoji: '🪶', turns: 3, regen: { energy: 12 }, endsOnElement: 'agua' },
+    use(battle, user, target) {
+      const lines = [`🪶 ${user.name} acendeu o **Manto da Fênix**${target === user ? '' : ` e o dividiu com ${target.name}`}.`];
+      for (const p of new Set([user, target])) {
+        lines.push(fx.setActive(p, { ...this.allyActive, regen: { ...this.allyActive.regen, hp: rollPower(user, this, this.heal) } }));
+      }
+      return lines.join(NL);
+    },
+    minLevel: 22, after: 'luz_santa_calmante',
   },
 };
 

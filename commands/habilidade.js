@@ -1,6 +1,6 @@
 const { SlashCommandBuilder } = require('discord.js');
 const { getBattle, currentPlayer, enemiesOf, needsTarget, findPlayer, abilitiesOf, abilityOf, ownedIds, hpCostOf, planBonus, applyBonus, boostMovement, enemySummons, summonDistance, abilityCost, resourceLabel, resourceOf, canAfford, spend } = require('../src/combat/battle');
-const { getMods, applyAbilityEffects, applyAbilityActive, hasActive, removeActive } = require('../src/combat/effects');
+const { canReach, getMods, applyAbilityEffects, applyAbilityActive, hasActive, removeActive } = require('../src/combat/effects');
 const { panelPayload, asEdit } = require('../src/combat/render');
 const { playAction } = require('../src/combat/actions');
 const { typeLabel, getAbility } = require('../src/combat/abilities');
@@ -145,16 +145,25 @@ module.exports = {
 
     // O alvo: o jogador marcado em `alvo` ou, se só restar um inimigo vivo, ele mesmo
     let foe = null;
-    if (needsTarget(ability)) {
+    if (ability.allyRange !== undefined) {
+      // `allyRange` (Pólen Mágico): vai em você (sem `alvo`) ou num aliado de pé dentro desse alcance
+      const picked = interaction.options.getUser('alvo');
+      foe = picked ? battle.players.find(p => p.id === picked.id && p.team === me.team && p.hp > 0 && canReach(me, p)) : me;
+      if (!foe) return fail(interaction, `**${ability.name}** só pode ser usada em você ou num aliado que ainda está de pé.`);
+      if (foe !== me && distance(me.pos, foe.pos) > ability.allyRange) return fail(interaction, `Aliado fora de alcance: **${ability.name}** alcança ${ability.allyRange} casas (sem diagonal).`);
+    } else if (needsTarget(ability)) {
       const enemies = enemiesOf(battle, me);
       const picked = interaction.options.getUser('alvo');
       // `targetsAllies` (Captura de Fumaça): o alvo também pode ser um aliado
-      const allies = ability.targetsAllies ? battle.players.filter(p => p !== me && p.team === me.team && p.hp > 0) : [];
+      const allies = ability.targetsAllies ? battle.players.filter(p => p !== me && p.team === me.team && p.hp > 0 && canReach(me, p)) : [];
       if (picked) {
         foe = [...enemies, ...allies].find(e => e.id === picked.id);
+        if (!foe && findPlayer(battle, picked.id) && !canReach(me, findPlayer(battle, picked.id))) return fail(interaction, 'A **Corrente de Almas** isola esse duelo: você não alcança esse jogador agora.');
         if (!foe) return fail(interaction, ability.targetsAllies ? 'O alvo precisa ser um aliado ou inimigo que ainda está de pé na batalha.' : 'O alvo precisa ser um inimigo que ainda está de pé na batalha.');
       } else if (enemies.length === 1) {
         foe = enemies[0];
+      } else if (!enemies.length) {
+        return fail(interaction, 'Os inimigos estão presos num **Duelo da Corrente de Almas**: você não consegue alcançá-los.');
       } else {
         return fail(interaction, `Há mais de um inimigo: escolha em quem usar **${ability.name}** na opção \`alvo\`.`);
       }

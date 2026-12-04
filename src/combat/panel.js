@@ -4,6 +4,7 @@ const {
   guardOptions, decoyFor,
 } = require('./battle');
 const { getMods, emojiOf } = require('./effects');
+const { canReach } = require('./effects');
 const { panelPayload, asEdit } = require('./render');
 const { playAction } = require('./actions');
 const { formatCoord, distance } = require('./grid');
@@ -79,7 +80,7 @@ async function endTurn(battle, me, interaction) {
   }
   const defender = attack && findPlayer(battle, battle.turn.queuedTargetId);
 
-  if (!attack || !defender || defender.hp <= 0 || distance(me.pos, defender.pos) > attack.range) {
+  if (!attack || !defender || defender.hp <= 0 || !canReach(me, defender) || distance(me.pos, defender.pos) > attack.range) {
     await interaction.deferUpdate();
     const miss = attack ? ` O ataque **${attack.name}** não alcançou o alvo.` : '';
     return passTurn(battle, `⏭️ ${me.name} encerrou o turno.${miss}`);

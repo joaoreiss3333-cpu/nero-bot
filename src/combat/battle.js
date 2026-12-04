@@ -109,7 +109,7 @@ function endBattle(battle) {
 
 const currentPlayer = b => b.players[b.current];
 const isAlive = p => p.hp > 0;
-const enemiesOf = (b, player) => b.players.filter(p => p.team !== player.team && isAlive(p));
+const enemiesOf = (b, player) => b.players.filter(p => p.team !== player.team && isAlive(p) && fx.canReach(player, p));
 const alliesOf = (b, player) => b.players.filter(p => p.team === player.team && p !== player && isAlive(p));
 const findPlayer = (b, id) => b.players.find(p => p.id === id);
 
@@ -133,6 +133,7 @@ function collectFallen(battle) {
   for (const p of battle.players) {
     if (p.hp > 0 || p.fallen) continue;
     p.fallen = true;
+    lines.push(...endDuel(battle, p)); // a corrente se desfaz quando um dos dois cai
     lines.push(`☠️ **${p.name}** foi derrotado!`);
   }
   battle.summons = (battle.summons ?? []).filter(s => battle.players.find(p => p.id === s.ownerId)?.hp > 0);
@@ -200,7 +201,7 @@ function reactionBlock(player, reaction, attack) {
 function guardOptions(battle, defender, attack) {
   const options = [];
   for (const guardian of battle.players) {
-    if (guardian === defender || guardian.team !== defender.team || guardian.hp <= 0 || !guardian.pos || !defender.pos) continue;
+    if (guardian === defender || guardian.team !== defender.team || guardian.hp <= 0 || !guardian.pos || !defender.pos || !fx.canReach(guardian, defender)) continue;
     for (const reaction of abilitiesOf(guardian, 'reaction')) {
       if (!reaction.guardsAllies || distance(guardian.pos, defender.pos) > reaction.guardsAllies) continue;
       if (!reactionBlock(guardian, reaction, attack)) options.push({ guardian, reaction });
@@ -358,7 +359,10 @@ function decoyFor(battle, defender) {
 const summonTakes = (summon, damage) => Math.max(1, Math.round(damage * (1 - (summon.armor ?? 0))));
 
 // Invocações inimigas de `player` (as que ele pode atacar)
-const enemySummons = (battle, player) => (battle.summons ?? []).filter(s => battle.players.find(p => p.id === s.ownerId)?.team !== player.team);
+const enemySummons = (battle, player) => (battle.summons ?? []).filter(s => {
+  const owner = battle.players.find(p => p.id === s.ownerId);
+  return !owner || (owner.team !== player.team && fx.canReach(player, owner));
+});
 
 // Tira `damage` da vida de uma invocação atingida de raspão (área ou respingo). Retorna as linhas do log.
 function damageSummon(battle, summon, damage) {
@@ -499,6 +503,71 @@ function runSummons(battle, owner) {
   return { lines };
 }
 
+// Bombas-relógio (`battle.bombs`, Rajada Explosiva): o pavio conta nos fins de turno do dono; quando acaba, os inimigos e
+// invocações inimigas que ainda estiverem na área levam o dano (sem reação). Retorna as linhas do log.
+function runBombs(battle, owner) {
+  const lines = [];
+  for (const bomb of (battle.bombs ?? []).filter(b => b.ownerId === owner.id)) {
+    if (--bomb.fuse > 0) continue;
+    battle.bombs = battle.bombs.filter(b => b !== bomb);
+    if (owner.hp <= 0) continue;
+    const hit = enemiesOf(battle, owner).filter(e => distance(e.pos, bomb.pos) <= bomb.radius);
+    const summons = enemySummons(battle, owner).filter(s => summonDistance(s, bomb.pos) <= bomb.radius);
+    lines.push(`💥 A **${bomb.name}** de ${owner.name} explodiu${hit.length || summons.length ? '!' : ', mas não havia mais ninguém na área.'}`);
+    for (const foe of hit) {
+      const resist = Math.min(C.DAMAGE_RESIST_CAP, fx.getMods(foe).damageResist + fx.getMods(foe).magicResist + bodyResist(foe));
+      const damage = Math.max(1, Math.round(bomb.raw * (1 - resist)));
+      foe.hp = Math.max(0, foe.hp - damage);
+      lines.push(`🔥 ${foe.name} sofreu **${damage}** de dano.`, ...fx.onHit(foe, bomb.element));
+    }
+    for (const s of summons) lines.push(...damageSummon(battle, s, Math.max(1, Math.round(bomb.raw))));
+  }
+  return lines;
+}
+
+// ---- Duelo da Corrente de Almas ----
+// Enquanto a corrente durar, a vida máxima e os atributos dos dois andam rumo à média (config.SOUL_DUEL_EQUALIZE), para o
+// mais fraco poder enfrentar o mais forte. A vida atual acompanha em porcentagem (ligar não cura nem fere ninguém), e
+// ninguém de fora alcança os dois (effects.canReach). O tempo conta nos turnos de quem lançou; quando acaba, ou um dos
+// dois cai, tudo volta ao normal.
+function resizeHp(player, maxHp) {
+  const ratio = maxHp / player.maxHp;
+  const scale = hp => (hp > 0 ? Math.min(maxHp, Math.max(1, Math.round(hp * ratio))) : 0);
+  player.hp = scale(player.hp);
+  player.hpHistory = (player.hpHistory ?? []).map(scale);
+  player.maxHp = maxHp;
+}
+
+function startDuel(battle, caster, foe, turns) {
+  const toward = (own, other) => Math.round(own + ((own + other) / 2 - own) * C.SOUL_DUEL_EQUALIZE);
+  const before = [caster, foe].map(p => ({ maxHp: p.maxHp, attrs: { ...p.attrs } }));
+  const keys = new Set(before.flatMap(b => Object.keys(b.attrs)));
+  const lines = [];
+  [caster, foe].forEach((p, i) => {
+    const own = before[i], other = before[1 - i];
+    const original = { maxHp: p.maxHp, attrs: p.attrs };
+    p.attrs = Object.fromEntries([...keys].map(k => [k, toward(own.attrs[k] ?? 0, other.attrs[k] ?? 0)]));
+    resizeHp(p, toward(own.maxHp, other.maxHp));
+    p.duel = { with: (i ? caster : foe).id, original, turns: i ? undefined : turns };
+    fx.setActive(p, { id: 'duelo_da_corrente_de_almas', name: 'Duelo da Corrente de Almas', emoji: '⛓️', turns: Infinity });
+    lines.push(`⚖️ ${p.name}: vida máxima ${own.maxHp} → **${p.maxHp}** (❤️ ${p.hp}).`);
+  });
+  lines.push('Os atributos dos dois se aproximaram, e ninguém de fora consegue interferir no duelo.');
+  return lines;
+}
+
+function endDuel(battle, player) {
+  if (!player.duel) return [];
+  const pair = [player, battle.players.find(p => p.id === player.duel.with)].filter(p => p?.duel);
+  for (const p of pair) {
+    p.attrs = p.duel.original.attrs;
+    resizeHp(p, p.duel.original.maxHp);
+    delete p.duel;
+    fx.removeActive(p, 'duelo_da_corrente_de_almas');
+  }
+  return [`⛓️ A **Corrente de Almas** se desfez: ${pair.map(p => p.name).join(' e ')} voltaram à força normal.`];
+}
+
 // Teletransporta `target` para uma casa livre aleatória a pelo menos `minDist` casas de `from`. Retorna true se moveu.
 function displaceFar(battle, target, from, minDist) {
   const options = freeCellsNear(battle, from, target).filter(c => distance(c, from) >= minDist);
@@ -614,14 +683,23 @@ function resolveAttack(attacker, defender, attack, reaction, battle, guardian = 
       // `weakVsSplash` (Parede Armada do Castelo de Aço): o muro só cobre uma direção, então golpes que se espalham (`splash`) passam pelos lados
       const spread = reaction.weakVsSplash && attack.splash ? reaction.weakVsSplash : 1;
       // `pierceBlock` (Dança das Belas Lâminas de Cerejeira): parte do golpe passa pelas brechas e a defesa segura menos
-      const gaps = 1 - (attack.pierceBlock ?? 0);
-      const absorbed = Math.min(damage, Math.round((rand(reaction.absorb) + attributeBonus(reactor, reaction, C.DEFENSE_PER_POINT)) * cloverMult(reactor, reaction) * physical * spread * gaps));
+      // `ignoresPierce` (Ninho do Dragão do Mar): nada passa pelas brechas dessa defesa
+      const gaps = reaction.ignoresPierce ? 1 : 1 - (attack.pierceBlock ?? 0);
+      // `elementBonus` (Escudo do Deus do Mar): absorve mais contra magia de certo elemento
+      const element = (reaction.elementBonus?.[attack.element] ?? 1)
+        * (reaction.speedBonus && attack.dodgePenalty > 0 ? reaction.speedBonus : 1); // `speedBonus` (Ignis Columna): contra golpes velozes
+      const absorbed = Math.min(damage, Math.round((rand(reaction.absorb) + attributeBonus(reactor, reaction, C.DEFENSE_PER_POINT)) * cloverMult(reactor, reaction) * physical * element * spread * gaps));
       damage -= absorbed;
       log += guardian
         ? `\n${reaction.emoji} ${guardian.name} usou **${reaction.name}** para proteger ${defender.name} e absorveu ${absorbed} de dano.`
         : `\n${reaction.emoji} ${defender.name} usou **${reaction.name}** e absorveu ${absorbed} de dano.`;
       if (spread < 1) log += `\n↔️ **${attack.name}** veio de vários lados: o muro só segurou uma parte.`;
       if (gaps < 1) log += `\n${attack.pierceText ?? `🗡️ Parte de **${attack.name}** passou pelas brechas da defesa.`}`;
+      // `active` num bloqueio (Berço e Ninho do Dragão do Mar): a ativa liga em quem foi protegido e em quem protegeu
+      for (const p of new Set([defender, reactor])) {
+        const line = fx.applyAbilityActive(reaction, p, reactor);
+        if (line) log += `\n${line}`;
+      }
       // `pushAttacker` (Imperador do Vento Cortante: Indisposição): a defesa joga quem atacou para longe
       if (battle && reaction.pushAttacker && attacker.pos && reactor.pos) {
         log += `\n${pushAway(battle, reactor, attacker, reaction.pushAttacker).join('\n')}`;
@@ -659,7 +737,10 @@ function resolveAttack(attacker, defender, attack, reaction, battle, guardian = 
 
   // Efeitos: só se o golpe causou dano e o alvo continua de pé (o golpe também pode acordar/descongelar o alvo)
   if (damage > 0 && defender.hp > 0) {
+    const burning = fx.hasEffect(defender, 'queimadura'); // antes do golpe aplicar a dele
     const lines = [...fx.onHit(defender, attack.element, attack), ...fx.applyAbilityEffects(attack, attacker, defender)];
+    // `ifBurning` (Formação de Amarras de Chamas): efeitos a mais se o alvo já estava em chamas
+    if (burning && attack.ifBurning) lines.push(...fx.applyAbilityEffects({ applies: attack.ifBurning }, attacker, defender));
     // `removesEffects` (Nuvem de Areia Esmagadora): o golpe tira esses efeitos do alvo (a areia absorve a água do Encharcado)
     for (const id of attack.removesEffects ?? []) {
       if (!fx.hasEffect(defender, id)) continue;
@@ -693,6 +774,8 @@ function nextTurn(battle) {
   const leaving = currentPlayer(battle);
   const end = fx.endOfTurn(leaving);
   if (!end.defeated) end.lines.push(...runSummons(battle, leaving).lines); // os clones de quem terminou o turno agem agora
+  end.lines.push(...runBombs(battle, leaving));
+  if (leaving.duel?.turns !== undefined && --leaving.duel.turns <= 0) end.lines.push(...endDuel(battle, leaving));
   end.lines.push(...collectFallen(battle));
   for (const id of Object.keys(leaving.cooldowns)) {
     leaving.cooldowns[id] -= 1;
@@ -713,5 +796,5 @@ function nextTurn(battle) {
 
 module.exports = {
   createBattle, getBattle, inAnyBattle, endBattle, currentPlayer, enemiesOf, alliesOf, isAlive, winnerTeam, victoryText, collectFallen, needsTarget, findPlayer, abilitiesOf, abilityOf, ownedIds, abilityCost, resourceOf, resourceLabel, canAfford, spend, reactionBlock, clampMoves,
-  hpCostOf, planBonus, applyBonus, boostMovement, guardOptions, decoyFor, isOccupied, footprint, summonDistance, enemySummons, hitSummon, damageSummon, placePlayer, allPlaced, checkStep, movePlayer, startActions, resolveAttack, nextTurn,
+  hpCostOf, pullTo, startDuel, planBonus, applyBonus, boostMovement, guardOptions, decoyFor, isOccupied, footprint, summonDistance, enemySummons, hitSummon, damageSummon, placePlayer, allPlaced, checkStep, movePlayer, startActions, resolveAttack, nextTurn,
 };

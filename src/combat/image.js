@@ -716,6 +716,22 @@ async function renderMapImage(battle) {
         ctx.fillRect(o.x + 1, o.y + 1, L.cellW - 1, L.cellH - 1);
       }
     }
+    // Áreas marcadas por bombas-relógio: quem ficar nelas leva a explosão
+    for (const bomb of battle.bombs ?? []) {
+      for (let col = 0; col < battle.cols; col++) {
+        for (let row = 0; row < battle.rows; row++) {
+          if (Math.abs(col - bomb.pos.col) + Math.abs(row - bomb.pos.row) > bomb.radius) continue;
+          const o = cellOrigin(L, { col, row });
+          ctx.fillStyle = 'rgba(255,106,0,0.34)';
+          ctx.fillRect(o.x + 2, o.y + 2, L.cellW - 3, L.cellH - 3);
+          ctx.strokeStyle = '#ffb000';
+          ctx.lineWidth = 2;
+          ctx.setLineDash([6, 4]);
+          ctx.strokeRect(o.x + 4, o.y + 4, L.cellW - 7, L.cellH - 7);
+          ctx.setLineDash([]);
+        }
+      }
+    }
     for (const s of battle.summons ?? []) {
       const owner = battle.players.find(p => p.id === s.ownerId);
       drawSummon(ctx, L, s, owner, owner?.team ?? 0, s.icon ? await loadSummonIcon(s.icon) : null);
