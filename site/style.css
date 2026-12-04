@@ -293,6 +293,11 @@ td.fx + td { vertical-align: middle; }
   overflow: auto; padding: 36px 24px 30px; border: 2px solid var(--ink); outline: 1px solid var(--gold-deep); outline-offset: 3px; box-shadow: var(--shadow);
   background: linear-gradient(rgba(11, 9, 10, .8), rgba(11, 9, 10, .9)), url('/img/tower.jpg') center / cover;
 }
+/* Grimórios com fundo próprio na árvore. Todos seguem o mesmo molde (personagem à esquerda, embaixo) e a caixa tem
+   a mesma altura mínima, para o enquadramento ficar igual em todas as árvores */
+.tree-wrap.art { min-height: 1036px; background: linear-gradient(rgba(11, 9, 10, .32), rgba(11, 9, 10, .4)) 0 0 / cover, var(--tree-art) 20% bottom / cover; }
+.tree-wrap.art svg path:not(.on) { filter: drop-shadow(0 0 2px #000) drop-shadow(0 0 3px #000); }
+@media (max-width: 600px) { .tree-wrap.art { background-position: 0 0, left bottom; } }
 .tree { position: relative; margin: 0 auto; }
 .tree svg { position: absolute; inset: 0; pointer-events: none; overflow: visible; }
 .tree svg path { fill: none; stroke: #5a4c4e; stroke-width: 4; }
@@ -354,6 +359,20 @@ img.fx-icon, .detail img.fx-icon { display: inline-block; width: 28px; height: 2
 .node.upgrade .orb img { opacity: .55; }
 .node .roman { position: absolute; inset: 0; display: grid; place-items: center; font: 400 36px var(--display); color: var(--light); text-shadow: 0 0 6px #000, 0 2px 0 #000; }
 .node.locked .roman { display: none; }
+/* Nós com ícone próprio: a moldura vem no desenho, e o estado vira um brilho em volta dela */
+.node .orb.art { width: 92px; height: 92px; border: 0; border-radius: 0; overflow: visible; background: none; box-shadow: none; filter: drop-shadow(0 8px 8px rgba(0, 0, 0, .8)); transition: transform .15s, filter .15s; }
+.node .orb.art img { object-fit: contain; }
+.node.upgrade .orb.art { width: 76px; height: 76px; margin-top: 8px; }
+.node.upgrade .orb.art img { opacity: 1; filter: brightness(.5); }
+.node.locked .orb.art img { filter: grayscale(1) brightness(.35); }
+.node.reachable .orb.art { box-shadow: none; filter: saturate(.55) brightness(.8) drop-shadow(0 0 5px #8a5a55); }
+.node.available .orb.art { box-shadow: none; filter: drop-shadow(0 0 4px var(--red-bright)) drop-shadow(0 0 12px var(--red-bright)); }
+.node.learned .orb.art { box-shadow: none; filter: drop-shadow(0 0 8px rgba(214, 171, 78, .85)); }
+.node.maxed .orb.art { box-shadow: none; filter: drop-shadow(0 0 3px var(--gold-light)) drop-shadow(0 0 14px var(--gold)); }
+.node.preview .orb.art { box-shadow: none; }
+.node:has(.orb.art) .lvl, .node:has(.orb.art) .price { top: 80px; }
+.node.upgrade:has(.orb.art) .lvl, .node.upgrade:has(.orb.art) .price { top: 75px; }
+.node.upgrade:has(.orb.art) .n-name { margin-top: 12px; }
 .node .n-name small { display: block; font: 700 10px var(--body); color: var(--gold); letter-spacing: .2em; text-transform: uppercase; }
 .rank-tag { font: 400 18px var(--display); color: #fff; background: var(--red); padding: 1px 12px; vertical-align: middle; }
 .dot.upgrade { border: 1px dotted var(--gold); }

@@ -379,6 +379,9 @@ const ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII'];
 let selectedId = null;
 let justBought = null;
 
+// Espaço extra depois da 1ª coluna, para os nós não taparem o rosto do personagem do fundo
+const FIRST_COL_GAP = { estelar: 80 };
+
 const nodeKey = (id, r) => (r === 1 ? id : `${id}#${r}`);
 
 // Os nós da árvore: um por rank de cada magia. O rank 1 fica sob a magia anterior (`after`);
@@ -399,23 +402,26 @@ function buildNodes(abilities) {
 }
 
 // Posição de cada nó: filhos abaixo do pai, folhas lado a lado e o pai centralizado sobre os filhos
-function layoutTree(nodes) {
+function layoutTree(nodes, firstGap = 0, shortFirst = false) {
   const kids = {};
   for (const n of nodes) if (n.parent) (kids[n.parent] ||= []).push(n);
   for (const list of Object.values(kids)) list.sort((x, y) => (y.r > 1) - (x.r > 1)); // galho dos ranks primeiro
+  // Com personagem no fundo, os galhos mais curtos da raiz vão para a esquerda, para deixar o rosto à mostra
+  const height = n => 1 + Math.max(0, ...(kids[n.key] || []).map(height));
+  if (shortFirst) for (const n of nodes) if (!n.parent) kids[n.key]?.sort((x, y) => height(x) - height(y));
   const pos = {};
   let leaf = 0, maxDepth = 0;
   const place = (n, depth) => {
     maxDepth = Math.max(maxDepth, depth);
     const c = kids[n.key] || [];
     let x;
-    if (!c.length) x = leaf++;
+    if (!c.length) { x = leaf * (NODE_W + GAP_X) + (leaf ? firstGap : 0); leaf++; }
     else { const xs = c.map(k => place(k, depth + 1)); x = (xs[0] + xs[xs.length - 1]) / 2; }
-    pos[n.key] = { x: x * (NODE_W + GAP_X), y: depth * (NODE_H + GAP_Y) };
+    pos[n.key] = { x, y: depth * (NODE_H + GAP_Y) };
     return x;
   };
   nodes.filter(n => !n.parent).forEach(n => place(n, 0));
-  return { pos, kids, width: Math.max(leaf, 1) * (NODE_W + GAP_X) - GAP_X, height: (maxDepth + 1) * (NODE_H + GAP_Y) - GAP_Y };
+  return { pos, kids, width: Math.max(leaf, 1) * (NODE_W + GAP_X) - GAP_X + (leaf > 1 ? firstGap : 0), height: (maxDepth + 1) * (NODE_H + GAP_Y) - GAP_Y };
 }
 
 // Estado do nó para o jogador
@@ -438,7 +444,7 @@ function renderTree(tree) {
   tree.byId = Object.fromEntries(tree.abilities.map(a => [a.id, a]));
   tree.nodes = buildNodes(tree.abilities);
   const nodeByKey = Object.fromEntries(tree.nodes.map(n => [n.key, n]));
-  const { pos, kids, width, height } = layoutTree(tree.nodes);
+  const { pos, kids, width, height } = layoutTree(tree.nodes, FIRST_COL_GAP[tree.grimoire.id], !!tree.grimoire.treeArt);
   tree.kids = kids;
   if (!nodeByKey[selectedId]) {
     selectedId = (tree.nodes.find(n => stateOf(n, tree) === 'available') || tree.nodes.find(n => !n.parent) || tree.nodes[0])?.key;
@@ -455,9 +461,10 @@ function renderTree(tree) {
   const nodes = tree.nodes.map(n => {
     const { a, r, spec } = n;
     const st = stateOf(n, tree);
+    const pic = a.icon || a.gif;
     return `<button class="node ${st} ${r > 1 ? 'upgrade' : ''} ${n.key === selectedId ? 'selected' : ''} ${n.key === justBought ? 'burst' : ''}" data-key="${esc(n.key)}"
         style="left:${pos[n.key].x}px;top:${pos[n.key].y}px;width:${NODE_W}px" title="${esc(a.name)}${r > 1 ? ` — Rank ${ROMAN[r - 1]}` : ''}">
-      <span class="orb">${a.gif ? `<img src="${esc(a.gif)}" alt="" loading="lazy">` : `<b>${esc(a.name[0])}</b>`}
+      <span class="orb ${a.icon ? 'art' : ''}">${pic ? `<img src="${esc(pic)}" alt="" loading="lazy">` : `<b>${esc(a.name[0])}</b>`}
         ${r > 1 ? `<span class="roman">${ROMAN[r - 1]}</span>` : ''}</span>
       <span class="lvl">Nv ${spec.minLevel}</span>
       <span class="price">${st === 'learned' || st === 'maxed' ? '✓' : `${spec.cost} pt`}</span>
@@ -487,7 +494,7 @@ function renderTree(tree) {
     </div>
     ${note}
     <div class="tree-layout">
-      <div class="tree-wrap"><div class="tree" style="width:${width}px;height:${height}px">
+      <div class="tree-wrap ${g.treeArt ? 'art' : ''}" ${g.treeArt ? `style="--tree-art:url('${esc(g.treeArt)}')"` : ''}><div class="tree" style="width:${width}px;height:${height}px">
         <svg width="${width}" height="${height}">${edges}</svg>${nodes}</div></div>
       <aside class="card detail" id="detail"></aside>
     </div>

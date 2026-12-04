@@ -19,6 +19,15 @@ const GIF_DIR = path.join(__dirname, '..', '..', 'assets', 'gifs');
 const gifUrl = gif => (!gif ? null : /^https?:/.test(gif) ? gif
   : fs.existsSync(path.join(GIF_DIR, gif)) ? `/gifs/${encodeURIComponent(gif)}` : null);
 
+// Arte desenhada da árvore: ícone da magia (site/img/magias/<id>.png) e fundo do grimório (site/img/arvores/<id>.jpg).
+// Sem o arquivo, a árvore mostra o GIF num círculo e o fundo comum. A data do arquivo na URL fura o cache do navegador.
+const IMG_DIR = path.join(__dirname, '..', '..', 'site', 'img');
+function artUrl(dir, file) {
+  const full = path.join(IMG_DIR, dir, file);
+  return fs.existsSync(full) ? `/img/${dir}/${file}?v=${Math.round(fs.statSync(full).mtimeMs / 1000)}` : null;
+}
+const treeArt = id => artUrl('arvores', `${id}.jpg`);
+
 // Os bônus de uma magia ativa, em frases curtas. Ex: "+6 de dano, -20% de dano recebido"
 function describeMods(mods = {}) {
   const out = [];
@@ -178,6 +187,7 @@ function publicAbility(a) {
     type: a.type,
     typeLabel: typeLabel(a),
     gif: gifUrl(a.gif),
+    icon: artUrl('magias', `${a.id}.png`),
     grimoire: a.grimoire ?? null,
     after: a.after ?? null,
     ranks: Array.from({ length: rankCount }, (_, i) => {
@@ -204,6 +214,7 @@ function catalog() {
   return Object.values(grimoires).map(g => ({
     ...g,
     rarityName: RARITIES[g.rarity].name,
+    treeArt: treeArt(g.id),
     abilities: grimoireAbilities(g.id).map(publicAbility),
   }));
 }
@@ -213,7 +224,7 @@ function playerTree(profile) {
   if (!profile.grimoire) return null;
   const g = getGrimoire(profile.grimoire);
   return {
-    grimoire: { ...g, rarityName: RARITIES[g.rarity].name },
+    grimoire: { ...g, rarityName: RARITIES[g.rarity].name, treeArt: treeArt(g.id) },
     skillPoints: profile.skillPoints ?? 0,
     level: profile.level,
     abilities: grimoireAbilities(g.id).map(a => {
