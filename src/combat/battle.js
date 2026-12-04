@@ -280,9 +280,10 @@ function planBonus(battle, me, ability, dir, steps, foe) {
     return { dest };
   }
   if (!ability.teleport) return {};
-  const who = ability.teleport === 'self' ? me : foe;
+  const who = ability.teleport === 'self' ? me : foe; // 'ally' (Bolha Onírica): quem viaja é o alvo, você ou um aliado
   if (ability.teleport === 'self' && fx.getMods(me).noMove) return { error: 'Você está imobilizado: nem um portal tira você daqui.' };
-  if (!dir || !steps) return { error: `**${ability.name}** precisa de \`direcao\` e \`casas\` (até ${ability.destRange}) para saber para onde levar ${ability.teleport === 'self' ? 'você' : 'o alvo'}.` };
+  if (ability.teleport === 'ally' && fx.getMods(who).noMove) return { error: `${who === me ? 'Você está imobilizado' : `${who.name} está imobilizado`}: a bolha não consegue levantar voo.` };
+  if (!dir || !steps) return { error: `**${ability.name}** precisa de \`direcao\` e \`casas\` (até ${ability.destRange}) para saber para onde levar ${ability.teleport === 'self' || who === me ? 'você' : 'o alvo'}.` };
   if (steps > ability.destRange) return { error: `**${ability.name}** leva no máximo ${ability.destRange} casas.` };
   const { dc, dr } = DIRECTIONS[dir];
   const dest = { col: who.pos.col + dc * steps, row: who.pos.row + dr * steps };
@@ -413,6 +414,19 @@ function applyBonus(battle, me, ability, dest, foe) {
   const lines = [];
   if (ability.teleport === 'self') { me.pos = dest; lines.push(ability.teleportText?.(me) ?? `🌀 ${me.name} atravessou um portal e reapareceu em outro ponto do mapa.`); }
   if (ability.teleport === 'enemy') { foe.pos = dest; lines.push(ability.teleportText?.(me, foe) ?? `⬛ ${foe.name} foi engolido pela escuridão e levado para outro ponto do mapa.`); }
+  if (ability.teleport === 'ally') {
+    // `passengers`: até N aliados colados em quem viaja vão na mesma bolha e descem nas casas livres junto ao destino
+    const riders = battle.players.filter(p => p !== foe && p.team === me.team && p.hp > 0 && p.pos && distance(p.pos, foe.pos) === 1
+      && fx.canReach(me, p) && !fx.getMods(p).noMove).slice(0, ability.passengers ?? 0);
+    foe.pos = dest;
+    lines.push(ability.teleportText(me, foe));
+    for (const p of riders) {
+      const cell = freeCellsNear(battle, dest, p).filter(c => distance(c, dest) === 1)[0];
+      if (!cell) continue;
+      p.pos = cell;
+      lines.push(`🫧 ${p.name} foi junto na bolha.`);
+    }
+  }
   // `ambush` (Garras de Caçador de Bruxas): a criatura cava por baixo da terra e nasce colada no alvo
   if (ability.summon) lines.push(...summonClones(battle, me, ability, ability.summon.placed ? dest : ability.summon.ambush ? foe?.pos : null));
   if (ability.push) lines.push(...pushAway(battle, me, foe, ability.push));
@@ -503,16 +517,19 @@ function runSummons(battle, owner) {
   return { lines };
 }
 
-// Bombas-relógio (`battle.bombs`, Rajada Explosiva): o pavio conta nos fins de turno do dono; quando acaba, os inimigos e
+// Bombas-relógio (`battle.bombs`): o pavio conta nos fins de turno do dono (Rajada Explosiva) ou de `tickId`; uma bomba com
+// `targetId` (Sol Perfurante) está presa no corpo de alguém e explode onde ele estiver. Quando o pavio acaba, os inimigos e
 // invocações inimigas que ainda estiverem na área levam o dano (sem reação). Retorna as linhas do log.
-function runBombs(battle, owner) {
+function runBombs(battle, ending) {
   const lines = [];
-  for (const bomb of (battle.bombs ?? []).filter(b => b.ownerId === owner.id)) {
+  for (const bomb of (battle.bombs ?? []).filter(b => (b.tickId ?? b.ownerId) === ending.id)) {
+    const owner = battle.players.find(p => p.id === bomb.ownerId);
+    const center = bomb.targetId ? battle.players.find(p => p.id === bomb.targetId)?.pos : bomb.pos;
     if (--bomb.fuse > 0) continue;
     battle.bombs = battle.bombs.filter(b => b !== bomb);
-    if (owner.hp <= 0) continue;
-    const hit = enemiesOf(battle, owner).filter(e => distance(e.pos, bomb.pos) <= bomb.radius);
-    const summons = enemySummons(battle, owner).filter(s => summonDistance(s, bomb.pos) <= bomb.radius);
+    if (!owner || !center || (owner.hp <= 0 && !bomb.targetId)) continue;
+    const hit = enemiesOf(battle, owner).filter(e => distance(e.pos, center) <= bomb.radius);
+    const summons = enemySummons(battle, owner).filter(s => summonDistance(s, center) <= bomb.radius);
     lines.push(`💥 A **${bomb.name}** de ${owner.name} explodiu${hit.length || summons.length ? '!' : ', mas não havia mais ninguém na área.'}`);
     for (const foe of hit) {
       const resist = Math.min(C.DAMAGE_RESIST_CAP, fx.getMods(foe).damageResist + fx.getMods(foe).magicResist + bodyResist(foe));
@@ -726,6 +743,27 @@ function resolveAttack(attacker, defender, attack, reaction, battle, guardian = 
     const cost = spend(reactor, reaction);
     if (reaction.cooldown) reactor.cooldowns[reaction.id] = reaction.cooldown; // a recarga conta nos turnos de quem reagiu
     log += `\n${resourceOf(reaction) === 'mana' ? '🔷' : '⚡'} ${reactor.name} gastou ${cost} de ${resourceLabel(reaction)}.`;
+  }
+
+  // `charge` (Sol Perfurante): o golpe leva quem atacou até o alvo, de preferência do outro lado dele (atravessou)
+  if (battle && attack.charge && damage > 0 && attacker.pos && defender.pos && !fx.getMods(attacker).noMove) {
+    // `ideal`: a casa logo atrás do alvo, seguindo a linha do avanço
+    const dc = defender.pos.col - attacker.pos.col, dr = defender.pos.row - attacker.pos.row;
+    const ideal = Math.abs(dc) >= Math.abs(dr)
+      ? { col: defender.pos.col + Math.sign(dc), row: defender.pos.row }
+      : { col: defender.pos.col, row: defender.pos.row + Math.sign(dr) };
+    const dest = freeCellsNear(battle, defender.pos, attacker).filter(c => distance(c, defender.pos) === 1)
+      .sort((a, b) => distance(a, ideal) - distance(b, ideal))[0];
+    if (dest) {
+      attacker.pos = dest;
+      log += `\n☄️ ${attacker.name} avançou e atravessou ${defender.name} com o soco.`;
+    }
+  }
+  // `detonate` (Sol Perfurante): o calor fica dentro do alvo e explode no fim do turno dele (uma bomba presa nele)
+  if (battle && attack.detonate && damage > 0 && defender.hp > 0) {
+    (battle.bombs ??= []).push({ ownerId: attacker.id, targetId: defender.id, tickId: defender.id, name: attack.name, element: attack.element,
+      radius: attack.detonate.radius, fuse: 1, raw: raw * attack.detonate.share });
+    log += `\n♨️ O calor ficou preso no corpo de ${defender.name} e **vai explodir no fim do turno dele**. Afastem-se!`;
   }
 
   // Golpe em área (`splash`): os outros inimigos e as invocações inimigas perto do alvo também levam uma parte do dano,

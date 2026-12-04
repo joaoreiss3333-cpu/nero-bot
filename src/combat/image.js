@@ -718,9 +718,11 @@ async function renderMapImage(battle) {
     }
     // Áreas marcadas por bombas-relógio: quem ficar nelas leva a explosão
     for (const bomb of battle.bombs ?? []) {
+      const center = bomb.targetId ? battle.players.find(p => p.id === bomb.targetId)?.pos : bomb.pos; // presa num corpo: anda junto
+      if (!center) continue;
       for (let col = 0; col < battle.cols; col++) {
         for (let row = 0; row < battle.rows; row++) {
-          if (Math.abs(col - bomb.pos.col) + Math.abs(row - bomb.pos.row) > bomb.radius) continue;
+          if (Math.abs(col - center.col) + Math.abs(row - center.row) > bomb.radius) continue;
           const o = cellOrigin(L, { col, row });
           ctx.fillStyle = 'rgba(255,106,0,0.34)';
           ctx.fillRect(o.x + 2, o.y + 2, L.cellW - 3, L.cellH - 3);

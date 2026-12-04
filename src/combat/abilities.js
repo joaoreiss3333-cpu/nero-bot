@@ -449,18 +449,18 @@ const abilities = {
   // ---- Grimório da Fera (ÉPICO) ----
   // Lutador: auras de animais que deixam o corpo mais forte e rápido. Escala de atributo da raridade (1,4x).
   // Os golpes e a investida acendem o Instinto Selvagem em quem usa (+dano e +1 casa de movimento; mais dano com pouca vida).
-  // Todas têm ranks: a árvore tem só 4 magias.
-  // Árvore: Garra de Urso -> { Investida de Guepardo -> Beast Magic: Whale }, { Armadura de Rinoceronte }.
-  // Garras de aura no braço: corpo a corpo; nos ranks a aura se estende e lança cortes no ar (mais alcance)
+  // Com 7 magias, só a raiz tem rank (8 nós na árvore).
+  // Árvore: Garra de Urso -> { Investida de Guepardo -> Beast Magic: Whale }, { Armadura de Rinoceronte -> Regeneração da Hidra },
+  // { Rugido da Quimera -> Ferrões do Porco-Espinho Demoníaco }.
+  // Garras de aura no braço: corpo a corpo; no rank a aura se estende e lança cortes no ar (mais alcance)
   garra_de_urso: {
-    id: 'garra_de_urso', name: 'Garra de Urso', description: 'Envolve os braços numa aura alaranjada em forma de garras de urso, aumentando muito a força dos golpes. Ataque corpo a corpo que acende o Instinto Selvagem em você; nos ranks, a aura se estende e lança cortes no ar.', actionText: 'Garra de Urso', gif: 'fera_garra_de_urso.gif', grimoire: 'fera', magic: true,
+    id: 'garra_de_urso', name: 'Garra de Urso', description: 'Envolve os braços numa aura alaranjada em forma de garras de urso, aumentando muito a força dos golpes. Ataque corpo a corpo que acende o Instinto Selvagem em você; no rank II, a aura se estende e alcança mais longe.', actionText: 'Garra de Urso', gif: 'fera_garra_de_urso.gif', grimoire: 'fera', magic: true,
     type: 'attack', range: 1, damage: [9, 13], attribute: 'magiaAtaque', manaCost: 20,
     active: instintoSelvagem(2),
     minLevel: 6, // raiz da árvore da Fera
-    // Rank II: mais dano e a aura alcança 2 casas. Rank III: cortes no ar até 3 casas e o Instinto dura mais.
+    // Rank II: mais dano e a aura alcança 2 casas
     ranks: [
       { minLevel: 16, damage: [12, 17], range: 2 },
-      { minLevel: 28, damage: [15, 21], range: 3, active: instintoSelvagem(3) },
     ],
   },
   // Aura de guepardo: ativa de velocidade (casas extras por alguns turnos, já no turno atual) e acende o Instinto Selvagem
@@ -470,32 +470,60 @@ const abilities = {
     active: { name: 'Aura de Guepardo', emoji: '🐆', turns: 3, mods: { moveDelta: 2 } },
     alsoActive: instintoSelvagem(2),
     minLevel: 10, after: 'garra_de_urso',
-    // Rank II: a aura fica mais veloz
-    ranks: [
-      { minLevel: 22, active: { name: 'Aura de Guepardo', emoji: '🐆', turns: 3, mods: { moveDelta: 3 } } },
-    ],
   },
   // Aura de rinoceronte: bloqueio mágico que segura impactos fortes
   armadura_de_rinoceronte: {
     id: 'armadura_de_rinoceronte', name: 'Armadura de Rinoceronte', description: 'Gera uma aura em forma de rinoceronte ao redor do corpo, capaz de impedir impactos poderosos. Reação que absorve boa parte do golpe recebido.', actionText: 'Armadura de Rinoceronte', gif: 'fera_armadura_de_rinoceronte.gif', grimoire: 'fera',
-    type: 'reaction', kind: 'block', absorb: [4, 7], attribute: 'magiaDefesa', manaCost: 26, emoji: '🦏',
+    type: 'reaction', kind: 'block', absorb: [7, 11], attribute: 'magiaDefesa', manaCost: 28, emoji: '🦏',
     minLevel: 12, after: 'garra_de_urso',
-    // Rank II e III: a aura fica mais resistente
-    ranks: [
-      { minLevel: 24, absorb: [7, 11] },
-      { minLevel: 36, absorb: [10, 15], manaCost: 30 },
-    ],
   },
   // Baleia de mana: o golpe mais forte da Fera; o tamanho esmaga também quem está perto do alvo
   beast_magic_whale: {
     id: 'beast_magic_whale', name: 'Beast Magic: Whale', description: 'Uma enorme baleia feita de mana avança contra os adversários e os esmaga com seu tamanho e força. O golpe mais forte da Fera: atinge também quem está perto do alvo e acende o Instinto Selvagem.', actionText: 'Beast Magic: Whale', gif: 'fera_beast_magic_whale.gif', grimoire: 'fera', magic: true,
-    type: 'attack', range: 4, damage: [16, 23], attribute: 'magiaAtaque', manaCost: 48, cooldown: 3,
-    splash: { radius: 1, share: 0.5 }, active: instintoSelvagem(2),
+    type: 'attack', range: 4, damage: [19, 26], attribute: 'magiaAtaque', manaCost: 50, cooldown: 3,
+    splash: { radius: 1, share: 0.55 }, active: instintoSelvagem(2),
     minLevel: 20, after: 'investida_de_guepardo',
-    // Rank II: baleia maior: mais dano e esmaga numa área maior
-    ranks: [
-      { minLevel: 34, damage: [21, 29], splash: { radius: 2, share: 0.6 } },
-    ],
+  },
+  // Rajada saída da boca da aura de leão com chifres: o golpe de longa distância da Fera
+  rugido_da_quimera: {
+    id: 'rugido_da_quimera', name: 'Rugido da Quimera', description: 'Cria um par de círculos mágicos às costas, formando uma aura em forma de cabeça de leão com chifres, de cuja boca sai uma poderosa rajada de magia. Ataque de longa distância que acende o Instinto Selvagem em você.', actionText: 'Rugido da Quimera', gif: 'fera_rugido_da_quimera.gif', grimoire: 'fera',
+    type: 'attack', range: 5, damage: [13, 19], attribute: 'magiaAtaque', manaCost: 36, cooldown: 2,
+    active: instintoSelvagem(2),
+    minLevel: 14, after: 'garra_de_urso',
+  },
+  // Espinhos da aura de porco-espinho disparados em todas as direções: área sem reação, pega todos ao redor (mesmo caídos)
+  ferroes_do_porco_espinho_demoniaco: {
+    id: 'ferroes_do_porco_espinho_demoniaco', name: 'Ferrões do Porco-Espinho Demoníaco', description: 'Forma às costas uma aura gigante de porco-espinho e dispara os espinhos como lanças que perfuram tudo ao redor, em todas as direções. Ataque em área que não dá chance de reação e atinge todos os inimigos próximos, até os que não conseguem se mover.', actionText: 'Ferrões do Porco-Espinho Demoníaco', gif: 'fera_ferroes_do_porco_espinho_demoniaco.gif', grimoire: 'fera',
+    type: 'bonus', usesAttack: true, manaCost: 48, cooldown: 4, area: { radius: 3 }, damage: [12, 17], attribute: 'magiaAtaque',
+    active: instintoSelvagem(2),
+    minLevel: 28, after: 'rugido_da_quimera',
+    use(battle, user) {
+      const lines = [`🦔 Os espinhos da fera de ${user.name} dispararam como lanças em todas as direções.`];
+      for (const foe of foesInArea(battle, user, this.area.radius)) {
+        lines.push(`🦔 ${foe.name} foi perfurado (**${hitWithMagic(this, user, foe)}** de dano).`, ...fx.onHit(foe));
+      }
+      lines.push(...hitSummonsInArea(this, battle, user, this.area.radius));
+      return lines.join(NL);
+    },
+  },
+  // Regeneração: cura na hora e continua curando; só cortar o fluxo de mana (Selado) interrompe
+  regeneracao_da_hidra: {
+    id: 'regeneracao_da_hidra', name: 'Regeneração da Hidra', description: 'Cria um par de círculos mágicos e regenera qualquer ferimento, a ponto de fazer membros inteiros crescerem de novo. Ação bônus que cura muito na hora, estanca Sangramento e Queimadura e continua curando por 3 turnos; só cortar o seu fluxo de mana (Selado) interrompe.', actionText: 'Regeneração da Hidra', gif: 'fera_regeneracao_da_hidra.gif', grimoire: 'fera',
+    type: 'bonus', attribute: 'magiaCura', manaCost: 55, cooldown: 6, heal: [14, 20], cleanses: ['sangramento', 'queimadura'],
+    selfActive: { id: 'regeneracao_da_hidra', name: 'Regeneração da Hidra', emoji: '🐍', turns: 3, regen: {}, cutBy: 'selado' },
+    use(battle, user) {
+      const healed = Math.max(0, Math.min(user.maxHp - user.hp, rollPower(user, this, this.heal)));
+      user.hp += healed;
+      const lines = [`🐍 ${user.name} começou a **se regenerar** como uma hidra: ❤️ +${healed} de vida.`];
+      for (const id of this.cleanses) {
+        if (!fx.hasEffect(user, id)) continue;
+        fx.removeEffect(user, id);
+        lines.push(`🩹 A ferida se fechou: **${fx.getEffect(id).name}** removido.`);
+      }
+      lines.push(fx.setActive(user, { ...this.selfActive, regen: { hp: rollPower(user, this, [6, 9]) } }));
+      return lines.join(NL);
+    },
+    minLevel: 30, after: 'armadura_de_rinoceronte',
   },
 
   // ---- Grimório da Cópia (ÉPICO) ----
@@ -2546,6 +2574,30 @@ const abilities = {
       return lines.join(NL);
     },
     minLevel: 22, after: 'luz_santa_calmante',
+  },
+  // Anel de chamas que trava a mira, avanço e um soco que atravessa; o calor deixado dentro explode depois
+  calidus_brachium_sol_perfurante: {
+    id: 'calidus_brachium_sol_perfurante', name: 'Calidus Brachium: Sol Perfurante', description: 'Concentra a Magia de Fogo num anel de chamas que trava a mira, avança e dá um único soco que atravessa o inimigo num feixe de fogo; o calor deixado dentro dele detona logo depois em explosões circulares. Ataque de longo alcance que leva você até o alvo, passa por metade do Bloqueio e, no fim do turno dele, explode de novo, atingindo também quem estiver colado.', actionText: 'Calidus Brachium: Sol Perfurante', gif: 'fogo_calidus_brachium_sol_perfurante.gif', grimoire: 'fogo', magic: true, element: 'fogo',
+    type: 'attack', range: 5, damage: [22, 30], attribute: 'magiaAtaque', manaCost: 60, cooldown: 5, charge: true, pierceBlock: 0.5,
+    pierceText: '☀️ O soco atravessou a defesa num feixe concentrado.',
+    detonate: { share: 0.6, radius: 1 },
+    cost: 5,
+    minLevel: 46, after: 'purgatorio_de_calidus_brachium',
+  },
+  // Bolha de estrelas que leva você ou um aliado (e quem estiver colado) por cima de tudo até o ponto escolhido, e estoura.
+  // Não precisa do Mundo do Glamour.
+  bolha_onirica_do_viajante: {
+    id: 'bolha_onirica_do_viajante', name: 'Bolha Onírica do Viajante', description: 'Cria uma bolha de sonho cheia de estrelas e cores que carrega você ou um aliado em altíssima velocidade, por cima de obstáculos e defesas, até o ponto escolhido, onde estoura sem deixar rastro. Ação bônus (opção alvo para escolher um aliado, direcao e casas para o destino); até 2 aliados colados em quem viaja vão junto. Não precisa do Mundo do Glamour.', actionText: 'Bolha Onírica do Viajante', gif: 'sonhos_bolha_onirica_do_viajante.gif', grimoire: 'sonhos', magic: true,
+    type: 'bonus', attribute: 'magiaReforco', manaCost: 34, cooldown: 3, allyRange: 3, teleport: 'ally', destRange: 7, passengers: 2,
+    teleportText: (me, who) => `🫧 A **Bolha Onírica** de ${me.name} levou ${who === me ? 'quem a criou' : who.name} voando por cima de tudo até o destino, e estourou.`,
+    minLevel: 16, after: 'mundo_do_glamour',
+  },
+  // Espada grande de luz que se estica e muda de tamanho: cortes de longe, que pegam quem está perto do alvo
+  espada_de_luz_alongada: {
+    id: 'espada_de_luz_alongada', name: 'Espada de Luz Alongada', description: 'Manifesta uma grande espada de luz alongada, que muda de tamanho e abre cortes enormes a longas distâncias. Ataque de longo alcance que passa por parte do Bloqueio e também corta quem estiver colado no alvo.', actionText: 'Espada de Luz Alongada', gif: 'luz_espada_de_luz_alongada.gif', grimoire: 'luz', magic: true, element: 'luz',
+    type: 'attack', range: 5, damage: [14, 20], attribute: 'magiaAtaque', manaCost: 38, cooldown: 2, splash: { radius: 1, share: 0.5 }, pierceBlock: 0.25,
+    pierceText: '🗡️ A lâmina de luz cortou parte da defesa.',
+    minLevel: 18, after: 'chicote_de_luz_do_julgamento',
   },
 };
 

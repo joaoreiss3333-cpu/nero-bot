@@ -190,6 +190,13 @@ function applyEffect(player, id, { turns = 2, stacks = 1, power, elements, holds
     extra = `\n💨 A água apagou a **Queimadura** de ${player.name}.`;
   }
 
+  // `cutBy` (Regeneração da Hidra): a ativa se desfaz quando o dono recebe esse efeito
+  for (const [key, a] of Object.entries({ ...activesOf(player) })) {
+    if (a.cutBy !== id) continue;
+    removeActive(player, key);
+    extra += `\n✂️ **${a.name}** de ${player.name} foi interrompida.`;
+  }
+
   const current = active[id];
   active[id] = {
     stacks: def.stackable ? Math.min(C.EFFECT_MAX_STACKS, (current?.stacks ?? 0) + stacks) : 1,
@@ -302,7 +309,8 @@ function endOfTurn(player) {
       const energy = Math.min(player.maxEnergy - player.energy, a.regen.energy ?? 0);
       player.hp += hp;
       player.energy += energy;
-      if (hp || energy) lines.push(`${activeEmoji(a)} ${player.name} recuperou ${hp} de vida e ${energy} de energia (${a.name}).`);
+      const got = [hp && `${hp} de vida`, energy && `${energy} de energia`].filter(Boolean).join(' e ');
+      if (got) lines.push(`${activeEmoji(a)} ${player.name} recuperou ${got} (${a.name}).`);
     }
     a.turns -= 1;
     if (a.turns <= 0) {

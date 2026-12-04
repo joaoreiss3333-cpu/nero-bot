@@ -42,10 +42,11 @@ function describeMods(mods = {}) {
 
 // Frase da magia ativa que a habilidade liga. Ex: "🐺 Instinto Selvagem por 2 turno(s): +3 de dano, +1 casa(s) de movimento"
 function describeActive(spec, fallbackName, { linked = false } = {}) {
-  const bonus = [describeMods(spec.mods), spec.regen && `recupera vida e ${spec.regen.energy} de energia a cada fim de turno`].filter(Boolean).join(', ');
+  const bonus = [describeMods(spec.mods), spec.regen && `recupera vida${spec.regen.energy ? ` e ${spec.regen.energy} de energia` : ''} a cada fim de turno`].filter(Boolean).join(', ');
   const low = spec.lowHpMods && describeMods(spec.lowHpMods);
   return `${spec.emoji ?? '✨'} ${spec.name ?? fallbackName}${linked ? ' enquanto existir' : spec.turns ? ` por ${spec.turns} turno(s)` : ''}`
     + `${bonus ? `: ${bonus}` : ''}${low ? `; com menos da metade da vida, mais ${low}` : ''}`
+    + `${spec.cutBy ? ` (só ${getEffect(spec.cutBy).name} interrompe)` : ''}`
     + `${spec.endsOnElement ? ` (acaba com um golpe de ${spec.endsOnElement === 'agua' ? 'água' : spec.endsOnElement})` : ''}`;
 }
 
@@ -56,7 +57,7 @@ function activeSpells() {
   for (const a of Object.values(abilities)) {
     for (let rank = 1; rank <= (a.ranks?.length ?? 0) + 1; rank++) {
       const r = resolveAbility(a, rank);
-      for (const [spec, fallback] of [[r.active, a], [r.allyActive, a], [r.alsoActive, r.alsoActive], [r.summon?.linkedActive, a]]) {
+      for (const [spec, fallback] of [[r.active, a], [r.allyActive, a], [r.selfActive, a], [r.alsoActive, r.alsoActive], [r.summon?.linkedActive, a]]) {
         if (!spec) continue;
         const id = spec.id ?? fallback.id;
         out.set(id, { id, name: spec.name ?? fallback.name, emoji: spec.emoji ?? '✨' });
@@ -97,6 +98,8 @@ function details(a) {
   if (a.weakVsSplash) out.push(`Só cobre uma direção: contra golpes em área absorve ${Math.round(a.weakVsSplash * 100)}%`);
   for (const [el, m] of Object.entries(a.elementBonus ?? {})) out.push(`Absorve +${Math.round((m - 1) * 100)}% contra magia de ${el === 'relampago' ? 'relâmpago' : el}`);
   if (a.speedBonus) out.push(`Absorve +${Math.round((a.speedBonus - 1) * 100)}% contra golpes difíceis de esquivar`);
+  if (a.charge) out.push('Se acertar, você avança até o outro lado do alvo');
+  if (a.detonate) out.push(`No fim do turno do alvo, o calor explode (${Math.round(a.detonate.share * 100)}% do dano) nele e em quem estiver a até ${a.detonate.radius} casa(s)`);
   if (a.ifBurning) out.push(`Em alvo já com Queimadura: ${a.ifBurning.map(describeApplied).join(', ')}`);
   if (a.bomb) out.push(`Área de ${a.bomb.radius} casa(s) em volta do alvo, marcada no mapa: explode no fim do seu próximo turno`);
   if (a.soulChain) out.push(`Puxa o alvo para o seu lado e divide a mana dos dois; ambos ficam ${getEffect('preso').emoji} Presos por ${a.soulChain} turnos`, `Nivela o duelo: vida máxima e atributos andam ${Math.round(C.SOUL_DUEL_EQUALIZE * 100)}% do caminho até a média (a vida atual mantém a mesma porcentagem)`, 'Ninguém de fora ataca, protege ou cura os dois; tudo volta ao normal quando a corrente acaba');
@@ -123,6 +126,7 @@ function details(a) {
   if (a.drainMana) out.push(`Drena ${a.drainMana} de mana`);
   if (a.drainArea) out.push(`Rouba ${a.drainArea} de mana de cada inimigo na área`);
   if (a.teleport === 'self') out.push(`Teleporta você até ${a.destRange} casas`);
+  if (a.teleport === 'ally') out.push(`Leva quem foi escolhido até ${a.destRange} casas, por cima de tudo (direcao e casas)${a.passengers ? `; até ${a.passengers} aliados colados vão junto` : ''}`);
   if (a.activeAllies) out.push(`Até ${a.activeAllies} aliados colados em você também ganham`);
   if ((a.active?.mods?.moveDelta ?? 0) > 0 && a.type !== 'reaction') out.push('Já vale no turno em que é usada: o movimento reabre com as casas extras');
   if (a.teleport === 'enemy') out.push(`Teleporta o alvo até ${a.destRange} casas`);
@@ -169,6 +173,7 @@ function details(a) {
   if (a.active) out.push(describeActive(a.active, a.name));
   if (a.allyRange !== undefined) out.push(`Em você ou num aliado a até ${a.allyRange} casas`);
   if (a.allyActive) out.push(describeActive(a.allyActive, a.name));
+  if (a.selfActive) out.push(describeActive(a.selfActive, a.name));
   if (a.alsoActive) out.push(describeActive(a.alsoActive, a.alsoActive.name));
   out.push(...boostedBy(a));
   return out;
