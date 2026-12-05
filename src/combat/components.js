@@ -12,6 +12,7 @@ async function handleComponent(interaction) {
   if (id.startsWith('fc:')) return handleFicha(interaction);
   if (id.startsWith('pl:')) return handlePlacement(interaction);
   if (id.startsWith('rs:')) return require('../../commands/resetar').handleReset(interaction); // confirmação do /resetar
+  if (id.startsWith('sp:')) return require('./spinConfirm').handleSpinButton(interaction); // aviso antes dos spins
   if (id.startsWith('pf:')) return require('../../commands/perfil').handleProfileButton(interaction); // páginas do /perfil
   if (interaction.isButton()) return handleButton(interaction);
 }

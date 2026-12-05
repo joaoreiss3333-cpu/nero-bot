@@ -5,6 +5,7 @@ const lineage = require('./lineages');
 const { getGrimoire } = require('./grimoires');
 const { ATTRIBUTES } = require('./progression');
 const { renderLineage, rarityHex } = require('./ceremony');
+const { deferSpin } = require('./spinConfirm');
 
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 const text = content => new TextDisplayBuilder().setContent(content);
@@ -46,7 +47,7 @@ function showLineage(interaction, l, holder, name) {
 // A roleta e o resultado de um sorteio já salvo na ficha
 async function revealLineage(interaction, l, holder, name, { intro, headline, extra = [] }) {
   try {
-    await interaction.deferReply();
+    await deferSpin(interaction);
     const { gif, png } = await renderLineage(l);
     const roulette = new ContainerBuilder().setAccentColor(0xe8c97a)
       .addTextDisplayComponents(text(intro))
