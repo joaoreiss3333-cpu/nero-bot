@@ -27,4 +27,14 @@ for (const [rarity, names] of Object.entries(NAMES_BY_RARITY)) {
 
 const getGrimoire = id => grimoires[id];
 
-module.exports = { grimoires, getGrimoire, RARITIES };
+// Foto do grimório: assets/grimoires/<id>.(png|jpg|jpeg|webp); sem arquivo, quem desenha usa uma capa padrão
+const IMAGE_DIR = require('path').join(__dirname, '..', '..', 'assets', 'grimoires');
+function grimoireImagePath(id) {
+  for (const ext of ['png', 'jpg', 'jpeg', 'webp']) {
+    const file = require('path').join(IMAGE_DIR, `${id}.${ext}`);
+    if (require('fs').existsSync(file)) return file;
+  }
+  return null;
+}
+
+module.exports = { grimoires, getGrimoire, grimoireImagePath, RARITIES };

@@ -5,22 +5,10 @@ const { MAX_LEVEL } = require('./config');
 const { getProfile } = require('./profiles');
 const { renderProfileImage } = require('./profileImage');
 const { xpToNext } = require('./progression');
-const { getGrimoire, RARITIES } = require('./grimoires');
+const { getGrimoire, grimoireImagePath, RARITIES } = require('./grimoires');
 const { cloversOf } = require('./clovers');
 const lineages = require('./lineages');
 const { RARITY_COLORS } = require('./ceremony');
-const fs = require('fs');
-const path = require('path');
-
-// Foto do grimório: assets/grimoires/<id>.(png|jpg|jpeg|webp); sem arquivo, a imagem desenha uma capa padrão
-const GRIMOIRE_DIR = path.join(__dirname, '..', '..', 'assets', 'grimoires');
-function grimoireImagePath(id) {
-  for (const ext of ['png', 'jpg', 'jpeg', 'webp']) {
-    const file = path.join(GRIMOIRE_DIR, `${id}.${ext}`);
-    if (fs.existsSync(file)) return file;
-  }
-  return null;
-}
 
 // Imagem opcional: se falhar, o perfil sai com o espaço padrão em vez de dar erro
 const tryLoad = async src => {

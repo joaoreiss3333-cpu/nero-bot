@@ -67,7 +67,7 @@ module.exports = {
         components: [intro], flags: MessageFlags.IsComponentsV2, files: [new AttachmentBuilder(TOWER_GIF, { name: 'torre.gif' })],
       });
 
-      const { gif, png } = renderCeremony(grimoire, clovers); // desenha enquanto a torre roda
+      const { gif, png } = await renderCeremony(grimoire, clovers); // desenha enquanto a torre roda
       await sleep(C.CEREMONY_INTRO_MS);
 
       // 2) A roleta: o grimório e o trevo se revelam

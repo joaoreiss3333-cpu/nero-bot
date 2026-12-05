@@ -6,7 +6,7 @@ const { loadImage } = require('@napi-rs/canvas');
 const { loadArt, drawCover } = require('./art');
 const lineage = require('./lineages');
 const C = require('./config');
-const { grimoires, RARITIES } = require('./grimoires');
+const { grimoires, grimoireImagePath, RARITIES } = require('./grimoires');
 
 const FONT = 'Pirata One';
 
@@ -253,8 +253,48 @@ function frame(ctx, state) {
   }
 }
 
-// Renderiza a roleta (sem `clovers`, só a do grimório: spin de grimório; sem `grimoire`, só a do trevo: spin de trevo). Retorna { gif: Buffer (animação, roda uma vez), png: Buffer (o quadro final) }.
-function renderCeremony(grimoire, clovers) {
+// Imagem final de quando sai um grimório: a capa grande com o nome (e o trevo ao lado, na cerimônia)
+function reveal(ctx, grimoire, clovers, cover) {
+  const color = RARITY_COLORS[grimoire.rarity];
+  background(ctx, color, null, null, 'GRIMÓRIO');
+  const h = 162;
+  const w = Math.min(150, Math.round((cover.width / cover.height) * h));
+  const cx = clovers ? W / 2 - 62 : W / 2;
+  ctx.save();
+  ctx.shadowColor = color;
+  ctx.shadowBlur = 24;
+  ctx.fillStyle = '#0d0906';
+  roundRect(ctx, cx - w / 2, 46, w, h, 8);
+  ctx.fill();
+  ctx.restore();
+  ctx.save();
+  roundRect(ctx, cx - w / 2, 46, w, h, 8);
+  ctx.clip();
+  drawCover(ctx, cover, cx - w / 2, 46, w, h);
+  ctx.restore();
+  roundRect(ctx, cx - w / 2, 46, w, h, 8);
+  ctx.lineWidth = 2;
+  ctx.strokeStyle = color;
+  ctx.stroke();
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  if (clovers) {
+    const x = W / 2 + 100;
+    drawClover(ctx, x, clovers === 3 ? 108 : 116, 38, clovers);
+    ctx.font = `19px "${FONT}"`;
+    ctx.fillStyle = clovers === 5 ? '#ff6b5b' : '#9fe0a8';
+    ctx.fillText(`${clovers} FOLHAS`, x, 178);
+  }
+  ctx.font = `32px "${FONT}"`;
+  ctx.fillStyle = color;
+  ctx.fillText(grimoire.name, W / 2, 230);
+  ctx.font = `16px "${FONT}"`;
+  ctx.fillStyle = '#e8dcc0';
+  ctx.fillText(`${RARITIES[grimoire.rarity].name.toUpperCase()} · ${RARITIES[grimoire.rarity].chance}`, W / 2, 254);
+}
+
+// Renderiza a roleta (sem `clovers`, só a do grimório: spin de grimório; sem `grimoire`, só a do trevo: spin de trevo). Retorna { gif: Buffer (animação, roda uma vez), png: Buffer (a imagem final: a capa do grimório que saiu ou, sem grimório, o último quadro) }.
+async function renderCeremony(grimoire, clovers) {
   const canvas = createCanvas(W, H);
   const ctx = canvas.getContext('2d');
   const names = grimoire ? strip(Object.values(grimoires), grimoire, 40) : [];
@@ -273,7 +313,11 @@ function renderCeremony(grimoire, clovers) {
     });
     frames.push({ data: new Uint8ClampedArray(ctx.getImageData(0, 0, W, H).data), delay: f === C_FRAMES ? 6000 : G_FRAMES && f === G_FRAMES ? 500 : 50 });
   }
-  return { gif: encodeGif(frames, [frames[0], frames[G_FRAMES], frames[frames.length - 1]]), png: canvas.toBuffer('image/png') };
+  const gif = encodeGif(frames, [frames[0], frames[G_FRAMES], frames[frames.length - 1]]);
+  const file = grimoire && grimoireImagePath(grimoire.id);
+  const cover = file ? await loadImage(file).catch(() => null) : null;
+  if (cover) reveal(ctx, grimoire, clovers, cover); // sem capa, fica o quadro final da roleta
+  return { gif, png: canvas.toBuffer('image/png') };
 }
 
 // GIF que roda uma vez. `sample`: quadros de onde sai a paleta única (inclui o final, com as cores do resultado)

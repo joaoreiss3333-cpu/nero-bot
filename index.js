@@ -4,9 +4,11 @@ const path = require('path');
 const { Client, Collection, Events, GatewayIntentBits } = require('discord.js');
 const { handleComponent } = require('./src/combat/components');
 const { registerEffectIcons } = require('./src/combat/effectIcons');
+const { installEmojiSkin, registerEmojis } = require('./src/combat/emojiSkin');
 
 const client = new Client({ intents: [GatewayIntentBits.Guilds] });
 client.commands = new Collection();
+installEmojiSkin(client);
 
 for (const file of fs.readdirSync(path.join(__dirname, 'commands')).filter(f => f.endsWith('.js'))) {
   const command = require(`./commands/${file}`);
@@ -15,7 +17,10 @@ for (const file of fs.readdirSync(path.join(__dirname, 'commands')).filter(f => 
 
 client.once(Events.ClientReady, c => {
   console.log(`Online como ${c.user.tag}`);
-  registerEffectIcons(c).catch(err => console.error('Ícones dos efeitos indisponíveis (usando emojis comuns):', err.message));
+  registerEffectIcons(c)
+    .catch(err => console.error('Ícones dos efeitos indisponíveis (usando emojis comuns):', err.message))
+    .then(() => registerEmojis(c))
+    .catch(err => console.error('Emojis desenhados indisponíveis (usando emojis comuns):', err.message));
 });
 
 client.on(Events.InteractionCreate, async interaction => {

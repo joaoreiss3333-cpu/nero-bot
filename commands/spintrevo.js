@@ -40,7 +40,7 @@ module.exports = {
     lockAnimation(interaction.user.id); // liberada só quando a animação termina (no finally)
     try {
       await interaction.deferReply();
-      const { gif, png } = renderCeremony(null, clovers); // só a roleta do trevo
+      const { gif, png } = await renderCeremony(null, clovers); // só a roleta do trevo
       const roulette = new ContainerBuilder()
         .setAccentColor(0xe8c97a)
         .addTextDisplayComponents(text([

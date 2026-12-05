@@ -45,7 +45,7 @@ module.exports = {
     lockAnimation(interaction.user.id); // liberada só quando a animação termina (no finally)
     try {
       await interaction.deferReply();
-      const { gif, png } = renderCeremony(grimoire); // só a roleta do grimório
+      const { gif, png } = await renderCeremony(grimoire); // só a roleta do grimório
       const roulette = new ContainerBuilder()
         .setAccentColor(0xe8c97a)
         .addTextDisplayComponents(text([
