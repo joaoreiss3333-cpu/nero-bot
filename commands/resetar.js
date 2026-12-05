@@ -5,8 +5,8 @@ const { inAnyBattle } = require('../src/combat/battle');
 const { treeHint } = require('../src/web/links');
 
 const MODES = {
-  progresso: 'volta ao **nível 1** e zera XP, atributos, pontos e magias aprendidas. A ficha (nome, idade, história, retrato) e o grimório continuam',
-  tudo: 'apaga **tudo**: nível, atributos, magias, a ficha inteira (nome, idade, história, retrato) e o grimório',
+  progresso: 'volta ao **nível 1** e zera XP, atributos, pontos e magias aprendidas. A ficha (nome, idade, história, retrato), o grimório e a linhagem continuam',
+  tudo: 'apaga **tudo**: nível, atributos, magias, a ficha inteira (nome, idade, história, retrato), o grimório e a linhagem',
 };
 
 const fail = (interaction, content) => interaction.reply({ content, ephemeral: true });
@@ -37,7 +37,7 @@ module.exports = {
       .setDescription('O que resetar')
       .setRequired(true)
       .addChoices(
-        { name: 'Progresso (nível, atributos e magias; mantém ficha e grimório)', value: 'progresso' },
+        { name: 'Progresso (nível, atributos e magias; mantém ficha, grimório e linhagem)', value: 'progresso' },
         { name: 'Tudo (apaga também a ficha e o grimório)', value: 'tudo' },
       ))
     .addUserOption(o => o.setName('jogador').setDescription('Staff: resetar outro jogador')),

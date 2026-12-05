@@ -23,6 +23,7 @@ function start() {
   // ---- API pública (guia e catálogo) ----
   app.get('/api/guia', (req, res) => res.json(view.guide()));
   app.get('/api/grimorios', (req, res) => res.json(view.catalog()));
+  app.get('/api/linhagens', (req, res) => res.json(view.lineageCatalog()));
 
   // ---- API do jogador logado ----
   app.get('/api/me', (req, res) => {

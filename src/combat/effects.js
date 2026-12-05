@@ -24,6 +24,7 @@
 // Os turnos contam no FIM de cada turno de quem tem o efeito/ativa (o dano contínuo também acontece nessa hora).
 const C = require('./config');
 const { customEmoji, hasIcon } = require('./effectIcons');
+const { perksOf, lineageOf } = require('./lineages');
 
 // `school`: o atributo mágico de quem aplica que fortalece o efeito (ver boostEntry):
 //   (os efeitos que prendem ou travam não crescem com atributo: a Magia de Restrição aumenta o dano das magias dela)
@@ -149,6 +150,8 @@ function getMods(player) {
     if (a.mods) mergeMods(total, a.mods);
     if (a.lowHpMods && lowHp) mergeMods(total, a.lowHpMods);
   }
+  const blood = perksOf(player); // linhagem: casas e esquiva a mais
+  mergeMods(total, { moveDelta: blood.move ?? 0, dodgeDelta: blood.dodge ?? 0 });
   return total;
 }
 
@@ -171,6 +174,7 @@ function removeActive(player, id) {
 function applyEffect(player, id, { turns = 2, stacks = 1, power, elements, holdsSleep } = {}) {
   const def = EFFECTS[id];
   if (!def) return '';
+  if (perksOf(player).immune?.includes(id)) return `🧬 O sangue ${lineageOf(player).name} protege ${player.name}: **${def.name}** não pega.`;
   const active = effectsOf(player);
   let extra = '';
 
@@ -221,7 +225,12 @@ function applyAbilityEffects(ability, source, target, { hit = true, defaultTo = 
     const to = entry.to ?? defaultTo;
     if (to === 'enemy' && !hit) continue;
     const who = to === 'self' ? source : target;
-    const boosted = who !== source ? boostEntry(entry, source) : entry; // Restrição/Maldição só fortalecem o que vai no inimigo
+    let boosted = who !== source ? boostEntry(entry, source) : entry; // Restrição/Maldição só fortalecem o que vai no inimigo
+    // Linhagem: quem aplica pode esticar o efeito (Unsworth) e quem recebe pode encurtar (Bruxa). Atordoado não estica.
+    if (who !== source) {
+      const extra = (entry.effect === 'atordoado' ? 0 : perksOf(source).extendEffects ?? 0) - (perksOf(who).shortenEffects ?? 0);
+      if (extra) boosted = { ...boosted, turns: Math.max(1, (boosted.turns ?? 2) + extra) };
+    }
     if (boosted.chance !== undefined && Math.random() >= boosted.chance) continue;
     const line = applyEffect(who, boosted.effect, boosted);
     if (line) lines.push(line);
@@ -284,6 +293,14 @@ function onHit(player, element, { keepsAsleep = false } = {}) {
 // Retorna { lines, defeated }.
 function endOfTurn(player) {
   const lines = [];
+  // Linhagem: recupera um pouco de mana (Élfica) ou de vida (Anão) a cada turno
+  const blood = perksOf(player);
+  if (player.hp > 0) {
+    const mana = Math.min(player.maxMana - player.mana, Math.round(player.maxMana * (blood.manaRegen ?? 0)));
+    const hp = Math.min(player.maxHp - player.hp, Math.round(player.maxHp * (blood.hpRegen ?? 0)));
+    if (mana > 0) { player.mana += mana; lines.push(`🧬 ${player.name} recuperou ${mana} de mana (${lineageOf(player).name}).`); }
+    if (hp > 0) { player.hp += hp; lines.push(`🧬 ${player.name} recuperou ${hp} de vida (${lineageOf(player).name}).`); }
+  }
   for (const [id, state] of Object.entries({ ...effectsOf(player) })) {
     const def = EFFECTS[id];
     if (def.dot) {

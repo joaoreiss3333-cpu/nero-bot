@@ -41,6 +41,7 @@
 //   gifDurationMs -> quanto o jogo espera esse GIF rodar (padrão: ACTION_GIF_WAIT_MS)
 const fx = require('./effects');
 const { rollPower } = require('./clovers');
+const lineage = require('./lineages');
 const { distance } = require('./grid');
 const NL = '\n';
 
@@ -57,8 +58,9 @@ function rollMagic(ability, user) {
 // Dano de uma magia de ação bônus (sem reação): o dano bruto vezes `mult`, menos as resistências do alvo.
 // Já tira a vida do alvo e retorna o dano causado.
 function hitWithMagic(ability, user, foe, mult = 1) {
-  const raw = rollMagic(ability, user);
-  const resist = Math.min(0.9, fx.getMods(foe).damageResist + fx.getMods(foe).magicResist);
+  const raw = rollMagic(ability, user) * lineage.targetMult(user, foe);
+  const resist = Math.min(0.9, fx.getMods(foe).damageResist + fx.getMods(foe).magicResist + lineage.incomingResist(foe, ability));
+  if (Math.random() < (lineage.perksOf(foe).fate ?? 0)) return 0; // o destino (Enoteca) tirou o alvo do caminho
   const dmg = Math.max(1, Math.round(raw * mult * (1 - resist)));
   foe.hp = Math.max(0, foe.hp - dmg);
   return dmg;

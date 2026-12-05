@@ -3,6 +3,7 @@
 // config.CLOVER_MULT. O de 5 folhas tem a mesma força do de 4; o que o diferencia é a ligação com a magia de demônio (a definir).
 const C = require('./config');
 const { getGrimoire } = require('./grimoires');
+const lineage = require('./lineages');
 
 const CLOVER_COUNTS = [3, 4, 5];
 const DEFAULT_CLOVERS = 3;
@@ -18,13 +19,19 @@ const cloverMult = (user, ability) =>
 // Escala do bônus de atributo: `attributeScale` da habilidade, ou a da raridade do grimório dela, ou 1
 const rarityScale = ability => ability.attributeScale ?? C.RARITY_SCALE[getGrimoire(ability.grimoire)?.rarity] ?? 1;
 
-// Bônus de atributo da habilidade: atributo × multiplicador do atributo (`perPoint`: DAMAGE_PER_POINT ou DEFENSE_PER_POINT) × escala da raridade
+// Bônus de atributo da habilidade: atributo × multiplicador do atributo (`perPoint`: DAMAGE_PER_POINT ou DEFENSE_PER_POINT)
+// × (escala da raridade + a da afinidade da linhagem com o grimório)
 const attributeBonus = (user, ability, perPoint = C.DAMAGE_PER_POINT) =>
-  Math.round((user.attrs[ability.attribute] ?? 0) * (perPoint[ability.attribute] ?? 0) * rarityScale(ability));
+  Math.round((user.attrs[ability.attribute] ?? 0) * (perPoint[ability.attribute] ?? 0) * (rarityScale(ability) + (lineage.affinityOf(user, ability)?.scale ?? 0)));
+
+// Multiplicador da força inteira de uma magia: folhas do trevo × linhagem. `kind`: 'damage', 'heal' ou 'block'
+const powerOf = (user, ability, kind) => cloverMult(user, ability) * lineage.powerMult(user, ability, kind);
 
 const rollRange = ([min, max]) => min + Math.floor(Math.random() * (max - min + 1));
 
-// Força de uma magia de cura/restauração: valor sorteado em `range` + bônus de atributo, tudo × as folhas do grimório
-const rollPower = (user, ability, range) => Math.round((rollRange(range) + attributeBonus(user, ability)) * cloverMult(user, ability));
+// Força de uma magia de cura/restauração (ou do dano de uma ação bônus): valor sorteado em `range` + bônus de atributo,
+// tudo × as folhas do grimório e a linhagem
+const rollPower = (user, ability, range) => Math.round((rollRange(range) + attributeBonus(user, ability))
+  * powerOf(user, ability, range === ability.damage ? 'damage' : range === ability.absorb ? 'block' : 'heal'));
 
-module.exports = { CLOVER_COUNTS, DEFAULT_CLOVERS, cloversOf, cloverName, cloverMult, rarityScale, attributeBonus, rollPower };
+module.exports = { CLOVER_COUNTS, DEFAULT_CLOVERS, cloversOf, cloverName, cloverMult, rarityScale, attributeBonus, powerOf, rollPower };

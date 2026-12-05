@@ -150,7 +150,8 @@ function ornamentLine(ctx, x0, x1, y, label) {
   ctx.letterSpacing = '0px';
 }
 
-function drawAttributeRow(ctx, label, value, y, group) {
+// `bonus`: pontos da linhagem, desenhados em dourado na barra e como "+N" ao lado do nome; o número é o total
+function drawAttributeRow(ctx, label, value, y, group, bonus = 0) {
   const x = 392;
   const barX = 620;
   const barW = 290;
@@ -160,9 +161,17 @@ function drawAttributeRow(ctx, label, value, y, group) {
   ctx.font = `bold 22px ${FONT}`;
   ctx.fillStyle = TEXT;
   ctx.fillText(label, x, y);
+  if (bonus) {
+    const lw = ctx.measureText(label).width;
+    ctx.font = `bold 15px ${FONT}`;
+    ctx.fillStyle = GOLD;
+    ctx.fillText(`+${bonus}`, x + lw + 7, y + 1);
+  }
 
   const seg = barW / 10; // 10 gomos inclinados, cada um vale um décimo do limite
-  const filled = Math.max(0, Math.min(1, value / ATTRIBUTE_CAP)) * 10;
+  const total = value + bonus;
+  const filled = Math.max(0, Math.min(1, total / ATTRIBUTE_CAP)) * 10;
+  const own = Math.max(0, Math.min(1, value / ATTRIBUTE_CAP)) * 10; // daqui para a frente, o pedaço é da linhagem
   for (let i = 0; i < 10; i++) {
     const sx = barX + i * seg;
     slashPath(ctx, sx, y - barH / 2, seg + 2, barH, 5);
@@ -176,6 +185,11 @@ function drawAttributeRow(ctx, label, value, y, group) {
       g.addColorStop(0, group.dark); g.addColorStop(1, group.light);
       ctx.fillStyle = g;
       ctx.fillRect(sx, y - barH / 2, (seg + 2) * part, barH);
+      const mine = Math.max(0, Math.min(1, own - i));
+      if (part > mine) {
+        ctx.fillStyle = goldGradient(ctx, sx, 0, sx + seg, 0);
+        ctx.fillRect(sx + (seg + 2) * mine, y - barH / 2, (seg + 2) * (part - mine), barH);
+      }
       ctx.restore();
     }
     slashPath(ctx, sx, y - barH / 2, seg + 2, barH, 5);
@@ -185,7 +199,7 @@ function drawAttributeRow(ctx, label, value, y, group) {
   ctx.textAlign = 'right';
   ctx.font = `bold 26px ${FONT}`;
   ctx.fillStyle = GOLD_LIGHT;
-  ctx.fillText(String(value), 962 - 4, y + 1);
+  ctx.fillText(String(total), 962 - 4, y + 1);
 }
 
 function drawLevelBadge(ctx, cx, cy, level) {
@@ -273,6 +287,12 @@ function drawHeader(ctx, data, subtitle, points) {
   ctx.font = `26px ${FONT}`;
   ctx.fillStyle = MUTED;
   ctx.fillText(fitText(ctx, subtitle, 290), 394, 150);
+  if (data.lineage) { // linhagem acima do nome, na cor da raridade dela
+    ctx.font = `bold 17px ${FONT}`; ctx.letterSpacing = '3px';
+    ctx.fillStyle = data.lineage.color;
+    ctx.fillText(fitText(ctx, `LINHAGEM ${data.lineage.name.toUpperCase()}`, 410), 394, 52);
+    ctx.letterSpacing = '0px';
+  }
 
   drawLevelBadge(ctx, 880, 100, data.level);
   drawPointsTag(ctx, 880, 178, points ?? 0, 'ATRIBUTO', 'ATRIBUTOS');
@@ -281,12 +301,12 @@ function drawHeader(ctx, data, subtitle, points) {
 }
 
 // Lista de atributos de um grupo, começando em y = 205
-function drawAttributes(ctx, group, attrs, gap, title = group.title) {
+function drawAttributes(ctx, group, attrs, gap, title = group.title, bonus = {}) {
   let y = 210;
   ornamentLine(ctx, 392, 962, y, title);
   y += 35;
   for (const key of group.keys) {
-    drawAttributeRow(ctx, ATTRIBUTES[key], attrs[key] ?? 0, y, group);
+    drawAttributeRow(ctx, ATTRIBUTES[key], attrs[key] ?? 0, y, group, bonus[key]);
     y += gap;
   }
 }
@@ -320,11 +340,11 @@ function renderGrimoirePage(ctx, data) {
   }
 
   drawHeader(ctx, data, 'Página do Grimório', data.magicPoints);
-  drawAttributes(ctx, MAGIC_GROUP, data.attrs, 47, data.grimoireName ? MAGIC_GROUP.title : 'BLOQUEADOS ATÉ A CERIMÔNIA');
+  drawAttributes(ctx, MAGIC_GROUP, data.attrs, 47, data.grimoireName ? MAGIC_GROUP.title : 'BLOQUEADOS ATÉ A CERIMÔNIA', data.lineageBonus);
 }
 
 // data: { view, name, age, level, xp, xpNext, points, magicPoints, skillPoints, attrs, portrait, grimoire, grimoireName,
-//         grimoireRarity, clovers }  (portrait/grimoire: imagens já carregadas, ou null). view: 'personagem' (padrão) ou 'grimorio'.
+//         grimoireRarity, clovers, lineage: { name, color, crest } | null, lineageBonus: { atributo: pontos } }  (portrait/grimoire: imagens já carregadas, ou null). view: 'personagem' (padrão) ou 'grimorio'.
 async function renderProfileImage(data) {
   const canvas = createCanvas(W, H);
   const ctx = canvas.getContext('2d');
@@ -340,6 +360,7 @@ async function renderProfileImage(data) {
 
   // Coluna esquerda: retrato e grimório
   drawPortrait(ctx, data.portrait, 50, 52, 304, 372);
+  if (data.lineage?.crest) ctx.drawImage(data.lineage.crest, 264, 332, 100, 100); // brasão no canto do retrato
   drawGrimoire(ctx, data.grimoire, 50, 446, 104, 126);
   ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
   ctx.font = `bold 17px ${FONT}`; ctx.letterSpacing = '4px';
@@ -363,7 +384,7 @@ async function renderProfileImage(data) {
   }
 
   drawHeader(ctx, data, data.age == null ? 'Idade desconhecida' : `${data.age} anos`, data.points);
-  drawAttributes(ctx, PHYSICAL_GROUP, data.attrs, 56);
+  drawAttributes(ctx, PHYSICAL_GROUP, data.attrs, 56, PHYSICAL_GROUP.title, data.lineageBonus);
 
   return canvas.toBuffer('image/png');
 }

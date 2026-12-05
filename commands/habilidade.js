@@ -1,10 +1,11 @@
 const { SlashCommandBuilder } = require('discord.js');
-const { getBattle, currentPlayer, enemiesOf, needsTarget, findPlayer, abilitiesOf, abilityOf, ownedIds, hpCostOf, planBonus, applyBonus, boostMovement, enemySummons, summonDistance, abilityCost, resourceLabel, resourceOf, canAfford, spend } = require('../src/combat/battle');
+const { lineageHit, getBattle, currentPlayer, enemiesOf, needsTarget, findPlayer, abilitiesOf, abilityOf, ownedIds, hpCostOf, planBonus, applyBonus, boostMovement, enemySummons, summonDistance, abilityCost, resourceLabel, resourceOf, canAfford, spend } = require('../src/combat/battle');
 const { canReach, getMods, applyAbilityEffects, applyAbilityActive, hasActive, removeActive } = require('../src/combat/effects');
 const { panelPayload, asEdit } = require('../src/combat/render');
 const { playAction } = require('../src/combat/actions');
 const { typeLabel, getAbility } = require('../src/combat/abilities');
 const { getKit, getRanks } = require('../src/combat/characters');
+const { getProfile } = require('../src/combat/profiles');
 const { distance } = require('../src/combat/grid');
 
 const fail = (interaction, content) => interaction.reply({ content, ephemeral: true });
@@ -79,7 +80,8 @@ module.exports = {
     const ids = me ? ownedIds(me) : getKit(interaction.user.id); // na batalha, inclui as magias copiadas
     const focused = interaction.options.getFocused().toLowerCase();
 
-    const holder = me ?? { ranks: getRanks(interaction.user.id) };
+    const profile = !me && getProfile(interaction.user.id);
+    const holder = me ?? { ranks: getRanks(interaction.user.id), lineage: profile.lineage, grimoire: profile.grimoire };
     const choices = ids
       .map(id => abilityOf(holder, id))
       .filter(a => a && a.type !== 'reaction' && a.name.toLowerCase().includes(focused))
@@ -213,7 +215,12 @@ module.exports = {
     spend(me, ability);
     // Ação bônus: usa a função própria da habilidade (use) e/ou aplica os efeitos dela (applies) em quem usou
     const lines = [];
+    const foes = enemiesOf(battle, me);
+    const before = foes.map(e => e.hp);
     if (ability.use) lines.push(ability.use(battle, me, foe, opts));
+    // Linhagem: o que acontece quando a magia fere (roubo de vida, mana de volta, veneno)
+    const hurt = foes.filter((e, i) => e.hp < before[i]);
+    lines.push(...lineageHit(me, hurt, foes.reduce((sum, e, i) => sum + Math.max(0, before[i] - e.hp), 0), ability));
     lines.push(...applyBonus(battle, me, ability, plan.dest, foe));
     if (inArea) for (const e of inArea) lines.push(...applyAbilityEffects(ability, me, e, { defaultTo: 'self' }));
     else lines.push(...applyAbilityEffects(ability, me, foe, { defaultTo: 'self' }));

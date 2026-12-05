@@ -270,6 +270,27 @@ td.fx + td { vertical-align: middle; }
 .item .qty { position: absolute; right: -9px; bottom: -9px; font: 400 18px var(--display); padding: 0 10px; background: var(--red); color: #fff; clip-path: polygon(5px 0, 100% 0, calc(100% - 5px) 100%, 0 100%); }
 .item .iname { font: 400 20px/1.15 var(--display); margin-top: 10px; }
 .item .idesc { font-size: 13px; color: var(--text-soft); line-height: 1.35; }
+/* ---- Linhagens ---- */
+.lineages { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 24px; margin: 6px 0 34px; }
+.lineage { position: relative; display: flex; flex-direction: column; align-items: center; text-align: center; border-top: 7px solid var(--gold-deep) !important; }
+.lineage.rar-comum { border-top-color: var(--comum) !important; } .lineage.rar-raro { border-top-color: var(--raro) !important; }
+.lineage.rar-epico { border-top-color: var(--epico) !important; } .lineage.rar-lendario { border-top-color: var(--lendario) !important; }
+.lineage.rar-mitico { border-top-color: var(--mitico) !important; }
+.lineage.mine { outline: 4px solid var(--red-bright); outline-offset: 3px; }
+.lineage .mine-tag { position: absolute; top: 8px; left: 8px; }
+.lineage h3 { margin: 6px 0 2px; font-size: 32px; }
+.lineage .members { font-size: 14px; margin-bottom: 10px; }
+.lineage ul { text-align: left; width: 100%; padding-left: 20px; margin: 12px 0; font-size: 15px; line-height: 1.45; }
+.lineage .lin-affinity { margin-top: auto; display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; align-items: center; font-size: 14px; }
+.card .lineage a.tag, .lineage a.tag { color: #fff; }
+.lin-attrs { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+.crest { width: 150px; height: 150px; object-fit: contain; display: grid; place-items: center; }
+.lin-mini { width: 92px; height: 92px; flex: none; object-fit: contain; }
+.lin-mini.small { width: 44px; height: 44px; vertical-align: middle; }
+.lin-traits { margin: 8px 0 0; padding-left: 18px; font-size: 14px; line-height: 1.45; }
+.lin-bonus { color: var(--red-deep); font-weight: 900; }
+.affinity-on { font-weight: 800; color: var(--green-deep); }
+
 .pips { display: flex; gap: 6px; margin-top: 4px; }
 .pips i { width: 9px; height: 9px; transform: rotate(45deg); border: 1px solid var(--ink); background: var(--paper-2); }
 .pips i.on { background: var(--red); }

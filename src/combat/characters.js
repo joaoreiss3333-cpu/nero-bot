@@ -6,6 +6,7 @@ const C = require('./config');
 const { getProfile } = require('./profiles');
 const { maxHp, maxMana, maxEnergy, speed, ATTRIBUTES } = require('./progression');
 const { cloversOf } = require('./clovers');
+const { effectiveAttrs, perksOf } = require('./lineages');
 
 const DEFAULT_KIT = ['soco', 'chute', 'esquiva', 'bloqueio'];
 
@@ -69,8 +70,9 @@ function attributeRequirements(ability, rank = 1) {
 
 // Atributos que faltam para `profile` cumprir `req`: [{ attr, need, have }]
 const missingAttributes = (profile, req) => Object.entries(req)
-  .map(([attr, need]) => ({ attr, need, have: profile.attrs?.[attr] ?? 0 }))
+  .map(([attr, need]) => ({ attr, need, have: effectiveAttrs(profile)[attr] ?? 0 })) // os pontos da linhagem também contam
   .filter(m => m.have < m.need);
+
 
 // Por que o jogador ainda não pode aprender/evoluir a magia (texto), ou null se pode
 function learnBlocker(profile, ability) {
@@ -115,9 +117,10 @@ function getCombatStats(userId) {
   const profile = getProfile(userId);
   return {
     level: profile.level,
-    attrs: { ...profile.attrs },
+    attrs: effectiveAttrs(profile),
     maxHp: maxHp(profile.level),
-    maxMana: maxMana(profile.level),
+    maxMana: Math.round(maxMana(profile.level) * (1 + (perksOf(profile).manaMax ?? 0))),
+    lineage: profile.lineage ?? null,
     maxEnergy: maxEnergy(profile.level),
     speed: speed(profile),
     grimoire: profile.grimoire ?? null,

@@ -112,6 +112,7 @@ function pageHome() {
       ${feature('#/arvore', 'g_atributos', 'Árvore de magias', 'Gaste pontos de habilidade para aprender magias e evoluir os ranks.', 'Abrir')}
       ${feature('#/perfil', 'g_comecar', 'Sua ficha', 'O seu personagem, com aparência, história, atributos e magias.', 'Ver ficha', '0%')}
       ${feature('#/grimorios', 'g_grimorios', 'Grimórios', 'Todos os grimórios do servidor, as raridades e as magias de cada um.', 'Ver estante', '15%')}
+      ${feature('#/linhagens', 'g_linhagens', 'Linhagens', 'O sangue do seu mago: atributos, vantagens e afinidade com grimórios.', 'Conhecer', '75%')}
       ${feature('#/guia', 'g_combate', 'Guia', 'Combate, progressão, atributos, efeitos e parties explicados.', 'Ler')}
     </div>`;
 }
@@ -188,6 +189,19 @@ async function pageGuide() {
       <table><tr><th>Raridade</th><th>Chance</th><th>Escala do atributo</th></tr>
         ${g.rarities.map(r => `<tr><td><span class="tag rar-${r.id}">${esc(r.name)}</span></td><td>${esc(r.chance)}</td><td>${g.raritiesScale[r.id]}×</td></tr>`).join('')}</table>
       <p style="margin-top:1em"><a href="#/grimorios">Ver todos os grimórios →</a></p>`],
+    ['linhagens', 'Linhagens', `
+      <p>A linhagem é o sangue do seu mago. Você descobre a sua com <code>/linhagem</code> (precisa da ficha), <b>uma única vez</b>;
+         depois disso, só com um spin de linhagem (<code>/spinlinhagem</code>). Ela dá três coisas:</p>
+      <ul>
+        <li><b>Atributos</b>: pontos a mais em dois atributos. Valem com qualquer grimório, contam para aprender magias e passam do limite.</li>
+        <li><b>Vantagens</b>: poderes próprios da família.</li>
+        <li><b>Afinidade</b>: se o seu grimório for um dos da família, as magias dele ganham mais escala de atributo e mais força.
+            Assim, um grimório comum nas mãos certas chega perto de um épico.</li>
+      </ul>
+      <table><tr><th>Raridade</th><th>Chance</th><th>Atributos</th><th>Afinidade</th></tr>
+        ${g.lineages.map(r => `<tr><td><span class="tag rar-${r.id}">${esc(r.name)}</span></td><td>${esc(r.chance)}</td><td>+${r.bonus[0]} e +${r.bonus[1]}</td>
+          <td>+${String(r.affinity.scale).replace('.', ',')} de escala e +${Math.round(r.affinity.power * 100)}% de força</td></tr>`).join('')}</table>
+      <p style="margin-top:1em"><a href="#/linhagens">Ver todas as linhagens →</a></p>`],
     ['efeitos', 'Efeitos', `
       <p>Efeitos negativos que as magias colocam no alvo. São os mesmos para todos os grimórios: cada magia escolhe quais
          aplica, por quantos turnos e com que força.</p>
@@ -252,6 +266,35 @@ async function pageGrimoires(id) {
   });
 }
 
+// ================= Linhagens =================
+// Brasão da linhagem (um trevo enquanto a arte não existir)
+const crest = (l, cls = 'crest') => (l.crest ? `<img class="${cls}" src="${esc(l.crest)}" alt="Brasão ${esc(l.name)}" loading="lazy">` : `<span class="${cls}">${clover(4)}</span>`);
+const affinityLinks = l => (l.affinity.length
+  ? l.affinity.map(g => `<a class="tag rar-${g.rarity}" href="#/grimorios/${esc(g.id)}">${esc(g.name)}</a>`).join(' ')
+  : '<span class="muted">nenhum grimório</span>');
+
+const lineageCard = (l, mine) => `
+  <article class="card lineage rar-${l.rarity} ${mine ? 'mine' : ''}" id="lin-${esc(l.id)}">
+    ${mine ? '<span class="tag mine-tag">Sua linhagem</span>' : ''}
+    ${crest(l)}
+    <h3>${esc(l.name)}</h3>
+    <p class="muted members">O sangue de ${esc(l.members)}</p>
+    <div class="lin-attrs">${l.attrs.map(a => `<span class="pt-chip"><b>+${a.value}</b> ${esc(a.name)}</span>`).join('')}</div>
+    <ul>${l.traits.map(t => `<li>${esc(t)}</li>`).join('')}</ul>
+    <div class="lin-affinity"><b>Afinidade:</b> ${affinityLinks(l)}</div>
+  </article>`;
+
+async function pageLineages() {
+  const tiers = await api('/api/linhagens');
+  const total = tiers.reduce((s, t) => s + t.lineages.length, 0);
+  $app.innerHTML = `
+    ${bannerArt('b_linhagens', 'O sangue do mago', 'Linhagens', `${total} linhagens. Descubra a sua com <code>/linhagem</code> no Discord: ela dá atributos, vantagens e afinidade com alguns grimórios.`)}
+    ${tiers.map(t => `
+      <div class="shelf-head"><span class="tag rar-${t.id}">${esc(t.name)}</span>
+        <span>${esc(t.chance)} de chance · atributos +${t.bonus[0]} e +${t.bonus[1]} · afinidade +${Math.round(t.affinity.power * 100)}% de força e +${String(t.affinity.scale).replace('.', ',')} de escala</span></div>
+      <div class="lineages">${t.lineages.map(l => lineageCard(l, me?.lineage?.id === l.id)).join('')}</div>`).join('')}`;
+}
+
 // ================= Perfil =================
 // Medalha de nível (o losango é desenhado no CSS)
 const levelBadge = level => `<div class="level-badge" title="Nível"><div class="lv"><small>NÍVEL</small><b>${level}</b></div></div>`;
@@ -275,7 +318,7 @@ function pagePerfil() {
   const xpPct = p.xpToNext ? Math.min(100, (p.xp / p.xpToNext) * 100) : 100;
   const group = (id, title) => `
     <div class="attr-group ${id}"><h3>${title}</h3>${p.attrs.filter(a => a.group === id).map(a => `
-      <div class="attr"><span>${esc(a.name)}</span>${segments(a.value, p.attributeCap)}<b>${a.value}</b></div>`).join('')}</div>`;
+      <div class="attr"><span>${esc(a.name)}${a.bonus ? ` <small class="lin-bonus" title="Pontos da linhagem">+${a.bonus}</small>` : ''}</span>${segments(a.value + a.bonus, p.attributeCap)}<b>${a.value + a.bonus}</b></div>`).join('')}</div>`;
 
   $app.innerHTML = `
     ${!c.name ? `<div class="notice">Você ainda não criou a ficha do personagem. Use <code>/ficha</code> no Discord para dar nome, idade,
@@ -312,6 +355,19 @@ function pagePerfil() {
             <a class="btn small" href="#/arvore">Árvore →</a>`
           : `<div class="grim-book">${bookIcon('comum')}</div>
              <div><div class="gname">Sem grimório</div><div class="muted">A staff define o seu grimório.</div></div>`}
+        </div>
+        <div class="grim-row">
+          ${p.lineage ? `
+            ${crest(p.lineage, 'lin-mini')}
+            <div style="flex:1;min-width:160px">
+              <div class="muted" style="font-weight:800;font-size:13px;letter-spacing:.08em">LINHAGEM</div>
+              <div class="gname">${esc(p.lineage.name)}</div>
+              <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:6px"><span class="tag rar-${p.lineage.rarity}">${esc(p.lineage.rarityName)}</span>
+                ${p.grimoire && p.lineage.affinity.some(g => g.id === p.grimoire.id) ? '<span class="affinity-on">✓ Fortalece o seu grimório</span>' : ''}</div>
+              <ul class="lin-traits">${p.lineage.traits.map(t => `<li>${esc(t)}</li>`).join('')}</ul>
+            </div>
+            <a class="btn small" href="#/linhagens">Linhagens →</a>`
+          : '<div class="lin-mini">' + clover(4) + '</div><div><div class="gname">Linhagem desconhecida</div><div class="muted">Descubra com <code>/linhagem</code> no Discord.</div></div>'}
         </div>
         <div class="points">
           <span class="pt-chip ${p.points ? 'hot' : ''}"><b>${p.points}</b> ponto${p.points === 1 ? '' : 's'} físico${p.points === 1 ? '' : 's'}</span>
@@ -493,6 +549,7 @@ function renderTree(tree) {
       ${owned ? `<span class="points-pill">${tree.skillPoints} ponto${tree.skillPoints === 1 ? '' : 's'} de habilidade</span>` : ''}
     </div>
     ${note}
+    ${tree.affinity ? `<div class="banner">${crest(tree.affinity, 'lin-mini small')} <b>Linhagem ${esc(tree.affinity.name)}:</b> as magias deste grimório ficam bem mais fortes com o seu sangue.</div>` : ''}
     <div class="tree-layout">
       <div class="tree-wrap ${g.treeArt ? 'art' : ''}" ${g.treeArt ? `style="--tree-art:url('${esc(g.treeArt)}')"` : ''}><div class="tree" style="width:${width}px;height:${height}px">
         <svg width="${width}" height="${height}">${edges}</svg>${nodes}</div></div>
@@ -636,7 +693,7 @@ async function pageInventario() {
 }
 
 // ================= Rotas =================
-const routes = { '': pageHome, guia: pageGuide, grimorios: pageGrimoires, arvore: pageArvore, perfil: pagePerfil, inventario: pageInventario, loja: pageLoja };
+const routes = { '': pageHome, guia: pageGuide, linhagens: pageLineages, grimorios: pageGrimoires, arvore: pageArvore, perfil: pagePerfil, inventario: pageInventario, loja: pageLoja };
 
 async function route() {
   const [name = '', arg] = location.hash.replace(/^#\/?/, '').split('/');

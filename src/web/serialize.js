@@ -2,6 +2,7 @@
 const { abilities, resolveAbility, typeLabel } = require('../combat/abilities');
 const { grimoires, getGrimoire, RARITIES } = require('../combat/grimoires');
 const { cloversOf } = require('../combat/clovers');
+const lineage = require('../combat/lineages');
 const { CATEGORIES, inventoryOf } = require('../combat/items');
 const { EFFECTS, getEffect } = require('../combat/effects');
 const activeName = id => abilities[id]?.name ?? id;
@@ -240,6 +241,7 @@ function playerTree(profile) {
   const g = getGrimoire(profile.grimoire);
   return {
     grimoire: { ...g, rarityName: RARITIES[g.rarity].name, treeArt: treeArt(g.id) },
+    affinity: lineage.lineageOf(profile)?.affinity.includes(g.id) ? publicLineage(lineage.lineageOf(profile)) : null, // a linhagem fortalece este grimório
     skillPoints: profile.skillPoints ?? 0,
     level: profile.level,
     abilities: grimoireAbilities(g.id).map(a => {
@@ -277,9 +279,10 @@ function playerProfile(profile, user) {
     points: profile.points,
     magicPoints: profile.magicPoints ?? 0,
     skillPoints: profile.skillPoints ?? 0,
-    attrs: Object.entries(ATTRIBUTES).map(([id, name]) => ({ id, name, value: profile.attrs[id] ?? 0, group: isMagicAttr(id) ? 'magico' : 'fisico' })),
+    attrs: Object.entries(ATTRIBUTES).map(([id, name]) => ({ id, name, value: profile.attrs[id] ?? 0, bonus: lineage.lineageAttrs(profile)[id] ?? 0, group: isMagicAttr(id) ? 'magico' : 'fisico' })),
+    lineage: lineage.lineageOf(profile) ? publicLineage(lineage.lineageOf(profile)) : null,
     attributeCap: C.ATTRIBUTE_CAP,
-    stats: { hp: maxHp(profile.level), mana: maxMana(profile.level), energy: maxEnergy(profile.level), speed: speed(profile) },
+    stats: { hp: maxHp(profile.level), mana: Math.round(maxMana(profile.level) * (1 + (lineage.perksOf(profile).manaMax ?? 0))), energy: maxEnergy(profile.level), speed: speed(profile) },
     grimoire: g ? { ...g, rarityName: RARITIES[g.rarity].name, clovers: cloversOf(profile), cover: grimoireImagePath(g.id) ? `/api/grimorios/${g.id}/capa` : null } : null,
     learned: profile.learned.map(id => abilities[id] && ({
       id, name: abilities[id].name, rank: rankOf(profile, id), ranks: (abilities[id].ranks?.length ?? 0) + 1,
@@ -301,6 +304,26 @@ function playerInventory(profile) {
       .filter(c => c.items.length),
     total: entries.reduce((s, e) => s + e.qty, 0),
   };
+}
+
+// Uma linhagem como o site mostra
+function publicLineage(l) {
+  const r = lineage.RARITIES[l.rarity];
+  return {
+    id: l.id, name: l.name, rarity: l.rarity, rarityName: r.name, members: l.members, traits: l.traits,
+    crest: artUrl('linhagens', `${l.id}.png`),
+    attrs: Object.entries(lineage.lineageAttrs({ lineage: l.id })).map(([id, value]) => ({ id, name: ATTRIBUTES[id], value })),
+    affinity: l.affinity.map(id => getGrimoire(id)).filter(Boolean).map(g => ({ id: g.id, name: g.name, rarity: g.rarity })),
+  };
+}
+
+// Todas as linhagens, agrupadas por raridade (da mais rara para a mais comum)
+function lineageCatalog() {
+  return Object.entries(lineage.RARITIES).reverse().map(([id, r]) => ({
+    id, name: r.name, chance: lineage.chanceText(id), bonus: r.bonus,
+    affinity: { scale: r.affinity.scale, power: r.affinity.power },
+    lineages: Object.values(lineage.lineages).filter(l => l.rarity === id).map(publicLineage),
+  }));
 }
 
 // Números do jogo para o guia (sempre iguais ao config.js)
@@ -332,8 +355,9 @@ function guide() {
     rarities: Object.entries(RARITIES).map(([id, r]) => ({ id, ...r })),
     effects: Object.entries(EFFECTS).map(([id, e]) => ({ id, name: e.name, emoji: e.emoji, desc: e.desc })),
     buffs: activeSpells(),
+    lineages: lineageCatalog().map(({ lineages, ...r }) => ({ ...r, count: lineages.length })),
     basics: ['soco', 'chute', 'esquiva', 'bloqueio'].map(id => publicAbility(abilities[id])),
   };
 }
 
-module.exports = { catalog, playerTree, playerProfile, playerInventory, guide };
+module.exports = { catalog, playerTree, playerProfile, playerInventory, guide, lineageCatalog };

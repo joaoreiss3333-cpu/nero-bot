@@ -7,6 +7,8 @@ const { renderProfileImage } = require('./profileImage');
 const { xpToNext } = require('./progression');
 const { getGrimoire, RARITIES } = require('./grimoires');
 const { cloversOf } = require('./clovers');
+const lineages = require('./lineages');
+const { RARITY_COLORS } = require('./ceremony');
 const fs = require('fs');
 const path = require('path');
 
@@ -29,7 +31,10 @@ const tryLoad = async src => {
 // PNG do card do perfil. `fallbackName` e `avatarUrl` valem enquanto o jogador não tiver ficha (nome e imagem próprios).
 async function profileCard(profile, { fallbackName, avatarUrl, view = 'personagem' }) {
   const grimoire = profile.grimoire ? getGrimoire(profile.grimoire) : null;
+  const l = lineages.getLineage(profile.lineage);
   return renderProfileImage({
+    lineage: l ? { name: l.name, color: RARITY_COLORS[l.rarity], crest: await tryLoad(lineages.crestPath(l.id)) } : null,
+    lineageBonus: lineages.lineageAttrs(profile),
     view,
     name: profile.name ?? fallbackName,
     age: profile.age ?? null,

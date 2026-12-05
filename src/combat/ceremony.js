@@ -2,7 +2,9 @@
 // a roleta animada (GIF) que mostra o sorteio, mais a imagem final com o resultado.
 const { createCanvas } = require('@napi-rs/canvas');
 const { GIFEncoder, quantize, applyPalette } = require('gifenc');
+const { loadImage } = require('@napi-rs/canvas');
 const { loadArt, drawCover } = require('./art');
+const lineage = require('./lineages');
 const C = require('./config');
 const { grimoires, RARITIES } = require('./grimoires');
 
@@ -140,7 +142,7 @@ function drawClover(ctx, cx, cy, size, n) {
   ctx.restore();
 }
 
-function background(ctx, glow, gBox, cBox) {
+function background(ctx, glow, gBox, cBox, title = 'TORRE DOS GRIMÓRIOS', gLabel = 'GRIMÓRIO') {
   ctx.fillStyle = '#0d0906';
   ctx.fillRect(0, 0, W, H);
   if (towerArt) {
@@ -159,10 +161,10 @@ function background(ctx, glow, gBox, cBox) {
   ctx.textBaseline = 'middle';
   ctx.font = `28px "${FONT}"`;
   ctx.fillStyle = '#f2d58b';
-  ctx.fillText('TORRE DOS GRIMÓRIOS', W / 2, 26);
+  ctx.fillText(title, W / 2, 26);
   ctx.font = `13px "${FONT}"`;
   ctx.fillStyle = '#b59a68';
-  if (gBox) ctx.fillText('GRIMÓRIO', gBox.x + gBox.w / 2, gBox.y - 12);
+  if (gBox) ctx.fillText(gLabel, gBox.x + gBox.w / 2, gBox.y - 12);
   if (cBox) ctx.fillText('TREVO', cBox.x + cBox.w / 2, cBox.y - 12);
 }
 
@@ -259,7 +261,6 @@ function renderCeremony(grimoire, clovers) {
   const leaves = clovers ? strip([3, 3, 3, 4, 4, 5], clovers, 28) : [];
   const G_FRAMES = grimoire ? 60 : 0;
   const C_FRAMES = !clovers ? G_FRAMES : grimoire ? 78 : 60;
-  const gif = GIFEncoder();
   const frames = [];
   for (let f = 0; f <= C_FRAMES; f++) {
     const gt = G_FRAMES ? Math.min(1, f / G_FRAMES) : 1;
@@ -272,8 +273,13 @@ function renderCeremony(grimoire, clovers) {
     });
     frames.push({ data: new Uint8ClampedArray(ctx.getImageData(0, 0, W, H).data), delay: f === C_FRAMES ? 6000 : G_FRAMES && f === G_FRAMES ? 500 : 50 });
   }
+  return { gif: encodeGif(frames, [frames[0], frames[G_FRAMES], frames[frames.length - 1]]), png: canvas.toBuffer('image/png') };
+}
+
+// GIF que roda uma vez. `sample`: quadros de onde sai a paleta única (inclui o final, com as cores do resultado)
+function encodeGif(frames, sample) {
+  const gif = GIFEncoder();
   // Paleta única tirada de alguns quadros (inclui o final, com as cores do resultado)
-  const sample = [frames[0], frames[G_FRAMES], frames[frames.length - 1]];
   const all = new Uint8ClampedArray(sample.length * W * H * 4);
   sample.forEach((s, i) => all.set(s.data, i * W * H * 4));
   const palette = quantize(all, 255);
@@ -289,7 +295,53 @@ function renderCeremony(grimoire, clovers) {
     previous = index;
   }
   gif.finish();
-  return { gif: Buffer.from(gif.bytes()), png: canvas.toBuffer('image/png') };
+  return Buffer.from(gif.bytes());
+}
+
+// ---- Linhagem (/linhagem) ----
+const drawLineageName = ctx => (l, x, y) => {
+  ctx.font = `${l.name.length > 14 ? 21 : 25}px "${FONT}"`;
+  ctx.fillStyle = RARITY_COLORS[l.rarity];
+  ctx.fillText(l.name, x, y);
+};
+
+// Roleta das linhagens (GIF) e a imagem final com o brasão. Retorna { gif, png }.
+async function renderLineage(result) {
+  const canvas = createCanvas(W, H);
+  const ctx = canvas.getContext('2d');
+  const items = strip(Object.values(lineage.lineages), result, 40);
+  const color = RARITY_COLORS[result.rarity];
+  const caption = () => {
+    const r = lineage.RARITIES[result.rarity];
+    ctx.font = `18px "${FONT}"`;
+    ctx.fillStyle = color;
+    ctx.fillText(`${r.name.toUpperCase()} · ${lineage.chanceText(result.rarity)}`, W / 2, WIDE.y + WIDE.h + 24);
+  };
+  const frames = [];
+  const N = 62;
+  for (let f = 0; f <= N; f++) {
+    const done = f === N;
+    background(ctx, done ? color : null, WIDE, null, 'O SANGUE DO MAGO', 'LINHAGEM');
+    reel(ctx, WIDE, items, startOffset() + easeOut(f / N) * (endOffset(items) - startOffset()), drawLineageName(ctx), done ? color : null);
+    if (done) caption();
+    frames.push({ data: new Uint8ClampedArray(ctx.getImageData(0, 0, W, H).data), delay: done ? 6000 : 50 });
+  }
+  const gif = encodeGif(frames, [frames[0], frames[N >> 1], frames[N]]);
+
+  // Imagem final: o brasão grande e o nome
+  background(ctx, color, null, null, 'LINHAGEM');
+  const file = lineage.crestPath(result.id);
+  const crest = file ? await loadImage(file).catch(() => null) : null;
+  if (crest) ctx.drawImage(crest, W / 2 - 80, 44, 160, 160);
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.font = `34px "${FONT}"`;
+  ctx.fillStyle = color;
+  ctx.fillText(result.name, W / 2, crest ? 224 : H / 2);
+  ctx.font = `17px "${FONT}"`;
+  ctx.fillStyle = '#e8dcc0';
+  ctx.fillText(lineage.RARITIES[result.rarity].name.toUpperCase(), W / 2, crest ? 252 : H / 2 + 34);
+  return { gif, png: canvas.toBuffer('image/png') };
 }
 
 // Trava por jogador: enquanto a animação da cerimônia ou de um spin dele roda, nenhum desses comandos pode ser usado de novo
@@ -300,5 +352,5 @@ const releaseAnimation = userId => animating.delete(userId);
 const BUSY_TEXT = '⏳ Espere a animação da Torre dos Grimórios terminar antes de usar outro comando de lá.';
 
 module.exports = {
-  rollGrimoire, rollClovers, renderCeremony, rarityHex, RARITY_COLORS, CLOVER_LINES, isAnimating, lockAnimation, releaseAnimation, BUSY_TEXT,
+  rollGrimoire, rollClovers, renderCeremony, renderLineage, rarityHex, RARITY_COLORS, CLOVER_LINES, isAnimating, lockAnimation, releaseAnimation, BUSY_TEXT,
 };

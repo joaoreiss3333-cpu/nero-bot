@@ -4,7 +4,8 @@ const { samePos, distance, DIRECTIONS } = require('./grid');
 const { getAbility, resolveAbility } = require('./abilities');
 const { getKit, getRanks, getCombatStats } = require('./characters');
 const fx = require('./effects');
-const { rarityScale: abilityScale, attributeBonus, cloverMult } = require('./clovers');
+const { rarityScale: abilityScale, attributeBonus, powerOf } = require('./clovers');
+const lineage = require('./lineages');
 
 const battles = new Map(); // channelId -> batalha
 
@@ -38,6 +39,7 @@ function newPlayer(user, team) {
     energy: stats.maxEnergy,
     pos: null, // definida na fase de posicionamento
     grimoire: stats.grimoire, // as folhas (trevos) só fortalecem as magias deste grimório (clovers.js)
+    lineage: stats.lineage, // vantagens e afinidade (lineages.js); os atributos dela já vêm somados em `attrs`
     clovers: stats.clovers,
     abilities: getKit(user.id),
     ranks: getRanks(user.id), // id da magia -> rank (ver resolveAbility)
@@ -51,9 +53,9 @@ function newPlayer(user, team) {
 
 const rand = ([min, max]) => min + Math.floor(Math.random() * (max - min + 1));
 
-// Dano de um ataque: (valor sorteado no intervalo da habilidade + atributo × multiplicador do atributo) × trevos do grimório
+// Dano de um ataque: (valor sorteado no intervalo da habilidade + atributo × multiplicador do atributo) × trevos e linhagem
 const attackDamage = (attacker, attack) =>
-  Math.round((rand(attack.damage) + attributeBonus(attacker, attack)) * cloverMult(attacker, attack));
+  Math.round((rand(attack.damage) + attributeBonus(attacker, attack)) * powerOf(attacker, attack, 'damage'));
 
 // Destreza na esquiva: rende cada vez menos (bônus máximo × D / (D + metade)), nunca passa do máximo
 const dexterityDodge = p => {
@@ -148,9 +150,13 @@ const copiedOf = player => (fx.hasActive(player, 'magia_copiada') ? player.copie
 // Ids de tudo que o jogador pode usar agora: o kit dele + as magias copiadas
 const ownedIds = player => [...player.abilities, ...Object.keys(copiedOf(player)).filter(id => !player.abilities.includes(id))];
 
-// A habilidade no rank do jogador. Uma magia copiada usa o rank da cópia e nunca escala acima de um grimório épico
-// (copiar um mítico rende menos que o original).
+// A habilidade no rank do jogador, já com o que a linhagem dele muda (custo, recarga, alcance...)
 function abilityOf(player, id) {
+  return lineage.adaptAbility(player, rankedAbility(player, id));
+}
+
+// Uma magia copiada usa o rank da cópia e nunca escala acima de um grimório épico (copiar um mítico rende menos que o original)
+function rankedAbility(player, id) {
   const copy = copiedOf(player)[id];
   if (copy && !player.abilities.includes(id)) {
     const base = getAbility(id);
@@ -326,7 +332,7 @@ function summonClones(battle, owner, ability, at = null) {
     battle.summons.push({
       id: `s${battle.summonSeq = (battle.summonSeq ?? 0) + 1}`, source: ability.id, hp, maxHp: hp, linkedActive: linkedActive?.id,
       ownerId: owner.id, name: `${label ?? 'Clone'} de ${owner.name}`, pos, damage, size, push, look, emoji, icon, applies, cleave, armor, remains, decoy, decoyTeam, idle,
-      bonus: Math.round(attributeBonus(owner, ability) * share), mult: cloverMult(owner, ability), // mult: as folhas do grimório do dono
+      bonus: Math.round(attributeBonus(owner, ability) * share), mult: powerOf(owner, ability, 'damage'), // mult: folhas e linhagem do dono
     });
   }
   if (linkedActive && cells.length) fx.setActive(owner, { ...linkedActive, turns: Infinity });
@@ -532,7 +538,7 @@ function runBombs(battle, ending) {
     const summons = enemySummons(battle, owner).filter(s => summonDistance(s, center) <= bomb.radius);
     lines.push(`💥 A **${bomb.name}** de ${owner.name} explodiu${hit.length || summons.length ? '!' : ', mas não havia mais ninguém na área.'}`);
     for (const foe of hit) {
-      const resist = Math.min(C.DAMAGE_RESIST_CAP, fx.getMods(foe).damageResist + fx.getMods(foe).magicResist + bodyResist(foe));
+      const resist = Math.min(C.DAMAGE_RESIST_CAP, fx.getMods(foe).damageResist + fx.getMods(foe).magicResist + bodyResist(foe) + lineage.incomingResist(foe, { magic: true }));
       const damage = Math.max(1, Math.round(bomb.raw * (1 - resist)));
       foe.hp = Math.max(0, foe.hp - damage);
       lines.push(`🔥 ${foe.name} sofreu **${damage}** de dano.`, ...fx.onHit(foe, bomb.element));
@@ -608,6 +614,21 @@ function startActions(battle) {
   battle.turn.phase = 'action';
 }
 
+// O que a linhagem de quem lançou faz quando uma magia fere (`targets`: quem levou dano; `damage`: o total). Retorna linhas.
+function lineageHit(attacker, targets, damage, ability) {
+  if (!ability.grimoire || damage <= 0) return [];
+  const p = lineage.perksOf(attacker);
+  const lines = [];
+  const healed = Math.min(attacker.maxHp - attacker.hp, Math.round(damage * (p.lifesteal ?? 0)));
+  if (healed > 0) { attacker.hp += healed; lines.push(`🧬 ${attacker.name} recuperou **${healed}** de vida do golpe.`); }
+  const mana = Math.min(attacker.maxMana - attacker.mana, Math.round((ability.manaCost ?? 0) * (p.manaRefund ?? 0)));
+  if (mana > 0) { attacker.mana += mana; lines.push(`🧬 ${attacker.name} recuperou **${mana}** de mana.`); }
+  for (const t of targets) {
+    if (t.hp > 0 && p.envenom && Math.random() < p.envenom) lines.push(...fx.applyAbilityEffects({ applies: [{ effect: 'envenenado', turns: 3 }] }, attacker, t));
+  }
+  return lines;
+}
+
 // Resolve um ataque. reaction: habilidade de reação usada pelo defensor, ou null.
 // `battle` é opcional: só é preciso para golpes que mexem no mapa (displace)
 // `guardian`: aliado que usou a reação (de bloqueio, `guardsAllies`) para proteger o defensor; ele paga e os atributos são dele
@@ -619,6 +640,7 @@ function resolveAttack(attacker, defender, attack, reaction, battle, guardian = 
   const moved = attack.momentum && battle && currentPlayer(battle) === attacker ? battle.turn.moved ?? 0 : 0;
   const momentum = Math.min(attack.momentumCap ?? Infinity, moved * (attack.momentum ?? 0));
   raw += momentum;
+  raw = Math.round(raw * lineage.targetMult(attacker, defender)); // Kira, Swing
   const crit = Math.random() < C.CRIT_CHANCE_BASE + fx.getMods(attacker).critChance;
   if (crit) raw *= C.CRIT_MULTIPLIER;
   const vuln = fx.vulnerability(defender, attack.element);
@@ -626,13 +648,15 @@ function resolveAttack(attacker, defender, attack, reaction, battle, guardian = 
   // `piercesDarkness` (Raio do Castigo Divino): a Escuridão não absorve o golpe (ignora a Lua Negra e as defesas da Escuridão)
   const darkFails = attack.piercesDarkness && dm.magicResist > 0;
   const spellResist = dm.damageResist + (attack.magic && !attack.piercesDarkness ? dm.magicResist : 0); // Lua Negra (só magia) e escudos como os Anéis da Vigília (tudo)
-  const resist = Math.min(C.DAMAGE_RESIST_CAP, spellResist + bodyResist(defender)); // + Resistência do corpo, contra qualquer golpe
+  const blood = lineage.incomingResist(defender, attack); // linhagem (Staria, Tium)
+  const resist = Math.min(C.DAMAGE_RESIST_CAP, spellResist + bodyResist(defender) + blood); // + Resistência do corpo, contra qualquer golpe
   let damage = Math.max(1, Math.round(raw * vuln * (1 - resist)));
   let log = `${attacker.name} usou **${attack.name}** em ${defender.name} (${damage} de dano).`;
   if (momentum) log += `\n⚡ O embalo de ${moved} casa(s) somou **+${momentum}** de dano.`;
   if (crit) log += `\n💥 **Golpe crítico!**`;
   if (darkFails) log += `\n☀️ A dispersão de luz é grande demais: a escuridão de ${defender.name} não consegue absorvê-la.`;
   if (spellResist > 0) log += `\n🛡️ As proteções de ${defender.name} reduziram o dano em ${Math.round(resist * 100)}%.`; // só a Resistência não avisa (todo golpe teria a linha)
+  if (blood > 0) log += `\n🧬 O sangue ${lineage.lineageOf(defender).name} segurou parte do golpe.`;
   if (vuln > 1) log += `\n💧 ${defender.name} está vulnerável a esse elemento (dano x${+vuln.toFixed(2)}).`;
 
   if (reaction) {
@@ -705,13 +729,20 @@ function resolveAttack(attacker, defender, attack, reaction, battle, guardian = 
       // `elementBonus` (Escudo do Deus do Mar): absorve mais contra magia de certo elemento
       const element = (reaction.elementBonus?.[attack.element] ?? 1)
         * (reaction.speedBonus && attack.dodgePenalty > 0 ? reaction.speedBonus : 1); // `speedBonus` (Ignis Columna): contra golpes velozes
-      const absorbed = Math.min(damage, Math.round((rand(reaction.absorb) + attributeBonus(reactor, reaction, C.DEFENSE_PER_POINT)) * cloverMult(reactor, reaction) * physical * element * spread * gaps));
+      const absorbed = Math.min(damage, Math.round((rand(reaction.absorb) + attributeBonus(reactor, reaction, C.DEFENSE_PER_POINT)) * powerOf(reactor, reaction, 'block')
+        * (reaction.grimoire ? 1 : 1 + (lineage.perksOf(reactor).blockBonus ?? 0)) * physical * element * spread * gaps)); // o Bloqueio comum também ganha o `blockBonus`
       damage -= absorbed;
       log += guardian
         ? `\n${reaction.emoji} ${guardian.name} usou **${reaction.name}** para proteger ${defender.name} e absorveu ${absorbed} de dano.`
         : `\n${reaction.emoji} ${defender.name} usou **${reaction.name}** e absorveu ${absorbed} de dano.`;
       if (spread < 1) log += `\n↔️ **${attack.name}** veio de vários lados: o muro só segurou uma parte.`;
       if (gaps < 1) log += `\n${attack.pierceText ?? `🗡️ Parte de **${attack.name}** passou pelas brechas da defesa.`}`;
+      // `blockReflect` (Ideale): parte do que a defesa segurou volta em quem atacou (nunca mata)
+      const back = Math.round(absorbed * (lineage.perksOf(reactor).blockReflect ?? 0));
+      if (back > 0) {
+        attacker.hp = Math.max(1, attacker.hp - back);
+        log += `\n🧬 A armadilha de ${reactor.name} devolveu **${back}** de dano em ${attacker.name}.`;
+      }
       // `active` num bloqueio (Berço e Ninho do Dragão do Mar): a ativa liga em quem foi protegido e em quem protegeu
       for (const p of new Set([defender, reactor])) {
         const line = fx.applyAbilityActive(reaction, p, reactor);
@@ -732,8 +763,21 @@ function resolveAttack(attacker, defender, attack, reaction, battle, guardian = 
     }
   }
 
+  // `fate` (Enoteca): o destino faz o golpe errar
+  if (damage > 0 && Math.random() < (lineage.perksOf(defender).fate ?? 0)) {
+    damage = 0;
+    log += `\n🧬 O fio do destino puxou ${defender.name} para fora do golpe!`;
+  }
   defender.hp = Math.max(0, defender.hp - damage);
   log += `\n❤️ ${defender.name} sofreu **${damage}** de dano.`;
+  if (damage > 0) {
+    const lines = lineageHit(attacker, [defender], damage, attack);
+    // `thornBleed` (Roselei): quem atacou colado sangra
+    if (lineage.perksOf(defender).thornBleed && attacker.pos && defender.pos && distance(attacker.pos, defender.pos) <= 1) {
+      lines.push(fx.applyEffect(attacker, 'sangramento', { turns: 2 }));
+    }
+    if (lines.length) log += `\n${lines.join('\n')}`;
+  }
   // Roubo de vida (`lifesteal`): quem ataca recupera uma parte do dano que causou
   if (attack.lifesteal && damage > 0) {
     const healed = Math.min(attacker.maxHp - attacker.hp, Math.round(damage * attack.lifesteal));
@@ -833,6 +877,6 @@ function nextTurn(battle) {
 }
 
 module.exports = {
-  createBattle, getBattle, inAnyBattle, endBattle, currentPlayer, enemiesOf, alliesOf, isAlive, winnerTeam, victoryText, collectFallen, needsTarget, findPlayer, abilitiesOf, abilityOf, ownedIds, abilityCost, resourceOf, resourceLabel, canAfford, spend, reactionBlock, clampMoves,
+  lineageHit, createBattle, getBattle, inAnyBattle, endBattle, currentPlayer, enemiesOf, alliesOf, isAlive, winnerTeam, victoryText, collectFallen, needsTarget, findPlayer, abilitiesOf, abilityOf, ownedIds, abilityCost, resourceOf, resourceLabel, canAfford, spend, reactionBlock, clampMoves,
   hpCostOf, pullTo, startDuel, planBonus, applyBonus, boostMovement, guardOptions, decoyFor, isOccupied, footprint, summonDistance, enemySummons, hitSummon, damageSummon, placePlayer, allPlaced, checkStep, movePlayer, startActions, resolveAttack, nextTurn,
 };
