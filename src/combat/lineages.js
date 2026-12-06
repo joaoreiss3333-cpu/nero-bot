@@ -33,6 +33,7 @@ const RARITIES = {
 };
 
 const fs = require('fs');
+const C = require('./config');
 const path = require('path');
 
 // Brasão desenhado de uma linhagem (null enquanto o arquivo não existir)
@@ -119,6 +120,16 @@ const LIST = [
 
 const lineages = Object.fromEntries(LIST.map(l => [l.id, l]));
 const getLineage = id => lineages[id];
+
+// Quanto a afinidade deixa as magias de um grimório mais fortes, em % (para mostrar aos jogadores). Aproximado: é o ganho
+// de um golpe de força média (11) com 60 pontos no atributo; muda um pouco com a magia e os pontos. Quanto mais raro o
+// grimório, menor o ganho, porque ele já escala mais sozinho.
+function affinityGain(lineageRarity, grimoireRarity) {
+  const { scale, power } = RARITIES[lineageRarity].affinity;
+  const hit = s => 11 + 60 * C.DAMAGE_PER_POINT.magiaAtaque * s;
+  const own = C.RARITY_SCALE[grimoireRarity];
+  return Math.round(((hit(own + scale) * (1 + power)) / hit(own) - 1) * 100);
+}
 const lineageOf = holder => lineages[holder?.lineage];
 const perksOf = holder => lineageOf(holder)?.perks ?? {};
 
@@ -204,4 +215,4 @@ function rollLineage(exclude) {
 
 const chanceText = rarity => `${String(RARITIES[rarity].chance).replace('.', ',')}%`;
 
-module.exports = { rollLineage, chanceText, crestPath, RARITIES, lineages, getLineage, lineageOf, perksOf, lineageAttrs, effectiveAttrs, affinityOf, powerMult, targetMult, incomingResist, adaptAbility };
+module.exports = { rollLineage, chanceText, crestPath, RARITIES, lineages, getLineage, lineageOf, affinityGain, perksOf, lineageAttrs, effectiveAttrs, affinityOf, powerMult, targetMult, incomingResist, adaptAbility };

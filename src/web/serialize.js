@@ -313,7 +313,7 @@ function publicLineage(l) {
     id: l.id, name: l.name, rarity: l.rarity, rarityName: r.name, members: l.members, traits: l.traits,
     crest: artUrl('linhagens', `${l.id}.png`),
     attrs: Object.entries(lineage.lineageAttrs({ lineage: l.id })).map(([id, value]) => ({ id, name: ATTRIBUTES[id], value })),
-    affinity: l.affinity.map(id => getGrimoire(id)).filter(Boolean).map(g => ({ id: g.id, name: g.name, rarity: g.rarity })),
+    affinity: l.affinity.map(id => getGrimoire(id)).filter(Boolean).map(g => ({ id: g.id, name: g.name, rarity: g.rarity, gain: lineage.affinityGain(l.rarity, g.rarity) })),
   };
 }
 
@@ -321,7 +321,8 @@ function publicLineage(l) {
 function lineageCatalog() {
   return Object.entries(lineage.RARITIES).reverse().map(([id, r]) => ({
     id, name: r.name, chance: lineage.chanceText(id), bonus: r.bonus,
-    affinity: { scale: r.affinity.scale, power: r.affinity.power },
+    // menor e maior ganho da afinidade, conforme a raridade do grimório
+    affinity: (gains => ({ min: Math.min(...gains), max: Math.max(...gains) }))(Object.keys(C.RARITY_SCALE).map(g => lineage.affinityGain(id, g))),
     lineages: Object.values(lineage.lineages).filter(l => l.rarity === id).map(publicLineage),
   }));
 }

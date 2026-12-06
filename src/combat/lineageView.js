@@ -15,7 +15,7 @@ const gallery = url => new MediaGalleryBuilder().addItems(new MediaGalleryItemBu
 function lineageText(l, holder) {
   const r = lineage.RARITIES[l.rarity];
   const bonus = Object.entries(lineage.lineageAttrs({ lineage: l.id })).map(([a, n]) => `**+${n}** ${ATTRIBUTES[a]}`).join(' e ');
-  const names = l.affinity.map(id => getGrimoire(id)?.name).filter(Boolean);
+  const names = l.affinity.map(id => getGrimoire(id)).filter(Boolean).map(g => `${g.name} (+${lineage.affinityGain(l.rarity, g.rarity)}%)`);
   const matches = holder?.grimoire && l.affinity.includes(holder.grimoire);
   return [
     `💎 **Raridade:** ${r.name} (${lineage.chanceText(l.rarity)} de chance)`,
@@ -23,7 +23,7 @@ function lineageText(l, holder) {
     `💪 **Atributos:** ${bonus}`,
     ...l.traits.map(t => `🧬 ${t}`),
     names.length
-      ? `📖 **Afinidade:** ${names.join(', ')} (magias com bem mais força)${matches ? ' ✅ **vale para o seu grimório!**' : ''}`
+      ? `📖 **Afinidade:** ${names.join(', ')}${matches ? ' ✅ **vale para o seu grimório!**' : ''}\n-# O número é quanto as magias do grimório ficam mais fortes, aproximadamente.`
       : '📖 **Afinidade:** nenhum grimório; a força dela está nos atributos e vantagens.',
   ].join('\n');
 }

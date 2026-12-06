@@ -195,12 +195,14 @@ async function pageGuide() {
       <ul>
         <li><b>Atributos</b>: pontos a mais em dois atributos. Valem com qualquer grimório, contam para aprender magias e passam do limite.</li>
         <li><b>Vantagens</b>: poderes próprios da família.</li>
-        <li><b>Afinidade</b>: se o seu grimório for um dos da família, as magias dele ganham mais escala de atributo e mais força.
+        <li><b>Afinidade</b>: se o seu grimório for um dos da família, as magias dele ficam mais fortes (dano, cura e defesa).
             Assim, um grimório comum nas mãos certas chega perto de um épico.</li>
       </ul>
-      <table><tr><th>Raridade</th><th>Chance</th><th>Atributos</th><th>Afinidade</th></tr>
+      <table><tr><th>Raridade</th><th>Chance</th><th>Atributos</th><th>Magias da afinidade</th></tr>
         ${g.lineages.map(r => `<tr><td><span class="tag rar-${r.id}">${esc(r.name)}</span></td><td>${esc(r.chance)}</td><td>+${r.bonus[0]} e +${r.bonus[1]}</td>
-          <td>+${String(r.affinity.scale).replace('.', ',')} de escala e +${Math.round(r.affinity.power * 100)}% de força</td></tr>`).join('')}</table>
+          <td>+${r.affinity.min}% a +${r.affinity.max}%</td></tr>`).join('')}</table>
+      <p class="muted">O ganho é maior em grimórios comuns e menor nos mais raros, que já são fortes sozinhos. Os valores são
+         aproximados (um golpe médio com 60 pontos no atributo) e não contam os atributos nem as vantagens da linhagem.</p>
       <p style="margin-top:1em"><a href="#/linhagens">Ver todas as linhagens →</a></p>`],
     ['efeitos', 'Efeitos', `
       <p>Efeitos negativos que as magias colocam no alvo. São os mesmos para todos os grimórios: cada magia escolhe quais
@@ -270,7 +272,7 @@ async function pageGrimoires(id) {
 // Brasão da linhagem (um trevo enquanto a arte não existir)
 const crest = (l, cls = 'crest') => (l.crest ? `<img class="${cls}" src="${esc(l.crest)}" alt="Brasão ${esc(l.name)}" loading="lazy">` : `<span class="${cls}">${clover(4)}</span>`);
 const affinityLinks = l => (l.affinity.length
-  ? l.affinity.map(g => `<a class="tag rar-${g.rarity}" href="#/grimorios/${esc(g.id)}">${esc(g.name)}</a>`).join(' ')
+  ? l.affinity.map(g => `<a class="tag rar-${g.rarity}" href="#/grimorios/${esc(g.id)}" title="Magias cerca de ${g.gain}% mais fortes">${esc(g.name)} +${g.gain}%</a>`).join(' ')
   : '<span class="muted">nenhum grimório</span>');
 
 const lineageCard = (l, mine) => `
@@ -288,10 +290,10 @@ async function pageLineages() {
   const tiers = await api('/api/linhagens');
   const total = tiers.reduce((s, t) => s + t.lineages.length, 0);
   $app.innerHTML = `
-    ${bannerArt('b_linhagens', 'O sangue do mago', 'Linhagens', `${total} linhagens. Descubra a sua com <code>/linhagem</code> no Discord: ela dá atributos, vantagens e afinidade com alguns grimórios.`)}
+    ${bannerArt('b_linhagens', 'O sangue do mago', 'Linhagens', `${total} linhagens. Descubra a sua com <code>/linhagem</code> no Discord: ela dá atributos, vantagens e afinidade com alguns grimórios. O <b>+%</b> de cada um é quanto as magias dele ficam mais fortes.`)}
     ${tiers.map(t => `
       <div class="shelf-head"><span class="tag rar-${t.id}">${esc(t.name)}</span>
-        <span>${esc(t.chance)} de chance · atributos +${t.bonus[0]} e +${t.bonus[1]} · afinidade +${Math.round(t.affinity.power * 100)}% de força e +${String(t.affinity.scale).replace('.', ',')} de escala</span></div>
+        <span>${esc(t.chance)} de chance · atributos +${t.bonus[0]} e +${t.bonus[1]}</span></div>
       <div class="lineages">${t.lineages.map(l => lineageCard(l, me?.lineage?.id === l.id)).join('')}</div>`).join('')}`;
 }
 
@@ -363,7 +365,7 @@ function pagePerfil() {
               <div class="muted" style="font-weight:800;font-size:13px;letter-spacing:.08em">LINHAGEM</div>
               <div class="gname">${esc(p.lineage.name)}</div>
               <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:6px"><span class="tag rar-${p.lineage.rarity}">${esc(p.lineage.rarityName)}</span>
-                ${p.grimoire && p.lineage.affinity.some(g => g.id === p.grimoire.id) ? '<span class="affinity-on">✓ Fortalece o seu grimório</span>' : ''}</div>
+                ${p.grimoire && p.lineage.affinity.some(g => g.id === p.grimoire.id) ? `<span class="affinity-on">✓ Magias do seu grimório +${p.lineage.affinity.find(g => g.id === p.grimoire.id).gain}%</span>` : ''}</div>
               <ul class="lin-traits">${p.lineage.traits.map(t => `<li>${esc(t)}</li>`).join('')}</ul>
             </div>
             <a class="btn small" href="#/linhagens">Linhagens →</a>`
@@ -549,7 +551,7 @@ function renderTree(tree) {
       ${owned ? `<span class="points-pill">${tree.skillPoints} ponto${tree.skillPoints === 1 ? '' : 's'} de habilidade</span>` : ''}
     </div>
     ${note}
-    ${tree.affinity ? `<div class="banner">${crest(tree.affinity, 'lin-mini small')} <b>Linhagem ${esc(tree.affinity.name)}:</b> as magias deste grimório ficam bem mais fortes com o seu sangue.</div>` : ''}
+    ${tree.affinity ? `<div class="banner">${crest(tree.affinity, 'lin-mini small')} <b>Linhagem ${esc(tree.affinity.name)}:</b> as magias deste grimório ficam cerca de <b>${tree.affinity.affinity.find(a => a.id === g.id)?.gain}% mais fortes</b> com o seu sangue.</div>` : ''}
     <div class="tree-layout">
       <div class="tree-wrap ${g.treeArt ? 'art' : ''}" ${g.treeArt ? `style="--tree-art:url('${esc(g.treeArt)}')"` : ''}><div class="tree" style="width:${width}px;height:${height}px">
         <svg width="${width}" height="${height}">${edges}</svg>${nodes}</div></div>
