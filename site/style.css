@@ -218,11 +218,12 @@ td.fx + td { vertical-align: middle; }
 .meter { height: 18px; background: var(--ink); padding: 3px; transform: skewX(-18deg); margin: 0 4px; }
 .meter > span { display: block; height: 100%; background: linear-gradient(90deg, var(--red-deep), var(--red-bright) 70%, var(--gold-light)); }
 .grim-row { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; margin: 20px 0 4px; padding: 16px; border-block: 2px solid rgba(29, 21, 18, .4); background: rgba(110, 76, 34, .12); }
-.grim-book { width: 78px; height: 104px; flex: none; }
-.grim-book img { width: 100%; height: 100%; object-fit: cover; border: 2px solid var(--ink); box-shadow: 5px 6px 12px rgba(0, 0, 0, .5); }
+.grim-book { position: relative; width: 120px; height: 160px; flex: none; }
+.grim-book .on-cover { position: absolute; width: 36%; left: 54%; top: 47%; transform: translate(-50%, -50%); }
+.grim-book .book-cover, .grim-book > svg { width: 100%; height: 100%; object-fit: cover; border: 2px solid var(--ink); box-shadow: 5px 6px 12px rgba(0, 0, 0, .5); }
 .grim-row .gname { font: 400 34px/1.05 var(--display); }
 .clover-count { display: inline-flex; align-items: center; gap: 6px; font: 400 19px var(--display); }
-.clover-count svg { width: 30px; height: 30px; }
+.clover-count .mini { width: 32px; height: 32px; }
 .points { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 18px; }
 .pt-chip { display: inline-flex; align-items: center; gap: 8px; font: 400 19px var(--display); padding: 6px 22px; background: var(--ink); color: var(--light); clip-path: var(--slash); }
 .pt-chip b { font-weight: 400; font-size: 24px; color: var(--gold-light); }

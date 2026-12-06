@@ -298,6 +298,9 @@ async function pageLineages() {
 }
 
 // ================= Perfil =================
+// Emblema do trevo (a mesma arte do bot)
+const cloverArt = (n, cls) => `<img class="${cls}" src="/img/trevos/${n}.png" alt="">`;
+
 // Medalha de nível (o losango é desenhado no CSS)
 const levelBadge = level => `<div class="level-badge" title="Nível"><div class="lv"><small>NÍVEL</small><b>${level}</b></div></div>`;
 
@@ -345,13 +348,13 @@ function pagePerfil() {
         </div>
         <div class="grim-row">
           ${p.grimoire ? `
-            <div class="grim-book">${p.grimoire.cover ? `<img src="${esc(p.grimoire.cover)}" alt="">` : bookIcon(p.grimoire.rarity)}</div>
+            <div class="grim-book">${p.grimoire.cover ? `<img class="book-cover" src="${esc(p.grimoire.cover)}" alt="">` : bookIcon(p.grimoire.rarity)}${p.grimoire.clovers ? cloverArt(p.grimoire.clovers, 'on-cover') : ''}</div>
             <div style="flex:1;min-width:160px">
               <div class="muted" style="font-weight:800;font-size:13px;letter-spacing:.08em">GRIMÓRIO</div>
               <div class="gname">${esc(p.grimoire.name)}</div>
               <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:6px">
                 <span class="tag rar-${p.grimoire.rarity}">${esc(p.grimoire.rarityName)}</span>
-                ${p.grimoire.clovers ? `<span class="clover-count" title="As folhas do trevo fortalecem as magias do grimório">${clover(p.grimoire.clovers)} Trevo de ${p.grimoire.clovers} folhas</span>` : ''}
+                ${p.grimoire.clovers ? `<span class="clover-count" title="As folhas do trevo fortalecem as magias do grimório">${cloverArt(p.grimoire.clovers, 'mini')} Trevo de ${p.grimoire.clovers} folhas</span>` : ''}
               </div>
             </div>
             <a class="btn small" href="#/arvore">Árvore →</a>`

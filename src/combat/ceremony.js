@@ -3,7 +3,7 @@
 const { createCanvas } = require('@napi-rs/canvas');
 const { GIFEncoder, quantize, applyPalette } = require('gifenc');
 const { loadImage } = require('@napi-rs/canvas');
-const { loadArt, drawCover } = require('./art');
+const { loadArt, loadCloverArt, drawCover } = require('./art');
 const lineage = require('./lineages');
 const C = require('./config');
 const { grimoires, grimoireImagePath, RARITIES } = require('./grimoires');
@@ -69,77 +69,18 @@ function roundRect(ctx, x, y, w, h, r) {
   ctx.closePath();
 }
 
-// Cores de cada trevo: 3 folhas verde, 4 folhas verde com borda dourada, 5 folhas (o do demônio) preto com borda vermelha
-const LEAF_STYLE = {
-  3: { fill: '#3fae4a', edge: '#226b2b' },
-  4: { fill: '#45b552', edge: '#f2cf4a' },
-  5: { fill: '#0d0d10', edge: '#d0302a' },
-};
+// Os emblemas dos trevos (arte em assets/trevos), carregados antes de desenhar a roleta
+let cloverArt = null;
 
-// Folha em coração com a ponta no centro do trevo e os dois lobos para fora (para cima; quem chama gira o contexto).
-// `w`: meia-largura da folha; `notch`: fundura do recorte entre os lobos (fração do comprimento).
-// `belly`: onde fica a parte mais larga (0,42 = perto do centro, como no de 4; mais alto = coração gordinho na ponta, como no de 5).
-function leafPath(ctx, L, w, notch, belly = 0.42) {
-  ctx.moveTo(0, 0);
-  ctx.bezierCurveTo(-w * 0.25, -L * 0.2, -w * 1.1, -L * belly, -w * 0.92, -L * 0.82);
-  ctx.bezierCurveTo(-w * 0.75, -L * 1.1, -w * 0.15, -L * 1.1, 0, -L * (1 - notch));
-  ctx.bezierCurveTo(w * 0.15, -L * 1.1, w * 0.75, -L * 1.1, w * 0.92, -L * 0.82);
-  ctx.bezierCurveTo(w * 1.1, -L * belly, w * 0.25, -L * 0.2, 0, 0);
-  ctx.closePath();
-}
-
-// Trevo de `n` folhas no formato das capas dos grimórios:
-//   3 -> naipe de paus: três lobos redondos e um pezinho que abre embaixo;
-//   4 -> quatro folhas largas em cruz, separadas por fendas finas na diagonal;
-//   5 -> cinco folhas em coração com a ponta no centro.
+// Trevo de `n` folhas centrado em (cx, cy); `size` é mais ou menos o raio
 function drawClover(ctx, cx, cy, size, n) {
-  const st = LEAF_STYLE[n];
-  const L = size;
-  ctx.save();
-  ctx.translate(cx, cy);
-  ctx.lineJoin = 'round';
-  const edge = Math.max(1.4, L * 0.09);
-  if (n === 3) {
-    ctx.beginPath();
-    const r = L * 0.42;
-    for (const [x, y] of [[0, -L * 0.42], [-L * 0.42, L * 0.12], [L * 0.42, L * 0.12]]) {
-      ctx.moveTo(x + r, y);
-      ctx.arc(x, y, r, 0, Math.PI * 2);
-    }
-    ctx.moveTo(-L * 0.2, 0); // miolo, para os lobos ficarem unidos
-    ctx.arc(0, 0, L * 0.22, 0, Math.PI * 2);
-    ctx.moveTo(-L * 0.06, L * 0.2); // pezinho
-    ctx.quadraticCurveTo(-L * 0.08, L * 0.7, -L * 0.3, L * 0.95);
-    ctx.lineTo(L * 0.3, L * 0.95);
-    ctx.quadraticCurveTo(L * 0.08, L * 0.7, L * 0.06, L * 0.2);
-    ctx.closePath();
-    // Contorno só por fora: borda grossa primeiro e o recheio por cima (some a linha onde os lobos se juntam)
-    ctx.strokeStyle = st.edge;
-    ctx.lineWidth = edge * 1.4;
-    ctx.stroke();
-    ctx.fillStyle = st.fill;
-    ctx.fill('nonzero');
-  } else {
-    // Cada folha separada das vizinhas por uma fenda fina (a ponta não chega no centro)
-    const w = n === 4 ? L * 0.6 : L * 0.5;
-    const belly = n === 4 ? 0.42 : 0.62;
-    const notch = n === 4 ? 0.07 : 0.16;
-    const gap = n === 4 ? L * 0.02 : L * 0.05;
-    for (let i = 0; i < n; i++) {
-      ctx.save();
-      ctx.rotate((Math.PI * 2 * i) / n);
-      ctx.translate(0, -gap);
-      ctx.beginPath();
-      leafPath(ctx, L - gap, w, notch, belly);
-      ctx.fillStyle = st.fill;
-      ctx.fill();
-      ctx.strokeStyle = st.edge;
-      ctx.lineWidth = edge;
-      ctx.stroke();
-      ctx.restore();
-    }
+  if (n === 5) { // luz fraca atrás: o trevo preto não pode sumir no fundo escuro
+    const halo = ctx.createRadialGradient(cx, cy, size * 0.2, cx, cy, size * 1.35);
+    halo.addColorStop(0, 'rgba(190,60,55,0.55)'); halo.addColorStop(1, 'rgba(190,60,55,0)');
+    ctx.fillStyle = halo;
+    ctx.fillRect(cx - size * 1.35, cy - size * 1.35, size * 2.7, size * 2.7);
   }
-  ctx.restore();
+  ctx.drawImage(cloverArt[n], cx - size * 1.12, cy - size * 1.12, size * 2.24, size * 2.24);
 }
 
 function background(ctx, glow, gBox, cBox, title = 'TORRE DOS GRIMÓRIOS', gLabel = 'GRIMÓRIO') {
@@ -207,7 +148,7 @@ const drawName = ctx => (g, x, y) => {
   ctx.fillText(g.name, x, y);
 };
 const drawLeaves = ctx => (n, x, y) => {
-  drawClover(ctx, x - 28, n === 3 ? y - 3 : y, 18, n);
+  drawClover(ctx, x - 28, y, 18, n);
   ctx.font = `20px "${FONT}"`;
   ctx.fillStyle = n === 5 ? '#ff6b5b' : '#d8f5d0';
   ctx.fillText(`${n}`, x + 18, y);
@@ -280,7 +221,7 @@ function reveal(ctx, grimoire, clovers, cover) {
   ctx.textBaseline = 'middle';
   if (clovers) {
     const x = W / 2 + 100;
-    drawClover(ctx, x, clovers === 3 ? 108 : 116, 38, clovers);
+    drawClover(ctx, x, 118, 31, clovers);
     ctx.font = `19px "${FONT}"`;
     ctx.fillStyle = clovers === 5 ? '#ff6b5b' : '#9fe0a8';
     ctx.fillText(`${clovers} FOLHAS`, x, 178);
@@ -295,6 +236,7 @@ function reveal(ctx, grimoire, clovers, cover) {
 
 // Renderiza a roleta (sem `clovers`, só a do grimório: spin de grimório; sem `grimoire`, só a do trevo: spin de trevo). Retorna { gif: Buffer (animação, roda uma vez), png: Buffer (a imagem final: a capa do grimório que saiu ou, sem grimório, o último quadro) }.
 async function renderCeremony(grimoire, clovers) {
+  cloverArt = await loadCloverArt();
   const canvas = createCanvas(W, H);
   const ctx = canvas.getContext('2d');
   const names = grimoire ? strip(Object.values(grimoires), grimoire, 40) : [];

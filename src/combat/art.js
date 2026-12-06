@@ -18,6 +18,10 @@ function loadArt(name) {
   return cache.get(name);
 }
 
+// Emblemas dos trevos (assets/trevos/<folhas>.png): capas dos grimórios e Torre dos Grimórios. -> { 3, 4, 5: Image }
+let clovers = null;
+const loadCloverArt = () => (clovers ??= Promise.all([3, 4, 5].map(async n => [n, await loadImage(path.join(ROOT, 'trevos', `${n}.png`))])).then(Object.fromEntries));
+
 // Desenha `img` preenchendo o retângulo (como object-fit: cover), centralizada
 function drawCover(ctx, img, x, y, w, h) {
   const s = Math.max(w / img.width, h / img.height);
@@ -36,4 +40,4 @@ function slashPath(ctx, x, y, w, h, cut = 10) {
   ctx.closePath();
 }
 
-module.exports = { TITLE, BODY, loadArt, drawCover, slashPath };
+module.exports = { TITLE, BODY, loadArt, loadCloverArt, drawCover, slashPath };
