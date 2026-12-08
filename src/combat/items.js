@@ -29,16 +29,16 @@ const ITEMS = {
   cogumelo: { name: 'Cogumelo', emoji: '🍄', category: 'material', value: 3, description: 'Cresce nas sombras da mata.' },
   seiva_dourada: { name: 'Seiva Dourada', emoji: '🍯', category: 'material', rarity: 'raro', value: 45, description: 'Rara: só escorre de árvores muito antigas.' },
   peixe: { name: 'Peixe', emoji: '🐟', category: 'material', value: 4, description: 'Pescado no riacho.' },
-  argila: { name: 'Argila', emoji: '🧱', category: 'material', value: 2, description: 'Barro macio das margens.' },
+  argila: { name: 'Argila', emoji: '🥔', category: 'material', value: 2, description: 'Barro macio das margens.' },
   perola_rio: { name: 'Pérola do Riacho', emoji: '🫧', category: 'material', rarity: 'raro', value: 60, description: 'Rara: escondida dentro de mariscos.' },
   fibra: { name: 'Fibra Vegetal', emoji: '🌿', category: 'material', value: 2, description: 'Fibras resistentes de plantas.' },
   erva_medicinal: { name: 'Erva Medicinal', emoji: '🌱', category: 'material', value: 4, description: 'Boa para remédios.' },
   mel_silvestre: { name: 'Mel Silvestre', emoji: '🐝', category: 'material', rarity: 'incomum', value: 14, description: 'Doce e nutritivo.' },
   pedra: { name: 'Pedra', emoji: '🪨', category: 'material', value: 1, description: 'Pedra bruta.' },
-  carvao: { name: 'Carvão', emoji: '⚫', category: 'material', value: 2, description: 'Combustível das forjas.' },
+  carvao: { name: 'Carvão', emoji: '🪫', category: 'material', value: 2, description: 'Combustível das forjas.' },
   minerio_ferro: { name: 'Minério de Ferro', emoji: '⛏️', category: 'material', rarity: 'incomum', value: 8, description: 'Precisa ser fundido numa forja.' },
-  poeira_mana: { name: 'Poeira de Mana', emoji: '✨', category: 'material', rarity: 'incomum', value: 6, description: 'Resíduo de mana que se acumula em lugares carregados de magia.' },
-  cristal_arcano: { name: 'Cristal Arcano', emoji: '💎', category: 'material', rarity: 'raro', value: 40, description: 'Guarda mana dentro de si.' },
+  poeira_mana: { name: 'Poeira de Mana', emoji: '🧂', category: 'material', rarity: 'incomum', value: 6, description: 'Resíduo de mana que se acumula em lugares carregados de magia.' },
+  cristal_arcano: { name: 'Cristal Arcano', emoji: '🔮', category: 'material', rarity: 'raro', value: 40, description: 'Guarda mana dentro de si.' },
   // Só de dungeons e missões (não dá para coletar). Ainda sem uso em receitas.
   // Itens especiais de Black Clover. Por enquanto só existem no inventário: o efeito de cada um ainda não foi implementado.
   // Fabricáveis: varinha, katana, bola de fumaça e broche. Os outros só saem de dungeons/missões ou da loja.
@@ -69,7 +69,7 @@ const ITEMS = {
   escorpiao_magico: { name: 'Escorpião Mágico', emoji: '🦂', category: 'consumivel', rarity: 'lendario', value: 1200, description: 'Aumenta drasticamente a magia do usuário por alguns turnos e depois o enfraquece.' },
   // Fabricados
   tabua: { name: 'Tábua', emoji: '🟫', category: 'material', value: 5, description: 'Madeira aplainada.' },
-  corda: { name: 'Corda', emoji: '🪢', category: 'material', value: 8, description: 'Fibras trançadas.' },
+  corda: { name: 'Corda', emoji: '➰', category: 'material', value: 8, description: 'Fibras trançadas.' },
   barra_ferro: { name: 'Barra de Ferro', emoji: '🔩', category: 'material', rarity: 'incomum', value: 25, description: 'Ferro fundido, pronto para forjar.' },
 };
 

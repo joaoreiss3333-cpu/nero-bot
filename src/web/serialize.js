@@ -299,7 +299,7 @@ function playerInventory(profile) {
       .map(([id, c]) => ({
         id, name: c.name, emoji: c.emoji,
         items: entries.filter(e => e.item.category === id)
-          .map(({ item, qty }) => ({ id: item.id, name: item.name, emoji: item.emoji ?? null, description: item.description ?? '', rarity: item.rarity, rarityName: ITEM_RARITIES[item.rarity].name, qty })),
+          .map(({ item, qty }) => ({ id: item.id, name: item.name, emoji: item.emoji ?? null, description: item.description ?? '', rarity: item.rarity, rarityName: ITEM_RARITIES[item.rarity].name, rarityEmoji: ITEM_RARITIES[item.rarity].emoji, qty })),
       }))
       .filter(c => c.items.length),
     total: entries.reduce((s, e) => s + e.qty, 0),

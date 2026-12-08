@@ -82,6 +82,7 @@ function start() {
   });
 
   // ---- Arquivos ----
+  app.use('/img/emojis', express.static(path.join(ROOT, 'assets', 'emojis'), { maxAge: '7d' })); // os emojis desenhados do bot (o site usa no lugar dos emojis comuns)
   app.use('/gifs', express.static(path.join(ROOT, 'assets', 'gifs'), { maxAge: '7d' }));
   app.use('/fonts', express.static(path.join(ROOT, 'assets', 'fonts'), { maxAge: '7d' }));
   app.use(express.static(path.join(ROOT, 'site')));

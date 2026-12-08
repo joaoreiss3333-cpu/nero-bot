@@ -666,6 +666,10 @@ async function pageArvore() {
   renderTree(tree);
 }
 
+// Emoji desenhado do bot (assets/emojis); sem o desenho, cai no emoji comum
+const emojiKey = e => [...e].map(c => c.codePointAt(0).toString(16)).filter(h => h !== 'fe0f').join('-');
+const emojiImg = e => (e ? `<img class="emoji-img" src="/img/emojis/${emojiKey(e)}.png" alt="${esc(e)}" onerror="this.replaceWith(document.createTextNode(this.alt))">` : '');
+
 // ================= Loja =================
 function pageLoja() {
   $app.innerHTML = `
@@ -688,11 +692,11 @@ async function pageInventario() {
     return;
   }
   $app.innerHTML = `${head}${inv.categories.map(c => `
-    <h2>${esc(c.emoji)} ${esc(c.name)}</h2>
+    <h2>${emojiImg(c.emoji)} ${esc(c.name)}</h2>
     <div class="card"><div class="items">${c.items.map(it => `
       <div class="item" title="${esc(it.description)}">
-        <span class="slot">${it.emoji ? `<span class="emoji">${esc(it.emoji)}</span>` : `<b>${esc(it.name[0])}</b>`}<span class="qty">×${it.qty}</span></span>
-        <span class="iname">${esc(it.name)} <small class="muted">· ${esc(it.rarityName)}</small></span>
+        <span class="slot">${it.emoji ? `<span class="emoji">${emojiImg(it.emoji)}</span>` : `<b>${esc(it.name[0])}</b>`}<span class="qty">×${it.qty}</span></span>
+        <span class="iname">${esc(it.name)} <small class="muted">· ${emojiImg(it.rarityEmoji)} ${esc(it.rarityName)}</small></span>
         ${it.description ? `<span class="idesc">${esc(it.description)}</span>` : ''}
       </div>`).join('')}</div></div>`).join('')}`;
 }
