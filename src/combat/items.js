@@ -9,13 +9,13 @@ const CATEGORIES = {
   outro: { name: 'Outros', emoji: '📦' },
 };
 
-// Raridades, da mais comum à mais rara (a ordem importa: o índice mede o quão raro é)
+// Raridades (os emojis são quadrados porque as bolinhas coloridas são das Pedras Mágicas), da mais comum à mais rara (a ordem importa: o índice mede o quão raro é)
 const RARITIES = {
-  comum: { name: 'Comum', emoji: '⚪' },
-  incomum: { name: 'Incomum', emoji: '🟢' },
-  raro: { name: 'Raro', emoji: '🔵' },
-  epico: { name: 'Épico', emoji: '🟣' },
-  lendario: { name: 'Lendário', emoji: '🟠' },
+  comum: { name: 'Comum', emoji: '◻️' },
+  incomum: { name: 'Incomum', emoji: '🟩' },
+  raro: { name: 'Raro', emoji: '🟦' },
+  epico: { name: 'Épico', emoji: '🟪' },
+  lendario: { name: 'Lendário', emoji: '🟧' },
 };
 
 // Catálogo de itens. Cada item:
