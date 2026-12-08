@@ -96,5 +96,16 @@ module.exports = {
   GATHER_COOLDOWN_MS: 180_000,    // espera entre uma coleta e outra (vale para qualquer local)
   // Inteligência mínima para fabricar um item de cada raridade (a receita pode sobrescrever com `minInt`).
   // O teto de cada atributo é 100: um item lendário pede quase todo o investimento de um atributo.
+  // Fome (hunger.js): saciedade de 0 a 100 que cai com o tempo. Os degraus mexem na vida máxima das batalhas.
+  HUNGER_MAX: 100,
+  HUNGER_DECAY_MS: 360_000,       // 1 ponto a cada 6 minutos: de cheio a vazio em 10 horas
+  // Do mais cheio ao mais vazio: [saciedade mínima do degrau, nome, multiplicador da vida máxima]
+  HUNGER_STATES: [[70, 'Bem alimentado', 1.1], [26, 'Normal', 1], [1, 'Com fome', 0.9], [0, 'Faminto', 0.75]],
+  // Canais do servidor (categoria Mundo Aberto e Reino) onde cada atividade acontece
+  CHANNELS: {
+    floresta: '1579945453321986158', riacho: '1579945496821239838', campo: '1579945543575142502',
+    montanha: '1579945585291559126', lago: '1579948623553372250',
+    feira: '1579951702491136130', loja: '1579951915901390980',
+  },
   CRAFT_MIN_INT: { comum: 0, incomum: 10, raro: 30, epico: 55, lendario: 80 },
 };

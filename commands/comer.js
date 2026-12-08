@@ -1,0 +1,32 @@
+// Come uma comida do inventário para recuperar a fome. Come só o necessário para encher.
+const { SlashCommandBuilder, MessageFlags } = require('discord.js');
+const { getProfile, save } = require('../src/combat/profiles');
+const { inventoryOf } = require('../src/combat/items');
+const { eat, stateOf } = require('../src/combat/hunger');
+const C = require('../src/combat/config');
+
+module.exports = {
+  data: new SlashCommandBuilder()
+    .setName('comer')
+    .setDescription('Come uma comida do seu inventário')
+    .addStringOption(o => o.setName('comida').setDescription('O que comer').setRequired(true).setAutocomplete(true))
+    .addIntegerOption(o => o.setName('quantidade').setDescription('Quantas (padrão: 1)').setMinValue(1)),
+
+  async autocomplete(interaction) {
+    const typed = interaction.options.getFocused().toLowerCase();
+    return interaction.respond(inventoryOf(getProfile(interaction.user.id)).filter(e => e.item.food)
+      .map(({ item, qty }) => ({ name: `${item.emoji} ${item.name} ×${qty} (+${item.food.hunger})`, value: item.id }))
+      .filter(c => c.name.toLowerCase().includes(typed)).slice(0, 25));
+  },
+
+  async execute(interaction) {
+    const profile = getProfile(interaction.user.id);
+    const r = eat(profile, interaction.options.getString('comida'), interaction.options.getInteger('quantidade') ?? 1);
+    if (!r.ok) return interaction.reply({ content: r.reason, flags: MessageFlags.Ephemeral });
+    save();
+    return interaction.reply({
+      content: `🍽️ Você comeu ${r.item.emoji} **${r.item.name}** ×${r.eaten}: **+${r.gained}** de saciedade (${r.value}/${C.HUNGER_MAX}, ${stateOf(r.value).name}).`,
+      flags: MessageFlags.Ephemeral,
+    });
+  },
+};

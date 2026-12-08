@@ -1,8 +1,12 @@
 // Moeda do jogo e venda de itens. O saldo fica na ficha como `money`. O nome da moeda é provisório.
+const C = require('./config');
 const { getItem, addItem } = require('./items');
 
 // O que a loja vende (estoque ilimitado), pelo preço cheio do item. Itens que não estão aqui só saem de coleta, fabricação e dungeons.
-const SHOP = ['varinha', 'katana', 'bola_fumaca'];
+const SHOPS = {
+  loja: { name: 'Loja', emoji: '🛒', channel: C.CHANNELS.loja, stock: ['varinha', 'katana', 'bola_fumaca'] },
+  feira: { name: 'Feira', emoji: '🧺', channel: C.CHANNELS.feira, stock: ['maca', 'pao', 'peixe_assado', 'carne_assada', 'ensopado_javali', 'sal'] },
+};
 
 const CURRENCY = { name: 'moedas', emoji: '🪙' };
 const SELL_RATE = 0.5; // as lojas pagam essa fração do valor do item (as compras, quando existirem, custam o valor cheio)
@@ -28,9 +32,9 @@ function sell(profile, itemId, qty) {
 }
 
 // Compra `qty` do item na loja. Depois, chame save(). Retorna { ok: true, item, qty, total } ou { ok: false, reason }.
-function buy(profile, itemId, qty = 1) {
-  const item = SHOP.includes(itemId) ? getItem(itemId) : null;
-  if (!item) return { ok: false, reason: 'A loja não vende isso.' };
+function buy(profile, itemId, qty = 1, shopId = 'loja') {
+  const item = SHOPS[shopId]?.stock.includes(itemId) ? getItem(itemId) : null;
+  if (!item) return { ok: false, reason: `${SHOPS[shopId]?.name ?? 'A loja'} não vende isso.` };
   const total = item.value * qty;
   if (moneyOf(profile) < total) return { ok: false, reason: `Você precisa de **${fmt(total)}** para isso e tem só **${fmt(moneyOf(profile))}**.` };
   const room = item.maxStack - (profile.inventory?.[itemId] ?? 0);
@@ -40,4 +44,4 @@ function buy(profile, itemId, qty = 1) {
   return { ok: true, item, qty, total };
 }
 
-module.exports = { SHOP, buy, CURRENCY, SELL_RATE, moneyOf, sellPrice, fmt, sell };
+module.exports = { SHOPS, buy, CURRENCY, SELL_RATE, moneyOf, sellPrice, fmt, sell };

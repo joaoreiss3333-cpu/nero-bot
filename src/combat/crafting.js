@@ -6,50 +6,90 @@ const { RARITIES, getItem, addItem, hasItem } = require('./items');
 // Cada local tem uma tabela de recursos sorteados: { item, weight (peso no sorteio), min, max (quantidade) }.
 // Aqui saem sobretudo itens básicos; os raros entram com peso mínimo (~1%) só para dar a chance de uma surpresa.
 // A maioria dos itens raros (Mithril, Essência Estelar...) é exclusiva de dungeons e missões.
+// `channel`: o canal do servidor onde o local funciona (config.CHANNELS); fora dele o comando avisa para onde ir.
+// `kind`: 'coleta' (/coletar, o padrão), 'caca' (/cacar) ou 'pesca' (/pescar). Uma linha da tabela sem `item` é a vez em que não deu nada.
 const LOCATIONS = {
   floresta: {
-    name: 'Floresta', emoji: '🌲',
+    name: 'Floresta', emoji: '🌲', channel: C.CHANNELS.floresta,
     loot: [
-      { item: 'madeira', weight: 42, min: 2, max: 4 },
-      { item: 'folha', weight: 36, min: 2, max: 5 },
+      { item: 'madeira', weight: 36, min: 2, max: 4 },
+      { item: 'folha', weight: 30, min: 2, max: 5 },
       { item: 'cogumelo', weight: 14, min: 1, max: 2 },
+      { item: 'maca', weight: 12, min: 1, max: 3 },
       { item: 'poeira_mana', weight: 7, min: 1, max: 2 },
       { item: 'seiva_dourada', weight: 1, min: 1, max: 1 },
     ],
   },
   riacho: {
-    name: 'Riacho', emoji: '🏞️',
+    name: 'Riacho', emoji: '🏞️', channel: C.CHANNELS.riacho,
     loot: [
-      { item: 'peixe', weight: 42, min: 1, max: 3 },
-      { item: 'argila', weight: 36, min: 2, max: 4 },
-      { item: 'pedra', weight: 21, min: 1, max: 3 },
+      { item: 'argila', weight: 45, min: 2, max: 4 },
+      { item: 'pedra', weight: 30, min: 1, max: 3 },
+      { item: 'fibra', weight: 24, min: 1, max: 3 },
       { item: 'perola_rio', weight: 1, min: 1, max: 1 },
     ],
   },
   campo: {
-    name: 'Campo', emoji: '🌾',
+    name: 'Campo', emoji: '🌾', channel: C.CHANNELS.campo,
     loot: [
-      { item: 'fibra', weight: 50, min: 2, max: 4 },
-      { item: 'erva_medicinal', weight: 40, min: 1, max: 3 },
+      { item: 'fibra', weight: 36, min: 2, max: 4 },
+      { item: 'erva_medicinal', weight: 27, min: 1, max: 3 },
+      { item: 'trigo', weight: 27, min: 2, max: 5 },
       { item: 'mel_silvestre', weight: 10, min: 1, max: 1 },
     ],
   },
   montanha: {
-    name: 'Montanha', emoji: '⛰️',
+    name: 'Montanha', emoji: '⛰️', channel: C.CHANNELS.montanha,
     loot: [
-      { item: 'pedra', weight: 48, min: 2, max: 4 },
-      { item: 'carvao', weight: 28, min: 1, max: 3 },
+      { item: 'pedra', weight: 44, min: 2, max: 4 },
+      { item: 'carvao', weight: 27, min: 1, max: 3 },
+      { item: 'sal', weight: 5, min: 1, max: 2 },
       { item: 'minerio_ferro', weight: 17, min: 1, max: 2 },
       { item: 'poeira_mana', weight: 6, min: 1, max: 2 },
       { item: 'cristal_arcano', weight: 1, min: 1, max: 1 },
     ],
   },
+  cacada: {
+    name: 'Caça ao Javali', emoji: '🐗', channel: C.CHANNELS.floresta, kind: 'caca', empty: 'O javali ouviu você chegar e fugiu mata adentro.',
+    loot: [
+      { item: 'carne_javali', weight: 60, min: 1, max: 3 },
+      { item: 'couro_javali', weight: 22, min: 1, max: 1 },
+      { item: 'presa_javali', weight: 3, min: 1, max: 1 },
+      { weight: 15 },
+    ],
+  },
+  pesca: {
+    name: 'Pesca no Riacho', emoji: '🎣', channel: C.CHANNELS.riacho, kind: 'pesca', empty: 'Os peixes não morderam a isca desta vez.',
+    loot: [
+      { item: 'peixe', weight: 72, min: 1, max: 3 },
+      { item: 'truta', weight: 14, min: 1, max: 1 },
+      { weight: 14 },
+    ],
+  },
+  pesca_lago: {
+    name: 'Pesca no Lago', emoji: '🎣', channel: C.CHANNELS.lago, kind: 'pesca', empty: 'As águas do lago ficaram paradas: nada mordeu.',
+    loot: [
+      { item: 'peixe', weight: 62, min: 1, max: 3 },
+      { item: 'truta', weight: 26, min: 1, max: 2 },
+      { weight: 12 },
+    ],
+  },
 };
+
+// Locais de uma atividade
+const locationsOf = kind => Object.entries(LOCATIONS).filter(([, l]) => (l.kind ?? 'coleta') === kind);
+// O local de uma atividade que funciona neste canal (ou undefined)
+const locationAt = (kind, channelId) => locationsOf(kind).find(([, l]) => l.channel === channelId);
 
 // Receitas, pelo id do item que sai: { ingredients: { idDoItem: quantidade }, qty (quantos saem; padrão 1), minInt (opcional) }.
 // A Inteligência mínima vem da raridade do item (CRAFT_MIN_INT), a não ser que a receita diga `minInt`.
 // Item raro pede ingredientes raros: é só montar a receita com materiais de raridade parecida.
 const RECIPES = {
+  farinha: { ingredients: { trigo: 2 } },
+  pao: { qty: 2, ingredients: { farinha: 2, madeira: 1 } },
+  peixe_assado: { ingredients: { peixe: 1, madeira: 1 } },
+  carne_assada: { ingredients: { carne_javali: 1, carvao: 1 } },
+  ensopado_javali: { ingredients: { carne_javali: 1, erva_medicinal: 1, cogumelo: 1, sal: 1, madeira: 1 } },
   tabua: { qty: 2, ingredients: { madeira: 2 } },
   corda: { ingredients: { fibra: 3 } },
   barra_ferro: { ingredients: { minerio_ferro: 2, carvao: 1 } },
@@ -79,10 +119,11 @@ function gather(profile, locationId) {
 
   let roll = Math.random() * loc.loot.reduce((s, l) => s + l.weight, 0);
   const drop = loc.loot.find(l => (roll -= l.weight) < 0) ?? loc.loot[0];
+  profile.lastGatherAt = Date.now();
+  if (!drop.item) return { ok: true, location: loc, empty: true };
   const qty = rand(drop.min, drop.max);
   const before = profile.inventory?.[drop.item] ?? 0;
   const after = addItem(profile, drop.item, qty);
-  profile.lastGatherAt = Date.now();
   return { ok: true, location: loc, item: getItem(drop.item), qty: after - before, lost: qty - (after - before) };
 }
 
@@ -127,4 +168,4 @@ function craft(profile, id) {
 
 const ingredientsText = recipe => Object.entries(recipe.ingredients).map(([id, n]) => `${getItem(id).emoji} ${getItem(id).name} ×${n}`).join(', ');
 
-module.exports = { LOCATIONS, RECIPES, gather, gatherWait, recipeOf, allRecipes, craftCheck, craft, ingredientsText, intelligence, hasItem };
+module.exports = { LOCATIONS, locationsOf, locationAt, RECIPES, gather, gatherWait, recipeOf, allRecipes, craftCheck, craft, ingredientsText, intelligence, hasItem };

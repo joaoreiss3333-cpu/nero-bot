@@ -7,6 +7,7 @@ const { getProfile } = require('./profiles');
 const { maxHp, maxMana, maxEnergy, speed, ATTRIBUTES } = require('./progression');
 const { cloversOf } = require('./clovers');
 const { effectiveAttrs, perksOf } = require('./lineages');
+const { maxHpMultiplier } = require('./hunger');
 
 const DEFAULT_KIT = ['soco', 'chute', 'esquiva', 'bloqueio'];
 
@@ -118,7 +119,7 @@ function getCombatStats(userId) {
   return {
     level: profile.level,
     attrs: effectiveAttrs(profile),
-    maxHp: maxHp(profile.level),
+    maxHp: Math.round(maxHp(profile.level) * maxHpMultiplier(profile)), // a fome muda a vida máxima (hunger.js)
     maxMana: Math.round(maxMana(profile.level) * (1 + (perksOf(profile).manaMax ?? 0))),
     lineage: profile.lineage ?? null,
     maxEnergy: maxEnergy(profile.level),

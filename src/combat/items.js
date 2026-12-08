@@ -4,6 +4,7 @@
 // Categorias (a ordem aqui é a ordem em que aparecem no inventário)
 const CATEGORIES = {
   consumivel: { name: 'Consumíveis', emoji: '🧪' },
+  comida: { name: 'Comidas', emoji: '🍽️' },
   material: { name: 'Materiais', emoji: '🪨' },
   equipamento: { name: 'Equipamentos', emoji: '🗡️' },
   outro: { name: 'Outros', emoji: '📦' },
@@ -19,7 +20,7 @@ const RARITIES = {
 };
 
 // Catálogo de itens. Cada item:
-//   id: { name, emoji, category (chave de CATEGORIES), rarity (chave de RARITIES; padrão 'comum'), value (preço de venda em moedas; sem value não dá para vender), description, maxStack (opcional: limite da pilha; padrão 99), unique (opcional: só um jogador do servidor pode ter) }
+//   id: { name, emoji, category (chave de CATEGORIES), rarity (chave de RARITIES; padrão 'comum'), value (preço de venda em moedas; sem value não dá para vender), description, maxStack (opcional: limite da pilha; padrão 99), unique (opcional: só um jogador do servidor pode ter), food (opcional: { hunger } = quanto de saciedade devolve ao comer) }
 // Como obter: coletando (LOCATIONS) e fabricando (RECIPES) em crafting.js, ou direto com addItem (dungeons, missões, recompensas).
 // ATENÇÃO: o catálogo abaixo é um ponto de partida (nomes e raridades provisórios), pode trocar à vontade.
 const ITEMS = {
@@ -67,6 +68,19 @@ const ITEMS = {
   pedra_cinzenta: { name: 'Pedra Cinzenta', emoji: '🩶', category: 'equipamento', rarity: 'lendario', unique: true, maxStack: 1, color: '#95a5a6', description: 'Uma das 11 Pedras Mágicas, de cor cinza. Só existe uma no servidor. Amplifica o poder mágico.' },
   propriedades_especiais: { name: 'Propriedades Especiais +α', emoji: '🪡', category: 'consumivel', rarity: 'epico', value: 500, description: 'Ao ser injetada, aumenta drasticamente a magia durante alguns turnos.' },
   escorpiao_magico: { name: 'Escorpião Mágico', emoji: '🦂', category: 'consumivel', rarity: 'lendario', value: 1200, description: 'Aumenta drasticamente a magia do usuário por alguns turnos e depois o enfraquece.' },
+  // Comida: matéria-prima (coleta, caça e pesca) e o que se cozinha com ela
+  trigo: { name: 'Trigo', emoji: '🌰', category: 'material', value: 2, description: 'Grãos dourados do campo.' },
+  farinha: { name: 'Farinha', emoji: '🫙', category: 'material', value: 5, description: 'Trigo moído, a base do pão.' },
+  sal: { name: 'Sal', emoji: '🥫', category: 'material', value: 3, description: 'Tempero para qualquer prato.' },
+  carne_javali: { name: 'Carne de Javali', emoji: '🥩', category: 'material', value: 6, description: 'Crua: precisa ser assada.' },
+  couro_javali: { name: 'Couro de Javali', emoji: '🧥', category: 'material', rarity: 'incomum', value: 8, description: 'Pele grossa e resistente.' },
+  presa_javali: { name: 'Presa de Javali', emoji: '🦷', category: 'material', rarity: 'raro', value: 25, description: 'Rara: só as maiores caças têm uma.' },
+  truta: { name: 'Truta', emoji: '🐠', category: 'material', rarity: 'incomum', value: 12, description: 'Peixe grande e saboroso.' },
+  maca: { name: 'Maçã', emoji: '🍎', category: 'comida', value: 3, food: { hunger: 8 }, description: 'Fresca, direto do pé.' },
+  pao: { name: 'Pão', emoji: '🍞', category: 'comida', value: 6, food: { hunger: 18 }, description: 'Assado no forno a lenha.' },
+  peixe_assado: { name: 'Peixe Assado', emoji: '🍢', category: 'comida', value: 10, food: { hunger: 22 }, description: 'Peixe na brasa.' },
+  carne_assada: { name: 'Carne Assada', emoji: '🍗', category: 'comida', value: 18, food: { hunger: 35 }, description: 'Javali assado no carvão.' },
+  ensopado_javali: { name: 'Ensopado de Javali', emoji: '🍲', category: 'comida', rarity: 'incomum', value: 30, food: { hunger: 55 }, description: 'Cozido longo, com ervas e cogumelos.' },
   // Fabricados
   tabua: { name: 'Tábua', emoji: '🟫', category: 'material', value: 5, description: 'Madeira aplainada.' },
   corda: { name: 'Corda', emoji: '➰', category: 'material', value: 8, description: 'Fibras trançadas.' },
