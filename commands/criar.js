@@ -1,6 +1,7 @@
 // Fabrica itens a partir de outros itens. Itens mais raros pedem mais Inteligência e ingredientes mais raros.
 // Sem escolher item, mostra a lista de receitas e o que falta para cada uma.
-const { SlashCommandBuilder, MessageFlags } = require('discord.js');
+const { SlashCommandBuilder } = require('discord.js');
+const { say, fail } = require('../src/combat/ui');
 const { getProfile, save } = require('../src/combat/profiles');
 const { allRecipes, recipeOf, craftCheck, craft, ingredientsText, intelligence } = require('../src/combat/crafting');
 const { RARITIES } = require('../src/combat/items');
@@ -24,10 +25,11 @@ module.exports = {
 
     if (id) {
       const r = craft(profile, id);
-      if (!r.ok) return interaction.reply({ content: r.reason, flags: MessageFlags.Ephemeral });
+      if (!r.ok) return interaction.reply(fail(r.reason));
       save();
       const { item } = r.recipe;
-      return interaction.reply({ content: `🔨 Você fabricou ${item.emoji} **${item.name}** ×${r.made} ${RARITIES[item.rarity].emoji} *${RARITIES[item.rarity].name}*.` });
+      return interaction.reply(say(`## 🔨 Fabricação
+Você fabricou ${item.emoji} **${item.name}** ×${r.made} ${RARITIES[item.rarity].emoji} *${RARITIES[item.rarity].name}*.`));
     }
 
     const lines = allRecipes().map(r => {
@@ -35,9 +37,7 @@ module.exports = {
       const status = intNeeded ? `🧠 exige ${intNeeded} de Inteligência` : missing.length ? '❌ faltam ingredientes' : '✅ pode fabricar';
       return `${r.item.emoji} **${r.item.name}**${r.qty > 1 ? ` ×${r.qty}` : ''} ${RARITIES[r.item.rarity].emoji} — ${status}\n-# ${ingredientsText(r)} · Inteligência ${r.minInt}+`;
     });
-    return interaction.reply({
-      content: `## 🔨 Receitas\n-# Sua Inteligência: ${intelligence(profile)}\n\n${lines.join('\n')}`,
-      flags: MessageFlags.Ephemeral,
-    });
+    const head = `## 🔨 Receitas\n-# Sua Inteligência: ${intelligence(profile)}`;
+    return interaction.reply(say([head, ...lines], { ephemeral: true }));
   },
 };

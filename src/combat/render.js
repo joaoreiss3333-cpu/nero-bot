@@ -2,7 +2,8 @@ const {
   AttachmentBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle, MessageFlags,
   ContainerBuilder, TextDisplayBuilder, MediaGalleryBuilder, MediaGalleryItemBuilder, SeparatorBuilder,
 } = require('discord.js');
-const { currentPlayer, findPlayer, checkStep, abilitiesOf, abilityCost, resourceLabel, reactionBlock, guardOptions } = require('./battle');
+const { currentPlayer, findPlayer, checkStep, abilitiesOf, abilityCost, resourceLabel, reactionBlock, guardOptions, canAfford, enemiesOf } = require('./battle');
+const { distance } = require('./grid');
 const { describeEffects } = require('./effects');
 const { renderMapImage, renderPanelImage } = require('./image');
 const { EMBED_COLOR } = require('./config');
@@ -17,7 +18,7 @@ function controlRows(battle) {
   const arrow = (dir, emoji) => btn(`mv:${dir}`).setEmoji(emoji).setDisabled(!!checkStep(battle, cur, dir).error);
   const moving = battle.turn.phase === 'move';
 
-  return [
+  const rows = [
     new ActionRowBuilder().addComponents(
       spacer('sp1'), arrow('up', '⬆️'), spacer('sp2'),
       moving ? btn('act', ButtonStyle.Success).setLabel('Ir para as ações').setEmoji('⚔️') : spacer('sp3'),
@@ -27,6 +28,21 @@ function controlRows(battle) {
       btn('end', ButtonStyle.Primary).setLabel('Encerrar turno').setEmoji('⏭️'),
     ),
   ];
+  if (battle.hunt) { const hr = huntRow(battle, cur); if (hr.components.length) rows.push(hr); }
+  return rows;
+}
+
+// Caçada: um botão por golpe do jogador. Fica apagado se o javali está longe, o golpe está em recarga ou falta recurso.
+function huntRow(battle, me) {
+  const foe = enemiesOf(battle, me)[0];
+  const buttons = require('./hunt').huntAttacks(battle, me).map(a => {
+    const far = !foe || distance(me.pos, foe.pos) > a.range;
+    const blocked = battle.turn.attacked || far || !canAfford(me, a) || me.cooldowns[a.id] > 0;
+    return btn(`hk:${a.id}`, ButtonStyle.Danger)
+      .setLabel(`${a.name} (-${abilityCost(me, a)} ${resourceLabel(a)}${a.range > 1 ? `, alcance ${a.range}` : ''})`.slice(0, 80))
+      .setDisabled(blocked);
+  });
+  return new ActionRowBuilder().addComponents(buttons);
 }
 
 // Botões com as reações que o defensor possui (desativadas se faltar energia)
@@ -63,6 +79,7 @@ async function panelPayload(battle, text = '', { frozen = false } = {}) {
     btn('pl:open', ButtonStyle.Primary).setLabel('Escolher setor').setEmoji('📍'),
   )];
   else if (battle.pending) rows = [reactionRow(battle), guardRow(battle)].filter(Boolean);
+  else if (currentPlayer(battle).npc) rows = []; // turno da criatura: o bot joga sozinho
   else rows = controlRows(battle);
 
   let title;
@@ -74,6 +91,8 @@ async function panelPayload(battle, text = '', { frozen = false } = {}) {
   let footer = '';
   if (placing) footer = 'Clique em "Escolher setor" e digite onde você quer começar (ex: C3).';
   else if (battle.pending) footer = guardRow(battle) ? 'Escolha como reagir ao ataque, ou um aliado perto pode proteger você.' : 'Escolha como reagir ao ataque.';
+  else if (!battle.over && currentPlayer(battle).npc) footer = `${currentPlayer(battle).name} está agindo...`;
+  else if (!battle.over && battle.hunt) footer = 'Ande com as setas (2 casas por turno) e escolha um golpe: ele ataca e encerra o seu turno. Golpes apagados estão fora de alcance.';
   else if (!battle.over) {
     footer = battle.turn.phase === 'move'
       ? 'Movimente-se com as setas e clique em "Ir para as ações" para atacar ou usar uma ação bônus.'

@@ -93,7 +93,7 @@ module.exports = {
   ACTION_TIMEOUT_MS: 60_000,      // tempo para o defensor escolher a reação
   CHALLENGE_TIMEOUT_MS: 120_000,  // tempo para o oponente aceitar o desafio
   // ---- Itens, coleta e fabricação (src/combat/crafting.js) ----
-  GATHER_COOLDOWN_MS: 180_000,    // espera entre uma coleta e outra (vale para qualquer local)
+  GATHER_COOLDOWN_MS: 7_200_000, // espera de 2h; cada local (canal) tem a sua, então dá para coletar em todos e esperar cada um
   // Inteligência mínima para fabricar um item de cada raridade (a receita pode sobrescrever com `minInt`).
   // O teto de cada atributo é 100: um item lendário pede quase todo o investimento de um atributo.
   // Fome (hunger.js): saciedade de 0 a 100 que cai com o tempo. Os degraus mexem na vida máxima das batalhas.

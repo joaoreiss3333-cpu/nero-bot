@@ -24,6 +24,7 @@ function start() {
   app.get('/api/guia', (req, res) => res.json(view.guide()));
   app.get('/api/grimorios', (req, res) => res.json(view.catalog()));
   app.get('/api/linhagens', (req, res) => res.json(view.lineageCatalog()));
+  app.get('/api/lojas', (req, res) => res.json(view.shops()));
 
   // ---- API do jogador logado ----
   app.get('/api/me', (req, res) => {

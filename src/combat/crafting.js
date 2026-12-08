@@ -106,20 +106,29 @@ const intelligence = profile => profile.attrs?.inteligencia ?? 0;
 
 // ---- Coleta ----
 
-// Quanto falta (ms) para o jogador poder coletar de novo (0 = já pode)
-const gatherWait = profile => Math.max(0, (profile.lastGatherAt ?? 0) + C.GATHER_COOLDOWN_MS - Date.now());
+// Quanto falta (ms) para o jogador poder voltar a um local (0 = já pode). Cada local (canal) tem a sua espera, em profile.gatherAt.
+const gatherWait = (profile, locationId) => Math.max(0, (profile.gatherAt?.[locationId] ?? 0) + C.GATHER_COOLDOWN_MS - Date.now());
+const markGathered = (profile, locationId) => { (profile.gatherAt ??= {})[locationId] = Date.now(); };
+
+// "1h 20min", "35min", "40s"
+function waitText(ms) {
+  const s = Math.ceil(ms / 1000);
+  if (s < 60) return `${s}s`;
+  const m = Math.ceil(s / 60);
+  return m < 60 ? `${m}min` : `${Math.floor(m / 60)}h${m % 60 ? ` ${m % 60}min` : ''}`;
+}
 
 // Coleta num local: sorteia um recurso da tabela e põe no inventário. Depois, chame save().
 // Retorna { ok: true, item, qty, lost } (lost = o que passou do limite da pilha) ou { ok: false, reason }.
 function gather(profile, locationId) {
   const loc = LOCATIONS[locationId];
   if (!loc) return { ok: false, reason: 'Esse local não existe.' };
-  const wait = gatherWait(profile);
-  if (wait) return { ok: false, wait, reason: `Você ainda está descansando da última coleta. Volte em **${Math.ceil(wait / 1000)}s**.` };
+  const wait = gatherWait(profile, locationId);
+  if (wait) return { ok: false, wait, reason: `Você já esteve aqui há pouco: ${loc.name} ainda está se recuperando. Volte em **${waitText(wait)}**.` };
 
   let roll = Math.random() * loc.loot.reduce((s, l) => s + l.weight, 0);
   const drop = loc.loot.find(l => (roll -= l.weight) < 0) ?? loc.loot[0];
-  profile.lastGatherAt = Date.now();
+  markGathered(profile, locationId);
   if (!drop.item) return { ok: true, location: loc, empty: true };
   const qty = rand(drop.min, drop.max);
   const before = profile.inventory?.[drop.item] ?? 0;
@@ -168,4 +177,4 @@ function craft(profile, id) {
 
 const ingredientsText = recipe => Object.entries(recipe.ingredients).map(([id, n]) => `${getItem(id).emoji} ${getItem(id).name} ×${n}`).join(', ');
 
-module.exports = { LOCATIONS, locationsOf, locationAt, RECIPES, gather, gatherWait, recipeOf, allRecipes, craftCheck, craft, ingredientsText, intelligence, hasItem };
+module.exports = { LOCATIONS, locationsOf, locationAt, RECIPES, gather, gatherWait, markGathered, waitText, recipeOf, allRecipes, craftCheck, craft, ingredientsText, intelligence, hasItem };

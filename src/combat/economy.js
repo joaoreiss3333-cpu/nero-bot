@@ -4,8 +4,12 @@ const { getItem, addItem } = require('./items');
 
 // O que a loja vende (estoque ilimitado), pelo preço cheio do item. Itens que não estão aqui só saem de coleta, fabricação e dungeons.
 const SHOPS = {
-  loja: { name: 'Loja', emoji: '🛒', channel: C.CHANNELS.loja, stock: ['varinha', 'katana', 'bola_fumaca'] },
-  feira: { name: 'Feira', emoji: '🧺', channel: C.CHANNELS.feira, stock: ['maca', 'pao', 'peixe_assado', 'carne_assada', 'ensopado_javali', 'sal'] },
+  loja: { name: 'Loja', emoji: '🛒', channel: C.CHANNELS.loja, place: 'Loja-de-Poções',
+    vendor: { name: 'Tobias, o lojista', emoji: '🤵', greeting: 'Seja bem-vindo à minha loja, viajante! Equipamento bom e preço justo: dê uma olhada no que tenho hoje.', ask: 'Boa escolha! Quantos você vai querer?', thanks: 'Negócio fechado! Volte sempre que precisar.' },
+    stock: ['varinha', 'katana', 'bola_fumaca', 'tabua', 'corda', 'barra_ferro', 'carvao', 'minerio_ferro', 'poeira_mana', 'madeira'] },
+  feira: { name: 'Feira', emoji: '🧺', channel: C.CHANNELS.feira, place: 'Feira',
+    vendor: { name: 'Dona Marta, a feirante', emoji: '🧓', greeting: 'Chegue mais perto, meu bem! Tudo fresquinho e feito hoje. Qual o seu apetite?', ask: 'Ótimo, está fresquinho! Quantos vão ser?', thanks: 'Pode levar, e bom apetite! Volte sempre.' },
+    stock: ['maca', 'pao', 'peixe_assado', 'carne_assada', 'ensopado_javali', 'sal', 'farinha', 'trigo', 'mel_silvestre', 'erva_medicinal'] },
 };
 
 const CURRENCY = { name: 'moedas', emoji: '🪙' };

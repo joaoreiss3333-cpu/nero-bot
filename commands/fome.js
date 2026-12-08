@@ -1,5 +1,6 @@
 // Mostra a fome do jogador, o efeito dela nas batalhas e as comidas que ele tem.
-const { SlashCommandBuilder, MessageFlags } = require('discord.js');
+const { SlashCommandBuilder } = require('discord.js');
+const { say } = require('../src/combat/ui');
 const { getProfile } = require('../src/combat/profiles');
 const { inventoryOf } = require('../src/combat/items');
 const { hungerOf, stateOf, nextDropMs } = require('../src/combat/hunger');
@@ -27,6 +28,7 @@ module.exports = {
       '',
       foods.length ? `**Suas comidas**\n${foods.map(({ item, qty }) => `${item.emoji} ${item.name} ×${qty} (+${item.food.hunger})`).join('\n')}\n-# Coma com \`/comer\`.` : '-# Você não tem comida. Compre na `/feira`, cace com `/cacar`, pesque com `/pescar` e cozinhe com `/criar`.',
     ].filter(l => l !== '');
-    return interaction.reply({ content: lines.join('\n'), flags: MessageFlags.Ephemeral });
+    const cut = lines.indexOf('**Degraus**');
+    return interaction.reply(say([lines.slice(0, cut).join('\n'), lines.slice(cut).join('\n')], { ephemeral: true }));
   },
 };

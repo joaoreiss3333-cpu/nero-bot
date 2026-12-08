@@ -1,5 +1,6 @@
 // Come uma comida do inventário para recuperar a fome. Come só o necessário para encher.
-const { SlashCommandBuilder, MessageFlags } = require('discord.js');
+const { SlashCommandBuilder } = require('discord.js');
+const { say, fail } = require('../src/combat/ui');
 const { getProfile, save } = require('../src/combat/profiles');
 const { inventoryOf } = require('../src/combat/items');
 const { eat, stateOf } = require('../src/combat/hunger');
@@ -22,11 +23,10 @@ module.exports = {
   async execute(interaction) {
     const profile = getProfile(interaction.user.id);
     const r = eat(profile, interaction.options.getString('comida'), interaction.options.getInteger('quantidade') ?? 1);
-    if (!r.ok) return interaction.reply({ content: r.reason, flags: MessageFlags.Ephemeral });
+    if (!r.ok) return interaction.reply(fail(r.reason));
     save();
-    return interaction.reply({
-      content: `🍽️ Você comeu ${r.item.emoji} **${r.item.name}** ×${r.eaten}: **+${r.gained}** de saciedade (${r.value}/${C.HUNGER_MAX}, ${stateOf(r.value).name}).`,
-      flags: MessageFlags.Ephemeral,
-    });
+    return interaction.reply(say(`## 🍽️ Refeição
+Você comeu ${r.item.emoji} **${r.item.name}** ×${r.eaten}: **+${r.gained}** de saciedade.
+-# Saciedade: ${r.value}/${C.HUNGER_MAX} · ${stateOf(r.value).name}`));
   },
 };

@@ -466,3 +466,11 @@ img.fx-icon, .detail img.fx-icon { display: inline-block; width: 28px; height: 2
   .tree-head .cover { width: 78px; }
   .banner-art { min-height: 220px; padding: 20px; }
 }
+
+/* Lojas e fome */
+.shop .vendor { display: flex; gap: 18px; align-items: center; margin-bottom: 22px; }
+.shop .vendor-face .emoji-img { width: 84px; height: 84px; }
+.shop .vendor p { margin: 4px 0 0; }
+.hunger { margin: 0 0 22px; }
+.hunger .bar { height: 14px; margin: 10px 0 6px; background: var(--ink); border: 2px solid var(--ink); box-shadow: inset 0 0 0 2px var(--gold-deep); }
+.hunger .bar i { display: block; height: 100%; background: linear-gradient(90deg, var(--red), var(--gold)); }

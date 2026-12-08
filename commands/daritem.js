@@ -1,5 +1,6 @@
 // Staff: dá (ou tira, com quantidade negativa) itens de um jogador. Para testes e recompensas de eventos.
-const { SlashCommandBuilder, PermissionFlagsBits, MessageFlags } = require('discord.js');
+const { SlashCommandBuilder, PermissionFlagsBits } = require('discord.js');
+const { say, fail } = require('../src/combat/ui');
 const { getProfile, save } = require('../src/combat/profiles');
 const { ITEMS, getItem, addItem, ownerOf } = require('../src/combat/items');
 
@@ -22,14 +23,14 @@ module.exports = {
   async execute(interaction) {
     const user = interaction.options.getUser('jogador');
     const item = getItem(interaction.options.getString('item'));
-    if (!item) return interaction.reply({ content: 'Item não encontrado. Escolha um da lista.', flags: MessageFlags.Ephemeral });
+    if (!item) return interaction.reply(fail('Item não encontrado. Escolha um da lista.'));
     const qty = interaction.options.getInteger('quantidade');
     const owner = item.unique && qty > 0 ? ownerOf(item.id) : null;
-    if (owner && owner !== user.id) return interaction.reply({ content: `${item.emoji} **${item.name}** é única e já está com <@${owner}>. Tire dela antes (quantidade negativa).`, flags: MessageFlags.Ephemeral, allowedMentions: { users: [] } });
+    if (owner && owner !== user.id) return interaction.reply({ ...fail(`${item.emoji} **${item.name}** é única e já está com <@${owner}>. Tire dela antes (quantidade negativa).`), allowedMentions: { users: [] } });
     const profile = getProfile(user.id);
     const before = profile.inventory[item.id] ?? 0;
     const after = addItem(profile, item.id, qty);
     save();
-    return interaction.reply({ content: `${item.emoji} ${user}: **${item.name}** ${before} → **${after}**.`, allowedMentions: { users: [] } });
+    return interaction.reply({ ...say(`${item.emoji} ${user}: **${item.name}** ${before} → **${after}**.`), allowedMentions: { users: [] } });
   },
 };

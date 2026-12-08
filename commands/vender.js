@@ -1,5 +1,6 @@
 // Vende itens do inventário por moedas. Sem quantidade, vende a pilha inteira.
-const { SlashCommandBuilder, MessageFlags } = require('discord.js');
+const { SlashCommandBuilder } = require('discord.js');
+const { say, fail } = require('../src/combat/ui');
 const { getProfile, save } = require('../src/combat/profiles');
 const { inventoryOf } = require('../src/combat/items');
 const { sell, sellPrice, fmt, moneyOf } = require('../src/combat/economy');
@@ -21,11 +22,10 @@ module.exports = {
   async execute(interaction) {
     const profile = getProfile(interaction.user.id);
     const r = sell(profile, interaction.options.getString('item'), interaction.options.getInteger('quantidade'));
-    if (!r.ok) return interaction.reply({ content: r.reason, flags: MessageFlags.Ephemeral });
+    if (!r.ok) return interaction.reply(fail(r.reason));
     save();
-    return interaction.reply({
-      content: `💰 Você vendeu ${r.item.emoji} **${r.item.name}** ×${r.qty} por **${fmt(r.total)}**. Saldo: **${fmt(moneyOf(profile))}**.`,
-      flags: MessageFlags.Ephemeral,
-    });
+    return interaction.reply(say(`## 💰 Venda feita
+Você vendeu ${r.item.emoji} **${r.item.name}** ×${r.qty} por **${fmt(r.total)}**.
+-# Saldo: ${fmt(moneyOf(profile))}`));
   },
 };

@@ -152,7 +152,7 @@ async function pageGuide() {
           30 pontos = +${pct(dexAt(30))}, 60 = +${pct(dexAt(60))}, 100 = +${pct(dexAt(100))}. A chance de esquiva nunca passa de <b>${pct(g.dodge.cap)}</b>.</td></tr>
         <tr><td><b>Resistência</b></td><td>Corta <b>${pct(g.resistPerPoint, 2)}</b> de qualquer golpe por ponto (100 pontos = ${pct(g.resistPerPoint * 100)}) e aumenta o Bloqueio.
           Somada às proteções das magias, a redução vai até ${pct(g.resistCap)}.</td></tr>
-        <tr><td><b>Inteligência</b></td><td>Fabricação de itens (em breve).</td></tr>
+        <tr><td><b>Inteligência</b></td><td>Fabricação de itens: quanto mais raro o item, mais Inteligência a receita exige (veja <a href="#/guia" data-jump="itens">Itens e fabricação</a>).</td></tr>
         <tr><td><b>Armas Brancas</b></td><td>Dano com armas e magias de espada (em breve).</td></tr>
       </table>
       <table style="margin-top:1em"><tr><th>Atributo mágico</th><th>O que faz</th></tr>
@@ -204,6 +204,39 @@ async function pageGuide() {
       <p class="muted">O ganho é maior em grimórios comuns e menor nos mais raros, que já são fortes sozinhos. Os valores são
          aproximados (um golpe médio com 60 pontos no atributo) e não contam os atributos nem as vantagens da linhagem.</p>
       <p style="margin-top:1em"><a href="#/linhagens">Ver todas as linhagens →</a></p>`],
+    ['mundo', 'Mundo aberto', (() => { const w = g.world; const drops = loc => loc.drops.map(d => `${emojiImg(d.emoji)} ${esc(d.name)} <small class="muted">(${d.chance}%)</small>`).join(', ');
+      const kindName = { coleta: 'Coleta', caca: 'Caça', pesca: 'Pesca' };
+      return `
+      <p>Cada canal da categoria <b>Mundo Aberto</b> é um lugar: use o comando no canal certo. Não há exigência de nível. Cada lugar tem a sua própria espera de
+         <b>${w.cooldownHours} horas</b>, então dá para passar por todos e voltar quando cada um liberar.</p>
+      <ul>
+        <li><code>/coletar</code> na <b>Floresta</b>, no <b>Riacho</b>, no <b>Campo</b> e na <b>Montanha</b>: recursos básicos e, com pouquíssima chance, um item raro.</li>
+        <li><code>/pescar</code> no <b>Riacho</b> e no <b>Lago</b>: peixes e, às vezes, uma truta. Às vezes ninguém morde.</li>
+        <li><code>/cacar</code> na <b>Floresta</b>: um combate de verdade contra um javali selvagem (caça de iniciante). Você anda e escolhe o golpe nos botões do painel; se vencer, leva carne, couro e, com sorte, uma presa.</li>
+      </ul>
+      <table><tr><th>Local</th><th>Atividade</th><th>O que dá (chance)</th></tr>
+        ${w.locations.map(l => `<tr><td>${emojiImg(l.emoji)} <b>${esc(l.name)}</b></td><td>${kindName[l.kind]}</td><td>${drops(l)}</td></tr>`).join('')}</table>
+      <p class="muted">Os itens mais raros (e os especiais, como as Pedras Mágicas) vêm de dungeons e missões, não da coleta.</p>`; })()],
+    ['fome', 'Fome e comida', (() => { const h = g.world.hunger; const foods = g.world.recipes.filter(r => r.item.hunger).map(r => r.item);
+      return `
+      <p>Sua saciedade vai de 0 a ${h.max} e cai <b>1 ponto a cada ${h.decayMinutes} minutos</b>. Quanto mais cheio, mais vida máxima você tem nas batalhas:</p>
+      <table><tr><th>Estado</th><th>Saciedade</th><th>Vida máxima</th></tr>
+        ${h.states.map(s => `<tr><td><b>${esc(s.name)}</b></td><td>${s.from === 0 ? '0' : s.from + '+'}</td><td>${s.mult >= 1 ? '+' : ''}${Math.round((s.mult - 1) * 100)}%</td></tr>`).join('')}</table>
+      <p style="margin-top:1em">Veja a sua com <code>/fome</code> e coma com <code>/comer</code> (só come o necessário para encher). Comida se compra na <b>Feira</b>, se coleta
+         (maçã) ou se cozinha com <code>/criar</code>: ${foods.map(f => `${emojiImg(f.emoji)} ${esc(f.name)}`).join(', ')}.</p>`; })()],
+    ['itens', 'Itens e fabricação', (() => { const w = g.world; const mi = w.craftMinInt;
+      return `
+      <p>Itens vêm de três lugares: <b>coleta</b> no mundo aberto, <b>dungeons e missões</b> (em breve) e <b>fabricação</b> com <code>/criar</code>.
+         Cada item tem uma raridade, e o que é mais raro exige mais <b>Inteligência</b> e ingredientes mais raros. A fabricação nunca falha: se você tem o que a receita pede, o item sai.</p>
+      <table><tr><th>Raridade</th><th>Inteligência mínima</th></tr>
+        ${g.rarities.length ? Object.entries(mi).map(([id, n]) => `<tr><td>${esc({ comum: 'Comum', incomum: 'Incomum', raro: 'Raro', epico: 'Épico', lendario: 'Lendário' }[id])}</td><td>${n}</td></tr>`).join('') : ''}</table>
+      <h3 style="margin-top:1.2em">Receitas</h3>
+      <table><tr><th>Item</th><th>Ingredientes</th><th>Inteligência</th></tr>
+        ${w.recipes.map(r => `<tr><td>${emojiImg(r.item.emoji)} <b>${esc(r.item.name)}</b>${r.qty > 1 ? ` ×${r.qty}` : ''} <small class="muted">· ${esc(r.item.rarityName)}</small></td>
+          <td>${r.ingredients.map(i => `${emojiImg(i.emoji)} ${esc(i.name)} ×${i.qty}`).join(', ')}</td><td>${r.minInt}+</td></tr>`).join('')}</table>
+      <h3 style="margin-top:1.2em">Lojas e moedas</h3>
+      <p>A moeda do jogo é a <b>${esc(w.currency.name)}</b> ${emojiImg(w.currency.emoji)}. Venda qualquer item com <code>/vender</code> (as lojas pagam ${Math.round(w.sellRate * 100)}% do valor)
+         e compre nas lojas do reino. Veja o que cada uma vende em <a href="#/loja">Lojas</a>.</p>`; })()],
     ['efeitos', 'Efeitos', `
       <p>Efeitos negativos que as magias colocam no alvo. São os mesmos para todos os grimórios: cada magia escolhe quais
          aplica, por quantos turnos e com que força.</p>
@@ -220,7 +253,7 @@ async function pageGuide() {
     ${bannerArt('b_estante', 'Manual do cavaleiro mágico', 'Guia', 'Tudo o que você precisa saber para lutar, evoluir e montar o seu grimório.')}
     <div class="guide">
       <nav class="toc">${sections.map(([id, t]) => `<a href="#/guia" data-jump="${id}">${t}</a>`).join('')}</nav>
-      <div>${sections.map(([id, t, body]) => `<section id="g-${id}" class="card"><div class="sec-art" style="--art:url('/img/g_${id}.jpg')"><h2>${t}</h2></div>${body}</section>`).join('')}</div>
+      <div>${sections.map(([id, t, body]) => `<section id="g-${id}" class="card"><div class="sec-art" style="--art:url('/img/${({ mundo: 'g_comecar.jpg', fome: 'b_inventario.jpg', itens: 'b_loja.jpg' })[id] ?? `g_${id}.jpg`}')"><h2>${t}</h2></div>${body}</section>`).join('')}</div>
     </div>`;
   $app.querySelectorAll('[data-jump]').forEach(a => a.onclick = e => {
     e.preventDefault();
@@ -671,11 +704,23 @@ const emojiKey = e => [...e].map(c => c.codePointAt(0).toString(16)).filter(h =>
 const emojiImg = e => (e ? `<img class="emoji-img" src="/img/emojis/${emojiKey(e)}.png" alt="${esc(e)}" onerror="this.replaceWith(document.createTextNode(this.alt))">` : '');
 
 // ================= Loja =================
-function pageLoja() {
+async function pageLoja() {
+  const shops = await api('/api/lojas');
   $app.innerHTML = `
-    ${bannerArt('b_loja', 'Mercado negro do reino', 'Loja')}
-    <div class="card empty-state">${ICONS.cart}<h2>Em breve</h2>
-      <p class="muted">A loja do servidor está sendo preparada. Os itens aparecem aqui assim que ela abrir.</p></div>`;
+    ${bannerArt('b_loja', 'Comércio do reino', 'Lojas', 'Compre no Discord, no canal de cada loja. Para vender, use /vender em qualquer lugar.')}
+    ${shops.map(s => `
+      <h2>${emojiImg(s.emoji)} ${esc(s.name)}</h2>
+      <div class="card shop">
+        <div class="vendor"><span class="vendor-face">${emojiImg(s.vendor.emoji)}</span>
+          <div><b>${esc(s.vendor.name)}</b><p class="muted">“${esc(s.vendor.greeting)}”</p>
+          <p class="muted">No Discord: canal <b>#${esc(s.place)}</b>, comando <code>/${esc(s.id)}</code>.</p></div></div>
+        <div class="items">${s.items.map(it => `
+          <div class="item" title="${esc(it.description)}">
+            <span class="slot"><span class="emoji">${emojiImg(it.emoji)}</span><span class="qty">${it.value} ${emojiImg('🪙')}</span></span>
+            <span class="iname">${esc(it.name)} <small class="muted">· ${emojiImg(it.rarityEmoji)} ${esc(it.rarityName)}</small></span>
+            <span class="idesc">${esc(it.description)}${it.hunger ? ` Sacia ${it.hunger} de fome.` : ''}</span>
+          </div>`).join('')}</div>
+      </div>`).join('')}`;
 }
 
 // ================= Inventário =================
@@ -683,15 +728,16 @@ async function pageInventario() {
   if (!me?.user) { $app.innerHTML = needLogin('o seu inventário'); return; }
   const inv = await api('/api/inventario');
   const head = bannerArt('b_inventario', 'Mochila do mago', 'Inventário', '',
-    inv.total ? `<span class="pt-chip"><b>${inv.total}</b> ${inv.total === 1 ? 'item' : 'itens'}</span>` : '');
+    `<span class="pt-chip"><b>${inv.money}</b> ${emojiImg(inv.currency.emoji)} ${esc(inv.currency.name)}</span>` + (inv.total ? `<span class="pt-chip"><b>${inv.total}</b> ${inv.total === 1 ? 'item' : 'itens'}</span>` : ''));
+  const hungerCard = `<div class="card hunger"><b>🍖 Fome:</b> ${esc(inv.hunger.state)} <span class="muted">· vida máxima ${inv.hunger.mult >= 1 ? '+' : ''}${Math.round((inv.hunger.mult - 1) * 100)}% nas batalhas</span><div class="bar"><i style="width:${inv.hunger.value}%"></i></div><small class="muted">${inv.hunger.value}/${inv.hunger.max} · coma com <code>/comer</code></small></div>`;
   if (!inv.categories.length) {
     $app.innerHTML = `${head}
       <div class="card empty-state">${ICONS.bag}<h2>Inventário vazio</h2>
         <p class="muted">Você ainda não tem nenhum item. Os itens que você conseguir pelo caminho aparecem aqui
-        (e no Discord, com <code>/inventario</code>).</p></div>`;
+        (e no Discord, com <code>/inventario</code>).</p></div>${hungerCard}`;
     return;
   }
-  $app.innerHTML = `${head}${inv.categories.map(c => `
+  $app.innerHTML = `${head}${hungerCard}${inv.categories.map(c => `
     <h2>${emojiImg(c.emoji)} ${esc(c.name)}</h2>
     <div class="card"><div class="items">${c.items.map(it => `
       <div class="item" title="${esc(it.description)}">

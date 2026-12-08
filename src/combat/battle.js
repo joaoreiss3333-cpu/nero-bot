@@ -23,7 +23,7 @@ const newTurn = player => ({
 
 // Os números do personagem (vida, mana, energia, atributos) vêm da ficha no momento em que a batalha começa
 function newPlayer(user, team) {
-  const stats = getCombatStats(user.id);
+  const stats = user.npc ? user.stats : getCombatStats(user.id); // npc: criatura da caçada, com os números prontos (hunt.js)
   return {
     id: user.id,
     name: user.name,
@@ -41,8 +41,9 @@ function newPlayer(user, team) {
     grimoire: stats.grimoire, // as folhas (trevos) só fortalecem as magias deste grimório (clovers.js)
     lineage: stats.lineage, // vantagens e afinidade (lineages.js); os atributos dela já vêm somados em `attrs`
     clovers: stats.clovers,
-    abilities: getKit(user.id),
-    ranks: getRanks(user.id), // id da magia -> rank (ver resolveAbility)
+    npc: !!user.npc, // criatura controlada pelo bot (hunt.js)
+    abilities: user.npc ? user.abilities : getKit(user.id),
+    ranks: user.npc ? {} : getRanks(user.id), // id da magia -> rank (ver resolveAbility)
     speed: stats.speed,
     effects: {}, // debuffs genéricos (ver effects.js)
     actives: {}, // magias ativas: o que uma magia deixou ligado nele (ver effects.js)
@@ -104,6 +105,7 @@ const getBattle = channelId => battles.get(channelId);
 
 function endBattle(battle) {
   battle.over = true;
+  clearTimeout(battle.idleTimer);
   if (battle.pending) clearTimeout(battle.pending.timer);
   battle.pending = null;
   battles.delete(battle.channelId);
@@ -800,7 +802,7 @@ function resolveAttack(attacker, defender, attack, reaction, battle, guardian = 
       .sort((a, b) => distance(a, ideal) - distance(b, ideal))[0];
     if (dest) {
       attacker.pos = dest;
-      log += `\n☄️ ${attacker.name} avançou e atravessou ${defender.name} com o soco.`;
+      log += `\n${attack.chargeText?.(attacker, defender) ?? `☄️ ${attacker.name} avançou e atravessou ${defender.name} com o soco.`}`;
     }
   }
   // `detonate` (Sol Perfurante): o calor fica dentro do alvo e explode no fim do turno dele (uma bomba presa nele)

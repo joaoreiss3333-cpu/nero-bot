@@ -17,7 +17,8 @@ async function finishIfWon(battle, text) {
   const team = winnerTeam(battle);
   if (team === null) return false;
   endBattle(battle);
-  battle.message = await battle.message.channel.send(await panelPayload(battle, `${text}\n\n${victoryText(battle, team)}`));
+  const extra = battle.hunt ? `\n\n${require('./hunt').huntOutcome(battle, team)}` : '';
+  battle.message = await battle.message.channel.send(await panelPayload(battle, `${text}\n\n${victoryText(battle, team)}${extra}`));
   return true;
 }
 
@@ -29,7 +30,18 @@ async function passTurn(battle, text) {
   const full = end.log ? `${text}\n${end.log}` : text;
   if (await finishIfWon(battle, end.log)) return;
   battle.message = await battle.message.channel.send(await panelPayload(battle, full));
-  return skipIfStunned(battle);
+  return afterNewPanel(battle);
+}
+
+// Depois de um painel novo: quem está Atordoado perde a vez; na caçada, o javali joga sozinho no turno dele
+async function afterNewPanel(battle) {
+  if (battle.over || battle.pending) return;
+  const me = currentPlayer(battle);
+  if (getMods(me).skipTurn) return skipIfStunned(battle);
+  if (battle.hunt) {
+    require('./hunt').armIdle(battle);
+    if (me.npc) return require('./hunt').runNpcTurn(battle);
+  }
 }
 
 // Quem está Atordoado perde o turno inteiro: depois de um instante para todos lerem, a vez passa sozinha
@@ -160,6 +172,8 @@ async function handleButton(interaction) {
   if (kind === 'react') return ephemeral(interaction, 'Não há ataque para reagir agora.');
   if (currentPlayer(battle).id !== me.id) return ephemeral(interaction, 'Não é o seu turno.');
 
+  if (kind === 'hk') return require('./hunt').handleHuntAttack(interaction, battle, me, arg);
+
   if (kind === 'mv') {
     const result = movePlayer(battle, me, arg);
     if (result.error) return ephemeral(interaction, result.error);
@@ -181,4 +195,4 @@ async function handleButton(interaction) {
   }
 }
 
-module.exports = { handleButton };
+module.exports = { handleButton, passTurn, endTurn };

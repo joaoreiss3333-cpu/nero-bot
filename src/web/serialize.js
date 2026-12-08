@@ -3,7 +3,10 @@ const { abilities, resolveAbility, typeLabel } = require('../combat/abilities');
 const { grimoires, getGrimoire, RARITIES } = require('../combat/grimoires');
 const { cloversOf } = require('../combat/clovers');
 const lineage = require('../combat/lineages');
-const { CATEGORIES, RARITIES: ITEM_RARITIES, inventoryOf } = require('../combat/items');
+const { CATEGORIES, RARITIES: ITEM_RARITIES, inventoryOf, getItem } = require('../combat/items');
+const economy = require('../combat/economy');
+const crafting = require('../combat/crafting');
+const hunger = require('../combat/hunger');
 const { EFFECTS, getEffect } = require('../combat/effects');
 const activeName = id => abilities[id]?.name ?? id;
 const { learnCost, learnBlocker, nextStep, rankOf, attributeRequirements } = require('../combat/characters');
@@ -303,6 +306,50 @@ function playerInventory(profile) {
       }))
       .filter(c => c.items.length),
     total: entries.reduce((s, e) => s + e.qty, 0),
+    money: economy.moneyOf(profile),
+    currency: economy.CURRENCY,
+    hunger: hungerView(profile),
+  };
+}
+
+// Fome do jogador: saciedade, degrau e o efeito dele na vida máxima
+function hungerView(profile) {
+  const value = hunger.hungerOf(profile);
+  const state = hunger.stateOf(value);
+  return { value, max: C.HUNGER_MAX, state: state.name, mult: state.mult };
+}
+
+// Um item como o site mostra (loja, receitas, coleta)
+const publicItem = item => ({
+  id: item.id, name: item.name, emoji: item.emoji ?? null, description: item.description ?? '', value: item.value ?? 0,
+  rarity: item.rarity, rarityName: ITEM_RARITIES[item.rarity].name, rarityEmoji: ITEM_RARITIES[item.rarity].emoji,
+  hunger: item.food?.hunger ?? null,
+});
+
+// As lojas do servidor, com vendedor e o que vendem
+function shops() {
+  return Object.entries(economy.SHOPS).map(([id, s]) => ({
+    id, name: s.name, emoji: s.emoji, place: s.place, vendor: s.vendor,
+    items: s.stock.map(getItem).map(publicItem),
+  }));
+}
+
+// Mundo aberto, fome, fabricação e economia, para o guia
+function worldGuide() {
+  const total = loc => loc.loot.reduce((sum, l) => sum + l.weight, 0);
+  return {
+    currency: economy.CURRENCY, sellRate: economy.SELL_RATE,
+    cooldownHours: C.GATHER_COOLDOWN_MS / 3_600_000,
+    locations: Object.values(crafting.LOCATIONS).map(loc => ({
+      name: loc.name, emoji: loc.emoji, kind: loc.kind ?? 'coleta',
+      drops: loc.loot.filter(l => l.item).map(l => ({ ...publicItem(getItem(l.item)), chance: Math.round(l.weight / total(loc) * 1000) / 10, min: l.min, max: l.max })),
+    })),
+    hunger: { max: C.HUNGER_MAX, decayMinutes: C.HUNGER_DECAY_MS / 60000, states: C.HUNGER_STATES.map(([from, name, mult]) => ({ from, name, mult })) },
+    craftMinInt: C.CRAFT_MIN_INT,
+    recipes: crafting.allRecipes().map(r => ({
+      item: publicItem(r.item), qty: r.qty, minInt: r.minInt,
+      ingredients: Object.entries(r.ingredients).map(([id, n]) => ({ ...publicItem(getItem(id)), qty: n })),
+    })),
   };
 }
 
@@ -357,8 +404,9 @@ function guide() {
     effects: Object.entries(EFFECTS).map(([id, e]) => ({ id, name: e.name, emoji: e.emoji, desc: e.desc })),
     buffs: activeSpells(),
     lineages: lineageCatalog().map(({ lineages, ...r }) => ({ ...r, count: lineages.length })),
+    world: worldGuide(),
     basics: ['soco', 'chute', 'esquiva', 'bloqueio'].map(id => publicAbility(abilities[id])),
   };
 }
 
-module.exports = { catalog, playerTree, playerProfile, playerInventory, guide, lineageCatalog };
+module.exports = { catalog, playerTree, playerProfile, playerInventory, guide, lineageCatalog, shops };
