@@ -51,7 +51,7 @@ const ITEMS = {
   aneis_aumento_magia: { name: 'Anéis de Aumento de Magia', emoji: '💍', category: 'equipamento', rarity: 'raro', value: 250, description: 'Aumentam o poder mágico de quem os usa.' },
   faca_paralisadora: { name: 'Faca Paralisadora', emoji: '🔪', category: 'consumivel', rarity: 'raro', value: 120, description: 'Paralisa o alvo e injeta veneno.' },
   cabine_eilia: { name: 'Cabine de Eilia', emoji: '🏥', category: 'equipamento', rarity: 'epico', value: 600, description: 'Cura os usuários.' },
-  sifao_magico: { name: 'Sifão Mágico', emoji: '🌀', category: 'equipamento', rarity: 'epico', value: 700, description: 'Absorve a magia dos adversários e a redireciona.' },
+  sifao_magico: { name: 'Sifão Mágico', emoji: '🌐', category: 'equipamento', rarity: 'epico', value: 700, description: 'Absorve a magia dos adversários e a redireciona.' },
   urna_sugadora: { name: 'Urna Sugadora de Magia', emoji: '🏺', category: 'equipamento', rarity: 'epico', value: 700, description: 'Absorve a magia dos adversários.' },
   // As 11 Pedras Mágicas: lendárias e únicas (só um jogador do servidor pode ter cada uma; não vendem, não fabricam). Só de dungeons. `color` é a cor da pedra.
   pedra_rubra: { name: 'Pedra Rubra', emoji: '🔴', category: 'equipamento', rarity: 'lendario', unique: true, maxStack: 1, color: '#c0392b', description: 'Uma das 11 Pedras Mágicas, de cor vermelha. Só existe uma no servidor. Amplifica o poder mágico.' },
@@ -65,7 +65,7 @@ const ITEMS = {
   pedra_alva: { name: 'Pedra Alva', emoji: '⚪', category: 'equipamento', rarity: 'lendario', unique: true, maxStack: 1, color: '#ecf0f1', description: 'Uma das 11 Pedras Mágicas, de cor branca. Só existe uma no servidor. Amplifica o poder mágico.' },
   pedra_sombria: { name: 'Pedra Terrosa', emoji: '🟤', category: 'equipamento', rarity: 'lendario', unique: true, maxStack: 1, color: '#7b4a2a', description: 'Uma das 11 Pedras Mágicas, de cor marrom. Só existe uma no servidor. Amplifica o poder mágico.' },
   pedra_cinzenta: { name: 'Pedra Cinzenta', emoji: '🩶', category: 'equipamento', rarity: 'lendario', unique: true, maxStack: 1, color: '#95a5a6', description: 'Uma das 11 Pedras Mágicas, de cor cinza. Só existe uma no servidor. Amplifica o poder mágico.' },
-  propriedades_especiais: { name: 'Propriedades Especiais +α', emoji: '💉', category: 'consumivel', rarity: 'epico', value: 500, description: 'Ao ser injetada, aumenta drasticamente a magia durante alguns turnos.' },
+  propriedades_especiais: { name: 'Propriedades Especiais +α', emoji: '🪡', category: 'consumivel', rarity: 'epico', value: 500, description: 'Ao ser injetada, aumenta drasticamente a magia durante alguns turnos.' },
   escorpiao_magico: { name: 'Escorpião Mágico', emoji: '🦂', category: 'consumivel', rarity: 'lendario', value: 1200, description: 'Aumenta drasticamente a magia do usuário por alguns turnos e depois o enfraquece.' },
   // Fabricados
   tabua: { name: 'Tábua', emoji: '🟫', category: 'material', value: 5, description: 'Madeira aplainada.' },
