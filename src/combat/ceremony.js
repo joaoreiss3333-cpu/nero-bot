@@ -249,7 +249,7 @@ async function renderCeremony(grimoire, clovers) {
     });
     frames.push({ data: new Uint8ClampedArray(ctx.getImageData(0, 0, W, H).data), delay: f === C_FRAMES ? 6000 : G_FRAMES && f === G_FRAMES ? 500 : 50 });
   }
-  const gif = encodeGif(frames, [frames[0], frames[G_FRAMES], frames[frames.length - 1]]);
+  const gif = encodeGif(frames, [...frames.filter((_, i) => i % 6 === 0), frames[G_FRAMES], frames[frames.length - 1]]);
   const file = grimoire && grimoireImagePath(grimoire.id);
   const cover = file ? await loadImage(file).catch(() => null) : null;
   if (cover) reveal(ctx, grimoire, clovers, cover); // sem capa, fica o quadro final da roleta
@@ -259,7 +259,7 @@ async function renderCeremony(grimoire, clovers) {
 // GIF que roda uma vez. `sample`: quadros de onde sai a paleta única (inclui o final, com as cores do resultado)
 function encodeGif(frames, sample) {
   const gif = GIFEncoder();
-  // Paleta única tirada de alguns quadros (inclui o final, com as cores do resultado)
+  // Paleta única tirada de quadros espalhados pelo giro (para o trevo vermelho de 5 folhas que passa na roleta não sair amarelo) e do final
   const all = new Uint8ClampedArray(sample.length * W * H * 4);
   sample.forEach((s, i) => all.set(s.data, i * W * H * 4));
   const palette = quantize(all, 255);
