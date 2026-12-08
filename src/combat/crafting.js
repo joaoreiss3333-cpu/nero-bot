@@ -1,0 +1,130 @@
+// Coleta de recursos e fabricação de itens. Os itens em si ficam em items.js; os números, em config.js.
+const C = require('./config');
+const { RARITIES, getItem, addItem, hasItem } = require('./items');
+
+// Locais de coleta do mundo aberto: qualquer jogador pode ir em qualquer um, sem exigência de nível.
+// Cada local tem uma tabela de recursos sorteados: { item, weight (peso no sorteio), min, max (quantidade) }.
+// Aqui saem sobretudo itens básicos; os raros entram com peso mínimo (~1%) só para dar a chance de uma surpresa.
+// A maioria dos itens raros (Mithril, Essência Estelar...) é exclusiva de dungeons e missões.
+const LOCATIONS = {
+  floresta: {
+    name: 'Floresta', emoji: '🌲',
+    loot: [
+      { item: 'madeira', weight: 42, min: 2, max: 4 },
+      { item: 'folha', weight: 36, min: 2, max: 5 },
+      { item: 'cogumelo', weight: 14, min: 1, max: 2 },
+      { item: 'poeira_mana', weight: 7, min: 1, max: 2 },
+      { item: 'seiva_dourada', weight: 1, min: 1, max: 1 },
+    ],
+  },
+  riacho: {
+    name: 'Riacho', emoji: '🏞️',
+    loot: [
+      { item: 'peixe', weight: 42, min: 1, max: 3 },
+      { item: 'argila', weight: 36, min: 2, max: 4 },
+      { item: 'pedra', weight: 21, min: 1, max: 3 },
+      { item: 'perola_rio', weight: 1, min: 1, max: 1 },
+    ],
+  },
+  campo: {
+    name: 'Campo', emoji: '🌾',
+    loot: [
+      { item: 'fibra', weight: 50, min: 2, max: 4 },
+      { item: 'erva_medicinal', weight: 40, min: 1, max: 3 },
+      { item: 'mel_silvestre', weight: 10, min: 1, max: 1 },
+    ],
+  },
+  montanha: {
+    name: 'Montanha', emoji: '⛰️',
+    loot: [
+      { item: 'pedra', weight: 48, min: 2, max: 4 },
+      { item: 'carvao', weight: 28, min: 1, max: 3 },
+      { item: 'minerio_ferro', weight: 17, min: 1, max: 2 },
+      { item: 'poeira_mana', weight: 6, min: 1, max: 2 },
+      { item: 'cristal_arcano', weight: 1, min: 1, max: 1 },
+    ],
+  },
+};
+
+// Receitas, pelo id do item que sai: { ingredients: { idDoItem: quantidade }, qty (quantos saem; padrão 1), minInt (opcional) }.
+// A Inteligência mínima vem da raridade do item (CRAFT_MIN_INT), a não ser que a receita diga `minInt`.
+// Item raro pede ingredientes raros: é só montar a receita com materiais de raridade parecida.
+const RECIPES = {
+  tabua: { qty: 2, ingredients: { madeira: 2 } },
+  corda: { ingredients: { fibra: 3 } },
+  barra_ferro: { ingredients: { minerio_ferro: 2, carvao: 1 } },
+  varinha: { ingredients: { madeira: 2, poeira_mana: 2 } },
+  katana: { ingredients: { barra_ferro: 3, tabua: 1, corda: 1 } },
+  bola_fumaca: { ingredients: { carvao: 2, folha: 3 } },
+  broche_magico: { ingredients: { cristal_arcano: 2, barra_ferro: 1 } },
+  faca_paralisadora: { ingredients: { barra_ferro: 2, cogumelo: 4, seiva_dourada: 1 } },
+  propriedades_especiais: { ingredients: { cristal_arcano: 3, seiva_dourada: 2, erva_medicinal: 3 } },
+};
+
+const rand = (min, max) => min + Math.floor(Math.random() * (max - min + 1));
+const intelligence = profile => profile.attrs?.inteligencia ?? 0;
+
+// ---- Coleta ----
+
+// Quanto falta (ms) para o jogador poder coletar de novo (0 = já pode)
+const gatherWait = profile => Math.max(0, (profile.lastGatherAt ?? 0) + C.GATHER_COOLDOWN_MS - Date.now());
+
+// Coleta num local: sorteia um recurso da tabela e põe no inventário. Depois, chame save().
+// Retorna { ok: true, item, qty, lost } (lost = o que passou do limite da pilha) ou { ok: false, reason }.
+function gather(profile, locationId) {
+  const loc = LOCATIONS[locationId];
+  if (!loc) return { ok: false, reason: 'Esse local não existe.' };
+  const wait = gatherWait(profile);
+  if (wait) return { ok: false, wait, reason: `Você ainda está descansando da última coleta. Volte em **${Math.ceil(wait / 1000)}s**.` };
+
+  let roll = Math.random() * loc.loot.reduce((s, l) => s + l.weight, 0);
+  const drop = loc.loot.find(l => (roll -= l.weight) < 0) ?? loc.loot[0];
+  const qty = rand(drop.min, drop.max);
+  const before = profile.inventory?.[drop.item] ?? 0;
+  const after = addItem(profile, drop.item, qty);
+  profile.lastGatherAt = Date.now();
+  return { ok: true, location: loc, item: getItem(drop.item), qty: after - before, lost: qty - (after - before) };
+}
+
+// ---- Fabricação ----
+
+const recipeOf = id => {
+  const r = RECIPES[id];
+  const item = getItem(id);
+  if (!r || !item) return null;
+  return { id, item, qty: r.qty ?? 1, ingredients: r.ingredients, minInt: r.minInt ?? C.CRAFT_MIN_INT[item.rarity] ?? 0 };
+};
+
+// Receitas da mais comum à mais rara, e depois por nome
+function allRecipes() {
+  const order = Object.keys(RARITIES);
+  return Object.keys(RECIPES).map(recipeOf).filter(Boolean)
+    .sort((a, b) => order.indexOf(a.item.rarity) - order.indexOf(b.item.rarity) || a.item.name.localeCompare(b.item.name, 'pt-BR'));
+}
+
+// O que falta para fabricar: { missing: [{ item, need, have }], intNeeded (0 se a Inteligência basta) }
+function craftCheck(profile, recipe) {
+  const missing = Object.entries(recipe.ingredients)
+    .map(([id, need]) => ({ item: getItem(id), need, have: profile.inventory?.[id] ?? 0 }))
+    .filter(m => m.have < m.need);
+  return { missing, intNeeded: intelligence(profile) < recipe.minInt ? recipe.minInt : 0 };
+}
+
+// Fabrica o item: gasta os ingredientes e entrega o resultado. Depois, chame save().
+// Retorna { ok: true, recipe, made } ou { ok: false, reason }.
+function craft(profile, id) {
+  const recipe = recipeOf(id);
+  if (!recipe) return { ok: false, reason: 'Essa receita não existe.' };
+  const { missing, intNeeded } = craftCheck(profile, recipe);
+  if (intNeeded) return { ok: false, reason: `Fabricar ${recipe.item.emoji} **${recipe.item.name}** exige **${intNeeded}** de Inteligência (você tem ${intelligence(profile)}).` };
+  if (missing.length) return { ok: false, reason: `Faltam ingredientes:\n${missing.map(m => `• ${m.item.emoji} ${m.item.name}: ${m.have}/${m.need}`).join('\n')}` };
+  const room = recipe.item.maxStack - (profile.inventory?.[id] ?? 0);
+  if (room < recipe.qty) return { ok: false, reason: `Você já carrega o máximo de ${recipe.item.emoji} **${recipe.item.name}** (${recipe.item.maxStack}).` };
+  for (const [ing, need] of Object.entries(recipe.ingredients)) addItem(profile, ing, -need);
+  addItem(profile, id, recipe.qty);
+  return { ok: true, recipe, made: recipe.qty };
+}
+
+const ingredientsText = recipe => Object.entries(recipe.ingredients).map(([id, n]) => `${getItem(id).emoji} ${getItem(id).name} ×${n}`).join(', ');
+
+module.exports = { LOCATIONS, RECIPES, gather, gatherWait, recipeOf, allRecipes, craftCheck, craft, ingredientsText, intelligence, hasItem };

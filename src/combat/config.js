@@ -92,4 +92,9 @@ module.exports = {
   PARTY_INVITE_TIMEOUT_MS: 120_000, // tempo para aceitar o convite de party
   ACTION_TIMEOUT_MS: 60_000,      // tempo para o defensor escolher a reação
   CHALLENGE_TIMEOUT_MS: 120_000,  // tempo para o oponente aceitar o desafio
+  // ---- Itens, coleta e fabricação (src/combat/crafting.js) ----
+  GATHER_COOLDOWN_MS: 180_000,    // espera entre uma coleta e outra (vale para qualquer local)
+  // Inteligência mínima para fabricar um item de cada raridade (a receita pode sobrescrever com `minInt`).
+  // O teto de cada atributo é 100: um item lendário pede quase todo o investimento de um atributo.
+  CRAFT_MIN_INT: { comum: 0, incomum: 10, raro: 30, epico: 55, lendario: 80 },
 };

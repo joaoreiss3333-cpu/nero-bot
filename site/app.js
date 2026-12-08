@@ -692,7 +692,7 @@ async function pageInventario() {
     <div class="card"><div class="items">${c.items.map(it => `
       <div class="item" title="${esc(it.description)}">
         <span class="slot">${it.emoji ? `<span class="emoji">${esc(it.emoji)}</span>` : `<b>${esc(it.name[0])}</b>`}<span class="qty">×${it.qty}</span></span>
-        <span class="iname">${esc(it.name)}</span>
+        <span class="iname">${esc(it.name)} <small class="muted">· ${esc(it.rarityName)}</small></span>
         ${it.description ? `<span class="idesc">${esc(it.description)}</span>` : ''}
       </div>`).join('')}</div></div>`).join('')}`;
 }

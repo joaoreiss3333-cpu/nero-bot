@@ -2,8 +2,9 @@
 const { SlashCommandBuilder, MessageFlags, ContainerBuilder, TextDisplayBuilder, SeparatorBuilder } = require('discord.js');
 const { EMBED_COLOR } = require('../src/combat/config');
 const { getProfile } = require('../src/combat/profiles');
-const { CATEGORIES, inventoryOf } = require('../src/combat/items');
+const { CATEGORIES, RARITIES, inventoryOf } = require('../src/combat/items');
 const { siteUrl } = require('../src/web/links');
+const { fmt, moneyOf } = require('../src/combat/economy');
 
 const text = content => new TextDisplayBuilder().setContent(content);
 
@@ -31,11 +32,11 @@ module.exports = {
           .addSeparatorComponents(new SeparatorBuilder())
           .addTextDisplayComponents(text([
             `### ${cat.emoji} ${cat.name}`,
-            ...list.map(({ item, qty }) => `${item.emoji ?? '•'} **${item.name}** ×${qty}${item.description ? `\n-# ${item.description}` : ''}`),
+            ...list.map(({ item, qty }) => `${item.emoji ?? '•'} **${item.name}** ×${qty} ${RARITIES[item.rarity].emoji}${item.description ? `\n-# ${item.description}` : ''}`),
           ].join('\n')));
       }
       const total = entries.reduce((s, e) => s + e.qty, 0);
-      container.addTextDisplayComponents(text(`-# ${total} ${total === 1 ? 'item' : 'itens'} no total`));
+      container.addTextDisplayComponents(text(`-# ${total} ${total === 1 ? 'item' : 'itens'} no total · Saldo: ${fmt(moneyOf(profile))}`));
     }
     if (siteUrl()) container.addTextDisplayComponents(text(`-# Também no site: ${siteUrl()}/#/inventario`));
 

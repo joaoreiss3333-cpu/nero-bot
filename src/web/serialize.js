@@ -3,7 +3,7 @@ const { abilities, resolveAbility, typeLabel } = require('../combat/abilities');
 const { grimoires, getGrimoire, RARITIES } = require('../combat/grimoires');
 const { cloversOf } = require('../combat/clovers');
 const lineage = require('../combat/lineages');
-const { CATEGORIES, inventoryOf } = require('../combat/items');
+const { CATEGORIES, RARITIES: ITEM_RARITIES, inventoryOf } = require('../combat/items');
 const { EFFECTS, getEffect } = require('../combat/effects');
 const activeName = id => abilities[id]?.name ?? id;
 const { learnCost, learnBlocker, nextStep, rankOf, attributeRequirements } = require('../combat/characters');
@@ -299,7 +299,7 @@ function playerInventory(profile) {
       .map(([id, c]) => ({
         id, name: c.name, emoji: c.emoji,
         items: entries.filter(e => e.item.category === id)
-          .map(({ item, qty }) => ({ id: item.id, name: item.name, emoji: item.emoji ?? null, description: item.description ?? '', qty })),
+          .map(({ item, qty }) => ({ id: item.id, name: item.name, emoji: item.emoji ?? null, description: item.description ?? '', rarity: item.rarity, rarityName: ITEM_RARITIES[item.rarity].name, qty })),
       }))
       .filter(c => c.items.length),
     total: entries.reduce((s, e) => s + e.qty, 0),

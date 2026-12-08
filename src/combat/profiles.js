@@ -75,4 +75,7 @@ function resetProfile(userId, mode) {
   return profiles[userId];
 }
 
-module.exports = { getProfile, save, resetProfile };
+// Todas as fichas, por ID de usuário (só para consulta; para mexer numa ficha, use getProfile)
+const allProfiles = () => profiles;
+
+module.exports = { getProfile, save, resetProfile, allProfiles };
