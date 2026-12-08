@@ -74,13 +74,7 @@ let cloverArt = null;
 
 // Trevo de `n` folhas centrado em (cx, cy); `size` é mais ou menos o raio
 function drawClover(ctx, cx, cy, size, n) {
-  if (n === 5) { // luz fraca atrás: o trevo preto não pode sumir no fundo escuro
-    const halo = ctx.createRadialGradient(cx, cy, size * 0.2, cx, cy, size * 1.35);
-    halo.addColorStop(0, 'rgba(190,60,55,0.55)'); halo.addColorStop(1, 'rgba(190,60,55,0)');
-    ctx.fillStyle = halo;
-    ctx.fillRect(cx - size * 1.35, cy - size * 1.35, size * 2.7, size * 2.7);
-  }
-  ctx.drawImage(cloverArt[n], cx - size * 1.12, cy - size * 1.12, size * 2.24, size * 2.24);
+  ctx.drawImage(cloverArt[n], cx - size * 1.35, cy - size * 1.35, size * 2.7, size * 2.7);
 }
 
 function background(ctx, glow, gBox, cBox, title = 'TORRE DOS GRIMÓRIOS', gLabel = 'GRIMÓRIO') {
@@ -221,7 +215,7 @@ function reveal(ctx, grimoire, clovers, cover) {
   ctx.textBaseline = 'middle';
   if (clovers) {
     const x = W / 2 + 100;
-    drawClover(ctx, x, 118, 31, clovers);
+    drawClover(ctx, x, 113, 41, clovers);
     ctx.font = `19px "${FONT}"`;
     ctx.fillStyle = clovers === 5 ? '#ff6b5b' : '#9fe0a8';
     ctx.fillText(`${clovers} FOLHAS`, x, 178);

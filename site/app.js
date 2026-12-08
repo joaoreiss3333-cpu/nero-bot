@@ -348,7 +348,7 @@ function pagePerfil() {
         </div>
         <div class="grim-row">
           ${p.grimoire ? `
-            <div class="grim-book">${p.grimoire.cover ? `<img class="book-cover" src="${esc(p.grimoire.cover)}" alt="">` : bookIcon(p.grimoire.rarity)}${p.grimoire.clovers ? cloverArt(p.grimoire.clovers, 'on-cover') : ''}</div>
+            <div class="grim-book">${p.grimoire.cover ? `<img src="${esc(p.grimoire.cover)}" alt="">` : bookIcon(p.grimoire.rarity)}</div>
             <div style="flex:1;min-width:160px">
               <div class="muted" style="font-weight:800;font-size:13px;letter-spacing:.08em">GRIMÓRIO</div>
               <div class="gname">${esc(p.grimoire.name)}</div>

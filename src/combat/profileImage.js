@@ -99,16 +99,8 @@ function drawPortrait(ctx, img, x, y, w, h) {
   ctx.lineWidth = 1.5; ctx.stroke();
 }
 
-// Emblema do trevo no meio da capa, como nos grimórios do anime: discreto, como um carimbo no couro.
-// O centro fica um pouco à direita e acima do meio, porque a lombada e as páginas ocupam as beiradas.
-function drawCoverClover(ctx, image, x, y, w, h) {
-  const size = w * 0.36;
-  ctx.drawImage(image, x + w * 0.54 - size / 2, y + h * 0.47 - size / 2, size, size);
-}
-
 // Grimório: um livro de lado (lombada à esquerda). Com imagem, ela vira a capa; sem imagem, capa de couro lisa.
-// `emblem`: a imagem do trevo, ou null.
-function drawGrimoire(ctx, img, x, y, w, h, emblem = null) {
+function drawGrimoire(ctx, img, x, y, w, h) {
   const spine = 14;
   ctx.save();
   ctx.beginPath(); ctx.roundRect(x, y, w, h, 3); ctx.clip();
@@ -127,7 +119,6 @@ function drawGrimoire(ctx, img, x, y, w, h, emblem = null) {
     sg.addColorStop(0, 'rgba(0,0,0,0.65)'); sg.addColorStop(0.6, 'rgba(255,255,255,0.10)'); sg.addColorStop(1, 'rgba(0,0,0,0.35)');
     ctx.fillStyle = sg; ctx.fillRect(x, y, spine, h);
   }
-  if (emblem) drawCoverClover(ctx, emblem, x, y, w, h);
   ctx.restore();
 
   ctx.beginPath(); ctx.roundRect(x, y, w, h, 3);
@@ -273,6 +264,10 @@ function drawPointsTag(ctx, cx, y, points, singular = 'PONTO', plural = 'PONTOS'
   ctx.letterSpacing = '0px';
 }
 
+// Trevo do grimório (3, 4 ou 5 folhas), centrado em (cx, cy)
+const CLOVER_SIZE = 64;
+const drawGrimoireClover = (ctx, image, cx, cy) => ctx.drawImage(image, cx - CLOVER_SIZE / 2, cy - CLOVER_SIZE / 2, CLOVER_SIZE, CLOVER_SIZE);
+
 // Cabeçalho da direita (igual nas duas páginas): nome, subtítulo, nível, pontos e XP
 function drawHeader(ctx, data, subtitle, points) {
   ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
@@ -316,7 +311,7 @@ function drawAttributes(ctx, group, attrs, gap, title = group.title, bonus = {})
 
 // Página do grimório: capa grande, nome, raridade e trevo à esquerda; atributos mágicos e os pontos mágicos à direita
 function renderGrimoirePage(ctx, data) {
-  drawGrimoire(ctx, data.grimoire, 72, 58, 260, 340, data.emblem);
+  drawGrimoire(ctx, data.grimoire, 72, 58, 260, 340);
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   ctx.font = `bold 17px ${FONT}`; ctx.letterSpacing = '4px';
   ctx.fillStyle = GOLD;
@@ -333,10 +328,17 @@ function renderGrimoirePage(ctx, data) {
   ctx.fillText(gName, 204, 490);
 
   ctx.font = `22px ${FONT}`; ctx.fillStyle = MUTED;
-  const line = [data.grimoireRarity, data.clovers && `Trevo de ${data.clovers} folhas`].filter(Boolean).join(' · ');
   ctx.shadowColor = 'rgba(0,0,0,0.9)'; ctx.shadowBlur = 6; // a linha cai sobre a arte do fundo
   ctx.fillStyle = TEXT;
-  ctx.fillText(line || 'Recebido na Cerimônia', 204, 536);
+  if (data.grimoireRarity) {
+    const tw = ctx.measureText(data.grimoireRarity).width;
+    const shift = data.emblem ? CLOVER_SIZE / 2 + 4 : 0; // abre espaço para o trevo ao lado da raridade
+    ctx.fillText(data.grimoireRarity, 204 - shift, 540);
+    ctx.shadowColor = 'transparent'; ctx.shadowBlur = 0;
+    if (data.emblem) drawGrimoireClover(ctx, data.emblem, 204 - shift + tw / 2 + CLOVER_SIZE / 2 + 8, 540);
+  } else {
+    ctx.fillText('Recebido na Cerimônia', 204, 540);
+  }
   ctx.shadowColor = 'transparent'; ctx.shadowBlur = 0;
 
   drawHeader(ctx, data, 'Página do Grimório', data.magicPoints);
@@ -363,7 +365,7 @@ async function renderProfileImage(data) {
   // Coluna esquerda: retrato e grimório
   drawPortrait(ctx, data.portrait, 50, 52, 304, 372);
   if (data.lineage?.crest) ctx.drawImage(data.lineage.crest, 264, 332, 100, 100); // brasão no canto do retrato
-  drawGrimoire(ctx, data.grimoire, 50, 446, 104, 126, data.emblem); // o trevo vai na capa
+  drawGrimoire(ctx, data.grimoire, 50, 446, 104, 126);
   ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
   ctx.font = `bold 17px ${FONT}`; ctx.letterSpacing = '4px';
   ctx.fillStyle = GOLD;
@@ -381,6 +383,8 @@ async function renderProfileImage(data) {
   if (data.grimoireRarity) {
     ctx.font = `20px ${FONT}`; ctx.fillStyle = MUTED;
     ctx.fillText(data.grimoireRarity, 177, 552);
+    // Trevo do grimório logo depois da raridade
+    if (data.emblem) drawGrimoireClover(ctx, data.emblem, 177 + ctx.measureText(data.grimoireRarity).width + CLOVER_SIZE / 2 + 4, 555);
   }
 
   drawHeader(ctx, data, data.age == null ? 'Idade desconhecida' : `${data.age} anos`, data.points);
