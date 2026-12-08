@@ -43,8 +43,8 @@ const ITEMS = {
   // Itens especiais de Black Clover. Por enquanto só existem no inventário: o efeito de cada um ainda não foi implementado.
   // Fabricáveis: varinha, katana, bola de fumaça e broche. Os outros só saem de dungeons/missões ou da loja.
   varinha: { name: 'Varinha', emoji: '🪄', category: 'equipamento', rarity: 'incomum', value: 60, description: 'Auxilia o uso da magia, aumentando os atributos mágicos.' },
-  katana: { name: 'Katana', emoji: '⚔️', category: 'equipamento', rarity: 'raro', value: 150, description: 'Lâmina afiada para quem luta com armas brancas.' },
-  bola_fumaca: { name: 'Bola de Fumaça', emoji: '💨', category: 'consumivel', rarity: 'incomum', value: 20, description: 'Cega os adversários.' },
+  katana: { name: 'Katana', emoji: '🥷', category: 'equipamento', rarity: 'raro', value: 150, description: 'Lâmina afiada para quem luta com armas brancas.' },
+  bola_fumaca: { name: 'Bola de Fumaça', emoji: '🎱', category: 'consumivel', rarity: 'incomum', value: 20, description: 'Cega os adversários.' },
   broche_magico: { name: 'Broche Mágico', emoji: '🧷', category: 'equipamento', rarity: 'raro', value: 180, description: 'Colocado numa varinha, amplia os poderes mágicos.' },
   pedras_de_mago: { name: 'Pedras de Mago', emoji: '🔹', category: 'equipamento', rarity: 'raro', value: 200, description: 'Pedras que amplificam o poder mágico.' },
   colar_reforco_magico: { name: 'Colar de Reforço Mágico', emoji: '📿', category: 'equipamento', rarity: 'raro', value: 250, description: 'Aumenta o poder mágico de quem o usa.' },
