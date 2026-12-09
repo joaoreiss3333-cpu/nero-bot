@@ -5,8 +5,9 @@ const { Client, Collection, Events, GatewayIntentBits } = require('discord.js');
 const { handleComponent } = require('./src/combat/components');
 const { registerEffectIcons } = require('./src/combat/effectIcons');
 const { installEmojiSkin, registerEmojis } = require('./src/combat/emojiSkin');
+const { trackRpMessage } = require('./src/rpActivity');
 
-const client = new Client({ intents: [GatewayIntentBits.Guilds] });
+const client = new Client({ intents: [GatewayIntentBits.Guilds, GatewayIntentBits.GuildMessages] });
 client.commands = new Collection();
 installEmojiSkin(client);
 
@@ -49,6 +50,8 @@ client.on(Events.InteractionCreate, async interaction => {
     }
   }
 });
+
+client.on(Events.MessageCreate, trackRpMessage);
 
 // Um erro isolado não deve derrubar o bot
 client.on(Events.Error, err => console.error('Erro do client:', err));

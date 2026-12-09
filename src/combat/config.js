@@ -96,11 +96,28 @@ module.exports = {
   GATHER_COOLDOWN_MS: 7_200_000, // espera de 2h; cada local (canal) tem a sua, então dá para coletar em todos e esperar cada um
   // Inteligência mínima para fabricar um item de cada raridade (a receita pode sobrescrever com `minInt`).
   // O teto de cada atributo é 100: um item lendário pede quase todo o investimento de um atributo.
-  // Fome (hunger.js): saciedade de 0 a 100 que cai com o tempo. Os degraus mexem na vida máxima das batalhas.
+  // Fome (hunger.js): saciedade de 0 a 100 que só cai com mensagens nos canais de RP. A fome nunca dá bônus: da metade para baixo, só penaliza nas batalhas.
   HUNGER_MAX: 100,
-  HUNGER_DECAY_MS: 360_000,       // 1 ponto a cada 6 minutos: de cheio a vazio em 10 horas
-  // Do mais cheio ao mais vazio: [saciedade mínima do degrau, nome, multiplicador da vida máxima]
-  HUNGER_STATES: [[70, 'Bem alimentado', 1.1], [26, 'Normal', 1], [1, 'Com fome', 0.9], [0, 'Faminto', 0.75]],
+  HUNGER_MESSAGES_PER_POINT: 2,   // 2 mensagens de RP = 1 ponto: a primeira penalidade chega depois de ~100 mensagens
+  // [a partir de quanto, nome, o que perde: fração da vida, energia e mana máximas]
+  HUNGER_STATES: [
+    [50, 'Normal', {}],
+    [25, 'Com fome', { hp: 0.1 }],
+    [1, 'Faminto', { hp: 0.2, energy: 0.2 }],
+    [0, 'Esfomeado', { hp: 0.3, energy: 0.3, mana: 0.2 }],
+  ],
+  // Categorias do servidor que NÃO são de RP: todo canal fora delas conta como RP
+  NON_RP_CATEGORIES: [
+    '1574137757075247205', // Socialização
+    '1574612053027721227', // Criação
+    '1579114143015768175', // Importante
+    '1579125466961551490', // Guia
+    '1574609319289167993', // Recepção
+    '1579129923740631161', // Voz
+    '1576766873221988402', // magias especiais
+    '1578787841893203980', // magia espirito
+    '1574160130721710140', // magias
+  ],
   // Canais do servidor (categoria Mundo Aberto e Reino) onde cada atividade acontece
   CHANNELS: {
     floresta: '1579945453321986158', riacho: '1579945496821239838', campo: '1579945543575142502',

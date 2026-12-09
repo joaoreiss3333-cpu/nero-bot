@@ -319,11 +319,11 @@ function playerInventory(profile) {
   };
 }
 
-// Fome do jogador: saciedade, degrau e o efeito dele na vida máxima
+// Fome do jogador: saciedade, degrau e o que ele tira nas batalhas
 function hungerView(profile) {
   const value = hunger.hungerOf(profile);
   const state = hunger.stateOf(value);
-  return { value, max: C.HUNGER_MAX, state: state.name, mult: state.mult };
+  return { value, max: C.HUNGER_MAX, state: state.name, penalty: state.text };
 }
 
 // Um item como o site mostra (loja, receitas, coleta)
@@ -351,7 +351,7 @@ function worldGuide() {
       name: loc.name, emoji: loc.emoji, kind: loc.kind ?? 'coleta',
       drops: loc.loot.filter(l => l.item).map(l => ({ ...publicItem(getItem(l.item)), chance: Math.round(l.weight / total(loc) * 1000) / 10, min: l.min, max: l.max })),
     })),
-    hunger: { max: C.HUNGER_MAX, decayMinutes: C.HUNGER_DECAY_MS / 60000, states: C.HUNGER_STATES.map(([from, name, mult]) => ({ from, name, mult })) },
+    hunger: { max: C.HUNGER_MAX, messagesPerPoint: C.HUNGER_MESSAGES_PER_POINT, states: C.HUNGER_STATES.map(([from, name, loss]) => ({ from, name, penalty: hunger.penaltyText(loss) })) },
     craftMinInt: C.CRAFT_MIN_INT,
     recipes: crafting.allRecipes().map(r => ({
       item: publicItem(r.item), qty: r.qty, minInt: r.minInt,

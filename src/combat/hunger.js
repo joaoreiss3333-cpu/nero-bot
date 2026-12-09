@@ -1,25 +1,41 @@
-// Fome: saciedade de 0 a 100 que cai com o tempo (config.HUNGER_*). Fica na ficha como `hunger`: { value, at },
-// e a saciedade de agora é calculada na hora (sem timer). Ficha sem `hunger` está de barriga cheia.
+// Fome: saciedade de 0 a 100 que cai conforme o jogador manda mensagens nos canais de RP (config.HUNGER_*). Fica na ficha
+// como `hunger`: { value, messages } (mensagens já contadas para o próximo ponto). Ficha sem `hunger` está de barriga cheia.
 const C = require('./config');
 const { getItem, addItem } = require('./items');
 
-const hungerOf = profile => {
-  const h = profile.hunger;
-  if (!h) return C.HUNGER_MAX;
-  return Math.max(0, h.value - Math.floor((Date.now() - h.at) / C.HUNGER_DECAY_MS));
-};
+const hungerOf = profile => profile.hunger?.value ?? C.HUNGER_MAX;
 
-// Degrau da saciedade: { name, mult }
-function stateOf(value) {
-  const [, name, mult] = C.HUNGER_STATES.find(([from]) => value >= from) ?? C.HUNGER_STATES.at(-1);
-  return { name, mult };
+// Conta uma mensagem de RP. Retorna true se a saciedade mudou (aí, chame save()).
+function countMessage(profile) {
+  const h = (profile.hunger ??= { value: C.HUNGER_MAX });
+  if (h.value <= 0) return false;
+  h.messages = (h.messages ?? 0) + 1;
+  if (h.messages < C.HUNGER_MESSAGES_PER_POINT) return false;
+  h.messages = 0;
+  h.value -= 1;
+  return true;
 }
 
-// Multiplicador da vida máxima da batalha, pela fome de agora
-const maxHpMultiplier = profile => stateOf(hungerOf(profile)).mult;
+// O que um degrau tira, em texto: "-20% de vida e energia máximas"
+const PARTS = { hp: 'vida', energy: 'energia', mana: 'mana' };
+function penaltyText(loss) {
+  const byValue = new Map();
+  for (const [key, value] of Object.entries(loss)) byValue.set(value, [...(byValue.get(value) ?? []), PARTS[key]]);
+  if (!byValue.size) return 'sem penalidade';
+  return [...byValue].map(([value, names]) => `-${Math.round(value * 100)}% de ${names.join(' e ')}`).join(', ');
+}
 
-// Minutos até a saciedade cair um ponto
-const nextDropMs = profile => (profile.hunger ? C.HUNGER_DECAY_MS - ((Date.now() - profile.hunger.at) % C.HUNGER_DECAY_MS) : 0);
+// Degrau da saciedade: { name, loss: { hp, energy, mana }, text }
+function stateOf(value) {
+  const [, name, loss] = C.HUNGER_STATES.find(([from]) => value >= from) ?? C.HUNGER_STATES.at(-1);
+  return { name, loss, text: penaltyText(loss) };
+}
+
+// Multiplicadores da vida, energia e mana máximas da batalha, pela fome de agora (1 = sem penalidade)
+function hungerMultipliers(profile) {
+  const { loss } = stateOf(hungerOf(profile));
+  return { hp: 1 - (loss.hp ?? 0), energy: 1 - (loss.energy ?? 0), mana: 1 - (loss.mana ?? 0) };
+}
 
 // Come `qty` do item (só o necessário para encher; o resto não é gasto). Depois, chame save().
 // Retorna { ok: true, item, eaten, gained, value } ou { ok: false, reason }.
@@ -33,8 +49,8 @@ function eat(profile, itemId, qty = 1) {
   const eaten = Math.min(qty, have, Math.ceil((C.HUNGER_MAX - now) / item.food.hunger));
   const value = Math.min(C.HUNGER_MAX, now + eaten * item.food.hunger);
   addItem(profile, itemId, -eaten);
-  profile.hunger = { value, at: Date.now() };
+  profile.hunger = { value };
   return { ok: true, item, eaten, gained: value - now, value };
 }
 
-module.exports = { hungerOf, stateOf, maxHpMultiplier, nextDropMs, eat };
+module.exports = { hungerOf, stateOf, penaltyText, hungerMultipliers, countMessage, eat };

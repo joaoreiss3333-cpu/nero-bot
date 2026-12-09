@@ -7,7 +7,7 @@ const { getProfile } = require('./profiles');
 const { maxHp, maxMana, maxEnergy, speed, ATTRIBUTES } = require('./progression');
 const { cloversOf } = require('./clovers');
 const { effectiveAttrs, perksOf } = require('./lineages');
-const { maxHpMultiplier } = require('./hunger');
+const { hungerMultipliers } = require('./hunger');
 
 const { gearOf } = require('./equipment');
 const DEFAULT_KIT = ['soco', 'chute', 'esquiva', 'bloqueio'];
@@ -118,15 +118,16 @@ const getKit = userId => {
 function getCombatStats(userId) {
   const profile = getProfile(userId);
   const gear = gearOf(profile);
+  const fed = hungerMultipliers(profile); // com fome, os máximos da batalha caem (hunger.js)
   return {
     gear: gear.bonus,
     itemAbilities: gear.abilities,
     level: profile.level,
     attrs: effectiveAttrs(profile),
-    maxHp: Math.round(maxHp(profile.level) * maxHpMultiplier(profile) * (1 + (gear.bonus.maxHpPct ?? 0))), // a fome muda a vida máxima (hunger.js)
-    maxMana: Math.round(maxMana(profile.level) * (1 + (perksOf(profile).manaMax ?? 0) + (gear.bonus.maxManaPct ?? 0))),
+    maxHp: Math.round(maxHp(profile.level) * fed.hp * (1 + (gear.bonus.maxHpPct ?? 0))),
+    maxMana: Math.round(maxMana(profile.level) * (1 + (perksOf(profile).manaMax ?? 0) + (gear.bonus.maxManaPct ?? 0)) * fed.mana),
     lineage: profile.lineage ?? null,
-    maxEnergy: maxEnergy(profile.level),
+    maxEnergy: Math.round(maxEnergy(profile.level) * fed.energy),
     speed: speed(profile),
     grimoire: profile.grimoire ?? null,
     clovers: cloversOf(profile),

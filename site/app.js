@@ -219,9 +219,9 @@ async function pageGuide() {
       <p class="muted">Os itens mais raros (e os especiais, como as Pedras Mágicas) vêm de dungeons e missões, não da coleta.</p>`; })()],
     ['fome', 'Fome e comida', (() => { const h = g.world.hunger; const foods = g.world.recipes.filter(r => r.item.hunger).map(r => r.item);
       return `
-      <p>Sua saciedade vai de 0 a ${h.max} e cai <b>1 ponto a cada ${h.decayMinutes} minutos</b>. Quanto mais cheio, mais vida máxima você tem nas batalhas:</p>
-      <table><tr><th>Estado</th><th>Saciedade</th><th>Vida máxima</th></tr>
-        ${h.states.map(s => `<tr><td><b>${esc(s.name)}</b></td><td>${s.from === 0 ? '0' : s.from + '+'}</td><td>${s.mult >= 1 ? '+' : ''}${Math.round((s.mult - 1) * 100)}%</td></tr>`).join('')}</table>
+      <p>Sua saciedade vai de 0 a ${h.max} e cai <b>1 ponto a cada ${h.messagesPerPoint} mensagens suas nos canais de RP</b> (parado ou fora do RP, não cai). Da metade para cima não muda nada; abaixo disso a fome enfraquece você nas batalhas:</p>
+      <table><tr><th>Estado</th><th>Saciedade</th><th>Nas batalhas</th></tr>
+        ${h.states.map(s => `<tr><td><b>${esc(s.name)}</b></td><td>${s.from === 0 ? '0' : s.from + '+'}</td><td>${esc(s.penalty)}</td></tr>`).join('')}</table>
       <p style="margin-top:1em">Veja a sua com <code>/fome</code> e coma com <code>/comer</code> (só come o necessário para encher). Comida se compra na <b>Feira</b>, se coleta
          (maçã) ou se cozinha com <code>/criar</code>: ${foods.map(f => `${emojiImg(f.emoji)} ${esc(f.name)}`).join(', ')}.</p>`; })()],
     ['itens', 'Itens e fabricação', (() => { const w = g.world; const mi = w.craftMinInt;
@@ -729,7 +729,7 @@ async function pageInventario() {
   const inv = await api('/api/inventario');
   const head = bannerArt('b_inventario', 'Mochila do mago', 'Inventário', '',
     `<span class="pt-chip"><b>${inv.money}</b> ${emojiImg(inv.currency.emoji)} ${esc(inv.currency.name)}</span>` + (inv.total ? `<span class="pt-chip"><b>${inv.total}</b> ${inv.total === 1 ? 'item' : 'itens'}</span>` : ''));
-  const hungerCard = `<div class="card hunger"><b>🍖 Fome:</b> ${esc(inv.hunger.state)} <span class="muted">· vida máxima ${inv.hunger.mult >= 1 ? '+' : ''}${Math.round((inv.hunger.mult - 1) * 100)}% nas batalhas</span><div class="bar"><i style="width:${inv.hunger.value}%"></i></div><small class="muted">${inv.hunger.value}/${inv.hunger.max} · coma com <code>/comer</code></small></div>`;
+  const hungerCard = `<div class="card hunger"><b>🍖 Fome:</b> ${esc(inv.hunger.state)} <span class="muted">· ${esc(inv.hunger.penalty)} nas batalhas</span><div class="bar"><i style="width:${inv.hunger.value}%"></i></div><small class="muted">${inv.hunger.value}/${inv.hunger.max} · coma com <code>/comer</code></small></div>`;
   const gearCard = `<h2>Equipamento</h2><div class="card"><div class="gear">${inv.equipment.map(({ label, item }) => `
     <div class="gear-slot${item ? '' : ' empty'}"${item ? ` title="${esc(item.description)}"` : ''}>
       <small>${esc(label)}</small>
