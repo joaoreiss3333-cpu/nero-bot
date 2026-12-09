@@ -1958,12 +1958,12 @@ const abilities = {
     },
     minLevel: 18, after: 'mae_terra_furiosa',
   },
-  // Toupeira gigante (3×3) que cava por baixo da terra e nasce colada no alvo: a pegada esmaga e deixa Imobilizado
+  // Toupeira gigante (2×2) que cava por baixo da terra e nasce colada no alvo: a pegada esmaga e deixa Imobilizado
   garras_de_cacador_de_bruxas: {
-    id: 'garras_de_cacador_de_bruxas', name: 'Garras de Caçador de Bruxas', description: 'Cria uma toupeira gigante de terra que cava rapidamente por baixo do chão e embosca os alvos pelas costas, com uma pegada forte o bastante para esmagar um adulto. Ação bônus que invoca a toupeira (ocupa 3×3 casas) colada num inimigo a até 6 casas: ela ataca na hora e a pegada deixa o alvo Imobilizado.', actionText: 'Garras de Caçador de Bruxas', gif: 'terra_garras_de_cacador_de_bruxas.gif', grimoire: 'terra', magic: true,
+    id: 'garras_de_cacador_de_bruxas', name: 'Garras de Caçador de Bruxas', description: 'Cria uma toupeira gigante de terra que cava rapidamente por baixo do chão e embosca os alvos pelas costas, com uma pegada forte o bastante para esmagar um adulto. Ação bônus que invoca a toupeira (ocupa 2×2 casas) colada num inimigo a até 6 casas: ela ataca na hora e a pegada deixa o alvo Imobilizado.', actionText: 'Garras de Caçador de Bruxas', gif: 'terra_garras_de_cacador_de_bruxas.gif', grimoire: 'terra', magic: true,
     type: 'bonus', manaCost: 55, cooldown: 5, attribute: 'magiaCriacao', targetRange: 6,
     summon: {
-      ambush: true, count: 1, size: 3, hp: 60, damage: [9, 13], share: 0.5, label: 'Toupeira Caçadora de Bruxas', icon: 'toupeira_de_terra.png', emoji: '🦫', remains: 'terra',
+      ambush: true, count: 1, size: 2, hp: 60, damage: [9, 13], share: 0.5, label: 'Toupeira Caçadora de Bruxas', icon: 'toupeira_de_terra.png', emoji: '🦫', remains: 'terra',
       applies: [{ effect: 'imobilizado', turns: 1, to: 'enemy' }],
       text: (owner, n, hp) => (n
         ? `🦫 A terra tremeu: a **Toupeira Caçadora de Bruxas** de ${owner.name} cavou por baixo do chão e brotou atrás do alvo, com ${hp} de vida.`
