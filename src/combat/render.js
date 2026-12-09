@@ -2,8 +2,7 @@ const {
   AttachmentBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle, MessageFlags,
   ContainerBuilder, TextDisplayBuilder, MediaGalleryBuilder, MediaGalleryItemBuilder, SeparatorBuilder,
 } = require('discord.js');
-const { currentPlayer, findPlayer, checkStep, abilitiesOf, abilityCost, resourceLabel, reactionBlock, guardOptions, canAfford, enemiesOf } = require('./battle');
-const { distance } = require('./grid');
+const { currentPlayer, findPlayer, checkStep, abilitiesOf, abilityCost, resourceLabel, reactionBlock, guardOptions, } = require('./battle');
 const { describeEffects } = require('./effects');
 const { renderMapImage, renderPanelImage } = require('./image');
 const { EMBED_COLOR } = require('./config');
@@ -28,21 +27,7 @@ function controlRows(battle) {
       btn('end', ButtonStyle.Primary).setLabel('Encerrar turno').setEmoji('⏭️'),
     ),
   ];
-  if (battle.hunt) { const hr = huntRow(battle, cur); if (hr.components.length) rows.push(hr); }
   return rows;
-}
-
-// Caçada: um botão por golpe do jogador. Fica apagado se o javali está longe, o golpe está em recarga ou falta recurso.
-function huntRow(battle, me) {
-  const foe = enemiesOf(battle, me)[0];
-  const buttons = require('./hunt').huntAttacks(battle, me).map(a => {
-    const far = !foe || distance(me.pos, foe.pos) > a.range;
-    const blocked = battle.turn.attacked || far || !canAfford(me, a) || me.cooldowns[a.id] > 0;
-    return btn(`hk:${a.id}`, ButtonStyle.Danger)
-      .setLabel(`${a.name} (-${abilityCost(me, a)} ${resourceLabel(a)}${a.range > 1 ? `, alcance ${a.range}` : ''})`.slice(0, 80))
-      .setDisabled(blocked);
-  });
-  return new ActionRowBuilder().addComponents(buttons);
 }
 
 // Botões com as reações que o defensor possui (desativadas se faltar energia)
@@ -92,7 +77,6 @@ async function panelPayload(battle, text = '', { frozen = false } = {}) {
   if (placing) footer = 'Clique em "Escolher setor" e digite onde você quer começar (ex: C3).';
   else if (battle.pending) footer = guardRow(battle) ? 'Escolha como reagir ao ataque, ou um aliado perto pode proteger você.' : 'Escolha como reagir ao ataque.';
   else if (!battle.over && currentPlayer(battle).npc) footer = `${currentPlayer(battle).name} está agindo...`;
-  else if (!battle.over && battle.hunt) footer = 'Ande com as setas (2 casas por turno) e escolha um golpe: ele ataca e encerra o seu turno. Golpes apagados estão fora de alcance.';
   else if (!battle.over) {
     footer = battle.turn.phase === 'move'
       ? 'Movimente-se com as setas e clique em "Ir para as ações" para atacar ou usar uma ação bônus.'
@@ -103,8 +87,8 @@ async function panelPayload(battle, text = '', { frozen = false } = {}) {
     .setAccentColor(EMBED_COLOR)
     .addTextDisplayComponents(new TextDisplayBuilder().setContent(text ? `## ${title}\n${text}` : `## ${title}`))
     .addMediaGalleryComponents(
-      new MediaGalleryBuilder().addItems(new MediaGalleryItemBuilder().setURL('attachment://mapa.png')),
-      new MediaGalleryBuilder().addItems(new MediaGalleryItemBuilder().setURL('attachment://painel.png')),
+      new MediaGalleryBuilder().addItems(new MediaGalleryItemBuilder().setURL('attachment://mapa.jpg')),
+      new MediaGalleryBuilder().addItems(new MediaGalleryItemBuilder().setURL('attachment://painel.jpg')),
     );
   // Efeitos ativos de cada jogador (só aparece se alguém tiver algum)
   const active = battle.phase === 'combat' ? battle.players.filter(p => p.hp > 0 && describeEffects(p)) : [];
@@ -119,11 +103,11 @@ async function panelPayload(battle, text = '', { frozen = false } = {}) {
     container.addActionRowComponents(...rows);
   }
 
-  const [mapPng, panelPng] = await Promise.all([renderMapImage(battle), renderPanelImage(battle)]);
+  const [mapJpg, panelJpg] = await Promise.all([renderMapImage(battle), renderPanelImage(battle)]);
   return {
     components: [container],
     flags: MessageFlags.IsComponentsV2,
-    files: [new AttachmentBuilder(mapPng, { name: 'mapa.png' }), new AttachmentBuilder(panelPng, { name: 'painel.png' })],
+    files: [new AttachmentBuilder(mapJpg, { name: 'mapa.jpg' }), new AttachmentBuilder(panelJpg, { name: 'painel.jpg' })],
   };
 }
 

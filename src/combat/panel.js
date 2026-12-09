@@ -172,8 +172,6 @@ async function handleButton(interaction) {
   if (kind === 'react') return ephemeral(interaction, 'Não há ataque para reagir agora.');
   if (currentPlayer(battle).id !== me.id) return ephemeral(interaction, 'Não é o seu turno.');
 
-  if (kind === 'hk') return require('./hunt').handleHuntAttack(interaction, battle, me, arg);
-
   if (kind === 'mv') {
     const result = movePlayer(battle, me, arg);
     if (result.error) return ephemeral(interaction, result.error);

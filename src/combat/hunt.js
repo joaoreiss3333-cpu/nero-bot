@@ -1,15 +1,15 @@
 // Caçada de javali: uma batalha de verdade (o motor de battle.js) contra uma criatura controlada pelo bot.
-// O jogador luta com os botões do painel (andar, escolher o golpe); o javali age sozinho no turno dele.
+// O jogador anda pelas setas do painel e ataca com o /habilidade, como em qualquer batalha; o javali age sozinho no turno dele.
 // Ao vencer, o jogador leva a caça (a tabela `cacada` de crafting.js).
 const path = require('path');
-const { createBattle, getBattle, endBattle, currentPlayer, enemiesOf, abilitiesOf, abilityOf, canAfford, abilityCost, resourceLabel, spend, checkStep, movePlayer, startActions } = require('./battle');
+const { createBattle, getBattle, endBattle, currentPlayer, enemiesOf, abilitiesOf, abilityOf, canAfford, spend, checkStep, movePlayer, startActions } = require('./battle');
 const { getProfile, save } = require('./profiles');
 const { getMods } = require('./effects');
 const { distance, DIRECTIONS, formatCoord } = require('./grid');
 const { panelPayload, asEdit } = require('./render');
 const { playAction } = require('./actions');
 const { loadAvatar } = require('./image');
-const { ATTRIBUTES, maxEnergy, speed } = require('./progression');
+const { ATTRIBUTES, speed } = require('./progression');
 const { LOCATIONS, markGathered } = require('./crafting');
 const { addItem, getItem, RARITIES } = require('./items');
 const { fmt } = require('./economy');
@@ -30,7 +30,7 @@ function boarFor() {
   return {
     id: 'npc:javali', name: 'Javali Selvagem', npc: true, avatarUrl: BOAR_IMAGE,
     abilities: ['javali_chifrada', 'javali_investida'],
-    stats: { level, attrs, maxHp: hp, maxMana: 0, maxEnergy: maxEnergy(level), speed: speed({ attrs }), lineage: null, grimoire: null, clovers: undefined },
+    stats: { level, attrs, maxHp: hp, maxMana: 0, maxEnergy: 0, speed: speed({ attrs }), lineage: null, grimoire: null, clovers: undefined },
   };
 }
 
@@ -40,7 +40,7 @@ const isHunt = battle => !!battle?.hunt;
 async function startHunt(interaction, user) {
   const profile = getProfile(user.id);
   const battle = createBattle(interaction.channelId, [user], [boarFor()]);
-  await Promise.all(battle.players.map(async p => { p.avatar = await loadAvatar(p.avatarUrl); }));
+  await Promise.all(battle.players.map(async p => { p.avatar = await loadAvatar(p.avatarUrl, { square: p.npc }); }));
   const mid = Math.floor(battle.rows / 2);
   const me = battle.players.find(p => !p.npc);
   const boar = battle.players.find(p => p.npc);
@@ -144,44 +144,4 @@ async function runNpcTurn(battle) {
   try { return await endTurn(battle, boar, shim); } finally { battle.ending = false; }
 }
 
-// ---- Botões de golpe do jogador ----
-
-// Golpes simples de alvo único que cabem num botão (os que pedem direção, área, aliado ou custo de vida ficam no /habilidade)
-function huntAttacks(battle, me) {
-  return abilitiesOf(me, 'attack')
-    .filter(a => !a.area && a.allyRange === undefined && !a.hpCost && !a.consumesActive && !a.requiresActive && !a.copied && !a.targetsAllies)
-    .slice(0, 5);
-}
-
-// Botão de golpe (`hk:<id>`): prepara o ataque no javali e já encerra o turno
-async function handleHuntAttack(interaction, battle, me, abilityId) {
-  const { endTurn } = require('./panel');
-  const reply = content => interaction.reply({ content, ephemeral: true });
-  const ability = huntAttacks(battle, me).find(a => a.id === abilityId);
-  if (!ability) return reply('Você não tem esse golpe.');
-  if (battle.turn.attacked) return reply('Você já atacou neste turno.');
-  const mods = getMods(me);
-  if (mods.noAct) return reply('Você não consegue agir neste turno por causa de um efeito.');
-  if (mods.noMagic && ability.magic) return reply('Você está **Selado**: não consegue usar magias agora.');
-  if (!canAfford(me, ability)) return reply(`${resourceLabel(ability) === 'mana' ? 'Mana' : 'Energia'} insuficiente para **${ability.name}**.`);
-  if (me.cooldowns[ability.id] > 0) return reply(`**${ability.name}** está em recarga: faltam ${me.cooldowns[ability.id]} turno(s).`);
-  const foe = enemiesOf(battle, me)[0];
-  if (!foe) return reply('Não há ninguém para atacar.');
-  const dist = distance(me.pos, foe.pos);
-  if (dist > Math.min(ability.range, mods.visionCap)) return reply(`O javali está a ${dist} casa(s) e **${ability.name}** alcança ${ability.range}. Aproxime-se.`);
-  if (battle.ending) return interaction.deferUpdate();
-  battle.ending = true;
-  try {
-    if (battle.turn.phase === 'move') startActions(battle);
-    battle.turn.attacked = true;
-    battle.turn.queuedAttack = ability;
-    battle.turn.queuedTargetId = foe.id;
-    if (ability.cooldown) me.cooldowns[ability.id] = ability.cooldown;
-    spend(me, ability);
-    armIdle(battle);
-    await playAction(battle.message.channel, me.name, ability, { block: false });
-    return await endTurn(battle, me, interaction);
-  } finally { battle.ending = false; }
-}
-
-module.exports = { startHunt, openHunt, isHunt, huntOutcome, runNpcTurn, huntAttacks, handleHuntAttack, armIdle, boarFor, formatCoord };
+module.exports = { startHunt, openHunt, isHunt, huntOutcome, runNpcTurn, armIdle, boarFor, formatCoord };

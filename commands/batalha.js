@@ -39,7 +39,7 @@ module.exports = {
         return {
           id: u.id,
           name: profile.name ?? interaction.guild?.members.cache.get(u.id)?.displayName ?? u.displayName ?? u.username,
-          avatarUrl: profile.portraitUrl ?? u.displayAvatarURL({ extension: 'png', size: 128 }), // portraitUrl é o caminho do arquivo salvo
+          avatarUrl: profile.portraitUrl ?? u.displayAvatarURL({ extension: 'png', size: 256 }), // portraitUrl é o caminho do arquivo salvo
         };
       };
       // Cada lado luta com a party inteira (o líder primeiro); sem party, luta sozinho

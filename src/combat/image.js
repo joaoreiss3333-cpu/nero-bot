@@ -8,9 +8,10 @@ const { listStatus } = require('./effects');
 const { loadEffectIcon } = require('./effectIcons');
 
 // Medidas lógicas das imagens, convertidas para pixels reais por SCALE. O mapa e o painel são
-// duas imagens separadas, largas e baixas, com o tamanho da referência (~568 px de largura):
-// o Discord mostra imagens desse tamanho sem redimensionar.
-const SCALE = 568 / 720; // as imagens saem com ~568 px de largura: o Discord as exibe nesse tamanho exato
+// duas imagens separadas, largas e baixas. O Discord as exibe com ~568 px de largura; saem com o dobro
+// de pixels para os ícones ficarem nítidos em telas com zoom, no celular e ao ampliar a imagem.
+const SCALE = (568 * 2) / 720;
+const JPEG_QUALITY = 92; // em PNG o painel passaria de 1,5 MB por jogada e os botões ficariam lentos
 const px = v => Math.round(v * SCALE); // tamanho lógico -> pixels da imagem
 const W = 720; // largura lógica fixa: com mais jogadores o mapa ganha mais casas, e elas ficam menores
 const CELL_ASPECT = 1; // altura / largura de cada casa (1 = casas quadradas)
@@ -51,6 +52,7 @@ function background(L, withLabels, art) {
   const canvas = createCanvas(px(L.mapW), px(L.mapH));
   const ctx = canvas.getContext('2d');
   ctx.scale(SCALE, SCALE);
+  ctx.imageSmoothingQuality = 'high'; // reduz retratos e ícones sem serrilhar
 
   if (art) {
     drawCover(ctx, art, 0, 0, L.mapW, L.mapH);
@@ -98,12 +100,13 @@ function drawCoordLabel(ctx, L, pos) {
   ctx.restore();
 }
 
-async function loadAvatar(url) {
+// `square`: criaturas (javali) usam o quadrado do meio da imagem inteira, sem o enquadramento de retrato
+async function loadAvatar(url, { square = false } = {}) {
   try {
     const img = await loadImage(url);
     // Mesmo enquadramento do /perfil: lá o retrato é cortado no centro numa moldura de 304x372; aqui pegamos
     // esse mesmo trecho central e, dele, o quadrado do meio (o token é redondo e não pode esticar a imagem)
-    const frame = 304 / 372;
+    const frame = square ? 1 : 304 / 372;
     let w = img.width, h = img.height;
     if (w / h > frame) w = h * frame; else h = w / frame;
     const side = Math.min(w, h);
@@ -563,7 +566,9 @@ function effectRows(ctx, battle, p) {
 }
 
 const cardHeight = rows => CARD_H + (rows.length ? rows.length * FX_ROW + 4 : 0);
-const cardsHeight = (ctx, battle) => battle.players.reduce((sum, p) => sum + cardHeight(effectRows(ctx, battle, p)) + CARD_GAP, 0);
+// A criatura da caçada não tem cartão: a vida dela aparece no mapa, embaixo do ícone (como nas invocações)
+const cardPlayers = battle => battle.players.filter(p => !p.npc);
+const cardsHeight = (ctx, battle) => cardPlayers(battle).reduce((sum, p) => sum + cardHeight(effectRows(ctx, battle, p)) + CARD_GAP, 0);
 const panelHeight = (ctx, battle) => HEADER_H + cardsHeight(ctx, battle) + footerHeight(battle) + 8;
 
 // Ícone desenhado + nome, acúmulos e turnos restantes
@@ -631,7 +636,7 @@ function drawPanel(ctx, battle, art, icons) {
 
   const cardX = CARD_X, cardW = CARD_W;
   let nextY = HEADER_H;
-  battle.players.forEach(p => {
+  cardPlayers(battle).forEach(p => {
     const rows = effectRows(ctx, battle, p);
     const cardH = cardHeight(rows);
     const y = nextY;
@@ -695,7 +700,7 @@ function drawPanel(ctx, battle, art, icons) {
 }
 
 
-// Imagem 1: o mapa com os jogadores. Retorna um Buffer PNG.
+// Imagem 1: o mapa com os jogadores. Retorna um Buffer JPEG.
 async function renderMapImage(battle) {
   const L = layoutOf(battle);
   const canvas = createCanvas(px(L.mapW), px(L.mapH));
@@ -703,6 +708,7 @@ async function renderMapImage(battle) {
   // As coordenadas só aparecem na hora de escolher o setor inicial; depois somem
   ctx.drawImage(background(L, battle.phase === 'placement', await loadArt('battle_map')), 0, 0);
   ctx.scale(SCALE, SCALE);
+  ctx.imageSmoothingQuality = 'high'; // reduz retratos e ícones sem serrilhar
 
   if (battle.phase === 'combat') {
     const cur = currentPlayer(battle);
@@ -740,24 +746,28 @@ async function renderMapImage(battle) {
       drawSummonHp(ctx, L, s);
     }
     // A cor do anel é a do time (azul/vermelho); quem caiu sai do mapa
-    for (const p of battle.players.filter(q => q.hp > 0)) drawToken(ctx, L, p, p.team, !battle.over && p === cur);
+    for (const p of battle.players.filter(q => q.hp > 0)) {
+      drawToken(ctx, L, p, p.team, !battle.over && p === cur);
+      if (p.npc) drawSummonHp(ctx, L, p);
+    }
   }
 
   ctx.strokeStyle = '#0b090a';
   ctx.lineWidth = 8;
   ctx.strokeRect(0, 0, L.mapW, L.mapH);
-  return canvas.encode('png');
+  return canvas.encode('jpeg', JPEG_QUALITY);
 }
 
-// Imagem 2: o painel de status. Retorna um Buffer PNG.
+// Imagem 2: o painel de status. Retorna um Buffer JPEG.
 async function renderPanelImage(battle) {
   const canvas = createCanvas(px(W), px(panelHeight(createCanvas(1, 1).getContext('2d'), battle)));
   const ctx = canvas.getContext('2d');
   ctx.scale(SCALE, SCALE);
+  ctx.imageSmoothingQuality = 'high'; // reduz retratos e ícones sem serrilhar
   const ids = [...new Set(battle.players.flatMap(p => listStatus(p).map(e => e.id)))];
   const icons = new Map(await Promise.all(ids.map(async id => [id, await loadEffectIcon(id)])));
   drawPanel(ctx, battle, { panel: await loadArt('panel_bg'), paper: await loadArt('parchment') }, icons);
-  return canvas.encode('png');
+  return canvas.encode('jpeg', JPEG_QUALITY);
 }
 
 module.exports = { renderMapImage, renderPanelImage, loadAvatar };

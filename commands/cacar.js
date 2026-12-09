@@ -24,7 +24,7 @@ module.exports = {
     const battle = await startHunt(interaction, {
       id: interaction.user.id,
       name: profile.name ?? interaction.member?.displayName ?? interaction.user.displayName,
-      avatarUrl: profile.portraitUrl ?? interaction.user.displayAvatarURL({ extension: 'png', size: 128 }),
+      avatarUrl: profile.portraitUrl ?? interaction.user.displayAvatarURL({ extension: 'png', size: 256 }),
     });
     return openHunt(interaction, battle);
   },

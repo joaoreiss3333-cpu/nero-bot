@@ -212,7 +212,7 @@ async function pageGuide() {
       <ul>
         <li><code>/coletar</code> na <b>Floresta</b>, no <b>Riacho</b>, no <b>Campo</b> e na <b>Montanha</b>: recursos básicos e, com pouquíssima chance, um item raro.</li>
         <li><code>/pescar</code> no <b>Riacho</b> e no <b>Lago</b>: peixes e, às vezes, uma truta. Às vezes ninguém morde.</li>
-        <li><code>/cacar</code> na <b>Floresta</b>: um combate de verdade contra um javali selvagem (caça de iniciante). Você anda e escolhe o golpe nos botões do painel; se vencer, leva carne, couro e, com sorte, uma presa.</li>
+        <li><code>/cacar</code> na <b>Floresta</b>: um combate de verdade contra um javali selvagem (caça de iniciante). Você anda pelas setas do painel e ataca com o <code>/habilidade</code>; se vencer, leva carne, couro e, com sorte, uma presa.</li>
       </ul>
       <table><tr><th>Local</th><th>Atividade</th><th>O que dá (chance)</th></tr>
         ${w.locations.map(l => `<tr><td>${emojiImg(l.emoji)} <b>${esc(l.name)}</b></td><td>${kindName[l.kind]}</td><td>${drops(l)}</td></tr>`).join('')}</table>

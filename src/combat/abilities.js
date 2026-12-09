@@ -87,9 +87,9 @@ const abilities = {
   chute: { id: 'chute', name: 'Chute', description: 'Um chute corpo a corpo, um pouco mais forte que o Soco. Gasta mais energia, não mana.', actionText: 'um Chute', gif: 'chute.gif', type: 'attack', range: 1, damage: [3, 5], attribute: 'forca', energyCost: 14 },
 
   // Golpes do javali da caçada (/cacar): só ele usa
-  javali_chifrada: { id: 'javali_chifrada', name: 'Chifrada', description: 'O javali enfia as presas no alvo. Corpo a corpo, pode causar sangramento.', actionText: 'uma Chifrada', type: 'attack', range: 1, damage: [2, 4], attribute: 'forca', energyCost: 10, gifDurationMs: 2500,
+  javali_chifrada: { id: 'javali_chifrada', name: 'Chifrada', description: 'O javali enfia as presas no alvo. Corpo a corpo, pode causar sangramento.', actionText: 'uma Chifrada', type: 'attack', range: 1, damage: [2, 4], attribute: 'forca', energyCost: 0, gifDurationMs: 2500,
     applies: [{ effect: 'sangramento', turns: 2, stacks: 1, power: 1, chance: 0.25 }] },
-  javali_investida: { id: 'javali_investida', name: 'Investida', description: 'O javali dispara de cabeça e termina colado no alvo. Alcance 3.', actionText: 'uma Investida', type: 'attack', range: 3, damage: [3, 5], attribute: 'forca', energyCost: 20, cooldown: 3, charge: true, gifDurationMs: 2500,
+  javali_investida: { id: 'javali_investida', name: 'Investida', description: 'O javali dispara de cabeça e termina colado no alvo. Alcance 3.', actionText: 'uma Investida', type: 'attack', range: 3, damage: [3, 5], attribute: 'forca', energyCost: 0, cooldown: 3, charge: true, gifDurationMs: 2500,
     chargeText: (me, foe) => `🐗 ${me.name} disparou de cabeça contra ${foe.name} e parou colado nele.` },
 
   esquiva: { id: 'esquiva', name: 'Esquiva', description: 'Reação: tenta sair do caminho e evitar todo o dano do ataque. A Destreza aumenta a chance. Só dá para usar uma vez por rodada.', type: 'reaction', kind: 'dodge', chance: 0.5, energyCost: 15, cooldown: 1, emoji: '💨' }, // 50% (+ Destreza) de evitar todo o dano
