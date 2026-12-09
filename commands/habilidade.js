@@ -1,11 +1,12 @@
 const { SlashCommandBuilder } = require('discord.js');
-const { lineageHit, getBattle, currentPlayer, enemiesOf, needsTarget, findPlayer, abilitiesOf, abilityOf, ownedIds, hpCostOf, planBonus, applyBonus, boostMovement, enemySummons, summonDistance, abilityCost, resourceLabel, resourceOf, canAfford, spend } = require('../src/combat/battle');
+const { lineageHit, getBattle, currentPlayer, enemiesOf, needsTarget, findPlayer, abilitiesOf, abilityOf, ownedIds, hpCostOf, planBonus, applyBonus, boostMovement, enemySummons, summonDistance, abilityCost, resourceLabel, resourceOf, canAfford, spend, siphon } = require('../src/combat/battle');
 const { canReach, getMods, applyAbilityEffects, applyAbilityActive, hasActive, removeActive } = require('../src/combat/effects');
 const { panelPayload, asEdit } = require('../src/combat/render');
 const { playAction } = require('../src/combat/actions');
 const { typeLabel, getAbility } = require('../src/combat/abilities');
 const { getKit, getRanks } = require('../src/combat/characters');
-const { getProfile } = require('../src/combat/profiles');
+const { getProfile, save } = require('../src/combat/profiles');
+const { usesLeft, spendUse } = require('../src/combat/equipment');
 const { distance } = require('../src/combat/grid');
 
 const fail = (interaction, content) => interaction.reply({ content, ephemeral: true });
@@ -115,6 +116,7 @@ module.exports = {
     if (ability.requiresActive && !hasActive(me, ability.requiresActive)) {
       return fail(interaction, `**${ability.name}** só pode ser usada com **${getAbility(ability.requiresActive)?.name}** ativo.`);
     }
+    if (ability.consumes && !usesLeft(getProfile(me.id), ability.item)) return fail(interaction, `Você não tem mais **${ability.name}**.`);
     const mods = getMods(me);
     if (mods.noAct) return fail(interaction, 'Você não consegue agir neste turno por causa de um efeito (atordoado, dormindo...).');
     if (mods.noMagic && ability.magic) return fail(interaction, 'Você está **Selado**: não consegue usar magias agora (golpes físicos ainda funcionam).');
@@ -213,6 +215,15 @@ module.exports = {
     battle.turn[slot] = true;
     if (ability.cooldown) me.cooldowns[ability.id] = ability.cooldown;
     spend(me, ability);
+    if (ability.once) me.abilities = me.abilities.filter(id => id !== ability.id); // item: uma vez por batalha
+    let itemLine = '';
+    if (ability.consumes) {
+      const profile = getProfile(me.id);
+      spendUse(profile, ability.item);
+      save();
+      const left = usesLeft(profile, ability.item);
+      itemLine = left ? `🎒 Restam ${left} uso(s) de **${ability.name}**.` : `🎒 **${ability.name}** acabou.`;
+    }
     // Ação bônus: usa a função própria da habilidade (use) e/ou aplica os efeitos dela (applies) em quem usou
     const lines = [];
     const foes = enemiesOf(battle, me);
@@ -221,12 +232,14 @@ module.exports = {
     // Linhagem: o que acontece quando a magia fere (roubo de vida, mana de volta, veneno)
     const hurt = foes.filter((e, i) => e.hp < before[i]);
     lines.push(...lineageHit(me, hurt, foes.reduce((sum, e, i) => sum + Math.max(0, before[i] - e.hp), 0), ability));
+    lines.push(...foes.map((e, i) => siphon(e, ability, before[i] - e.hp)).filter(Boolean));
     lines.push(...applyBonus(battle, me, ability, plan.dest, foe));
     if (inArea) for (const e of inArea) lines.push(...applyAbilityEffects(ability, me, e, { defaultTo: 'self' }));
     else lines.push(...applyAbilityEffects(ability, me, foe, { defaultTo: 'self' }));
     const activeLine = applyAbilityActive(ability, me); // a magia ativa liga uma vez só, mesmo em área
     if (activeLine) lines.push(activeLine);
     lines.push(...boostMovement(battle, me, ability)); // transporte: passageiros e movimento reaberto com as casas extras
+    if (itemLine) lines.push(itemLine);
     const text = lines.join('\n') || `${me.name} usou **${ability.name}**.`;
     await interaction.reply({ content: `✅ Você usou **${ability.name}**.`, ephemeral: true });
     // A ação bônus acontece na hora: o GIF roda e some sozinho, sem travar o turno

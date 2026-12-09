@@ -39,7 +39,9 @@ function reactionRow(battle) {
       .setEmoji(a.emoji)
       .setDisabled(!!reactionBlock(defender, a, battle.pending.attack)));
   buttons.push(btn('react:nenhuma').setLabel('Não reagir'));
-  return new ActionRowBuilder().addComponents(buttons);
+  const rows = [];
+  for (let i = 0; i < buttons.length; i += 5) rows.push(new ActionRowBuilder().addComponents(buttons.slice(i, i + 5)));
+  return rows;
 }
 
 // Botões dos aliados que podem proteger o defensor (reações com `guardsAllies`); só o dono de cada botão pode usá-lo
@@ -63,7 +65,7 @@ async function panelPayload(battle, text = '', { frozen = false } = {}) {
   else if (placing) rows = [new ActionRowBuilder().addComponents(
     btn('pl:open', ButtonStyle.Primary).setLabel('Escolher setor').setEmoji('📍'),
   )];
-  else if (battle.pending) rows = [reactionRow(battle), guardRow(battle)].filter(Boolean);
+  else if (battle.pending) rows = [...reactionRow(battle), guardRow(battle)].filter(Boolean);
   else if (currentPlayer(battle).npc) rows = []; // turno da criatura: o bot joga sozinho
   else rows = controlRows(battle);
 

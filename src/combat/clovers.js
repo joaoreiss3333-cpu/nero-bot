@@ -4,6 +4,7 @@
 const C = require('./config');
 const { getGrimoire } = require('./grimoires');
 const lineage = require('./lineages');
+const { addPct, itemPct } = require('./effects');
 
 const CLOVER_COUNTS = [3, 4, 5];
 const DEFAULT_CLOVERS = 3;
@@ -31,7 +32,10 @@ const rollRange = ([min, max]) => min + Math.floor(Math.random() * (max - min + 
 
 // Força de uma magia de cura/restauração (ou do dano de uma ação bônus): valor sorteado em `range` + bônus de atributo,
 // tudo × as folhas do grimório e a linhagem
-const rollPower = (user, ability, range) => Math.round((rollRange(range) + attributeBonus(user, ability))
-  * powerOf(user, ability, range === ability.damage ? 'damage' : range === ability.absorb ? 'block' : 'heal'));
+const rollPower = (user, ability, range) => {
+  const kind = range === ability.damage ? 'damage' : range === ability.absorb ? 'block' : 'heal';
+  const value = Math.round((rollRange(range) + attributeBonus(user, ability)) * powerOf(user, ability, kind));
+  return addPct(value, itemPct(user, ability, kind)); // itens equipados
+};
 
 module.exports = { CLOVER_COUNTS, DEFAULT_CLOVERS, cloversOf, cloverName, cloverMult, rarityScale, attributeBonus, powerOf, rollPower };

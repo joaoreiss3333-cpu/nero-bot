@@ -42,7 +42,8 @@ function newPlayer(user, team) {
     lineage: stats.lineage, // vantagens e afinidade (lineages.js); os atributos dela já vêm somados em `attrs`
     clovers: stats.clovers,
     npc: !!user.npc, // criatura controlada pelo bot (hunt.js)
-    abilities: user.npc ? user.abilities : getKit(user.id),
+    abilities: user.npc ? user.abilities : [...getKit(user.id), ...stats.itemAbilities],
+    gear: stats.gear ?? {}, // bônus dos itens equipados (equipment.js)
     ranks: user.npc ? {} : getRanks(user.id), // id da magia -> rank (ver resolveAbility)
     speed: stats.speed,
     effects: {}, // debuffs genéricos (ver effects.js)
@@ -55,8 +56,18 @@ function newPlayer(user, team) {
 const rand = ([min, max]) => min + Math.floor(Math.random() * (max - min + 1));
 
 // Dano de um ataque: (valor sorteado no intervalo da habilidade + atributo × multiplicador do atributo) × trevos e linhagem
-const attackDamage = (attacker, attack) =>
-  Math.round((rand(attack.damage) + attributeBonus(attacker, attack)) * powerOf(attacker, attack, 'damage'));
+const attackDamage = (attacker, attack) => fx.addPct(
+  Math.round((rand(attack.damage) + attributeBonus(attacker, attack)) * powerOf(attacker, attack, 'damage')),
+  fx.itemPct(attacker, attack, 'damage'));
+
+// Sifão Mágico: parte do dano de magia sofrido volta como mana. Retorna a linha do log ou ''.
+function siphon(defender, ability, damage) {
+  if (!(ability.magic || ability.grimoire) || damage <= 0 || defender.hp <= 0) return '';
+  const mana = Math.min(defender.maxMana - defender.mana, fx.chanceRound(damage * (defender.gear?.siphon ?? 0)));
+  if (mana <= 0) return '';
+  defender.mana += mana;
+  return `🌐 O Sifão Mágico transformou parte do golpe em **${mana}** de mana para ${defender.name}.`;
+}
 
 // Destreza na esquiva: rende cada vez menos (bônus máximo × D / (D + metade)), nunca passa do máximo
 const dexterityDodge = p => {
@@ -174,7 +185,7 @@ const abilitiesOf = (player, type) =>
 const resourceOf = ability => (ability.manaCost !== undefined ? 'mana' : 'energy');
 const resourceLabel = ability => (resourceOf(ability) === 'mana' ? 'mana' : 'energia');
 const abilityCost = (player, ability) => (resourceOf(ability) === 'mana'
-  ? ability.manaCost
+  ? Math.ceil(ability.manaCost * (1 - (player.gear?.manaDiscount ?? 0)))
   : Math.ceil(ability.energyCost * fx.getMods(player).energyCostMult));
 const canAfford = (player, ability) => player[resourceOf(ability)] >= abilityCost(player, ability);
 // Desconta o custo do recurso certo e retorna quanto foi gasto
@@ -335,6 +346,7 @@ function summonClones(battle, owner, ability, at = null) {
       id: `s${battle.summonSeq = (battle.summonSeq ?? 0) + 1}`, source: ability.id, hp, maxHp: hp, linkedActive: linkedActive?.id,
       ownerId: owner.id, name: `${label ?? 'Clone'} de ${owner.name}`, pos, damage, size, push, look, emoji, icon, applies, cleave, armor, remains, decoy, decoyTeam, idle,
       bonus: Math.round(attributeBonus(owner, ability) * share), mult: powerOf(owner, ability, 'damage'), // mult: folhas e linhagem do dono
+      itemPct: fx.itemPct(owner, ability, 'damage'),
     });
   }
   if (linkedActive && cells.length) fx.setActive(owner, { ...linkedActive, turns: Infinity });
@@ -530,7 +542,7 @@ function runSummons(battle, owner) {
       // `cleave` (golems de areia): o golpe pega todos os inimigos colados na invocação, não só o alvo
       const targets = s.cleave ? enemiesOf(battle, owner).filter(e => summonDistance(s, e.pos) <= 1) : [foe];
       for (const t of targets) {
-        const dmg = Math.max(1, Math.round((rand(s.damage) + s.bonus) * (s.mult ?? 1)));
+        const dmg = Math.max(1, fx.addPct(Math.round((rand(s.damage) + s.bonus) * (s.mult ?? 1)), s.itemPct));
         t.hp = Math.max(0, t.hp - dmg);
         lines.push(`${s.emoji ?? '🗡️'} ${s.name} atacou ${t.name} (**${dmg}** de dano).`, ...fx.onHit(t));
         // `applies` da invocação (ex: veneno dos texugos e do basilisco): efeitos que a mordida deixa no alvo
@@ -752,8 +764,12 @@ function resolveAttack(attacker, defender, attack, reaction, battle, guardian = 
       // `elementBonus` (Escudo do Deus do Mar): absorve mais contra magia de certo elemento
       const element = (reaction.elementBonus?.[attack.element] ?? 1)
         * (reaction.speedBonus && attack.dodgePenalty > 0 ? reaction.speedBonus : 1); // `speedBonus` (Ignis Columna): contra golpes velozes
-      const absorbed = Math.min(damage, Math.round((rand(reaction.absorb) + attributeBonus(reactor, reaction, C.DEFENSE_PER_POINT)) * powerOf(reactor, reaction, 'block')
-        * (reaction.grimoire ? 1 : 1 + (lineage.perksOf(reactor).blockBonus ?? 0)) * physical * element * spread * gaps)); // o Bloqueio comum também ganha o `blockBonus`
+      // `share` (Bloqueio de Katana): segura uma fração do golpe; as outras defesas sorteiam um valor
+      const held = reaction.share !== undefined
+        ? fx.chanceRound(damage * reaction.share * gaps)
+        : Math.round((rand(reaction.absorb) + attributeBonus(reactor, reaction, C.DEFENSE_PER_POINT)) * powerOf(reactor, reaction, 'block')
+          * (reaction.grimoire ? 1 : 1 + (lineage.perksOf(reactor).blockBonus ?? 0)) * physical * element * spread * gaps); // o Bloqueio comum também ganha o `blockBonus`
+      const absorbed = Math.min(damage, fx.addPct(held, fx.itemPct(reactor, reaction, 'block')));
       damage -= absorbed;
       log += guardian
         ? `\n${reaction.emoji} ${guardian.name} usou **${reaction.name}** para proteger ${defender.name} e absorveu ${absorbed} de dano.`
@@ -795,6 +811,8 @@ function resolveAttack(attacker, defender, attack, reaction, battle, guardian = 
   log += `\n❤️ ${defender.name} sofreu **${damage}** de dano.`;
   if (damage > 0) {
     const lines = lineageHit(attacker, [defender], damage, attack);
+    const drained = siphon(defender, attack, damage);
+    if (drained) lines.push(drained);
     // `thornBleed` (Roselei): quem atacou colado sangra
     if (lineage.perksOf(defender).thornBleed && attacker.pos && defender.pos && distance(attacker.pos, defender.pos) <= 1) {
       lines.push(fx.applyEffect(attacker, 'sangramento', { turns: 2 }));
@@ -900,6 +918,6 @@ function nextTurn(battle) {
 }
 
 module.exports = {
-  lineageHit, createBattle, getBattle, inAnyBattle, endBattle, currentPlayer, enemiesOf, alliesOf, isAlive, winnerTeam, victoryText, collectFallen, needsTarget, findPlayer, abilitiesOf, abilityOf, ownedIds, abilityCost, resourceOf, resourceLabel, canAfford, spend, reactionBlock, clampMoves,
+  siphon, lineageHit, createBattle, getBattle, inAnyBattle, endBattle, currentPlayer, enemiesOf, alliesOf, isAlive, winnerTeam, victoryText, collectFallen, needsTarget, findPlayer, abilitiesOf, abilityOf, ownedIds, abilityCost, resourceOf, resourceLabel, canAfford, spend, reactionBlock, clampMoves,
   hpCostOf, pullTo, startDuel, planBonus, applyBonus, boostMovement, guardOptions, decoyFor, isOccupied, footprint, summonDistance, enemySummons, hitSummon, damageSummon, runSummons, placePlayer, allPlaced, checkStep, movePlayer, startActions, resolveAttack, nextTurn,
 };

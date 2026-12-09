@@ -109,7 +109,7 @@ const listStatus = player => [
 
 const NEUTRAL_MODS = () => ({
   moveDelta: 0, dodgeDelta: 0, damageBonus: 0, critChance: 0, missChance: 0, magicResist: 0, damageResist: 0, // magicResist: fração do dano de magia que o dono não sofre
-  visionCap: Infinity, energyCostMult: 1,
+  visionCap: Infinity, energyCostMult: 1, magicPct: 0, // magicPct: fração a mais no dano das magias (itens)
   noMove: false, noAct: false, noReact: false, noDodge: false, noMagic: false, oneAction: false, skipTurn: false,
 });
 
@@ -152,7 +152,24 @@ function getMods(player) {
   }
   const blood = perksOf(player); // linhagem: casas e esquiva a mais
   mergeMods(total, { moveDelta: blood.move ?? 0, dodgeDelta: blood.dodge ?? 0 });
+  mergeMods(total, { moveDelta: player.gear?.move ?? 0, damageResist: player.gear?.damageResist ?? 0 }); // itens equipados
   return total;
+}
+
+// Arredonda para um inteiro; a parte quebrada vira a chance de arredondar para cima
+const chanceRound = value => Math.floor(value) + (Math.random() < value % 1 ? 1 : 0);
+
+// Valor com uma fração a mais (ou a menos). A sobra que não fecha um ponto vira chance, para o bônus nunca sumir no
+// arredondamento: 5 com +8% é 5, com 40% de chance de ser 6.
+const addPct = (value, pct) => (pct ? chanceRound(value * (1 + pct)) : value);
+
+// Fração que os itens de `user` somam a uma habilidade. `kind`: 'damage', 'heal' ou 'block'
+function itemPct(user, ability, kind) {
+  const gear = user.gear ?? {};
+  if (kind === 'heal') return gear.healPct ?? 0;
+  if (kind === 'block') return gear.blockPct ?? 0;
+  if (ability.magic || ability.grimoire) return (gear.magicPct ?? 0) + getMods(user).magicPct;
+  return gear.physicalPct ?? 0;
 }
 
 // Multiplicador de dano que o jogador sofre de um golpe de certo elemento (ex: Encharcado + relâmpago)
@@ -221,6 +238,8 @@ function applyEffect(player, id, { turns = 2, stacks = 1, power, elements, holds
 // Aplica os efeitos de uma habilidade. `hit` = o golpe acertou (efeitos em quem ataca valem sempre).
 function applyAbilityEffects(ability, source, target, { hit = true, defaultTo = 'enemy' } = {}) {
   const lines = [];
+  // `applyChance` (Faca Paralisadora): um sorteio só decide todos os efeitos da habilidade
+  if (ability.applyChance !== undefined && Math.random() >= ability.applyChance) return lines;
   for (const entry of ability.applies ?? []) {
     const to = entry.to ?? defaultTo;
     if (to === 'enemy' && !hit) continue;
@@ -251,7 +270,7 @@ function setActive(player, spec) {
 // `alsoActive`: uma segunda ativa ligada junto (ex: a Investida de Guepardo liga a própria aura e acende o Instinto Selvagem)
 // `caster`: quem lançou (o Reforço dele fortalece a ativa); por padrão, o próprio `player`.
 // Magias de Criação (veículos e objetos, ex: Carruagem de Aço) não crescem com atributo: a Criação só é requisito para aprender.
-const activeGrows = ability => ability.attribute !== 'magiaCriacao';
+const activeGrows = ability => ability.attribute !== 'magiaCriacao' && !ability.item; // itens também não crescem
 function applyAbilityActive(ability, player, caster = player) {
   const lines = [];
   const boost = spec => (activeGrows(ability) ? boostActive(spec, caster) : spec);
@@ -301,6 +320,13 @@ function endOfTurn(player) {
     if (mana > 0) { player.mana += mana; lines.push(`🧬 ${player.name} recuperou ${mana} de mana (${lineageOf(player).name}).`); }
     if (hp > 0) { player.hp += hp; lines.push(`🧬 ${player.name} recuperou ${hp} de vida (${lineageOf(player).name}).`); }
   }
+  // Itens equipados que devolvem mana ou vida a cada turno
+  if (player.hp > 0) {
+    const mana = Math.min(player.maxMana - player.mana, chanceRound(player.maxMana * (player.gear?.manaRegen ?? 0)));
+    const hp = Math.min(player.maxHp - player.hp, chanceRound(player.maxHp * (player.gear?.hpRegen ?? 0)));
+    if (mana > 0) { player.mana += mana; lines.push(`🎒 ${player.name} recuperou ${mana} de mana (equipamento).`); }
+    if (hp > 0) { player.hp += hp; lines.push(`🎒 ${player.name} recuperou ${hp} de vida (equipamento).`); }
+  }
   for (const [id, state] of Object.entries({ ...effectsOf(player) })) {
     const def = EFFECTS[id];
     if (def.dot) {
@@ -333,6 +359,7 @@ function endOfTurn(player) {
     if (a.turns <= 0) {
       removeActive(player, id);
       lines.push(`✔️ **${a.name}** de ${player.name} acabou.`);
+      if (a.then) lines.push(setActive(player, a.then)); // ex: a ressaca do Escorpião Mágico
     }
   }
   return { lines, defeated: player.hp === 0 };
@@ -349,5 +376,5 @@ function describeEffects(player) {
 
 module.exports = {
   EFFECTS, canReach, getEffect, emojiOf, listStatus, hasEffect, hasActive, getMods, vulnerability, applyEffect, applyAbilityEffects, boostEntry, boostActive,
-  setActive, applyAbilityActive, removeEffect, removeActive, clearDebuffs, onHit, endOfTurn, describeEffects,
+  setActive, applyAbilityActive, addPct, chanceRound, itemPct, removeEffect, removeActive, clearDebuffs, onHit, endOfTurn, describeEffects,
 };

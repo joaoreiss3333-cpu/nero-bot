@@ -4,6 +4,7 @@ const { grimoires, getGrimoire, RARITIES } = require('../combat/grimoires');
 const { cloversOf } = require('../combat/clovers');
 const lineage = require('../combat/lineages');
 const { CATEGORIES, RARITIES: ITEM_RARITIES, inventoryOf, getItem } = require('../combat/items');
+const { SLOTS, equippedOf, usesLeft } = require('../combat/equipment');
 const economy = require('../combat/economy');
 const crafting = require('../combat/crafting');
 const hunger = require('../combat/hunger');
@@ -297,12 +298,18 @@ function playerProfile(profile, user) {
 // Inventário do jogador, já agrupado por categoria (só as categorias com itens)
 function playerInventory(profile) {
   const entries = inventoryOf(profile);
+  const equipped = equippedOf(profile);
   return {
+    // Um espaço por tipo de equipamento; o do broche só aparece para quem tem varinha ou broche equipado
+    equipment: Object.entries(SLOTS)
+      .filter(([slot]) => slot !== 'broche' || equipped.broche || equipped.arma?.id === 'varinha')
+      .map(([slot, label]) => ({ slot, label, item: equipped[slot] ? publicItem(equipped[slot]) : null })),
     categories: Object.entries(CATEGORIES)
       .map(([id, c]) => ({
         id, name: c.name, emoji: c.emoji,
         items: entries.filter(e => e.item.category === id)
-          .map(({ item, qty }) => ({ id: item.id, name: item.name, emoji: item.emoji ?? null, description: item.description ?? '', rarity: item.rarity, rarityName: ITEM_RARITIES[item.rarity].name, rarityEmoji: ITEM_RARITIES[item.rarity].emoji, qty })),
+          .map(({ item, qty }) => ({ id: item.id, name: item.name, emoji: item.emoji ?? null, description: item.description ?? '', rarity: item.rarity, rarityName: ITEM_RARITIES[item.rarity].name, rarityEmoji: ITEM_RARITIES[item.rarity].emoji, qty,
+            equipped: equipped[item.slot]?.id === item.id, uses: item.uses ? usesLeft(profile, item.id) : null })),
       }))
       .filter(c => c.items.length),
     total: entries.reduce((s, e) => s + e.qty, 0),

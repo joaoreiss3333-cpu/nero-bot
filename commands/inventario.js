@@ -3,6 +3,7 @@ const { SlashCommandBuilder, MessageFlags, ContainerBuilder, TextDisplayBuilder,
 const { EMBED_COLOR } = require('../src/combat/config');
 const { getProfile } = require('../src/combat/profiles');
 const { CATEGORIES, RARITIES, inventoryOf } = require('../src/combat/items');
+const { equippedOf, usesLeft } = require('../src/combat/equipment');
 const { siteUrl } = require('../src/web/links');
 const { fmt, moneyOf } = require('../src/combat/economy');
 
@@ -16,6 +17,7 @@ module.exports = {
   async execute(interaction) {
     const profile = getProfile(interaction.user.id);
     const entries = inventoryOf(profile);
+    const equipped = new Set(Object.values(equippedOf(profile)).map(i => i.id));
     const name = profile.name ?? interaction.member?.displayName ?? interaction.user.displayName;
 
     const container = new ContainerBuilder()
@@ -32,7 +34,7 @@ module.exports = {
           .addSeparatorComponents(new SeparatorBuilder())
           .addTextDisplayComponents(text([
             `### ${cat.emoji} ${cat.name}`,
-            ...list.map(({ item, qty }) => `${item.emoji ?? '•'} **${item.name}** ×${qty} ${RARITIES[item.rarity].emoji}${item.description ? `\n-# ${item.description}` : ''}`),
+            ...list.map(({ item, qty }) => `${item.emoji ?? '•'} **${item.name}** ×${qty} ${RARITIES[item.rarity].emoji}${equipped.has(item.id) ? ' · **equipado**' : ''}${item.uses ? ` · ${usesLeft(profile, item.id)} uso(s)` : ''}${item.description ? `\n-# ${item.description}` : ''}`),
           ].join('\n')));
       }
       const total = entries.reduce((s, e) => s + e.qty, 0);

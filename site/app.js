@@ -226,7 +226,7 @@ async function pageGuide() {
          (maçã) ou se cozinha com <code>/criar</code>: ${foods.map(f => `${emojiImg(f.emoji)} ${esc(f.name)}`).join(', ')}.</p>`; })()],
     ['itens', 'Itens e fabricação', (() => { const w = g.world; const mi = w.craftMinInt;
       return `
-      <p>Itens vêm de três lugares: <b>coleta</b> no mundo aberto, <b>dungeons e missões</b> (em breve) e <b>fabricação</b> com <code>/criar</code>.
+      <p>Itens vêm de três lugares: <b>coleta</b> no mundo aberto, <b>dungeons e missões</b> (em breve) e <b>fabricação</b> com <code>/criar</code>. Equipe 1 arma, 1 acessório e o broche com <code>/equipar</code>; consumíveis são usados na batalha pelo <code>/habilidade</code>.
          Cada item tem uma raridade, e o que é mais raro exige mais <b>Inteligência</b> e ingredientes mais raros. A fabricação nunca falha: se você tem o que a receita pede, o item sai.</p>
       <table><tr><th>Raridade</th><th>Inteligência mínima</th></tr>
         ${g.rarities.length ? Object.entries(mi).map(([id, n]) => `<tr><td>${esc({ comum: 'Comum', incomum: 'Incomum', raro: 'Raro', epico: 'Épico', lendario: 'Lendário' }[id])}</td><td>${n}</td></tr>`).join('') : ''}</table>
@@ -730,19 +730,26 @@ async function pageInventario() {
   const head = bannerArt('b_inventario', 'Mochila do mago', 'Inventário', '',
     `<span class="pt-chip"><b>${inv.money}</b> ${emojiImg(inv.currency.emoji)} ${esc(inv.currency.name)}</span>` + (inv.total ? `<span class="pt-chip"><b>${inv.total}</b> ${inv.total === 1 ? 'item' : 'itens'}</span>` : ''));
   const hungerCard = `<div class="card hunger"><b>🍖 Fome:</b> ${esc(inv.hunger.state)} <span class="muted">· vida máxima ${inv.hunger.mult >= 1 ? '+' : ''}${Math.round((inv.hunger.mult - 1) * 100)}% nas batalhas</span><div class="bar"><i style="width:${inv.hunger.value}%"></i></div><small class="muted">${inv.hunger.value}/${inv.hunger.max} · coma com <code>/comer</code></small></div>`;
+  const gearCard = `<h2>Equipamento</h2><div class="card"><div class="gear">${inv.equipment.map(({ label, item }) => `
+    <div class="gear-slot${item ? '' : ' empty'}"${item ? ` title="${esc(item.description)}"` : ''}>
+      <small>${esc(label)}</small>
+      <span class="slot">${item ? `<span class="emoji">${emojiImg(item.emoji)}</span>` : ''}</span>
+      <b>${item ? esc(item.name) : 'Vazio'}</b>
+    </div>`).join('')}</div>
+    <p class="muted">Equipe pelo Discord com <code>/equipar</code> e tire com <code>/desequipar</code>.</p></div>`;
   if (!inv.categories.length) {
-    $app.innerHTML = `${head}
+    $app.innerHTML = `${head}${gearCard}
       <div class="card empty-state">${ICONS.bag}<h2>Inventário vazio</h2>
         <p class="muted">Você ainda não tem nenhum item. Os itens que você conseguir pelo caminho aparecem aqui
         (e no Discord, com <code>/inventario</code>).</p></div>${hungerCard}`;
     return;
   }
-  $app.innerHTML = `${head}${hungerCard}${inv.categories.map(c => `
+  $app.innerHTML = `${head}${gearCard}${hungerCard}${inv.categories.map(c => `
     <h2>${emojiImg(c.emoji)} ${esc(c.name)}</h2>
     <div class="card"><div class="items">${c.items.map(it => `
       <div class="item" title="${esc(it.description)}">
         <span class="slot">${it.emoji ? `<span class="emoji">${emojiImg(it.emoji)}</span>` : `<b>${esc(it.name[0])}</b>`}<span class="qty">×${it.qty}</span></span>
-        <span class="iname">${esc(it.name)} <small class="muted">· ${emojiImg(it.rarityEmoji)} ${esc(it.rarityName)}</small></span>
+        <span class="iname">${esc(it.name)} <small class="muted">· ${emojiImg(it.rarityEmoji)} ${esc(it.rarityName)}${it.equipped ? ' · <b>equipado</b>' : ''}${it.uses ? ` · ${it.uses} uso(s)` : ''}</small></span>
         ${it.description ? `<span class="idesc">${esc(it.description)}</span>` : ''}
       </div>`).join('')}</div></div>`).join('')}`;
 }

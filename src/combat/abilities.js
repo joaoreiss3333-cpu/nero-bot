@@ -94,6 +94,32 @@ const abilities = {
   esquiva: { id: 'esquiva', name: 'Esquiva', description: 'Reação: tenta sair do caminho e evitar todo o dano do ataque. A Destreza aumenta a chance. Só dá para usar uma vez por rodada.', type: 'reaction', kind: 'dodge', chance: 0.5, energyCost: 15, cooldown: 1, emoji: '💨' }, // 50% (+ Destreza) de evitar todo o dano
   bloqueio: { id: 'bloqueio', name: 'Bloqueio', description: 'Reação: segura o golpe e absorve parte do dano. A Resistência aumenta o quanto você absorve.', type: 'reaction', kind: 'block', absorb: [1, 2], attribute: 'resistencia', energyCost: 10, emoji: '🛡️' }, // absorve um valor sorteado (1-2) + Resistência × 0,5
 
+  // ---- Itens (equipment.js). `item`: de qual item vem; `consumes`: gasta um uso dele; `once`: uma vez por batalha ----
+  corte_katana: { id: 'corte_katana', item: 'katana', name: 'Corte de Katana', description: 'Um corte de katana, corpo a corpo. Usa Armas Brancas.', actionText: 'um Corte de Katana', type: 'attack', range: 1, damage: [4, 6], attribute: 'armasBrancas', energyCost: 16 },
+  bloqueio_katana: { id: 'bloqueio_katana', item: 'katana', name: 'Bloqueio de Katana', description: 'Reação: apara o golpe com a lâmina e segura 30% do dano.', type: 'reaction', kind: 'block', share: 0.3, energyCost: 12, emoji: '🗡️' },
+  golpe_faca: { id: 'golpe_faca', item: 'faca_paralisadora', name: 'Golpe Paralisador', description: 'Uma facada fraca, com 15% de chance de paralisar e envenenar.', actionText: 'um Golpe Paralisador', type: 'attack', range: 1, damage: [1, 3], attribute: 'armasBrancas', energyCost: 12, cooldown: 2,
+    applyChance: 0.15, applies: [{ effect: 'paralisado', turns: 1 }, { effect: 'envenenado', turns: 3 }] },
+  usar_bola_fumaca: { id: 'usar_bola_fumaca', item: 'bola_fumaca', consumes: true, once: true, name: 'Bola de Fumaça', description: 'Cega os inimigos a até 2 casas por 2 turnos.', type: 'bonus', usesAttack: true, energyCost: 0, area: { radius: 2 },
+    applies: [{ effect: 'cegueira', turns: 2, power: 0.25, to: 'enemy' }] },
+  usar_propriedades: { id: 'usar_propriedades', item: 'propriedades_especiais', consumes: true, once: true, name: 'Propriedades Especiais +α', description: '+20% no dano das magias por 3 turnos.', type: 'bonus', energyCost: 0,
+    active: { turns: 3, mods: { magicPct: 0.2 }, emoji: '🪡' } },
+  usar_escorpiao: { id: 'usar_escorpiao', item: 'escorpiao_magico', consumes: true, once: true, name: 'Escorpião Mágico', description: '+35% no dano das magias por 3 turnos; depois -15% por 2 turnos.', type: 'bonus', energyCost: 0,
+    active: { turns: 3, mods: { magicPct: 0.35 }, emoji: '🦂', then: { id: 'ressaca_escorpiao', name: 'Ressaca do Escorpião', emoji: '🦂', turns: 2, mods: { magicPct: -0.15 } } } },
+  usar_cabine_eilia: { id: 'usar_cabine_eilia', item: 'cabine_eilia', once: true, name: 'Cabine de Eilia', description: 'Cura 25% da vida sua ou de um aliado a até 2 casas.', type: 'bonus', energyCost: 0, allyRange: 2,
+    use(battle, user, target) {
+      const healed = Math.min(target.maxHp - target.hp, Math.round(target.maxHp * 0.25));
+      target.hp += healed;
+      return `🏥 A Cabine de Eilia cuidou de ${target.name}: ❤️ +${healed} de vida.`;
+    } },
+  usar_urna_sugadora: { id: 'usar_urna_sugadora', item: 'urna_sugadora', once: true, name: 'Urna Sugadora de Magia', description: 'Suga até 25% da mana de um inimigo a até 3 casas.', type: 'bonus', usesAttack: true, energyCost: 0, targetRange: 3,
+    canUse: (battle, user, foe) => (foe.mana > 0 ? null : `${foe.name} não tem mana para ser sugada.`),
+    use(battle, user, foe) {
+      const lost = Math.min(foe.mana, Math.round(foe.maxMana * 0.25));
+      foe.mana -= lost;
+      user.mana = Math.min(user.maxMana, user.mana + lost);
+      return `🏺 A urna de ${user.name} sugou **${lost}** de mana de ${foe.name}.`;
+    } },
+
   // ---- Grimório do Tempo ----
   // Grimório MÍTICO. Começa com magias mais fracas (Esferas, Raio Refletor, Deslocamento) antes das três fortes.
   // Árvore: Esferas do Tempo -> { Deslocamento Atemporal }, { Raio Refletor do Tempo -> Chrono Stasis -> Chrono Stasis Grigora

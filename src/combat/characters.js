@@ -9,6 +9,7 @@ const { cloversOf } = require('./clovers');
 const { effectiveAttrs, perksOf } = require('./lineages');
 const { maxHpMultiplier } = require('./hunger');
 
+const { gearOf } = require('./equipment');
 const DEFAULT_KIT = ['soco', 'chute', 'esquiva', 'bloqueio'];
 
 const kits = {
@@ -116,11 +117,14 @@ const getKit = userId => {
 // Tudo que a batalha precisa saber do personagem, calculado a partir da ficha
 function getCombatStats(userId) {
   const profile = getProfile(userId);
+  const gear = gearOf(profile);
   return {
+    gear: gear.bonus,
+    itemAbilities: gear.abilities,
     level: profile.level,
     attrs: effectiveAttrs(profile),
-    maxHp: Math.round(maxHp(profile.level) * maxHpMultiplier(profile)), // a fome muda a vida máxima (hunger.js)
-    maxMana: Math.round(maxMana(profile.level) * (1 + (perksOf(profile).manaMax ?? 0))),
+    maxHp: Math.round(maxHp(profile.level) * maxHpMultiplier(profile) * (1 + (gear.bonus.maxHpPct ?? 0))), // a fome muda a vida máxima (hunger.js)
+    maxMana: Math.round(maxMana(profile.level) * (1 + (perksOf(profile).manaMax ?? 0) + (gear.bonus.maxManaPct ?? 0))),
     lineage: profile.lineage ?? null,
     maxEnergy: maxEnergy(profile.level),
     speed: speed(profile),
