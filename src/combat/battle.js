@@ -488,22 +488,43 @@ function pushAway(battle, from, target, steps) {
   return [moved ? `💥 ${target.name} foi empurrado ${moved} casa(s) para trás.` : `💥 ${target.name} foi atingido, mas não tinha para onde recuar.`];
 }
 
+// Busca em largura: o menor caminho (casa a casa, sem diagonal) até uma posição colada em algum inimigo. Retorna { steps, foe } ou null.
+function pathToFoe(battle, summon, foes) {
+  const size = summon.size ?? 1;
+  const key = p => p.col + ',' + p.row;
+  const seen = new Map([[key(summon.pos), null]]);
+  const queue = [summon.pos];
+  while (queue.length) {
+    const cur = queue.shift();
+    const near = foes.find(f => summonDistance({ pos: cur, size }, f.pos) <= 1);
+    if (near) {
+      const steps = [];
+      for (let p = cur; seen.get(key(p)); p = seen.get(key(p))) steps.unshift(p);
+      return { steps, foe: near };
+    }
+    for (const { dc, dr } of Object.values(DIRECTIONS)) {
+      const next = { col: cur.col + dc, row: cur.row + dr };
+      if (seen.has(key(next)) || !fits(battle, next, size, summon)) continue;
+      seen.set(key(next), cur);
+      queue.push(next);
+    }
+  }
+  return null;
+}
+
 // No fim do turno do dono, cada clone anda até 2 casas rumo ao inimigo e, se ficar colado nele, ataca (sem reação).
 // Retorna { lines }.
 function runSummons(battle, owner) {
   const lines = [];
   for (const s of battle.summons.filter(x => x.ownerId === owner.id && !x.idle)) { // `idle` (Ilusões de Névoa): só fica parada, de isca
-    // Cada clone persegue o inimigo vivo mais próximo
-    const foe = enemiesOf(battle, owner).sort((a, b) => summonDistance(s, a.pos) - summonDistance(s, b.pos))[0];
-    if (!foe) break;
+    // Cada clone persegue o inimigo vivo mais próximo, contornando obstáculos (jogadores, outras invocações, bordas)
+    const foes = enemiesOf(battle, owner);
+    if (!foes.length) continue;
     const size = s.size ?? 1;
-    for (let i = 0; i < C.MOVES_PER_TURN && summonDistance(s, foe.pos) > 1; i++) {
-      const steps = Object.values(DIRECTIONS)
-        .map(({ dc, dr }) => ({ col: s.pos.col + dc, row: s.pos.row + dr }))
-        .filter(p => fits(battle, p, size, s))
-        .sort((a, b) => summonDistance({ pos: a, size }, foe.pos) - summonDistance({ pos: b, size }, foe.pos));
-      if (!steps.length || summonDistance({ pos: steps[0], size }, foe.pos) >= summonDistance(s, foe.pos)) break;
-      s.pos = steps[0];
+    let foe = foes.sort((x, y) => summonDistance(s, x.pos) - summonDistance(s, y.pos))[0];
+    if (summonDistance(s, foe.pos) > 1) {
+      const path = pathToFoe(battle, s, foes);
+      if (path) { for (const step of path.steps.slice(0, C.MOVES_PER_TURN)) s.pos = step; foe = path.foe; }
     }
     if (summonDistance(s, foe.pos) <= 1) {
       // `cleave` (golems de areia): o golpe pega todos os inimigos colados na invocação, não só o alvo
@@ -880,5 +901,5 @@ function nextTurn(battle) {
 
 module.exports = {
   lineageHit, createBattle, getBattle, inAnyBattle, endBattle, currentPlayer, enemiesOf, alliesOf, isAlive, winnerTeam, victoryText, collectFallen, needsTarget, findPlayer, abilitiesOf, abilityOf, ownedIds, abilityCost, resourceOf, resourceLabel, canAfford, spend, reactionBlock, clampMoves,
-  hpCostOf, pullTo, startDuel, planBonus, applyBonus, boostMovement, guardOptions, decoyFor, isOccupied, footprint, summonDistance, enemySummons, hitSummon, damageSummon, placePlayer, allPlaced, checkStep, movePlayer, startActions, resolveAttack, nextTurn,
+  hpCostOf, pullTo, startDuel, planBonus, applyBonus, boostMovement, guardOptions, decoyFor, isOccupied, footprint, summonDistance, enemySummons, hitSummon, damageSummon, runSummons, placePlayer, allPlaced, checkStep, movePlayer, startActions, resolveAttack, nextTurn,
 };
