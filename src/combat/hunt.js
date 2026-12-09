@@ -118,16 +118,15 @@ async function runNpcTurn(battle) {
   const mods = getMods(boar);
 
   if (!mods.noAct) {
-    // Chega perto: se a Investida está disponível, basta ficar a 3 casas; senão vai até colar
-    const wantDist = attacks.some(a => a.id === 'javali_investida' && usable(boar, a, 3)) ? 3 : 1;
-    while (battle.turn.phase === 'move' && battle.turn.movesLeft > 0 && distance(boar.pos, target.pos) > wantDist) {
+    // Anda até encostar no alvo: os golpes dele são todos corpo a corpo
+    while (battle.turn.phase === 'move' && battle.turn.movesLeft > 0 && distance(boar.pos, target.pos) > 1) {
       const best = nearestStep(battle, boar, target);
       if (!best || distance(best.step.dest, target.pos) >= distance(boar.pos, target.pos)) break;
       movePlayer(battle, boar, best.dir);
     }
     if (battle.turn.phase === 'move') startActions(battle);
     const dist = distance(boar.pos, target.pos);
-    const options = attacks.filter(a => usable(boar, a, dist)).sort((a, b) => (dist > 1 ? b.range - a.range : a.range - b.range));
+    const options = attacks.filter(a => usable(boar, a, dist)).sort((a, b) => b.damage[1] - a.damage[1]); // o mais forte que estiver sem recarga
     const attack = options[0];
     if (attack) {
       battle.turn.attacked = true;
