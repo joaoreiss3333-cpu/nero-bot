@@ -236,7 +236,7 @@ async function pageGuide() {
           <td>${r.ingredients.map(i => `${emojiImg(i.emoji)} ${esc(i.name)} ×${i.qty}`).join(', ')}</td><td>${r.minInt}+</td></tr>`).join('')}</table>
       <h3 style="margin-top:1.2em">Lojas e moedas</h3>
       <p>A moeda do jogo é a <b>${esc(w.currency.name)}</b> ${emojiImg(w.currency.emoji)}. Venda qualquer item com <code>/vender</code> (as lojas pagam ${Math.round(w.sellRate * 100)}% do valor)
-         e compre nas lojas do reino. Veja o que cada uma vende em <a href="#/loja">Lojas</a>.</p>`; })()],
+         e compre no Discord, com <code>/loja</code> e <code>/feira</code>, no canal de cada uma.</p>`; })()],
     ['efeitos', 'Efeitos', `
       <p>Efeitos negativos que as magias colocam no alvo. São os mesmos para todos os grimórios: cada magia escolhe quais
          aplica, por quantos turnos e com que força.</p>
@@ -704,23 +704,12 @@ const emojiKey = e => [...e].map(c => c.codePointAt(0).toString(16)).filter(h =>
 const emojiImg = e => (e ? `<img class="emoji-img" src="/img/emojis/${emojiKey(e)}.png" alt="${esc(e)}" onerror="this.replaceWith(document.createTextNode(this.alt))">` : '');
 
 // ================= Loja =================
-async function pageLoja() {
-  const shops = await api('/api/lojas');
+// Reservada para os preços das moedas pagas do servidor (as lojas de itens do jogo ficam só no Discord)
+function pageLoja() {
   $app.innerHTML = `
-    ${bannerArt('b_loja', 'Comércio do reino', 'Lojas', 'Compre no Discord, no canal de cada loja. Para vender, use /vender em qualquer lugar.')}
-    ${shops.map(s => `
-      <h2>${emojiImg(s.emoji)} ${esc(s.name)}</h2>
-      <div class="card shop">
-        <div class="vendor"><span class="vendor-face">${emojiImg(s.vendor.emoji)}</span>
-          <div><b>${esc(s.vendor.name)}</b><p class="muted">“${esc(s.vendor.greeting)}”</p>
-          <p class="muted">No Discord: canal <b>#${esc(s.place)}</b>, comando <code>/${esc(s.id)}</code>.</p></div></div>
-        <div class="items">${s.items.map(it => `
-          <div class="item" title="${esc(it.description)}">
-            <span class="slot"><span class="emoji">${emojiImg(it.emoji)}</span><span class="qty">${it.value} ${emojiImg('🪙')}</span></span>
-            <span class="iname">${esc(it.name)} <small class="muted">· ${emojiImg(it.rarityEmoji)} ${esc(it.rarityName)}</small></span>
-            <span class="idesc">${esc(it.description)}${it.hunger ? ` Sacia ${it.hunger} de fome.` : ''}</span>
-          </div>`).join('')}</div>
-      </div>`).join('')}`;
+    ${bannerArt('b_loja', 'Moedas do servidor', 'Loja', '')}
+    <div class="card empty-state"><h2>Em breve</h2>
+      <p class="muted">Os preços das moedas do servidor vão aparecer aqui.</p></div>`;
 }
 
 // ================= Inventário =================
