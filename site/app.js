@@ -118,7 +118,18 @@ function pageHome() {
 }
 
 // ================= Guia =================
-async function pageGuide() {
+// Capítulos do guia: [título, o que tem dentro, [seção, resumo]...]
+const GUIDE_CHAPTERS = [
+  ['Primeiros passos', [['comecar', 'Da ficha à primeira batalha'], ['progressao', 'Níveis, XP, vida e mana'], ['atributos', 'O que cada ponto faz']]],
+  ['Batalha', [['combate', 'Turnos, ações e golpes básicos'], ['efeitos', 'Debuffs e magias ativas'], ['parties', 'Lutar em grupo']]],
+  ['Seu mago', [['grimorios', 'Cerimônia, raridades e trevos'], ['linhagens', 'Sangue, vantagens e afinidade']]],
+  ['Mundo', [['mundo', 'Coleta, pesca e caça'], ['fome', 'Saciedade e comida'], ['itens', 'Raridades, receitas e moedas']]],
+];
+
+// Tabela longa que começa fechada, para a seção não virar um paredão
+const fold = (title, body) => `<details class="fold"><summary>${title}</summary>${body}</details>`;
+
+async function pageGuide(current) {
   const g = await api('/api/guia');
   const steps = s => s.map(([lvl, v]) => `nível ${lvl}+: <b>${v}</b>`).join(' · ');
   const basic = g.basics.map(a => `<tr><td><b>${esc(a.name)}</b></td><td>${esc(a.typeLabel)}</td>
@@ -138,11 +149,11 @@ async function pageGuide() {
          (você começa com ${g.startingPoints}) e <b>${g.magicPointsPerLevel}</b> de atributo mágico (começa com ${g.magicStartingPoints}).
          Os pontos mágicos ficam guardados até você receber o grimório na cerimônia. Você ganha <b>${g.skillPointsStart}</b> ponto de habilidade no nível 1
          e mais <b>1 a cada ${g.skillPointsEvery} níveis</b>: não dá para comprar uma árvore inteira, então escolha um caminho.</p>
-      <table><tr><th>Nível</th><th>XP para o próximo</th></tr>
-        ${g.xpTable.map(r => `<tr><td>${r.level}</td><td>${r.xp.toLocaleString('pt-BR')}</td></tr>`).join('')}</table>
       <h3 style="margin-top:1.2em">Vida, mana e energia</h3>
       <p>Vida: <b>${g.hp.base}</b> no nível 1, +<b>${g.hp.perLevel}</b> por nível.<br>
-         Mana: ${steps(g.manaSteps)}<br>Energia: ${steps(g.energySteps)}</p>`],
+         Mana: ${steps(g.manaSteps)}<br>Energia: ${steps(g.energySteps)}</p>
+      ${fold('Tabela de XP por nível', `<table><tr><th>Nível</th><th>XP para o próximo</th></tr>
+        ${g.xpTable.map(r => `<tr><td>${r.level}</td><td>${r.xp.toLocaleString('pt-BR')}</td></tr>`).join('')}</table>`)}`],
     ['atributos', 'Atributos', (() => { const pct = (v, d = 0) => `${(v * 100).toFixed(d).replace('.', ',')}%`; const dexAt = d => g.dodge.max * d / (d + g.dodge.half); return `
       <p>Cada atributo vai até <b>${g.attributeCap}</b>. Os <b>físicos</b> aparecem no perfil do personagem e os <b>mágicos</b>
          na página do grimório (botão <b>Grimório</b> no <code>/perfil</code>). Cada grupo tem os próprios pontos.</p>
@@ -152,7 +163,7 @@ async function pageGuide() {
           30 pontos = +${pct(dexAt(30))}, 60 = +${pct(dexAt(60))}, 100 = +${pct(dexAt(100))}. A chance de esquiva nunca passa de <b>${pct(g.dodge.cap)}</b>.</td></tr>
         <tr><td><b>Resistência</b></td><td>Corta <b>${pct(g.resistPerPoint, 2)}</b> de qualquer golpe por ponto (100 pontos = ${pct(g.resistPerPoint * 100)}) e aumenta o Bloqueio.
           Somada às proteções das magias, a redução vai até ${pct(g.resistCap)}.</td></tr>
-        <tr><td><b>Inteligência</b></td><td>Fabricação de itens: quanto mais raro o item, mais Inteligência a receita exige (veja <a href="#/guia" data-jump="itens">Itens e fabricação</a>).</td></tr>
+        <tr><td><b>Inteligência</b></td><td>Fabricação de itens: quanto mais raro o item, mais Inteligência a receita exige (veja <a href="#/guia/itens">Itens e fabricação</a>).</td></tr>
         <tr><td><b>Armas Brancas</b></td><td>Dano com armas e magias de espada (em breve).</td></tr>
       </table>
       <table style="margin-top:1em"><tr><th>Atributo mágico</th><th>O que faz</th></tr>
@@ -230,10 +241,9 @@ async function pageGuide() {
          Cada item tem uma raridade, e o que é mais raro exige mais <b>Inteligência</b> e ingredientes mais raros. A fabricação nunca falha: se você tem o que a receita pede, o item sai.</p>
       <table><tr><th>Raridade</th><th>Inteligência mínima</th></tr>
         ${g.rarities.length ? Object.entries(mi).map(([id, n]) => `<tr><td>${esc({ comum: 'Comum', incomum: 'Incomum', raro: 'Raro', epico: 'Épico', lendario: 'Lendário' }[id])}</td><td>${n}</td></tr>`).join('') : ''}</table>
-      <h3 style="margin-top:1.2em">Receitas</h3>
-      <table><tr><th>Item</th><th>Ingredientes</th><th>Inteligência</th></tr>
+      ${fold(`Receitas (${w.recipes.length})`, `<table><tr><th>Item</th><th>Ingredientes</th><th>Inteligência</th></tr>
         ${w.recipes.map(r => `<tr><td>${emojiImg(r.item.emoji)} <b>${esc(r.item.name)}</b>${r.qty > 1 ? ` ×${r.qty}` : ''} <small class="muted">· ${esc(r.item.rarityName)}</small></td>
-          <td>${r.ingredients.map(i => `${emojiImg(i.emoji)} ${esc(i.name)} ×${i.qty}`).join(', ')}</td><td>${r.minInt}+</td></tr>`).join('')}</table>
+          <td>${r.ingredients.map(i => `${emojiImg(i.emoji)} ${esc(i.name)} ×${i.qty}`).join(', ')}</td><td>${r.minInt}+</td></tr>`).join('')}</table>`)}
       <h3 style="margin-top:1.2em">Lojas e moedas</h3>
       <p>A moeda do jogo é a <b>${esc(w.currency.name)}</b> ${emojiImg(w.currency.emoji)}. Venda qualquer item com <code>/vender</code> (as lojas pagam ${Math.round(w.sellRate * 100)}% do valor)
          e compre no Discord, com <code>/loja</code> e <code>/feira</code>, no canal de cada uma.</p>`; })()],
@@ -249,16 +259,34 @@ async function pageGuide() {
       <p>Monte um grupo de até <b>${g.partyMaxSize}</b> jogadores com <code>/party criar</code> e <code>/party convidar</code>.
          Em party, o líder desafia e todos lutam juntos. O mapa cresce com o número de jogadores.</p>`],
   ];
+  const byId = Object.fromEntries(sections.map(([id, title, body]) => [id, { id, title, body }]));
+  const art = id => `--art:url('/img/g_${id}.jpg')`;
+  const order = GUIDE_CHAPTERS.flatMap(([, list]) => list.map(([id]) => id));
+  const section = byId[current];
+
+  if (!section) {
+    $app.innerHTML = `
+      ${bannerArt('b_estante', 'Manual do cavaleiro mágico', 'Guia', 'Escolha um assunto. Se você acabou de chegar, comece pelo primeiro.')}
+      ${GUIDE_CHAPTERS.map(([chapter, list]) => `
+        <h2 class="chapter">${chapter}</h2>
+        <div class="topics">${list.map(([id, summary]) => `
+          <a class="topic" href="#/guia/${id}" style="${art(id)}">
+            <span><b>${byId[id].title}</b><small>${summary}</small></span></a>`).join('')}</div>`).join('')}`;
+    return;
+  }
+
+  const i = order.indexOf(section.id);
+  const step = (id, label, cls) => (id ? `<a class="btn ${cls}" href="#/guia/${id}">${label.replace('*', byId[id].title)}</a>` : '<span></span>');
   $app.innerHTML = `
-    ${bannerArt('b_estante', 'Manual do cavaleiro mágico', 'Guia', 'Tudo o que você precisa saber para lutar, evoluir e montar o seu grimório.')}
     <div class="guide">
-      <nav class="toc">${sections.map(([id, t]) => `<a href="#/guia" data-jump="${id}">${t}</a>`).join('')}</nav>
-      <div>${sections.map(([id, t, body]) => `<section id="g-${id}" class="card"><div class="sec-art" style="--art:url('/img/${({ mundo: 'g_comecar.jpg', fome: 'b_inventario.jpg', itens: 'b_loja.jpg' })[id] ?? `g_${id}.jpg`}')"><h2>${t}</h2></div>${body}</section>`).join('')}</div>
+      <nav class="toc"><a class="back" href="#/guia">← Todos os assuntos</a>${GUIDE_CHAPTERS.map(([chapter, list]) => `
+        <span class="toc-group">${chapter}</span>
+        ${list.map(([id]) => `<a href="#/guia/${id}"${id === section.id ? ' class="active" aria-current="page"' : ''}>${byId[id].title}</a>`).join('')}`).join('')}</nav>
+      <div>
+        <section class="card"><div class="sec-art" style="${art(section.id)}"><h2>${section.title}</h2></div>${section.body}</section>
+        <div class="guide-steps">${step(order[i - 1], '← *', '')}${step(order[i + 1], '* →', 'primary')}</div>
+      </div>
     </div>`;
-  $app.querySelectorAll('[data-jump]').forEach(a => a.onclick = e => {
-    e.preventDefault();
-    document.getElementById(`g-${a.dataset.jump}`).scrollIntoView({ behavior: 'smooth' });
-  });
 }
 
 // ================= Grimórios =================
