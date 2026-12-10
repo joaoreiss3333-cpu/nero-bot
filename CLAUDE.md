@@ -8,6 +8,7 @@ Converse em português, de forma simples: quem programa aqui está aprendendo.
 - `commands/`: um arquivo por comando.
 - `src/combat/`: regras do jogo (magias em `abilities.js`, números em `config.js`, batalha em `battle.js`).
 - `src/web/` e `site/`: o site. `assets/`: imagens e GIFs.
+- `src/merits/`, `commands/esquadrao.js` (jogadores) e `commands/estrelas.js` (staff): Estrelas dos Esquadrões (guia em `docs/estrelas.md`).
 - `data/` (fichas dos jogadores) e `.env` (senhas) ficam fora do Git. Nunca faça commit deles nem mostre o token. O repositório é público.
 
 ## Rodar

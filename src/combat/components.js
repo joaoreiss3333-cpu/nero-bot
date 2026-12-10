@@ -15,6 +15,8 @@ async function handleComponent(interaction) {
   if (id.startsWith('sp:')) return require('./spinConfirm').handleSpinButton(interaction); // aviso antes dos spins
   if (id.startsWith('pf:')) return require('../../commands/perfil').handleProfileButton(interaction); // páginas do /perfil
   if (id.startsWith('sh:')) return require('./shopView').handleShopButton(interaction); // vitrines das lojas
+  if (id.startsWith('mr:')) return require('../merits/view').handleMeritButton(interaction); // telas do /esquadrao
+  if (id.startsWith('mc:')) return require('../../commands/estrelas').handleMeritConfirm(interaction); // confirmações da staff
   if (interaction.isButton()) return handleButton(interaction);
 }
 
