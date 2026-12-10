@@ -47,5 +47,10 @@ Para mudar: `/estrelas configurar valor atividade minimo [maximo]`.
 - O ranking histórico soma todas as temporadas e nunca é zerado.
 - O total pode ficar negativo (como os Touros Negros no começo da história): `remover` pode passar de zero.
 
+## Emblemas
+A página de cada esquadrão mostra o emblema de `assets/esquadroes/<id>.png` (ex.: `touros_negros.png`, `reis_leoes_carmesins.png`).
+Essa pasta fica **fora do Git** (são artes do anime e o repositório é público): os arquivos são copiados à mão para o
+computador que hospeda o bot. Sem a imagem, aparece o ícone do cargo no Discord, se houver.
+
 ## Onde ficam os dados
 `data/meritos.json` (fora do Git). O placar é sempre a soma dos registros, então o ranking e o histórico nunca ficam diferentes.
