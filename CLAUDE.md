@@ -1,0 +1,43 @@
+# Nero Bot
+
+Bot de RPG para Discord inspirado em Black Clover, com um site que sobe junto (localhost:3000). Node.js + discord.js.
+Converse em português, de forma simples: quem programa aqui está aprendendo.
+
+## Onde fica cada coisa
+- `index.js`: liga o bot e o site. `deploy-commands.js`: registra os comandos no Discord. `atualizador.js`: mantém o bot oficial atualizado.
+- `commands/`: um arquivo por comando.
+- `src/combat/`: regras do jogo (magias em `abilities.js`, números em `config.js`, batalha em `battle.js`).
+- `src/web/` e `site/`: o site. `assets/`: imagens e GIFs.
+- `data/` (fichas dos jogadores) e `.env` (senhas) ficam fora do Git. Nunca faça commit deles nem mostre o token. O repositório é público.
+
+## Rodar
+- O bot oficial roda só no computador de João, com `npm run auto` (`atualizador.js`): ele puxa a `main`, reinicia o bot e volta atrás se a versão nova não ligar.
+- No computador de João, para "ligar o bot", rode `npm run auto` direto em segundo plano, sem explorar o projeto antes, e espere a linha "Online como ...".
+- Nos outros computadores, **não ligue o bot** (`npm start`, `npm run auto`) nem rode `npm run deploy`: duas cópias no mesmo token quebram os comandos. O atualizador registra os comandos sozinho.
+
+## Trabalho em grupo
+- Antes de começar, atualize a `main` (`git pull`).
+- Não há bot de teste: o que for enviado para a `main` vai direto para os jogadores em cerca de um minuto. Só faça commit e push quando a pessoa pedir para enviar.
+- Antes de enviar, confira que o código carrega: `node -e "require('fs').readdirSync('commands').forEach(f=>require('./commands/'+f))"`. Teste a regra que mudou com um script curto sempre que der.
+- Se o push for recusado, junte as novidades (`git pull --rebase`) e confira de novo. Nunca use `push --force`.
+- Para desfazer algo que já foi enviado, use `git revert`.
+- Mudança no formato das fichas precisa continuar lendo as fichas antigas.
+- Não invente sistemas que ainda não foram definidos (traços, especial de demônio do trevo de 5 folhas, roupas, lojas novas, coleta em canais sem tabela). Pergunte.
+
+## Regras do jogo
+- **Descrição de magia** (`description`): 1 a 2 frases, um resumo do texto de história que a pessoa mandou + o que a magia faz. Sem o texto, peça; não invente história.
+- **Ação bônus é suplementar** (cura, buff, teleporte próprio, suporte). Magia que fere, prende ou empurra o inimigo gasta o ataque (`usesAttack: true`). Exceção: invocações são bônus.
+- **Invocações** têm vida e ficam até serem destruídas. Tamanho segue o texto: normal 1×1, grande 2×2, gigante 3×3 (`summon.size`). Cada uma tem ícone em `assets/summons`.
+- **Transporte** (veículo, nuvem, montaria) é magia ativa com casas extras por alguns turnos (`active: { turns, mods: { moveDelta } }`), não teleporte.
+- **Efeitos** são poucos e genéricos (só debuffs). Buff é magia ativa (`active` / `requiresActive`), único de cada magia.
+- **Atributo da magia** (`attribute`, um só): dano puro `magiaAtaque`; prender/travar, mesmo com dano, `magiaRestricao`; dano por turno `magiaMaldicao`; invocação, objeto ou veículo `magiaCriacao`; buff no corpo ou teleporte `magiaReforco`; cura/mana `magiaCura`; bloqueio, captura ou reflexo `magiaDefesa`; esquivas sem atributo.
+- **Atributos crescem a cada ponto.** Sem degraus do tipo "a partir de 60 pontos". Valor inteiro (turnos, quantidade) vira chance que cresce.
+- **Força** só aumenta o dano de golpes físicos (`attribute: 'forca'`). Armas Brancas vale para armas.
+- **Árvore do grimório:** 8 a 11 nós (magias + ranks). Com 7 magias ou mais, sem ranks. Antes de tirar um rank, confira se alguém já comprou.
+- **Itens** são só um algo a mais, em %, nunca em pontos nem muito fortes.
+- **Balanceamento** fica para uma revisão geral. Os números novos são provisórios; avise em uma linha só se algo estiver muito fora.
+
+## Arte
+- GIF novo: confira o tamanho antes de copiar para `assets/gifs`. O Discord limita a 10 MB.
+- Emoji padrão novo no código precisa de um desenho em `assets/emojis`. Magia nova pode precisar de ícone em `site/img/magias/<id>.png`.
+- Os geradores de arte ficam no computador de João. Se faltar arte, avise a pessoa para pedir a João.
