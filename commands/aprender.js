@@ -11,7 +11,7 @@ const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V'];
 module.exports = {
   data: new SlashCommandBuilder()
     .setName('aprender')
-    .setDescription('Aprende uma magia do seu grimório (ou sobe o rank dela) com pontos de habilidade')
+    .setDescription('Aprende uma magia do seu grimório (ou evolui o rank dela) com pontos de habilidade')
     .addStringOption(o => o.setName('magia').setDescription('Qual magia aprender ou evoluir').setRequired(true).setAutocomplete(true)),
 
   async autocomplete(interaction) {
