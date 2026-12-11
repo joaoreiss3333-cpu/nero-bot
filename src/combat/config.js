@@ -88,6 +88,8 @@ module.exports = {
   CRIT_CHANCE_BASE: 0.05,         // chance base de crítico em todo ataque (efeitos como Brilho Estelar somam)
   CRIT_MULTIPLIER: 1.5,           // o crítico multiplica o dano por isso
   ENERGY_REGEN_PER_TURN: 0,       // energia recuperada no início de cada turno (0 = não recupera)
+  // Botão "Recuperar" da batalha: gasta o turno inteiro e devolve essa fração da mana e da energia máximas
+  RECOVER: { mana: 0.4, energy: 0.4 },
   PARTY_MAX_SIZE: 4,              // jogadores por party (o mapa cresce junto: ver gridSizeFor)
   PARTY_INVITE_TIMEOUT_MS: 120_000, // tempo para aceitar o convite de party
   ACTION_TIMEOUT_MS: 60_000,      // tempo para o defensor escolher a reação
@@ -125,4 +127,36 @@ module.exports = {
     feira: '1579951702491136130', loja: '1579951915901390980',
   },
   CRAFT_MIN_INT: { comum: 0, incomum: 10, raro: 30, epico: 55, lendario: 80 },
+  // ---- Masmorras (src/dungeon). Números provisórios (revisão geral depois) ----
+  DUNGEON: {
+    LOBBY_MS: 5 * 60_000,          // tempo para o grupo se formar
+    VOTE_MS: 90_000,               // tempo para o grupo escolher uma porta ou opção
+    TURN_MS: 3 * 60_000,           // turno de batalha sem agir é pulado
+    MAX_IDLE: 3,                   // tantas vezes seguidas sem ninguém responder: a expedição é abandonada
+    NPC_DELAY_MS: 2_000,           // pausa antes de cada criatura agir
+    CLOSE_MS: 30_000,              // depois do resumo final, o tópico da expedição se fecha
+    FALLEN_SHARE: 0.5,             // quem caiu em alguma luta leva essa fração das recompensas
+    REVIVE_HP: 0.25,               // quem caiu levanta com essa fração da vida quando o grupo vence
+    AFTER_FIGHT: { mana: 0.25, energy: 0.5 },  // fôlego depois de cada luta (a vida não volta)
+    REST: { hp: 0.4, mana: 0.4, energy: 0.6 }, // sala de descanso
+    // XP: cada luta vale um peso (inimigo mais forte, peso maior). Uma expedição de peso 1 dá, de cada jogador, essa
+    // fração do XP que falta para o nível seguinte: [a partir do nível, fração]. Com 1 por dia, o nível 50 sai em ~3 meses.
+    XP_WEIGHT: { combate: 0.15, elite: 0.3, mimico: 0.15, boss: 0.45 },
+    XP_LEVEL_SHARE: [[1, 1.5], [6, 0.8], [11, 0.45]],
+    // Força das criaturas, em fração da vida de um jogador do nível da masmorra
+    ENEMY: {
+      combate: { hp: 0.34, hit: 0.065, hpPerExtra: 0 },
+      elite: { hp: 0.75, hit: 0.1, hpPerExtra: 0.5 },
+      mimico: { hp: 0.7, hit: 0.09, hpPerExtra: 0.5 },
+      boss: { hp: 1.2, hit: 0.1, hpPerExtra: 0.85 },
+    },
+    SOLO: { hp: 0.8, hit: 0.75 },    // quem explora sozinho enfrenta criaturas mais fracas
+    // Cada explorador a mais deixa TODAS as criaturas mais fortes (soma sobre a vida e o dano de quem vai sozinho)
+    PER_EXTRA: { hp: 0.1, hit: 0.06 },
+    // A vida do jogador cresce mais rápido que o dano dele, então em nível alto as criaturas ficam um pouco mais fracas:
+    // multiplicador = 1 - EASE.perLevel × (nível - 3), nunca abaixo de EASE.min
+    EASE: { perLevel: 0.012, min: 0.5 },
+    // Fuga: só quem lidera tenta, gastando o turno. Chance = base + o que a Destreza média do grupo rende (sobe a cada ponto).
+    FLEE: { base: 0.2, max: 0.6, boss: 0.5 }, // no chefe a chance é a metade
+  },
 };

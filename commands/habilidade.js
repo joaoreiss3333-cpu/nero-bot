@@ -64,6 +64,10 @@ module.exports = {
     .addStringOption(o => o
       .setName('invocacao')
       .setDescription('Atacar uma invocação inimiga no lugar de um jogador (só ataques)')
+      .setAutocomplete(true))
+    .addStringOption(o => o
+      .setName('inimigo')
+      .setDescription('Masmorras e caçada: qual criatura atacar')
       .setAutocomplete(true)),
 
   // Lista as habilidades de ataque/bônus do personagem do jogador (ou, na opção `copiar`, as magias do inimigo)
@@ -76,6 +80,13 @@ module.exports = {
       const choices = (me ? enemySummons(battle, me) : [])
         .filter(s => s.name.toLowerCase().includes(focused))
         .map(s => ({ name: `${s.emoji ?? '👥'} ${s.name} (❤️ ${s.hp}/${s.maxHp}, a ${summonDistance(s, me.pos)} casa(s))`.slice(0, 100), value: s.id }));
+      return interaction.respond(choices.slice(0, 25));
+    }
+    if (interaction.options.getFocused(true).name === 'inimigo') {
+      const focused = interaction.options.getFocused().toLowerCase();
+      const choices = (me ? enemiesOf(battle, me).filter(e => e.npc) : [])
+        .filter(e => e.name.toLowerCase().includes(focused))
+        .map(e => ({ name: `${e.name} (❤️ ${e.hp}/${e.maxHp}, a ${distance(me.pos, e.pos)} casa(s))`.slice(0, 100), value: e.id }));
       return interaction.respond(choices.slice(0, 25));
     }
     const ids = me ? ownedIds(me) : getKit(interaction.user.id); // na batalha, inclui as magias copiadas
@@ -98,6 +109,7 @@ module.exports = {
     if (!me) return fail(interaction, 'Você não está nessa batalha.');
     if (battle.phase !== 'combat') return fail(interaction, 'A batalha ainda não começou. Escolha seu setor inicial no painel.');
     if (currentPlayer(battle).id !== me.id) return fail(interaction, 'Não é o seu turno.');
+    if (battle.dungeon) require('../src/dungeon/run').awake(battle);
     if (battle.pending) return fail(interaction, 'Aguarde a reação do oponente.');
     if (battle.turn.phase !== 'action') {
       return fail(interaction, 'Primeiro faça sua movimentação: use as setas e depois clique em **Ir para as ações**.');
@@ -160,16 +172,25 @@ module.exports = {
       const picked = interaction.options.getUser('alvo');
       // `targetsAllies` (Captura de Fumaça): o alvo também pode ser um aliado
       const allies = ability.targetsAllies ? battle.players.filter(p => p !== me && p.team === me.team && p.hp > 0 && canReach(me, p)) : [];
-      if (picked) {
+      const creature = interaction.options.getString('inimigo');
+      // Sem escolher: se só uma criatura está ao alcance, é nela
+      const reach = ability.range ?? ability.targetRange;
+      const near = reach === undefined ? [] : enemies.filter(e => e.npc && distance(me.pos, e.pos) <= reach);
+      if (creature) {
+        foe = enemies.find(e => e.id === creature);
+        if (!foe) return fail(interaction, 'Essa criatura não está mais de pé. Escolha outra na opção `inimigo`.');
+      } else if (picked) {
         foe = [...enemies, ...allies].find(e => e.id === picked.id);
         if (!foe && findPlayer(battle, picked.id) && !canReach(me, findPlayer(battle, picked.id))) return fail(interaction, 'A **Corrente de Almas** isola esse duelo: você não alcança esse jogador agora.');
         if (!foe) return fail(interaction, ability.targetsAllies ? 'O alvo precisa ser um aliado ou inimigo que ainda está de pé na batalha.' : 'O alvo precisa ser um inimigo que ainda está de pé na batalha.');
       } else if (enemies.length === 1) {
         foe = enemies[0];
+      } else if (near.length === 1) {
+        foe = near[0];
       } else if (!enemies.length) {
         return fail(interaction, 'Os inimigos estão presos num **Duelo da Corrente de Almas**: você não consegue alcançá-los.');
       } else {
-        return fail(interaction, `Há mais de um inimigo: escolha em quem usar **${ability.name}** na opção \`alvo\`.`);
+        return fail(interaction, `Há mais de um inimigo: escolha em quem usar **${ability.name}** na opção \`${enemies.some(e => e.npc) ? 'inimigo' : 'alvo'}\`.`);
       }
     }
 

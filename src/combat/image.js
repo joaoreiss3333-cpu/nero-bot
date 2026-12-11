@@ -45,8 +45,8 @@ const cellCenter = (L, pos) => {
 // Terreno (a arte da arena; sem o arquivo, um gramado gerado) + grade, com ou sem a coordenada em cada casa.
 // Cada combinação de tamanho/coordenadas é desenhada uma vez só.
 const backgroundCache = new Map();
-function background(L, withLabels, art) {
-  const key = `${L.cols}x${L.rows}:${withLabels}:${!!art}`;
+function background(L, withLabels, art, artName = '') {
+  const key = `${L.cols}x${L.rows}:${withLabels}:${!!art}:${artName}`;
   if (backgroundCache.has(key)) return backgroundCache.get(key);
 
   const canvas = createCanvas(px(L.mapW), px(L.mapH));
@@ -700,13 +700,33 @@ function drawPanel(ctx, battle, art, icons) {
 }
 
 
+const files = new Map(); // caminho -> Promise<Image | null>
+function loadFile(file) {
+  if (!files.has(file)) files.set(file, loadImage(file).catch(() => null));
+  return files.get(file);
+}
+
+// Criaturas repetidas ("Morcego 1", "Morcego 2") levam o número no canto da casa, para saber quem é quem
+function drawNumber(ctx, L, p) {
+  const number = / (\d+)$/.exec(p.name)?.[1];
+  if (!number) return;
+  const r = Math.max(9, L.cellW * 0.17);
+  const x = p.pos.col * L.cellW + r + 1, y = p.pos.row * L.cellH + r + 1;
+  ctx.fillStyle = INK;
+  ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = GOLD; ctx.lineWidth = 2; ctx.stroke();
+  inkText(ctx, number, x, y + 1, { size: Math.round(r * 1.5), width: 0, align: 'center' });
+}
+
 // Imagem 1: o mapa com os jogadores. Retorna um Buffer JPEG.
 async function renderMapImage(battle) {
   const L = layoutOf(battle);
   const canvas = createCanvas(px(L.mapW), px(L.mapH));
   const ctx = canvas.getContext('2d');
   // As coordenadas só aparecem na hora de escolher o setor inicial; depois somem
-  ctx.drawImage(background(L, battle.phase === 'placement', await loadArt('battle_map')), 0, 0);
+  const mapArt = battle.dungeon?.mapArt; // cada masmorra tem o próprio chão
+  const ground = (mapArt && await loadFile(mapArt)) || await loadArt('battle_map');
+  ctx.drawImage(background(L, battle.phase === 'placement', ground, mapArt), 0, 0);
   ctx.scale(SCALE, SCALE);
   ctx.imageSmoothingQuality = 'high'; // reduz retratos e ícones sem serrilhar
 
@@ -748,7 +768,7 @@ async function renderMapImage(battle) {
     // A cor do anel é a do time (azul/vermelho); quem caiu sai do mapa
     for (const p of battle.players.filter(q => q.hp > 0)) {
       drawToken(ctx, L, p, p.team, !battle.over && p === cur);
-      if (p.npc) drawSummonHp(ctx, L, p);
+      if (p.npc) { drawSummonHp(ctx, L, p); drawNumber(ctx, L, p); }
     }
   }
 

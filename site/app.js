@@ -191,6 +191,7 @@ async function pageGuide(current) {
         <li><b>Ação bônus</b>: uma por turno, acontece na hora (portais, curas, magias ativas...).</li>
         <li><b>Reação</b>: usada quando você é atacado (esquiva, bloqueio, capturas de magia...).</li>
       </ul>
+      <p>Sem mana ou energia? O botão <b>Recuperar</b> gasta o turno inteiro (sem andar nem agir) e devolve parte das duas.</p>
       <p>Ataques gastam energia (golpes físicos) ou mana (magias). Todo ataque tem <b>${pct(g.critChance)}</b> de chance de crítico,
          que multiplica o dano por <b>${g.critMultiplier}</b>.</p>
       <h3>Habilidades de todo mundo</h3>

@@ -53,6 +53,8 @@ module.exports = {
     // encerrar
     if (battle) {
       if (!battle.players.some(p => p.id === interaction.user.id)) return fail(interaction, 'Só os participantes podem encerrar a batalha.');
+      // Na masmorra não dá para encerrar no meio: só tentando fugir (botão Fugir, de quem lidera)
+      if (battle.dungeon) return fail(interaction, 'Não dá para encerrar uma masmorra no meio. Quem lidera a expedição pode tentar **Fugir** pelo painel.');
       endBattle(battle);
       await battle.message?.edit(asEdit(await panelPayload(battle, '🏳️ A batalha foi encerrada.', { frozen: true }))).catch(() => {});
       return interaction.reply('🏳️ A batalha foi encerrada.');

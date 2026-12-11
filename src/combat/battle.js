@@ -23,7 +23,7 @@ const newTurn = player => ({
 
 // Os números do personagem (vida, mana, energia, atributos) vêm da ficha no momento em que a batalha começa
 function newPlayer(user, team) {
-  const stats = user.npc ? user.stats : getCombatStats(user.id); // npc: criatura da caçada, com os números prontos (hunt.js)
+  const stats = user.npc ? user.stats : getCombatStats(user.id); // npc: criatura do bot (caçada e masmorras), com os números prontos
   return {
     id: user.id,
     name: user.name,
@@ -41,7 +41,8 @@ function newPlayer(user, team) {
     grimoire: stats.grimoire, // as folhas (trevos) só fortalecem as magias deste grimório (clovers.js)
     lineage: stats.lineage, // vantagens e afinidade (lineages.js); os atributos dela já vêm somados em `attrs`
     clovers: stats.clovers,
-    npc: !!user.npc, // criatura controlada pelo bot (hunt.js)
+    npc: !!user.npc, // criatura controlada pelo bot (hunt.js, dungeon/)
+    custom: user.custom, // golpes próprios da criatura (id -> habilidade), fora do catálogo
     abilities: user.npc ? user.abilities : [...getKit(user.id), ...stats.itemAbilities],
     gear: stats.gear ?? {}, // bônus dos itens equipados (equipment.js)
     ranks: user.npc ? {} : getRanks(user.id), // id da magia -> rank (ver resolveAbility)
@@ -150,6 +151,7 @@ function collectFallen(battle) {
     p.fallen = true;
     lines.push(...endDuel(battle, p)); // a corrente se desfaz quando um dos dois cai
     lines.push(`☠️ **${p.name}** foi derrotado!`);
+    if (battle.dungeon && p.npc) lines.push(require('../dungeon/run').killLine(battle, p)); // mostra o XP que a criatura rendeu
   }
   battle.summons = (battle.summons ?? []).filter(s => battle.players.find(p => p.id === s.ownerId)?.hp > 0);
   return lines;
@@ -170,6 +172,7 @@ function abilityOf(player, id) {
 
 // Uma magia copiada usa o rank da cópia e nunca escala acima de um grimório épico (copiar um mítico rende menos que o original)
 function rankedAbility(player, id) {
+  if (player.custom?.[id]) return player.custom[id];
   const copy = copiedOf(player)[id];
   if (copy && !player.abilities.includes(id)) {
     const base = getAbility(id);
@@ -644,6 +647,25 @@ function movePlayer(battle, player, dir) {
   return step;
 }
 
+// Recuperar (botão do painel): troca o turno inteiro por mana e energia. Retorna o motivo para não poder, ou null.
+function recoverBlocker(battle, player) {
+  const t = battle.turn;
+  if (t.moved || t.attacked || t.bonusUsed) return 'Recuperar gasta o turno inteiro: só dá antes de se mover ou agir.';
+  if (fx.getMods(player).noAct) return 'Você não consegue agir neste turno.';
+  if (player.mana >= player.maxMana && player.energy >= player.maxEnergy) return 'Sua mana e sua energia já estão cheias.';
+  return null;
+}
+
+// Devolve a mana e a energia. Retorna quanto voltou de cada; quem chama passa o turno.
+function recoverResources(player) {
+  const gain = (key, max) => {
+    const got = Math.min(player[max] - player[key], Math.round(player[max] * C.RECOVER[key]));
+    player[key] += got;
+    return got;
+  };
+  return { mana: gain('mana', 'maxMana'), energy: gain('energy', 'maxEnergy') };
+}
+
 // Encerra a fase de movimento (mesmo sem ter se movido) e libera ataque e ação bônus
 function startActions(battle) {
   battle.turn.phase = 'action';
@@ -920,4 +942,5 @@ function nextTurn(battle) {
 module.exports = {
   siphon, lineageHit, createBattle, getBattle, inAnyBattle, endBattle, currentPlayer, enemiesOf, alliesOf, isAlive, winnerTeam, victoryText, collectFallen, needsTarget, findPlayer, abilitiesOf, abilityOf, ownedIds, abilityCost, resourceOf, resourceLabel, canAfford, spend, reactionBlock, clampMoves,
   hpCostOf, pullTo, startDuel, planBonus, applyBonus, boostMovement, guardOptions, decoyFor, isOccupied, footprint, summonDistance, enemySummons, hitSummon, damageSummon, runSummons, placePlayer, allPlaced, checkStep, movePlayer, startActions, resolveAttack, nextTurn,
+  recoverBlocker, recoverResources,
 };

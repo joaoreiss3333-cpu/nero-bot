@@ -2,7 +2,7 @@ const {
   AttachmentBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle, MessageFlags,
   ContainerBuilder, TextDisplayBuilder, MediaGalleryBuilder, MediaGalleryItemBuilder, SeparatorBuilder,
 } = require('discord.js');
-const { currentPlayer, findPlayer, checkStep, abilitiesOf, abilityCost, resourceLabel, reactionBlock, guardOptions, } = require('./battle');
+const { currentPlayer, findPlayer, checkStep, abilitiesOf, abilityCost, resourceLabel, reactionBlock, guardOptions, recoverBlocker } = require('./battle');
 const { describeEffects } = require('./effects');
 const { renderMapImage, renderPanelImage } = require('./image');
 const { EMBED_COLOR } = require('./config');
@@ -21,12 +21,15 @@ function controlRows(battle) {
     new ActionRowBuilder().addComponents(
       spacer('sp1'), arrow('up', '⬆️'), spacer('sp2'),
       moving ? btn('act', ButtonStyle.Success).setLabel('Ir para as ações').setEmoji('⚔️') : spacer('sp3'),
+      btn('rec').setLabel('Recuperar').setEmoji('🔷').setDisabled(!!recoverBlocker(battle, cur)),
     ),
     new ActionRowBuilder().addComponents(
       arrow('left', '⬅️'), arrow('down', '⬇️'), arrow('right', '➡️'),
       btn('end', ButtonStyle.Primary).setLabel('Encerrar turno').setEmoji('⏭️'),
     ),
   ];
+  // Masmorra: só quem lidera tenta fugir, e isso gasta o turno
+  if (battle.dungeon) rows[1].addComponents(btn('flee', ButtonStyle.Danger).setLabel('Fugir').setEmoji('🚪').setDisabled(cur.id !== battle.dungeon.leaderId));
   return rows;
 }
 
@@ -82,12 +85,14 @@ async function panelPayload(battle, text = '', { frozen = false } = {}) {
   else if (!battle.over) {
     footer = battle.turn.phase === 'move'
       ? 'Movimente-se com as setas e clique em "Ir para as ações" para atacar ou usar uma ação bônus.'
-      : 'Use /habilidade para atacar ou usar uma ação bônus.';
+      : battle.dungeon
+        ? 'Use /habilidade para atacar ou usar uma ação bônus. Para escolher a criatura, use a opção inimigo.'
+        : 'Use /habilidade para atacar ou usar uma ação bônus.';
   }
 
   const container = new ContainerBuilder()
     .setAccentColor(EMBED_COLOR)
-    .addTextDisplayComponents(new TextDisplayBuilder().setContent(text ? `## ${title}\n${text}` : `## ${title}`))
+    .addTextDisplayComponents(new TextDisplayBuilder().setContent(text ? `## ${title}\n${text.slice(0, 2500)}` : `## ${title}`))
     .addMediaGalleryComponents(
       new MediaGalleryBuilder().addItems(new MediaGalleryItemBuilder().setURL('attachment://mapa.jpg')),
       new MediaGalleryBuilder().addItems(new MediaGalleryItemBuilder().setURL('attachment://painel.jpg')),
@@ -97,6 +102,13 @@ async function panelPayload(battle, text = '', { frozen = false } = {}) {
   if (active.length) {
     container.addTextDisplayComponents(new TextDisplayBuilder().setContent(
       active.map(p => `**${p.name}:** ${describeEffects(p)}`).join('\n'),
+    ));
+  }
+  // Masmorra: as criaturas não têm cartão no painel, então a vida delas vai escrita aqui
+  const creatures = battle.dungeon ? battle.players.filter(p => p.npc && p.hp > 0) : [];
+  if (creatures.length) {
+    container.addTextDisplayComponents(new TextDisplayBuilder().setContent(
+      `**Inimigos:** ${creatures.map(p => `${p.name} (❤️ ${p.hp}/${p.maxHp})`).join(' • ')}`,
     ));
   }
   if (footer) container.addTextDisplayComponents(new TextDisplayBuilder().setContent(`-# ${footer}`));

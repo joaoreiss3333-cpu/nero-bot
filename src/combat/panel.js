@@ -1,7 +1,7 @@
 const {
   getBattle, endBattle, currentPlayer, findPlayer, abilitiesOf, abilityOf, ownedIds, winnerTeam, victoryText, collectFallen,
   movePlayer, startActions, resolveAttack, nextTurn, reactionBlock, abilityCost, resourceLabel, resourceOf, summonDistance, hitSummon,
-  guardOptions, decoyFor,
+  guardOptions, decoyFor, recoverBlocker, recoverResources,
 } = require('./battle');
 const { getMods, emojiOf } = require('./effects');
 const { canReach } = require('./effects');
@@ -17,8 +17,11 @@ async function finishIfWon(battle, text) {
   const team = winnerTeam(battle);
   if (team === null) return false;
   endBattle(battle);
-  const extra = battle.hunt ? `\n\n${require('./hunt').huntOutcome(battle, team)}` : '';
-  battle.message = await battle.message.channel.send(await panelPayload(battle, `${text}\n\n${victoryText(battle, team)}${extra}`));
+  let ending = victoryText(battle, team);
+  if (battle.hunt) ending += `\n\n${require('./hunt').huntOutcome(battle, team)}`;
+  if (battle.dungeon) ending = require('../dungeon/run').onBattleEnd(battle, team); // a expedição segue sozinha
+  battle.message = await battle.message.channel.send(await panelPayload(battle, `${text}\n\n${ending}`));
+  await battle.dungeon?.after?.(); // só depois do painel final aparece a próxima sala
   return true;
 }
 
@@ -38,6 +41,7 @@ async function afterNewPanel(battle) {
   if (battle.over || battle.pending) return;
   const me = currentPlayer(battle);
   if (getMods(me).skipTurn) return skipIfStunned(battle);
+  if (battle.dungeon) return require('../dungeon/run').onTurn(battle);
   if (battle.hunt) {
     require('./hunt').armIdle(battle);
     if (me.npc) return require('./hunt').runNpcTurn(battle);
@@ -109,6 +113,13 @@ async function endTurn(battle, me, interaction) {
     return passTurn(battle, `⏭️ ${me.name} encerrou o turno.\n${decoy.emoji ?? '🎭'} ${me.name} foi enganado: **${attack.name}** acertou ${decoy.name} em vez de ${defender.name}!\n${hitSummon(battle, me, decoy, attack)}`);
   }
 
+  // Criaturas da masmorra não reagem: o golpe sai direto, sem um painel de reação no meio
+  if (battle.dungeon && defender.npc && !guardOptions(battle, defender, attack).length) {
+    await interaction.deferUpdate();
+    const result = resolveAttack(me, defender, attack, null, battle);
+    return passTurn(battle, [`⏭️ ${me.name} encerrou o turno.`, result.log, ...collectFallen(battle)].join('\n'));
+  }
+
   // Tira os botões do painel do atacante e trava as ações enquanto o golpe é mostrado
   battle.pending = { attack, attackerId: me.id, defenderId: defender.id, timer: null, animating: true };
   await interaction.update(asEdit(
@@ -143,6 +154,7 @@ async function handleButton(interaction) {
   if (battle.phase !== 'combat') return ephemeral(interaction, 'A batalha ainda não começou.');
 
   const [kind, arg, arg2] = interaction.customId.split(':');
+  if (battle.dungeon) require('../dungeon/run').awake(battle);
 
   // Reação do defensor
   if (battle.pending) {
@@ -186,6 +198,30 @@ async function handleButton(interaction) {
     return interaction.update(asEdit(await panelPayload(battle, `⚔️ ${me.name} terminou a movimentação. Ações liberadas: use \`/habilidade\`.`)));
   }
 
+  // Recuperar mana e energia no lugar do turno inteiro
+  if (kind === 'rec') {
+    if (battle.ending) return interaction.deferUpdate(); // clique duplo
+    const why = recoverBlocker(battle, me);
+    if (why) return ephemeral(interaction, why);
+    battle.ending = true;
+    try {
+      await interaction.deferUpdate();
+      const got = recoverResources(me);
+      return await passTurn(battle, `🔷 ${me.name} parou para recuperar o fôlego: **+${got.mana}** de mana e **+${got.energy}** de energia.`);
+    } finally { battle.ending = false; }
+  }
+
+  // Fugir da masmorra (só quem lidera): gasta o turno; se der certo, o grupo inteiro sai de mãos vazias
+  if (kind === 'flee' && battle.dungeon) {
+    if (me.id !== battle.dungeon.leaderId) return ephemeral(interaction, 'Só quem lidera a expedição pode tentar fugir.');
+    if (battle.ending) return interaction.deferUpdate();
+    battle.ending = true;
+    try {
+      await interaction.deferUpdate();
+      return await require('../dungeon/run').tryFlee(battle, me);
+    } finally { battle.ending = false; }
+  }
+
   if (kind === 'end') {
     if (battle.ending) return interaction.deferUpdate(); // clique duplo
     battle.ending = true;
@@ -193,4 +229,4 @@ async function handleButton(interaction) {
   }
 }
 
-module.exports = { handleButton, passTurn, endTurn };
+module.exports = { handleButton, passTurn, endTurn, afterNewPanel };
