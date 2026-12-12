@@ -216,8 +216,8 @@ const abilities = {
     },
   },
 
-  // ---- Grimório do Espaço (LENDÁRIO) ----
-  // Mais fraco que o Tempo (mítico), mas com muito controle de posição. Escala de atributo da raridade (1,7x).
+  // ---- Grimório do Espaço (ÉPICO) ----
+  // Mais fraco que o Tempo (mítico), mas com muito controle de posição. Escala de atributo da raridade (1,4x).
   // Árvore: Shootdown -> { Myriad Black -> Flapping -> Destruction } e { Gate -> Reflexo -> Mana Domination } e
   // { Gate -> Esfera -> Red Room -> Crevice Men } e { Gate -> Blackout }. Sem `ranks`: são muitas magias para comprar.
   // Esferas que apagam o que tocam: ignoram o Bloqueio. Só a mana domina uma magia espacial (Grigora, Mana Domination, Reflexo).
@@ -785,9 +785,9 @@ const abilities = {
     },
   },
 
-  // ---- Grimório da Pintura (ÉPICO) ----
+  // ---- Grimório da Pintura (LENDÁRIO) ----
   // Pincel e paleta: cada pincelada vira uma figura com um papel diferente (queimar, devolver magia, prender, explodir em
-  // área, efeitos elementais ao acaso, soco que atordoa). Escala de atributo da raridade (1,4x).
+  // área, efeitos elementais ao acaso, soco que atordoa). Escala de atributo da raridade (1,7x).
   // Árvore: Deux Tempêtes -> { Vouivre -> Lindworm }, { Primavera da Restrição -> Gigante Souterrain }, { Brincadeira de Deus }.
   // Dois tornados, de fogo e de água: queima o alvo; a água dilui a Besta Vermelha (elemento `agua`)
   deux_tempetes: {
