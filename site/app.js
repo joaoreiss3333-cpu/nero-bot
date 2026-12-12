@@ -110,7 +110,7 @@ function pageHome() {
     </section>
     <div class="grid features">
       ${feature('#/arvore', 'g_atributos', 'Árvore de magias', 'Gaste pontos de habilidade para aprender magias e evoluir os ranks.', 'Abrir')}
-      ${feature('#/perfil', 'g_comecar', 'Sua ficha', 'O seu personagem, com aparência, história, atributos e magias.', 'Ver ficha', '0%')}
+      ${feature('#/perfil', 'g_comecar', 'Sua ficha', 'O seu personagem, com aparência, equipamento e atributos.', 'Ver ficha', '0%')}
       ${feature('#/grimorios', 'g_grimorios', 'Grimórios', 'Todos os grimórios do servidor, as raridades e as magias de cada um.', 'Ver estante', '15%')}
       ${feature('#/linhagens', 'g_linhagens', 'Linhagens', 'O sangue do seu mago: atributos, vantagens e afinidade com grimórios.', 'Conhecer', '75%')}
       ${feature('#/guia', 'g_combate', 'Guia', 'Combate, progressão, atributos, efeitos e parties explicados.', 'Ler')}
@@ -366,119 +366,119 @@ const cloverArt = (n, cls) => `<img class="${cls}" src="/img/trevos/${n}.png" al
 // Medalha de nível (o losango é desenhado no CSS)
 const levelBadge = level => `<div class="level-badge" title="Nível"><div class="lv"><small>NÍVEL</small><b>${level}</b></div></div>`;
 
-// Barra de 10 gomos (como no /perfil): cada gomo vale um décimo do limite do atributo
-function segments(value, cap) {
-  const filled = (value / cap) * 10;
-  return `<div class="segs">${Array.from({ length: 10 }, (_, i) => {
-    if (filled >= i + 1) return '<i class="on"></i>';
-    if (filled > i) return `<i class="part" style="--p:${Math.round((filled - i) * 100)}%"></i>`;
-    return '<i></i>';
-  }).join('')}</div>`;
-}
+// Ícone desenhado do perfil (site/img/perfil)
+const perfilIcon = (id, cls = '') => `<img class="${cls}" src="/img/perfil/${id}.png" alt="">`;
 
-function pagePerfil() {
+// Espaços de roupa (à esquerda do retrato); os outros (arma, acessório, broche) ficam à direita
+const ROUPAS = ['camisa', 'calca', 'calcado'];
+const gearSlot = ({ slot, label, item }) => `
+  <div class="doll-slot${item ? '' : ' empty'}" title="${esc(item ? `${item.name}: ${item.description}` : `${label}: vazio`)}">
+    <span class="rune">${item ? emojiImg(item.emoji) : perfilIcon(`slot_${slot}`)}</span>
+    <small>${esc(label.replace(/ \(.*\)$/, ''))}</small>
+    <b>${item ? esc(item.name) : 'Vazio'}</b>
+  </div>`;
+
+async function pagePerfil() {
   if (!me?.user) { $app.innerHTML = needLogin('a sua ficha'); return; }
+  const inv = await api('/api/inventario');
   const p = me;
   const c = p.character ?? {};
   const name = c.name ?? p.user.username;
   const portrait = c.portrait ?? p.user.avatar;
   const xpPct = p.xpToNext ? Math.min(100, (p.xp / p.xpToNext) * 100) : 100;
-  const group = (id, title) => `
-    <div class="attr-group ${id}"><h3>${title}</h3>${p.attrs.filter(a => a.group === id).map(a => `
-      <div class="attr"><span>${esc(a.name)}${a.bonus ? ` <small class="lin-bonus" title="Pontos da linhagem">+${a.bonus}</small>` : ''}</span>${segments(a.value + a.bonus, p.attributeCap)}<b>${a.value + a.bonus}</b></div>`).join('')}</div>`;
+  const gain = p.grimoire && p.lineage?.affinity.find(g => g.id === p.grimoire.id)?.gain;
+  const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+  const vital = (cls, icon, label, value) => `
+    <div class="vital ${cls}">${perfilIcon(icon)}<b>${value}</b><small>${label}</small></div>`;
+  const group = (id, title, points) => `
+    <section class="attr-panel ${id}">
+      <header><h2>${title}</h2>${points ? `<span class="free">${plural(points, 'ponto livre', 'pontos livres')}</span>` : ''}</header>
+      ${p.attrs.filter(a => a.group === id).map(a => {
+        const total = a.value + a.bonus;
+        return `<div class="attr">
+          ${perfilIcon(a.id, 'attr-icon')}
+          <div class="attr-body">
+            <span>${esc(a.name)}${a.bonus ? ` <small class="lin-bonus" title="Pontos da linhagem">+${a.bonus}</small>` : ''}</span>
+            <div class="stroke"><i style="width:${Math.min(100, (total / p.attributeCap) * 100)}%"></i></div>
+          </div>
+          <b>${total}</b>
+        </div>`;
+      }).join('')}
+    </section>`;
 
   $app.innerHTML = `
-    ${!c.name ? `<div class="notice">Você ainda não criou a ficha do personagem. Use <code>/ficha</code> no Discord para dar nome, idade,
-      aparência e história a ele; por enquanto aparecem o seu nome e o seu avatar do Discord.</div>` : ''}
-    <section class="card sheet">
-      <div>
-        <div class="portrait">${portrait ? `<img src="${esc(portrait)}" alt="Aparência de ${esc(name)}">` : `<div class="no-pic">${clover(4)}</div>`}</div>
-        <div class="nameplate"><span class="tag">@${esc(p.user.username)}</span></div>
+    ${!c.name ? `<div class="notice">Você ainda não criou a ficha do personagem. Use <code>/ficha</code> no Discord para dar nome, idade
+      e aparência a ele; por enquanto aparecem o seu nome e o seu avatar do Discord.</div>` : ''}
+    <section class="knight">
+      <header class="knight-head">
+        ${levelBadge(p.level)}
+        <div class="who">
+          <div class="kicker">Ficha do cavaleiro mágico</div>
+          <h1>${esc(name)}</h1>
+          <div class="sub">${c.age != null ? `${esc(c.age)} anos` : 'Idade desconhecida'} · @${esc(p.user.username)}</div>
+        </div>
+        ${p.grimoire?.clovers ? `<div class="trevo" title="As folhas do trevo fortalecem as magias do grimório">${cloverArt(p.grimoire.clovers, '')}<small>Trevo de ${p.grimoire.clovers} folhas</small></div>` : ''}
+      </header>
+
+      <div class="xp">
+        <div class="xp-top"><span>Experiência</span><span>${p.xpToNext ? `${p.xp.toLocaleString('pt-BR')} / ${p.xpToNext.toLocaleString('pt-BR')} XP` : 'Nível máximo'}</span></div>
+        <div class="meter"><span style="width:${xpPct}%"></span></div>
       </div>
-      <div class="sheet-main">
-        <div class="sheet-head">
-          <div>
-            <div class="kicker">Ficha do cavaleiro mágico</div>
-            <h1>${esc(name)}</h1>
-            <div class="sub">${c.age != null ? `${esc(c.age)} anos` : 'Idade desconhecida'}</div>
+
+      <div class="knight-body">
+        <div class="knight-left">
+          <div class="doll">
+            <div class="doll-col">${inv.equipment.filter(e => ROUPAS.includes(e.slot)).map(gearSlot).join('')}</div>
+            <div class="portrait">${portrait ? `<img src="${esc(portrait)}" alt="Aparência de ${esc(name)}">` : `<div class="no-pic">${clover(4)}</div>`}</div>
+            <div class="doll-col">${inv.equipment.filter(e => !ROUPAS.includes(e.slot)).map(gearSlot).join('')}</div>
           </div>
-          ${levelBadge(p.level)}
+          <div class="vitals">
+            ${vital('hp', 'vida', 'Vida', p.stats.hp)}
+            ${vital('mana', 'mana', 'Mana', p.stats.mana)}
+            ${vital('energy', 'energia', 'Energia', p.stats.energy)}
+            ${vital('speed', 'velocidade', 'Velocidade', p.stats.speed)}
+          </div>
         </div>
-        <div class="xp">
-          <div class="xp-top"><span>Experiência</span><span>${p.xpToNext ? `${p.xp.toLocaleString('pt-BR')} / ${p.xpToNext.toLocaleString('pt-BR')} XP` : 'Nível máximo'}</span></div>
-          <div class="meter"><span style="width:${xpPct}%"></span></div>
+
+        <div class="knight-right">
+          ${group('fisico', 'Físicos', p.points)}
+          ${group('magico', 'Mágicos', p.grimoire ? p.magicPoints : 0)}
+          ${p.points || p.magicPoints ? `<p class="hint">${p.grimoire || p.points ? 'Distribua os pontos com <code>/distribuir</code> no Discord.' : ''}
+            ${!p.grimoire && p.magicPoints ? `${plural(p.magicPoints, 'ponto mágico guardado', 'pontos mágicos guardados')} até a cerimônia do grimório.` : ''}</p>` : ''}
         </div>
-        <div class="grim-row">
+      </div>
+
+      <div class="bonds">
+        <div class="bond">
           ${p.grimoire ? `
             <div class="grim-book">${p.grimoire.cover ? `<img src="${esc(p.grimoire.cover)}" alt="">` : bookIcon(p.grimoire.rarity)}</div>
-            <div style="flex:1;min-width:160px">
-              <div class="muted" style="font-weight:800;font-size:13px;letter-spacing:.08em">GRIMÓRIO</div>
+            <div class="bond-text">
+              <small>Grimório</small>
               <div class="gname">${esc(p.grimoire.name)}</div>
-              <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:6px">
-                <span class="tag rar-${p.grimoire.rarity}">${esc(p.grimoire.rarityName)}</span>
-                ${p.grimoire.clovers ? `<span class="clover-count" title="As folhas do trevo fortalecem as magias do grimório">${cloverArt(p.grimoire.clovers, 'mini')} Trevo de ${p.grimoire.clovers} folhas</span>` : ''}
+              <span class="tag rar-${p.grimoire.rarity}">${esc(p.grimoire.rarityName)}</span>
+              <div class="bond-actions">
+                <a class="btn small" href="#/arvore">Árvore de magias →</a>
+                ${p.skillPoints ? `<span class="free">${plural(p.skillPoints, 'ponto de habilidade', 'pontos de habilidade')}</span>` : ''}
               </div>
-            </div>
-            <a class="btn small" href="#/arvore">Árvore →</a>`
+            </div>`
           : `<div class="grim-book">${bookIcon('comum')}</div>
-             <div><div class="gname">Sem grimório</div><div class="muted">A staff define o seu grimório.</div></div>`}
+             <div class="bond-text"><small>Grimório</small><div class="gname">Sem grimório</div><p>Receba o seu na cerimônia, a partir do nível 3.</p></div>`}
         </div>
-        <div class="grim-row">
+        <div class="bond">
           ${p.lineage ? `
             ${crest(p.lineage, 'lin-mini')}
-            <div style="flex:1;min-width:160px">
-              <div class="muted" style="font-weight:800;font-size:13px;letter-spacing:.08em">LINHAGEM</div>
+            <div class="bond-text">
+              <small>Linhagem</small>
               <div class="gname">${esc(p.lineage.name)}</div>
-              <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:6px"><span class="tag rar-${p.lineage.rarity}">${esc(p.lineage.rarityName)}</span>
-                ${p.grimoire && p.lineage.affinity.some(g => g.id === p.grimoire.id) ? `<span class="affinity-on">✓ Magias do seu grimório +${p.lineage.affinity.find(g => g.id === p.grimoire.id).gain}%</span>` : ''}</div>
+              <span class="tag rar-${p.lineage.rarity}">${esc(p.lineage.rarityName)}</span>
+              ${gain ? `<span class="affinity-on">✓ Magias do grimório +${gain}%</span>` : ''}
               <ul class="lin-traits">${p.lineage.traits.map(t => `<li>${esc(t)}</li>`).join('')}</ul>
-            </div>
-            <a class="btn small" href="#/linhagens">Linhagens →</a>`
-          : '<div class="lin-mini">' + clover(4) + '</div><div><div class="gname">Linhagem desconhecida</div><div class="muted">Descubra com <code>/linhagem</code> no Discord.</div></div>'}
-        </div>
-        <div class="points">
-          <span class="pt-chip ${p.points ? 'hot' : ''}"><b>${p.points}</b> ponto${p.points === 1 ? '' : 's'} físico${p.points === 1 ? '' : 's'}</span>
-          <span class="pt-chip ${p.magicPoints && p.grimoire ? 'hot' : ''}"><b>${p.magicPoints}</b> ponto${p.magicPoints === 1 ? '' : 's'} mágico${p.magicPoints === 1 ? '' : 's'}</span>
-          <span class="pt-chip ${p.skillPoints ? 'hot' : ''}"><b>${p.skillPoints}</b> ponto${p.skillPoints === 1 ? '' : 's'} de habilidade</span>
+            </div>`
+          : `<div class="lin-mini">${clover(4)}</div>
+             <div class="bond-text"><small>Linhagem</small><div class="gname">Desconhecida</div><p>Descubra com <code>/linhagem</code> no Discord.</p></div>`}
         </div>
       </div>
-    </section>
-
-    <div class="stats">
-      <div class="stat hp">${ICONS.heart}<div><small>VIDA</small><b>${p.stats.hp}</b></div></div>
-      <div class="stat mana">${ICONS.crystal}<div><small>MANA</small><b>${p.stats.mana}</b></div></div>
-      <div class="stat energy">${ICONS.bolt}<div><small>ENERGIA</small><b>${p.stats.energy}</b></div></div>
-      <div class="stat speed">${ICONS.wind}<div><small>VELOCIDADE</small><b>${p.stats.speed}</b></div></div>
-    </div>
-
-    <h2>Atributos</h2>
-    <div class="card">
-      <div class="attr-cols">${group('fisico', 'Físicos')}${group('magico', 'Mágicos · Grimório')}</div>
-      ${p.points ? `<p class="muted" style="margin:14px 0 0">Você tem ${p.points} ponto(s) físico(s) para distribuir com <code>/distribuir</code> no Discord.</p>` : ''}
-      ${p.magicPoints ? `<p class="muted" style="margin:6px 0 0">${p.grimoire
-        ? `Você tem ${p.magicPoints} ponto(s) mágico(s) para distribuir com <code>/distribuir</code> no Discord.`
-        : `Você tem ${p.magicPoints} ponto(s) mágico(s) guardados: eles liberam quando você receber o grimório na cerimônia.`}</p>` : ''}
-    </div>
-
-    ${c.story ? `<h2>História</h2><div class="card"><p class="story">${esc(c.story)}</p></div>` : ''}
-
-    <h2>Magias aprendidas</h2>
-    <div class="card">
-      ${p.learned.length ? `<div class="spells">${p.learned.map(a => `
-        <a class="spell" href="#/arvore" title="${esc(a.name)}">
-          <span class="medal">${a.gif ? `<img src="${esc(a.gif)}" alt="" loading="lazy">` : `<b>${esc(a.name[0])}</b>`}</span>
-          <span class="sname">${esc(a.name)}</span>
-          <span class="stype">${esc(a.typeLabel)}</span>
-          ${a.ranks > 1 ? `<span class="pips">${Array.from({ length: a.ranks }, (_, i) => `<i class="${i < a.rank ? 'on' : ''}"></i>`).join('')}</span>` : ''}
-        </a>`).join('')}</div>`
-      : `<p class="muted" style="margin:0">Nenhuma ainda. ${p.grimoire ? '<a href="#/arvore">Abra a árvore</a> para comprar a primeira.' : ''}</p>`}
-    </div>
-
-    <h2>Card do /perfil</h2>
-    <div class="card" style="text-align:center">
-      <img class="card-img" src="/api/me/card.png?t=${Date.now()}" alt="Card do perfil de ${esc(name)}" loading="lazy">
-      <a class="btn" style="margin-top:16px" href="/api/me/card.png" download="perfil-${esc(name)}.png">${ICONS.download} Baixar imagem</a>
-    </div>`;
+    </section>`;
 }
 
 // Livro desenhado (quando o grimório não tem imagem de capa), na cor da raridade

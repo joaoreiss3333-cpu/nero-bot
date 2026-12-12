@@ -41,4 +41,7 @@ Converse em português, de forma simples: quem programa aqui está aprendendo.
 ## Arte
 - GIF novo: confira o tamanho antes de copiar para `assets/gifs`. O Discord limita a 10 MB.
 - Emoji padrão novo no código precisa de um desenho em `assets/emojis`. Magia nova pode precisar de ícone em `site/img/magias/<id>.png`.
-- Os geradores de arte ficam no computador de João. Se faltar arte, avise a pessoa para pedir a João.
+- Qualquer pessoa do grupo pode gerar arte: `node ferramentas/gerar-arte.js <saida.png> "<pedido>" [exemplos...]` usa o Codex da própria pessoa (extensão do ChatGPT no VS Code, com login). Mostre a imagem antes de usar. Sem o Codex, escreva o pedido para ela colar no ChatGPT.
+- Estilo: traço de mangá de Black Clover, contorno preto grosso, cores fortes, detalhes em ouro velho, fundo transparente, sem texto. Exemplos em `site/img/perfil`.
+- Vestimentas (camisa, calça, calçado): pode desenhar, um arquivo por peça em `assets/roupas/<id>.png`. A peça só vira item do jogo (atributos, preço, como conseguir) quando João definir.
+- Os geradores em lote (árvores, emojis, trevos) continuam no computador de João.
