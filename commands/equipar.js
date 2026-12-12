@@ -1,4 +1,4 @@
-// Equipa uma arma, um acessório ou o broche. Sem escolher o item, mostra o que está equipado.
+// Equipa uma arma ou um acessório. Sem escolher o item, mostra o que está equipado.
 const { SlashCommandBuilder } = require('discord.js');
 const { say, fail } = require('../src/combat/ui');
 const { getProfile, save } = require('../src/combat/profiles');
@@ -34,7 +34,6 @@ module.exports = {
     const r = equip(profile, id);
     if (!r.ok) return interaction.reply(fail(r.reason));
     save();
-    const note = r.item.slot === 'broche' && equippedOf(profile).arma?.id !== 'varinha' ? '\n-# O broche só funciona com a Varinha equipada.' : '';
-    return interaction.reply(say(`## 🎒 Equipado: ${r.item.emoji} ${r.item.name}\n${r.item.description}${note}\n\n${summary(profile)}`));
+    return interaction.reply(say(`## 🎒 Equipado: ${r.item.emoji} ${r.item.name}\n${r.item.description}\n\n${summary(profile)}`));
   },
 };

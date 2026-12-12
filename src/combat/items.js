@@ -42,11 +42,12 @@ const ITEMS = {
   cristal_arcano: { name: 'Cristal Arcano', emoji: '🔮', category: 'material', rarity: 'raro', value: 40, description: 'Guarda mana dentro de si.' },
   // Só de dungeons e missões (não dá para coletar). Ainda sem uso em receitas.
   // Itens especiais de Black Clover. Os efeitos (slot, bonus, grants, uses) são explicados em equipment.js.
-  // Fabricáveis: varinha, katana, bola de fumaça e broche. Os outros só saem de dungeons/missões ou da loja.
+  // Fabricáveis: varinha (com ou sem broche), katana, bola de fumaça e broche. Os outros só saem de dungeons/missões ou da loja.
   varinha: { name: 'Varinha', emoji: '🪄', category: 'equipamento', rarity: 'incomum', value: 60, slot: 'arma', bonus: { magicPct: 0.08, healPct: 0.08 }, description: 'Auxilia o uso da magia: +8% no dano e na cura das magias.' },
   katana: { name: 'Katana', emoji: '🥷', category: 'equipamento', rarity: 'raro', value: 150, slot: 'arma', grants: ['corte_katana', 'bloqueio_katana'], description: 'Lâmina para quem luta com armas brancas: dá o golpe Corte de Katana e um bloqueio que segura 30% do dano.' },
   bola_fumaca: { name: 'Bola de Fumaça', emoji: '🎱', category: 'consumivel', rarity: 'incomum', value: 20, uses: 1, grants: ['usar_bola_fumaca'], description: 'Cega os adversários a até 2 casas por 2 turnos (25% de chance de errar). 1 uso.' },
-  broche_magico: { name: 'Broche Mágico', emoji: '🧷', category: 'equipamento', rarity: 'raro', value: 180, slot: 'broche', bonus: { magicPct: 0.04, healPct: 0.04 }, description: 'Preso numa varinha, amplia os poderes mágicos: o bônus dela passa de 8% para 12%.' },
+  broche_magico: { name: 'Broche Mágico', emoji: '🧷', category: 'material', rarity: 'raro', value: 180, description: 'Amplia os poderes mágicos. Junte com uma Varinha no /criar para fazer a Varinha com Broche.' },
+  varinha_broche: { name: 'Varinha com Broche', emoji: '🎇', category: 'equipamento', rarity: 'raro', value: 240, slot: 'arma', bonus: { magicPct: 0.12, healPct: 0.12 }, description: 'Uma varinha com o Broche Mágico preso: +12% no dano e na cura das magias.' },
   pedras_de_mago: { name: 'Pedras de Mago', emoji: '🔹', category: 'equipamento', rarity: 'raro', value: 200, slot: 'acessorio', bonus: { manaRegen: 0.03 }, description: 'Pedras que alimentam o mago: recuperam 3% da mana a cada turno.' },
   colar_reforco_magico: { name: 'Colar de Reforço Mágico', emoji: '📿', category: 'equipamento', rarity: 'raro', value: 250, slot: 'acessorio', bonus: { maxManaPct: 0.1 }, description: 'Reforça o poder mágico: +10% de mana máxima.' },
   aneis_aumento_magia: { name: 'Anéis de Aumento de Magia', emoji: '💍', category: 'equipamento', rarity: 'raro', value: 250, slot: 'acessorio', bonus: { magicPct: 0.05 }, description: 'Aumentam o poder mágico: +5% no dano das magias.' },

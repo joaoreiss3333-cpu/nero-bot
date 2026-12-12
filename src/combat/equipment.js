@@ -11,7 +11,7 @@
 const { getItem, addItem, hasItem } = require('./items');
 
 // As roupas (camisa, calça e calçado) já têm espaço, mas ainda não existe nenhuma peça no catálogo
-const SLOTS = { arma: 'Arma', acessorio: 'Acessório', broche: 'Broche (preso na Varinha)', camisa: 'Camisa', calca: 'Calça', calcado: 'Calçado' };
+const SLOTS = { arma: 'Arma', acessorio: 'Acessório', camisa: 'Camisa', calca: 'Calça', calcado: 'Calçado' };
 
 // { slot: item } do que está equipado (e ainda no inventário: item vendido ou gasto deixa de valer)
 function equippedOf(profile) {
@@ -26,7 +26,6 @@ function equippedOf(profile) {
 // Tudo que os itens dão numa batalha: { bonus: { magicPct... }, abilities: [ids] }
 function gearOf(profile) {
   const equipped = equippedOf(profile);
-  if (equipped.arma?.id !== 'varinha') delete equipped.broche; // o broche só funciona preso na varinha
   const bonus = {};
   const abilities = [];
   for (const item of Object.values(equipped)) {

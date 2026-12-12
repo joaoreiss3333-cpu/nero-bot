@@ -246,8 +246,11 @@ async function pageGuide(current) {
          (maçã) ou se cozinha com <code>/criar</code>: ${foods.map(f => `${emojiImg(f.emoji)} ${esc(f.name)}`).join(', ')}.</p>`; })()],
     ['itens', 'Itens e fabricação', (() => { const w = g.world; const mi = w.craftMinInt;
       return `
-      <p>Itens vêm de três lugares: <b>coleta</b> no mundo aberto, <b>dungeons e missões</b> (em breve) e <b>fabricação</b> com <code>/criar</code>. Equipe 1 arma, 1 acessório e o broche com <code>/equipar</code>; consumíveis são usados na batalha pelo <code>/habilidade</code>.
+      <p>Itens vêm de três lugares: <b>coleta</b> no mundo aberto, <b>dungeons e missões</b> (em breve) e <b>fabricação</b> com <code>/criar</code>. Equipe 1 arma e 1 acessório com <code>/equipar</code>; consumíveis são usados na batalha pelo <code>/habilidade</code>.
          Cada item tem uma raridade, e o que é mais raro exige mais <b>Inteligência</b> e ingredientes mais raros. A fabricação nunca falha: se você tem o que a receita pede, o item sai.</p>
+      <p><b>Juntando itens:</b> alguns itens se fabricam a partir de outros já prontos. O <b>Broche Mágico</b> não se equipa sozinho:
+         use <code>/criar</code> com 1 <b>Varinha</b> e 1 <b>Broche Mágico</b> para fazer a <b>Varinha com Broche</b>, que dá
+         +12% no dano e na cura das magias (a varinha comum dá +8%). Se a varinha estava equipada, a nova já entra no lugar.</p>
       <table><tr><th>Raridade</th><th>Inteligência mínima</th></tr>
         ${g.rarities.length ? Object.entries(mi).map(([id, n]) => `<tr><td>${esc({ comum: 'Comum', incomum: 'Incomum', raro: 'Raro', epico: 'Épico', lendario: 'Lendário' }[id])}</td><td>${n}</td></tr>`).join('') : ''}</table>
       ${fold(`Receitas (${w.recipes.length})`, `<table><tr><th>Item</th><th>Ingredientes</th><th>Inteligência</th></tr>
@@ -413,28 +416,23 @@ const levelBadge = level => `<div class="level-badge" title="Nível"><div class=
 // Ícone desenhado do perfil (site/img/perfil)
 const perfilIcon = (id, cls = '') => `<img class="${cls}" src="/img/perfil/${id}.png" alt="">`;
 
-// Espaços de roupa (à esquerda do retrato); os outros (arma, acessório, broche) ficam à direita
+// Espaços de roupa (à esquerda do retrato); os outros (arma e acessório) ficam à direita
 const ROUPAS = ['camisa', 'calca', 'calcado'];
-const gearSlot = ({ slot, label, item, locked }) => {
-  const short = label.replace(/ \(.*\)$/, '');
-  return `
+const gearSlot = ({ slot, label, item }) => `
   <div class="doll-slot${item ? ` rar-${item.rarity}` : ' empty'}" tabindex="0">
     <span class="rune">${item ? emojiImg(item.emoji) : perfilIcon(`slot_${slot}`)}</span>
-    <small>${esc(short)}</small>
+    <small>${esc(label)}</small>
     <b>${item ? esc(item.name) : 'Vazio'}</b>
-    <span class="tip" role="tooltip"><strong>${esc(item ? item.name : short)}</strong>${item
+    <span class="tip" role="tooltip"><strong>${esc(item ? item.name : label)}</strong>${item
       ? `<em>${esc(item.rarityName)}</em>${esc(item.description)}`
-      : locked ? 'Só dá para usar com a Varinha equipada.' : 'Nada equipado. Use /equipar no Discord.'}</span>
+      : 'Nada equipado. Use /equipar no Discord.'}</span>
   </div>`;
-};
 
 async function pagePerfil() {
   if (!me?.user) { $app.innerHTML = needLogin('a sua ficha'); return; }
   const inv = await api('/api/inventario');
   const p = me;
-  // O broche só vem na lista com a Varinha equipada; sem ela, o espaço aparece vazio, explicando o motivo
-  const gear = inv.equipment.some(e => e.slot === 'broche') ? inv.equipment
-    : [...inv.equipment, { slot: 'broche', label: 'Broche', item: null, locked: true }];
+  const gear = inv.equipment;
   const c = p.character ?? {};
   const name = c.name ?? p.user.username;
   const portrait = c.portrait ?? p.user.avatar;

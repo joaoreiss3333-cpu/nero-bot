@@ -302,16 +302,15 @@ function playerInventory(profile) {
   const entries = inventoryOf(profile);
   const equipped = equippedOf(profile);
   return {
-    // Um espaço por tipo de equipamento; o do broche só aparece para quem tem varinha ou broche equipado
+    // Todos os espaços de equipamento, vazios ou não
     equipment: Object.entries(SLOTS)
-      .filter(([slot]) => slot !== 'broche' || equipped.broche || equipped.arma?.id === 'varinha')
       .map(([slot, label]) => ({ slot, label, item: equipped[slot] ? publicItem(equipped[slot]) : null })),
     categories: Object.entries(CATEGORIES)
       .map(([id, c]) => ({
         id, name: c.name, emoji: c.emoji,
         items: entries.filter(e => e.item.category === id)
           .map(({ item, qty }) => ({ id: item.id, name: item.name, emoji: item.emoji ?? null, description: item.description ?? '', rarity: item.rarity, rarityName: ITEM_RARITIES[item.rarity].name, rarityEmoji: ITEM_RARITIES[item.rarity].emoji, qty,
-            equipped: equipped[item.slot]?.id === item.id, uses: item.uses ? usesLeft(profile, item.id) : null })),
+            equipped: Object.values(equipped).some(e => e.id === item.id), uses: item.uses ? usesLeft(profile, item.id) : null })),
       }))
       .filter(c => c.items.length),
     total: entries.reduce((s, e) => s + e.qty, 0),

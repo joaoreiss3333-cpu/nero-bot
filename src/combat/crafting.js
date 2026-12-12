@@ -98,6 +98,7 @@ const RECIPES = {
   katana: { ingredients: { barra_ferro: 3, tabua: 1, corda: 1 } },
   bola_fumaca: { ingredients: { carvao: 2, folha: 3 } },
   broche_magico: { ingredients: { cristal_arcano: 2, barra_ferro: 1 } },
+  varinha_broche: { ingredients: { varinha: 1, broche_magico: 1 } },
   faca_paralisadora: { ingredients: { barra_ferro: 2, cogumelo: 4, seiva_dourada: 1 } },
   propriedades_especiais: { ingredients: { cristal_arcano: 3, seiva_dourada: 2, erva_medicinal: 3 } },
 };
@@ -173,6 +174,10 @@ function craft(profile, id) {
   if (room < recipe.qty) return { ok: false, reason: `Você já carrega o máximo de ${recipe.item.emoji} **${recipe.item.name}** (${recipe.item.maxStack}).` };
   for (const [ing, need] of Object.entries(recipe.ingredients)) addItem(profile, ing, -need);
   addItem(profile, id, recipe.qty);
+  // Se o que estava equipado virou parte do item novo (a varinha, por exemplo), o novo entra no lugar
+  const slot = recipe.item.slot;
+  const used = profile.equipment?.[slot];
+  if (used && recipe.ingredients[used] && !hasItem(profile, used)) profile.equipment[slot] = id;
   return { ok: true, recipe, made: recipe.qty };
 }
 
