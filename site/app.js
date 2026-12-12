@@ -54,7 +54,6 @@ const ICONS = {
   wind: I('<path d="M3 8h10.5a2.5 2.5 0 1 0-2.4-3.2M3 12h15.5a2.5 2.5 0 1 1-2.4 3.2M3 16h8"/>'),
   cart: I('<path d="M3 4h2.5l2.2 10.5h10.6L20.5 7H7" fill="#d6ab4e"/><circle cx="9" cy="19" r="1.6" fill="#0b090a"/><circle cx="17" cy="19" r="1.6" fill="#0b090a"/>'),
   lock: I('<path d="M7 11V8a5 5 0 0 1 10 0v3"/><rect x="4.5" y="11" width="15" height="10" rx="2.5" fill="#d6ab4e"/><path d="M12 15v2.5"/>'),
-  bag: I('<path d="M9 7V5.5a3 3 0 0 1 6 0V7"/><path d="M5.5 9.5A2.5 2.5 0 0 1 8 7h8a2.5 2.5 0 0 1 2.5 2.5V19a2 2 0 0 1-2 2h-9a2 2 0 0 1-2-2Z" fill="#a8693a"/><path d="M8.5 13h7v4h-7Z" fill="#d6ab4e"/><path d="M12 13v1.6"/>'),
   download: I('<path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 20h14"/>'),
 };
 
@@ -205,13 +204,13 @@ async function pageGuide(current) {
       <p>A linhagem é o sangue do seu mago. Você descobre a sua com <code>/linhagem</code> (precisa da ficha), <b>uma única vez</b>;
          depois disso, só com um spin de linhagem (<code>/spinlinhagem</code>). Ela dá três coisas:</p>
       <ul>
-        <li><b>Atributos</b>: pontos a mais em dois atributos. Valem com qualquer grimório, contam para aprender magias e passam do limite.</li>
+        <li><b>Atributos</b>: uma % a mais em dois atributos, calculada sobre os pontos que você colocou neles. Vale com qualquer grimório, contam para aprender magias e passam do limite.</li>
         <li><b>Vantagens</b>: poderes próprios da família.</li>
         <li><b>Afinidade</b>: se o seu grimório for um dos da família, as magias dele ficam mais fortes (dano, cura e defesa).
             Assim, um grimório comum nas mãos certas chega perto de um épico.</li>
       </ul>
       <table><tr><th>Raridade</th><th>Chance</th><th>Atributos</th><th>Magias da afinidade</th></tr>
-        ${g.lineages.map(r => `<tr><td><span class="tag rar-${r.id}">${esc(r.name)}</span></td><td>${esc(r.chance)}</td><td>+${r.bonus[0]} e +${r.bonus[1]}</td>
+        ${g.lineages.map(r => `<tr><td><span class="tag rar-${r.id}">${esc(r.name)}</span></td><td>${esc(r.chance)}</td><td>+${r.bonus[0]}% e +${r.bonus[1]}%</td>
           <td>+${r.affinity.min}% a +${r.affinity.max}%</td></tr>`).join('')}</table>
       <p class="muted">O ganho é maior em grimórios comuns e menor nos mais raros, que já são fortes sozinhos. Os valores são
          aproximados (um golpe médio com 60 pontos no atributo) e não contam os atributos nem as vantagens da linhagem.</p>
@@ -343,7 +342,7 @@ const lineageCard = (l, mine) => `
     ${crest(l)}
     <h3>${esc(l.name)}</h3>
     <p class="muted members">O sangue de ${esc(l.members)}</p>
-    <div class="lin-attrs">${l.attrs.map(a => `<span class="pt-chip"><b>+${a.value}</b> ${esc(a.name)}</span>`).join('')}</div>
+    <div class="lin-attrs">${l.attrs.map(a => `<span class="pt-chip"><b>+${a.value}%</b> ${esc(a.name)}</span>`).join('')}</div>
     <ul>${l.traits.map(t => `<li>${esc(t)}</li>`).join('')}</ul>
     <div class="lin-affinity"><b>Afinidade:</b> ${affinityLinks(l)}</div>
   </article>`;
@@ -355,7 +354,7 @@ async function pageLineages() {
     ${bannerArt('b_linhagens', 'O sangue do mago', 'Linhagens', `${total} linhagens. Descubra a sua com <code>/linhagem</code> no Discord: ela dá atributos, vantagens e afinidade com alguns grimórios. O <b>+%</b> de cada um é quanto as magias dele ficam mais fortes.`)}
     ${tiers.map(t => `
       <div class="shelf-head"><span class="tag rar-${t.id}">${esc(t.name)}</span>
-        <span>${esc(t.chance)} de chance · atributos +${t.bonus[0]} e +${t.bonus[1]}</span></div>
+        <span>${esc(t.chance)} de chance · atributos +${t.bonus[0]}% e +${t.bonus[1]}%</span></div>
       <div class="lineages">${t.lineages.map(l => lineageCard(l, me?.lineage?.id === l.id)).join('')}</div>`).join('')}`;
 }
 
@@ -741,39 +740,8 @@ function pageLoja() {
       <p class="muted">Os preços das moedas do servidor vão aparecer aqui.</p></div>`;
 }
 
-// ================= Inventário =================
-async function pageInventario() {
-  if (!me?.user) { $app.innerHTML = needLogin('o seu inventário'); return; }
-  const inv = await api('/api/inventario');
-  const head = bannerArt('b_inventario', 'Mochila do mago', 'Inventário', '',
-    `<span class="pt-chip"><b>${inv.money}</b> ${emojiImg(inv.currency.emoji)} ${esc(inv.currency.name)}</span>` + (inv.total ? `<span class="pt-chip"><b>${inv.total}</b> ${inv.total === 1 ? 'item' : 'itens'}</span>` : ''));
-  const hungerCard = `<div class="card hunger"><b>🍖 Fome:</b> ${esc(inv.hunger.state)} <span class="muted">· ${esc(inv.hunger.penalty)} nas batalhas</span><div class="bar"><i style="width:${inv.hunger.value}%"></i></div><small class="muted">${inv.hunger.value}/${inv.hunger.max} · coma com <code>/comer</code></small></div>`;
-  const gearCard = `<h2>Equipamento</h2><div class="card"><div class="gear">${inv.equipment.map(({ label, item }) => `
-    <div class="gear-slot${item ? '' : ' empty'}"${item ? ` title="${esc(item.description)}"` : ''}>
-      <small>${esc(label)}</small>
-      <span class="slot">${item ? `<span class="emoji">${emojiImg(item.emoji)}</span>` : ''}</span>
-      <b>${item ? esc(item.name) : 'Vazio'}</b>
-    </div>`).join('')}</div>
-    <p class="muted">Equipe pelo Discord com <code>/equipar</code> e tire com <code>/desequipar</code>.</p></div>`;
-  if (!inv.categories.length) {
-    $app.innerHTML = `${head}${gearCard}
-      <div class="card empty-state">${ICONS.bag}<h2>Inventário vazio</h2>
-        <p class="muted">Você ainda não tem nenhum item. Os itens que você conseguir pelo caminho aparecem aqui
-        (e no Discord, com <code>/inventario</code>).</p></div>${hungerCard}`;
-    return;
-  }
-  $app.innerHTML = `${head}${gearCard}${hungerCard}${inv.categories.map(c => `
-    <h2>${emojiImg(c.emoji)} ${esc(c.name)}</h2>
-    <div class="card"><div class="items">${c.items.map(it => `
-      <div class="item" title="${esc(it.description)}">
-        <span class="slot">${it.emoji ? `<span class="emoji">${emojiImg(it.emoji)}</span>` : `<b>${esc(it.name[0])}</b>`}<span class="qty">×${it.qty}</span></span>
-        <span class="iname">${esc(it.name)} <small class="muted">· ${emojiImg(it.rarityEmoji)} ${esc(it.rarityName)}${it.equipped ? ' · <b>equipado</b>' : ''}${it.uses ? ` · ${it.uses} uso(s)` : ''}</small></span>
-        ${it.description ? `<span class="idesc">${esc(it.description)}</span>` : ''}
-      </div>`).join('')}</div></div>`).join('')}`;
-}
-
 // ================= Rotas =================
-const routes = { '': pageHome, guia: pageGuide, linhagens: pageLineages, grimorios: pageGrimoires, arvore: pageArvore, perfil: pagePerfil, inventario: pageInventario, loja: pageLoja };
+const routes = { '': pageHome, guia: pageGuide, linhagens: pageLineages, grimorios: pageGrimoires, arvore: pageArvore, perfil: pagePerfil, loja: pageLoja };
 
 async function route() {
   const [name = '', arg] = location.hash.replace(/^#\/?/, '').split('/');

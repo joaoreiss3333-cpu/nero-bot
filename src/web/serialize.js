@@ -366,7 +366,7 @@ function publicLineage(l) {
   return {
     id: l.id, name: l.name, rarity: l.rarity, rarityName: r.name, members: l.members, traits: l.traits,
     crest: artUrl('linhagens', `${l.id}.png`),
-    attrs: Object.entries(lineage.lineageAttrs({ lineage: l.id })).map(([id, value]) => ({ id, name: ATTRIBUTES[id], value })),
+    attrs: Object.entries(lineage.lineagePct(l)).map(([id, value]) => ({ id, name: ATTRIBUTES[id], value })),
     affinity: l.affinity.map(id => getGrimoire(id)).filter(Boolean).map(g => ({ id: g.id, name: g.name, rarity: g.rarity, gain: lineage.affinityGain(l.rarity, g.rarity) })),
   };
 }

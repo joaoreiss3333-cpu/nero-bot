@@ -4,7 +4,6 @@ const { EMBED_COLOR } = require('../src/combat/config');
 const { getProfile } = require('../src/combat/profiles');
 const { CATEGORIES, RARITIES, inventoryOf } = require('../src/combat/items');
 const { equippedOf, usesLeft } = require('../src/combat/equipment');
-const { siteUrl } = require('../src/web/links');
 const { fmt, moneyOf } = require('../src/combat/economy');
 
 const text = content => new TextDisplayBuilder().setContent(content);
@@ -40,7 +39,6 @@ module.exports = {
       const total = entries.reduce((s, e) => s + e.qty, 0);
       container.addTextDisplayComponents(text(`-# ${total} ${total === 1 ? 'item' : 'itens'} no total · Saldo: ${fmt(moneyOf(profile))}`));
     }
-    if (siteUrl()) container.addTextDisplayComponents(text(`-# Também no site: ${siteUrl()}/#/inventario`));
 
     return interaction.reply({ components: [container], flags: MessageFlags.IsComponentsV2 | MessageFlags.Ephemeral });
   },

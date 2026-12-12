@@ -14,7 +14,7 @@ const gallery = url => new MediaGalleryBuilder().addItems(new MediaGalleryItemBu
 // Os dados de uma linhagem em linhas. `holder` (ficha): avisa se a afinidade vale para o grimório dele
 function lineageText(l, holder) {
   const r = lineage.RARITIES[l.rarity];
-  const bonus = Object.entries(lineage.lineageAttrs({ lineage: l.id })).map(([a, n]) => `**+${n}** ${ATTRIBUTES[a]}`).join(' e ');
+  const bonus = Object.entries(lineage.lineagePct(l)).map(([a, n]) => `**+${n}%** ${ATTRIBUTES[a]}`).join(' e ');
   const names = l.affinity.map(id => getGrimoire(id)).filter(Boolean).map(g => `${g.name} (+${lineage.affinityGain(l.rarity, g.rarity)}%)`);
   const matches = holder?.grimoire && l.affinity.includes(holder.grimoire);
   return [

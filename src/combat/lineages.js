@@ -1,6 +1,6 @@
 // Linhagens: o sangue do personagem, sorteado uma vez (/linhagem). Vale com QUALQUER grimório:
-//   1) atributos: cada linhagem soma pontos em dois atributos (`attrs`: o principal e o segundo, valores em RARITIES.bonus).
-//      Eles contam em tudo, inclusive nos requisitos para aprender magias, e passam do limite de atributo.
+//   1) atributos: cada linhagem aumenta em % dois atributos (`attrs`: o principal e o segundo, % em RARITIES.bonus).
+//      A % é sobre os pontos que o jogador colocou (0 pontos = nada). O bônus conta em tudo, inclusive nos requisitos para aprender magias, e passam do limite de atributo.
 //   2) vantagens (`perks`): poderes próprios (tabela PERKS abaixo).
 //   3) afinidade (`affinity`: ids de grimórios): se o grimório do personagem for um deles, as magias dele ganham mais escala
 //      de atributo e mais força (RARITIES.affinity). Ajuda mais os grimórios fracos: o Fogo (comum, escala 1) nas mãos de um
@@ -133,13 +133,16 @@ function affinityGain(lineageRarity, grimoireRarity) {
 const lineageOf = holder => lineages[holder?.lineage];
 const perksOf = holder => lineageOf(holder)?.perks ?? {};
 
-// Pontos que a linhagem soma: { atributo: pontos }
-function lineageAttrs(holder) {
-  const l = lineageOf(holder);
+// Quanto a linhagem aumenta cada atributo, em %: { atributo: % }
+function lineagePct(l) {
   if (!l) return {};
   const [main, second] = RARITIES[l.rarity].bonus;
   return { [l.attrs[0]]: main, [l.attrs[1]]: second };
 }
+
+// Pontos que a linhagem soma nesta ficha (a % sobre os pontos dela): { atributo: pontos }
+const lineageAttrs = holder => Object.fromEntries(Object.entries(lineagePct(lineageOf(holder)))
+  .map(([attr, pct]) => [attr, Math.round((holder.attrs?.[attr] ?? 0) * pct / 100)]));
 
 // Atributos da ficha + os da linhagem
 function effectiveAttrs(profile) {
@@ -215,4 +218,4 @@ function rollLineage(exclude) {
 
 const chanceText = rarity => `${String(RARITIES[rarity].chance).replace('.', ',')}%`;
 
-module.exports = { rollLineage, chanceText, crestPath, RARITIES, lineages, getLineage, lineageOf, affinityGain, perksOf, lineageAttrs, effectiveAttrs, affinityOf, powerMult, targetMult, incomingResist, adaptAbility };
+module.exports = { rollLineage, chanceText, crestPath, RARITIES, lineages, getLineage, lineageOf, affinityGain, perksOf, lineagePct, lineageAttrs, effectiveAttrs, affinityOf, powerMult, targetMult, incomingResist, adaptAbility };
