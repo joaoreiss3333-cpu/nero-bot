@@ -9,6 +9,7 @@ const { getGrimoire, grimoireImagePath, RARITIES } = require('./grimoires');
 const { cloversOf } = require('./clovers');
 const lineages = require('./lineages');
 const traits = require('./traits');
+const { squadOf } = require('../merits/members');
 const { RARITY_COLORS } = require('./ceremony');
 
 // Imagem opcional: se falhar, o perfil sai com o espaço padrão em vez de dar erro
@@ -18,13 +19,14 @@ const tryLoad = async src => {
 };
 
 // PNG do card do perfil. `fallbackName` e `avatarUrl` valem enquanto o jogador não tiver ficha (nome e imagem próprios).
-async function profileCard(profile, { fallbackName, avatarUrl, view = 'personagem' }) {
+async function profileCard(profile, { fallbackName, avatarUrl, view = 'personagem', squad = null }) {
   const grimoire = profile.grimoire ? getGrimoire(profile.grimoire) : null;
   const l = lineages.getLineage(profile.lineage);
   const t = traits.getTrait(profile.trait);
   return renderProfileImage({
     lineage: l ? { name: l.name, color: RARITY_COLORS[l.rarity], crest: await tryLoad(lineages.crestPath(l.id)) } : null,
     lineageBonus: lineages.lineageAttrs(profile),
+    squad: squad?.name ?? null,
     trait: t ? { name: t.name, color: RARITY_COLORS[t.rarity], icon: await tryLoad(traits.iconPath(t.id)) } : null,
     view,
     name: profile.name ?? fallbackName,
@@ -51,6 +53,7 @@ async function profileAttachment(user, member, view = 'personagem') {
     fallbackName: member?.displayName ?? user.displayName ?? user.username,
     avatarUrl: user.displayAvatarURL({ extension: 'png', size: 512 }),
     view,
+    squad: squadOf(member),
   });
   return new AttachmentBuilder(png, { name: 'perfil.png' });
 }

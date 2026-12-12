@@ -28,7 +28,7 @@ async function handleProfileButton(interaction) {
   const [, view, userId] = interaction.customId.split(':');
   await interaction.deferUpdate(); // desenhar a imagem pode passar de 3s
   const user = await interaction.client.users.fetch(userId);
-  const member = interaction.guild?.members.cache.get(userId);
+  const member = await interaction.guild?.members.fetch({ user: userId, force: true }).catch(() => null); // cargos atuais (esquadrão)
   return interaction.editReply({ ...await profileMessage(user, member, view === 'grimorio' ? 'grimorio' : 'personagem'), attachments: [] });
 }
 
@@ -41,7 +41,7 @@ module.exports = {
   async execute(interaction) {
     await interaction.deferReply(); // baixar as imagens e desenhar pode passar de 3s
     const user = interaction.options.getUser('jogador') ?? interaction.user;
-    const member = interaction.guild?.members.cache.get(user.id);
+    const member = user.id === interaction.user.id ? interaction.member : interaction.options.getMember('jogador'); // vem com os cargos atuais
     if (!getProfile(user.id).name) {
       const msg = user.id === interaction.user.id
         ? 'Você ainda não tem um perfil. Crie a sua ficha com `/ficha` primeiro.'

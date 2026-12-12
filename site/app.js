@@ -221,7 +221,8 @@ async function pageGuide(current) {
       ${lineageList(lineageTiers)}`],
     ['tracos', 'Traços', `
       <p>O traço é uma qualidade do seu mago, que soma com a linhagem. Você descobre o seu com <code>/traco</code> (precisa da ficha),
-         <b>uma única vez</b>; depois disso, só com um spin de traço (<code>/spintraco</code>).</p>
+         <b>uma única vez</b>; depois disso, só com um spin de traço (<code>/spintraco</code>). Os bônus de atributo são em % sobre os pontos que você colocou: atributo
+         com 0 pontos continua em 0.</p>
       ${traitList(traitTiers)}`],
     ['mundo', 'Mundo aberto', (() => { const w = g.world; const drops = loc => loc.drops.map(d => `${emojiImg(d.emoji)} ${esc(d.name)} <small class="muted">(${d.chance}%)</small>`).join(', ');
       const kindName = { coleta: 'Coleta', caca: 'Caça', pesca: 'Pesca' };
@@ -295,7 +296,7 @@ async function pageGuide(current) {
         <div class="guide-steps">${step(order[i - 1], '← *', '')}${step(order[i + 1], '* →', 'primary')}</div>
       </div>
     </div>`;
-  if (section.id === 'tracos') wireTraits();
+  if (section.id === 'tracos' || section.id === 'linhagens') wireList();
 }
 
 // ================= Grimórios =================
@@ -345,49 +346,29 @@ const affinityLinks = l => (l.affinity.length
   ? l.affinity.map(g => `<a class="tag rar-${g.rarity}" href="#/grimorios/${esc(g.id)}" title="Magias cerca de ${g.gain}% mais fortes">${esc(g.name)} +${g.gain}%</a>`).join(' ')
   : '<span class="muted">nenhum grimório</span>');
 
-const lineageCard = (l, mine) => `
-  <article class="card lineage rar-${l.rarity} ${mine ? 'mine' : ''}" id="lin-${esc(l.id)}">
-    ${mine ? '<span class="tag mine-tag">Sua linhagem</span>' : ''}
-    ${crest(l)}
-    <h3>${esc(l.name)}</h3>
-    <p class="muted members">O sangue de ${esc(l.members)}</p>
-    <div class="lin-attrs">${l.attrs.map(a => `<span class="pt-chip"><b>+${a.value}%</b> ${esc(a.name)}</span>`).join('')}</div>
-    <ul>${l.traits.map(t => `<li>${esc(t)}</li>`).join('')}</ul>
-    <div class="lin-affinity"><b>Afinidade:</b> ${affinityLinks(l)}</div>
-  </article>`;
-
-// Todas as linhagens, por raridade (no Guia)
-const lineageList = tiers => tiers.map(t => `
-  <div class="shelf-head"><span class="tag rar-${t.id}">${esc(t.name)}</span>
-    <span>${esc(t.chance)} de chance · atributos +${t.bonus[0]}% e +${t.bonus[1]}%</span></div>
-  <div class="lineages">${t.lineages.map(l => lineageCard(l, me?.lineage?.id === l.id)).join('')}</div>`).join('');
-
-// ================= Traços =================
-const traitIcon = t => `<span class="trait-icon">${t.icon ? `<img src="${esc(t.icon)}" alt="" loading="lazy">` : clover(4)}</span>`;
-
-// Todos os traços, com busca e filtro por raridade (no Guia)
-const traitList = tiers => `
+// Lista do Guia (linhagens e traços): busca, filtro por raridade e cartões que abrem no clique.
+// `items`: { rarity, rarityName, name, icon, mine (texto, se for o do jogador), body (HTML de dentro) }
+const pickList = (tiers, items, placeholder) => `
   <div class="trait-tools">
-    <input type="search" id="trait-search" placeholder="Pesquisar traço..." aria-label="Pesquisar traço">
+    <input type="search" id="list-search" placeholder="${placeholder}" aria-label="${placeholder}">
     <div class="trait-filters">
       <button class="chip on" data-rar="">Todas</button>
       ${tiers.map(t => `<button class="chip" data-rar="${t.id}" title="${esc(t.chance)} de chance">${esc(t.name)}</button>`).join('')}
     </div>
   </div>
-  <div class="traits">${tiers.flatMap(t => t.traits).map(t => `
-    <details class="card trait rar-${t.rarity}" data-rar="${t.rarity}" data-name="${esc(plain(t.name))}">
-      <summary>${traitIcon(t)}<span class="trait-head">
-        <span class="tag rar-${t.rarity}">${esc(t.rarityName)}</span>
-        <b>${esc(t.name)}</b>
-        <small class="muted">${me?.trait?.id === t.id ? 'Seu traço · ' : ''}Abrir efeito</small>
+  <div class="traits">${items.map(it => `
+    <details class="card trait rar-${it.rarity}" data-rar="${it.rarity}" data-name="${esc(plain(it.name))}">
+      <summary>${it.icon}<span class="trait-head">
+        <span class="tag rar-${it.rarity}">${esc(it.rarityName)}</span>
+        <b>${esc(it.name)}</b>
+        <small class="muted">${it.mine ? `${it.mine} · ` : ''}Abrir efeito</small>
       </span></summary>
-      <p class="muted">${esc(t.flavor)}</p>
-      <ul>${t.effects.map(e => `<li>${esc(e)}</li>`).join('')}</ul>
+      ${it.body}
     </details>`).join('')}</div>`;
 
-function wireTraits() {
+function wireList() {
   let rar = '';
-  const search = document.getElementById('trait-search');
+  const search = document.getElementById('list-search');
   const filter = () => $app.querySelectorAll('.trait').forEach(el => {
     el.hidden = (rar && el.dataset.rar !== rar) || !el.dataset.name.includes(plain(search.value.trim()));
   });
@@ -398,6 +379,26 @@ function wireTraits() {
     filter();
   });
 }
+
+// Todas as linhagens (no Guia)
+const lineageList = tiers => pickList(tiers, tiers.flatMap(t => t.lineages).map(l => ({
+  rarity: l.rarity, rarityName: l.rarityName, name: l.name, mine: me?.lineage?.id === l.id && 'Sua linhagem',
+  icon: `<span class="trait-icon">${crest(l)}</span>`,
+  body: `<p class="muted">O sangue de ${esc(l.members)}</p>
+    <div class="lin-attrs">${l.attrs.map(a => `<span class="pt-chip"><b>+${a.value}%</b> ${esc(a.name)}</span>`).join('')}</div>
+    <ul>${l.traits.map(t => `<li>${esc(t)}</li>`).join('')}</ul>
+    <div class="lin-affinity"><b>Afinidade:</b> ${affinityLinks(l)}</div>`,
+})), 'Pesquisar linhagem...');
+
+// ================= Traços =================
+const traitIcon = t => `<span class="trait-icon">${t.icon ? `<img src="${esc(t.icon)}" alt="" loading="lazy">` : clover(4)}</span>`;
+
+// Todos os traços (no Guia)
+const traitList = tiers => pickList(tiers, tiers.flatMap(t => t.traits).map(t => ({
+  rarity: t.rarity, rarityName: t.rarityName, name: t.name, mine: me?.trait?.id === t.id && 'Seu traço',
+  icon: traitIcon(t),
+  body: `<p class="muted">${esc(t.flavor)}</p><ul>${t.effects.map(e => `<li>${esc(e)}</li>`).join('')}</ul>`,
+})), 'Pesquisar traço...');
 
 // Texto sem acento e em minúsculas, para a busca
 const plain = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
@@ -451,8 +452,8 @@ async function pagePerfil() {
         return `<div class="attr">
           ${perfilIcon(a.id, 'attr-icon')}
           <div class="attr-body">
-            <span>${esc(a.name)}${a.bonus ? ` <small class="lin-bonus" title="Pontos da linhagem">+${a.bonus}</small>` : ''}</span>
-            <div class="stroke" title="Base ${a.value}${a.bonus ? ` · linhagem +${a.bonus}` : ''}"><i style="width:${width(a.value)}%"></i><i class="bonus" style="width:${width(a.bonus)}%"></i></div>
+            <span>${esc(a.name)}${a.bonus ? ` <small class="lin-bonus" title="Pontos da linhagem e do traço">+${a.bonus}</small>` : ''}</span>
+            <div class="stroke" title="Base ${a.value}${a.bonus ? ` · bônus +${a.bonus}` : ''}"><i style="width:${width(a.value)}%"></i><i class="bonus" style="width:${width(a.bonus)}%"></i></div>
           </div>
           <b>${total}</b>
         </div>`;
@@ -530,11 +531,28 @@ async function pagePerfil() {
           : `<div class="lin-mini">${clover(4)}</div>
              <div class="bond-text"><small>Linhagem</small><div class="gname">Desconhecida</div><p>Descubra com <code>/linhagem</code> no Discord.</p></div>`}
         </div>
+        <div class="bond ${p.trait ? `rar-${p.trait.rarity}` : ''}">
+          ${p.trait ? `
+            ${traitIcon(p.trait)}
+            <div class="bond-text">
+              <small>Traço</small>
+              <div class="gname">${esc(p.trait.name)}</div>
+              <span class="tag rar-${p.trait.rarity}">${esc(p.trait.rarityName)}</span>
+              <ul class="lin-traits">${p.trait.effects.map(e => `<li>${esc(e)}</li>`).join('')}</ul>
+            </div>`
+          : `<div class="lin-mini">${clover(4)}</div>
+             <div class="bond-text"><small>Traço</small><div class="gname">Desconhecido</div><p>Descubra com <code>/traco</code> no Discord.</p></div>`}
+        </div>
+        <div class="bond">
+          ${p.squad?.emblem ? `<img class="lin-mini" src="${esc(p.squad.emblem)}" alt="">` : `<div class="lin-mini">${clover(4)}</div>`}
+          <div class="bond-text">
+            <small>Esquadrão</small>
+            <div class="gname">${p.squad ? esc(p.squad.name) : 'Sem esquadrão'}</div>
+            ${p.squad ? `<span class="tag">${{ capitao: 'Capitão', vice: 'Vice-Capitão' }[p.squad.role] ?? 'Integrante'}</span>`
+              : '<p>Quando você entrar em um esquadrão, ele aparece aqui.</p>'}
+          </div>
+        </div>
       </div>
-      ${p.trait ? `<div class="bonds"><div class="bond wide rar-${p.trait.rarity}">${traitIcon(p.trait)}<div class="bond-text">
-        <small>Traço</small><div class="gname">${esc(p.trait.name)}</div>
-        <span class="tag rar-${p.trait.rarity}">${esc(p.trait.rarityName)}</span>
-        <ul class="lin-traits">${p.trait.effects.map(e => `<li>${esc(e)}</li>`).join('')}</ul></div></div></div>` : ''}
     </section>`;
 }
 

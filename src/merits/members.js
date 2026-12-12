@@ -71,6 +71,32 @@ async function roster(guild) {
   return result;
 }
 
+// O esquadrão de um integrante, pelos cargos: { id, name, role: 'capitao' | 'vice' | null }. Sem cargo de esquadrão
+// (ou com o de mais de um, como na contagem acima), null.
+function squadOf(member) {
+  if (!member) return null;
+  const has = roleId => !!roleId && member.roles.cache.has(roleId);
+  const mine = store.SQUADS.filter(s => has(store.squadConfig(s.id).roleId));
+  if (mine.length !== 1) return null;
+  const cfg = store.squadConfig(mine[0].id);
+  return { id: mine[0].id, name: mine[0].name, role: has(cfg.captainRoleId) ? 'capitao' : has(cfg.viceRoleId) ? 'vice' : null };
+}
+
+// O mesmo, a partir do ID (o site só tem o ID). Busca o integrante em cada servidor do bot; guarda por 1 minuto.
+const byUser = new Map(); // userId -> { at, squad }
+async function squadOfUser(client, userId) {
+  const hit = byUser.get(userId);
+  if (hit && Date.now() - hit.at < 60_000) return hit.squad;
+  let squad = null;
+  for (const guild of client?.guilds.cache.values() ?? []) {
+    const member = await guild.members.fetch({ user: userId, force: true }).catch(() => null);
+    squad = squadOf(member);
+    if (squad) break;
+  }
+  byUser.set(userId, { at: Date.now(), squad });
+  return squad;
+}
+
 const forget = guildId => cache.delete(guildId); // depois de mudar a configuração dos cargos
 
-module.exports = { roster, forget };
+module.exports = { roster, forget, squadOf, squadOfUser };

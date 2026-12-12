@@ -159,9 +159,12 @@ function lineagePct(l) {
   return { [l.attrs[0]]: main, [l.attrs[1]]: second };
 }
 
-// Pontos que a linhagem soma nesta ficha (a % sobre os pontos dela): { atributo: pontos }
-const lineageAttrs = holder => Object.fromEntries(Object.entries(lineagePct(lineageOf(holder)))
-  .map(([attr, pct]) => [attr, Math.round((holder.attrs?.[attr] ?? 0) * pct / 100)]));
+// Pontos que a linhagem e o traço somam nesta ficha (as % sobre os pontos dela): { atributo: pontos }
+function lineageAttrs(holder) {
+  const pct = { ...lineagePct(lineageOf(holder)) };
+  for (const [attr, n] of Object.entries(traitOf(holder)?.attrs ?? {})) pct[attr] = (pct[attr] ?? 0) + n;
+  return Object.fromEntries(Object.entries(pct).map(([attr, n]) => [attr, Math.round((holder.attrs?.[attr] ?? 0) * n / 100)]));
+}
 
 // Atributos da ficha + os da linhagem
 function effectiveAttrs(profile) {

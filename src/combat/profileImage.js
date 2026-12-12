@@ -386,12 +386,19 @@ async function renderProfileImage(data) {
   ctx.font = `${gSize}px ${TITLE}`;
   while (gSize > 18 && ctx.measureText(gName).width > 178) { gSize -= 2; ctx.font = `${gSize}px ${TITLE}`; }
   ctx.fillStyle = data.grimoireName ? goldGradient(ctx, 0, 500, 0, 540) : MUTED;
-  ctx.fillText(gName, 176, 518);
+  ctx.fillText(gName, 176, 510);
   if (data.grimoireRarity) {
     ctx.font = `20px ${FONT}`; ctx.fillStyle = MUTED;
-    ctx.fillText(data.grimoireRarity, 177, 552);
+    ctx.fillText(data.grimoireRarity, 177, 540);
     // Trevo do grimório logo depois da raridade
-    if (data.emblem) drawGrimoireClover(ctx, data.emblem, 177 + ctx.measureText(data.grimoireRarity).width + CLOVER_SIZE / 2 + 4, 555);
+    if (data.emblem) drawGrimoireClover(ctx, data.emblem, 177 + ctx.measureText(data.grimoireRarity).width + CLOVER_SIZE / 2 + 4, 543);
+  }
+
+  if (data.squad) { // esquadrão, embaixo do grimório
+    ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+    ctx.font = `bold 15px ${FONT}`; ctx.letterSpacing = '2px'; ctx.fillStyle = GOLD;
+    ctx.fillText(fitText(ctx, data.squad.toUpperCase(), 210), 176, 580);
+    ctx.letterSpacing = '0px';
   }
 
   drawHeader(ctx, data, data.age == null ? 'Idade desconhecida' : `${data.age} anos`, data.points);

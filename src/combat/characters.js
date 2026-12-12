@@ -129,7 +129,7 @@ function getCombatStats(userId) {
     lineage: profile.lineage ?? null,
     trait: profile.trait ?? null,
     maxEnergy: Math.round(maxEnergy(profile.level) * (1 + (perksOf(profile).energyMax ?? 0)) * fed.energy),
-    speed: speed(profile),
+    speed: speed({ attrs: effectiveAttrs(profile) }),
     grimoire: profile.grimoire ?? null,
     clovers: cloversOf(profile),
   };

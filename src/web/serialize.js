@@ -288,7 +288,7 @@ function playerProfile(profile, user) {
     lineage: lineage.lineageOf(profile) ? publicLineage(lineage.lineageOf(profile)) : null,
     trait: traits.traitOf(profile) ? publicTrait(traits.traitOf(profile)) : null,
     attributeCap: C.ATTRIBUTE_CAP,
-    stats: { hp: Math.round(maxHp(profile.level) * (1 + (lineage.perksOf(profile).hpMax ?? 0))), mana: Math.round(maxMana(profile.level) * (1 + (lineage.perksOf(profile).manaMax ?? 0))), energy: Math.round(maxEnergy(profile.level) * (1 + (lineage.perksOf(profile).energyMax ?? 0))), speed: speed(profile) },
+    stats: { hp: Math.round(maxHp(profile.level) * (1 + (lineage.perksOf(profile).hpMax ?? 0))), mana: Math.round(maxMana(profile.level) * (1 + (lineage.perksOf(profile).manaMax ?? 0))), energy: Math.round(maxEnergy(profile.level) * (1 + (lineage.perksOf(profile).energyMax ?? 0))), speed: speed({ attrs: lineage.effectiveAttrs(profile) }) },
     grimoire: g ? { ...g, rarityName: RARITIES[g.rarity].name, clovers: cloversOf(profile), cover: grimoireImagePath(g.id) ? `/api/grimorios/${g.id}/capa` : null } : null,
     learned: profile.learned.map(id => abilities[id] && ({
       id, name: abilities[id].name, rank: rankOf(profile, id), ranks: (abilities[id].ranks?.length ?? 0) + 1,

@@ -1,5 +1,6 @@
 // Coleta de recursos e fabricação de itens. Os itens em si ficam em items.js; os números, em config.js.
 const C = require('./config');
+const { effectiveAttrs } = require('./lineages');
 const { RARITIES, getItem, addItem, hasItem } = require('./items');
 
 // Locais de coleta do mundo aberto: qualquer jogador pode ir em qualquer um, sem exigência de nível.
@@ -102,7 +103,7 @@ const RECIPES = {
 };
 
 const rand = (min, max) => min + Math.floor(Math.random() * (max - min + 1));
-const intelligence = profile => profile.attrs?.inteligencia ?? 0;
+const intelligence = profile => effectiveAttrs(profile).inteligencia ?? 0; // com o bônus de linhagem e traço
 
 // ---- Coleta ----
 

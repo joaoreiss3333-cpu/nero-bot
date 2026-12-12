@@ -310,7 +310,6 @@ td.fx + td { vertical-align: middle; }
 .bonds { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 24px; }
 .bond { --r: var(--k-gold); display: flex; align-items: flex-start; gap: 18px; padding: 18px; background: radial-gradient(70% 100% at 0 0, color-mix(in srgb, var(--r) 12%, transparent), transparent), linear-gradient(rgba(24, 22, 25, .94), rgba(24, 22, 25, .97)), url('/img/parchment.jpg') center / cover; border: 1px solid var(--k-line); border-radius: 4px; box-shadow: inset 0 0 0 3px var(--k-bg), inset 0 0 0 4px rgba(197, 166, 107, .12); transition: border-color .2s; }
 .bond:hover { border-color: var(--k-gold); }
-.bond.wide { grid-column: 1 / -1; }
 .bond.rar-comum { --r: #a9adb5; } .bond.rar-raro { --r: #4a9be0; } .bond.rar-epico { --r: #a673e8; }
 .bond.rar-lendario { --r: #e8a730; } .bond.rar-mitico { --r: #ff4d7d; }
 .bond-text { flex: 1; min-width: 0; }
@@ -350,18 +349,6 @@ td.fx + td { vertical-align: middle; }
 
 .emoji-img { width: 1.1em; height: 1.1em; vertical-align: -.2em; }
 /* ---- Linhagens ---- */
-.lineages { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 24px; margin: 6px 0 34px; }
-.lineage { position: relative; display: flex; flex-direction: column; align-items: center; text-align: center; border-top: 7px solid var(--gold-deep) !important; }
-.lineage.rar-comum { border-top-color: var(--comum) !important; } .lineage.rar-raro { border-top-color: var(--raro) !important; }
-.lineage.rar-epico { border-top-color: var(--epico) !important; } .lineage.rar-lendario { border-top-color: var(--lendario) !important; }
-.lineage.rar-mitico { border-top-color: var(--mitico) !important; }
-.lineage.mine { outline: 4px solid var(--red-bright); outline-offset: 3px; }
-.lineage .mine-tag { position: absolute; top: 8px; left: 8px; }
-.lineage h3 { margin: 6px 0 2px; font-size: 32px; }
-.lineage .members { font-size: 14px; margin-bottom: 10px; }
-.lineage ul { text-align: left; width: 100%; padding-left: 20px; margin: 12px 0; font-size: 15px; line-height: 1.45; }
-.lineage .lin-affinity { margin-top: auto; display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; align-items: center; font-size: 14px; }
-.card .lineage a.tag, .lineage a.tag { color: #fff; }
 .lin-attrs { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
 .crest { width: 150px; height: 150px; object-fit: contain; display: grid; place-items: center; }
 .lin-mini { width: 92px; height: 92px; flex: none; object-fit: contain; }
@@ -543,6 +530,11 @@ img.fx-icon, .detail img.fx-icon { display: inline-block; width: 28px; height: 2
 /* ---- Traços ---- */
 .trait-tools { margin: 0 0 20px; }
 .trait[hidden] { display: none; }
+.trait .lin-attrs { justify-content: flex-start; }
+.trait .pt-chip { font-size: 16px; padding: 3px 16px; }
+.trait .pt-chip b { font-size: 19px; }
+.trait .lin-affinity { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 10px; font-size: 14px; }
+.trait .lin-affinity a.tag { color: #fff; }
 .trait-tools input { width: 100%; padding: 10px 14px; font: inherit; color: var(--light); background: var(--ink); border: 2px solid var(--gold-deep); }
 .trait-filters { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
 .chip { padding: 6px 18px; font: 400 18px var(--display); color: var(--light); background: var(--ink-3); border: 2px solid var(--ink); border-radius: 20px; cursor: pointer; }

@@ -10,10 +10,11 @@ const { getAbility } = require('../combat/abilities');
 const { learn } = require('../combat/characters');
 const { inAnyBattle } = require('../combat/battle');
 const view = require('./serialize');
+const { squadOfUser } = require('../merits/members');
 
 const ROOT = path.join(__dirname, '..', '..');
 
-function start() {
+function start(client) {
   const app = express();
   app.disable('x-powered-by');
   app.use(express.json({ limit: '10kb' }));
@@ -28,9 +29,11 @@ function start() {
   app.get('/api/lojas', (req, res) => res.json(view.shops()));
 
   // ---- API do jogador logado ----
-  app.get('/api/me', (req, res) => {
+  app.get('/api/me', async (req, res) => {
     if (!req.user) return res.json({ user: null });
-    res.json(view.playerProfile(getProfile(req.user.id), req.user));
+    const squad = await squadOfUser(client, req.user.id).catch(() => null); // pelos cargos no Discord
+    const emblem = squad && fs.existsSync(path.join(ROOT, 'assets', 'esquadroes', `${squad.id}.png`)) ? `/img/esquadroes/${squad.id}.png` : null;
+    res.json({ ...view.playerProfile(getProfile(req.user.id), req.user), squad: squad && { ...squad, emblem } });
   });
 
   // Aparência do personagem (a imagem da ficha); sem ficha com imagem, o avatar do Discord
@@ -46,6 +49,7 @@ function start() {
     try {
       const { id, username, avatar } = req.user;
       const png = await profileCard(getProfile(id), {
+        squad: await squadOfUser(client, id).catch(() => null),
         fallbackName: username,
         avatarUrl: avatar ? `https://cdn.discordapp.com/avatars/${id}/${avatar}.png?size=512` : null,
       });
@@ -87,6 +91,7 @@ function start() {
   app.use('/img/emojis', express.static(path.join(ROOT, 'assets', 'emojis'), { maxAge: '7d' })); // os emojis desenhados do bot (o site usa no lugar dos emojis comuns)
   app.use('/gifs', express.static(path.join(ROOT, 'assets', 'gifs'), { maxAge: '7d' }));
   app.use('/fonts', express.static(path.join(ROOT, 'assets', 'fonts'), { maxAge: '7d' }));
+  app.use('/img/esquadroes', express.static(path.join(ROOT, 'assets', 'esquadroes')));
   app.use(express.static(path.join(ROOT, 'site')));
 
   const port = Number(process.env.PORT) || 3000;
