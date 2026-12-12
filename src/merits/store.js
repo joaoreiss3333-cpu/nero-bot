@@ -8,7 +8,7 @@ const path = require('path');
 // MERITOS_FILE só existe para os testes usarem um arquivo à parte
 const FILE = process.env.MERITOS_FILE || path.join(__dirname, '..', '..', 'data', 'meritos.json');
 
-// Os 8 esquadrões do servidor. O cargo de cada um é ligado pela staff no /estrelas configurar esquadrao.
+// Os 9 esquadrões do servidor. O cargo de cada um é ligado pela staff no /estrelas configurar esquadrao.
 const SQUADS = [
   { id: 'touros_negros', name: 'Touros Negros' },
   { id: 'alvorecer_dourado', name: 'Alvorecer Dourado' },
@@ -18,6 +18,7 @@ const SQUADS = [
   { id: 'louva_a_deus_verdes', name: 'Louva-a-Deus Verdes' },
   { id: 'orcas_purpuras', name: 'Orcas Púrpuras' },
   { id: 'cervo_ciano', name: 'Cervo Ciano' },
+  { id: 'pavoes_coral', name: 'Pavões Coral' },
 ];
 
 // Valores de referência; a staff muda no /estrelas configurar valor. min = max quer dizer valor fixo.

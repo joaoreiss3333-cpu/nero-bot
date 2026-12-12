@@ -120,7 +120,7 @@ function squadList() {
   const c = container()
     .addTextDisplayComponents(header('Esquadrões'), text('Escolha um esquadrão para ver os integrantes, as estrelas e as conquistas.'))
     .addSeparatorComponents(sep(true))
-    .addActionRowComponents(row(...buttons.slice(0, 4)), row(...buttons.slice(4, 8)))
+    .addActionRowComponents(row(...buttons.slice(0, 4)), row(...buttons.slice(4, 9))) // até 5 botões por fileira
     .addActionRowComponents(row(btn('mr:home', 'Voltar', ButtonStyle.Secondary, '⬅️')));
   return message(c);
 }

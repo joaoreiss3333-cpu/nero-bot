@@ -483,7 +483,7 @@ async function pagePerfil() {
         <div class="knight-left">
           <div class="doll">
             <div class="doll-col">${gear.filter(e => ROUPAS.includes(e.slot)).map(gearSlot).join('')}</div>
-            <div class="portrait">${portrait ? `<img src="${esc(portrait)}" alt="Aparência de ${esc(name)}">` : `<div class="no-pic">${clover(4)}</div>`}</div>
+            <div class="portrait">${portrait ? `<img src="${esc(portrait)}" alt="Aparência de ${esc(name)}">` : `<div class="no-pic">${emptyArt('retrato', '')}</div>`}</div>
             <div class="doll-col">${gear.filter(e => !ROUPAS.includes(e.slot)).map(gearSlot).join('')}</div>
           </div>
           <div class="vitals">
@@ -515,7 +515,7 @@ async function pagePerfil() {
                 ${p.skillPoints ? `<span class="free">${plural(p.skillPoints, 'ponto de habilidade', 'pontos de habilidade')}</span>` : ''}
               </div>
             </div>`
-          : `<div class="grim-book">${bookIcon('comum')}</div>
+          : `${emptyArt('grimorio')}
              <div class="bond-text"><small>Grimório</small><div class="gname">Sem grimório</div><p>Receba o seu na cerimônia, a partir do nível 3.</p></div>`}
         </div>
         <div class="bond ${p.lineage ? `rar-${p.lineage.rarity}` : ''}">
@@ -528,7 +528,7 @@ async function pagePerfil() {
               ${gain ? `<span class="affinity-on">✓ Magias do grimório +${gain}%</span>` : ''}
               <ul class="lin-traits">${p.lineage.traits.map(t => `<li>${esc(t)}</li>`).join('')}</ul>
             </div>`
-          : `<div class="lin-mini">${clover(4)}</div>
+          : `${emptyArt('linhagem')}
              <div class="bond-text"><small>Linhagem</small><div class="gname">Desconhecida</div><p>Descubra com <code>/linhagem</code> no Discord.</p></div>`}
         </div>
         <div class="bond ${p.trait ? `rar-${p.trait.rarity}` : ''}">
@@ -540,11 +540,11 @@ async function pagePerfil() {
               <span class="tag rar-${p.trait.rarity}">${esc(p.trait.rarityName)}</span>
               <ul class="lin-traits">${p.trait.effects.map(e => `<li>${esc(e)}</li>`).join('')}</ul>
             </div>`
-          : `<div class="lin-mini">${clover(4)}</div>
+          : `${emptyArt('traco')}
              <div class="bond-text"><small>Traço</small><div class="gname">Desconhecido</div><p>Descubra com <code>/traco</code> no Discord.</p></div>`}
         </div>
         <div class="bond">
-          ${p.squad?.emblem ? `<img class="lin-mini" src="${esc(p.squad.emblem)}" alt="">` : `<div class="lin-mini">${clover(4)}</div>`}
+          ${p.squad?.emblem ? `<img class="lin-mini" src="${esc(p.squad.emblem)}" alt="">` : emptyArt('esquadrao')}
           <div class="bond-text">
             <small>Esquadrão</small>
             <div class="gname">${p.squad ? esc(p.squad.name) : 'Sem esquadrão'}</div>
@@ -555,6 +555,16 @@ async function pagePerfil() {
       </div>
     </section>`;
 }
+
+// Desenhos para o que o personagem ainda não tem (retrato, grimório, linhagem, traço e esquadrão): linha dourada discreta
+const EMPTY_ART = {
+  retrato: '<path d="M32 9c-10 0-15 9-15 18 0 6 2 10 5 13-8 3-13 8-14 15h48c-1-7-6-12-14-15 3-3 5-7 5-13 0-9-5-18-15-18Z"/><path d="M22 27c6-1 13-4 16-9 2 4 4 7 6 8"/>',
+  grimorio: '<path d="M16 10h30a3 3 0 0 1 3 3v41H19a5 5 0 0 1-5-5V12a2 2 0 0 1 2-2Z"/><path d="M14 49a5 5 0 0 1 5-5h30"/><path d="m32 19 6 8-6 8-6-8Z"/>',
+  linhagem: '<path d="M32 7 52 14v17c0 13-8 21-20 26-12-5-20-13-20-26V14Z"/><path d="M26 25c0-4 3-6 6-6s6 2 6 6c0 5-6 5-6 11"/><path d="M32 43v1"/>',
+  traco: '<path d="m32 6 7 19 19 7-19 7-7 19-7-19-19-7 19-7Z"/><path d="M29 29c0-2 1-3 3-3s3 1 3 3c0 2-3 2-3 5M32 38v.5"/>',
+  esquadrao: '<path d="M14 10h36M18 10v44l14-10 14 10V10"/><path d="m32 19 3 7 7 1-5 5 1 7-6-4-6 4 1-7-5-5 7-1Z"/>',
+};
+const emptyArt = (kind, cls = 'lin-mini') => `<span class="${cls} empty-art"><svg viewBox="0 0 64 64" aria-hidden="true">${EMPTY_ART[kind]}</svg></span>`;
 
 // Livro desenhado (quando o grimório não tem imagem de capa), na cor da raridade
 const bookIcon = rarity => `
