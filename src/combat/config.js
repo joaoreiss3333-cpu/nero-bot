@@ -88,8 +88,8 @@ module.exports = {
   CRIT_CHANCE_BASE: 0.05,         // chance base de crítico em todo ataque (efeitos como Brilho Estelar somam)
   CRIT_MULTIPLIER: 1.5,           // o crítico multiplica o dano por isso
   ENERGY_REGEN_PER_TURN: 0,       // energia recuperada no início de cada turno (0 = não recupera)
-  // Botão "Recuperar" da batalha: gasta o turno inteiro e devolve essa fração da mana e da energia máximas
-  RECOVER: { mana: 0.4, energy: 0.4 },
+  // Botão "Recuperar" da batalha: gasta o turno inteiro e devolve esses pontos de mana e de energia
+  RECOVER: { mana: 25, energy: 15 },
   PARTY_MAX_SIZE: 4,              // jogadores por party (o mapa cresce junto: ver gridSizeFor)
   PARTY_INVITE_TIMEOUT_MS: 120_000, // tempo para aceitar o convite de party
   ACTION_TIMEOUT_MS: 60_000,      // tempo para o defensor escolher a reação

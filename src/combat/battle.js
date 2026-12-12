@@ -659,7 +659,7 @@ function recoverBlocker(battle, player) {
 // Devolve a mana e a energia. Retorna quanto voltou de cada; quem chama passa o turno.
 function recoverResources(player) {
   const gain = (key, max) => {
-    const got = Math.min(player[max] - player[key], Math.round(player[max] * C.RECOVER[key]));
+    const got = Math.min(player[max] - player[key], C.RECOVER[key]);
     player[key] += got;
     return got;
   };
