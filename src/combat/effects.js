@@ -24,7 +24,7 @@
 // Os turnos contam no FIM de cada turno de quem tem o efeito/ativa (o dano contínuo também acontece nessa hora).
 const C = require('./config');
 const { customEmoji, hasIcon } = require('./effectIcons');
-const { perksOf, lineageOf } = require('./lineages');
+const { perksOf, perkSource } = require('./lineages');
 
 // `school`: o atributo mágico de quem aplica que fortalece o efeito (ver boostEntry):
 //   (os efeitos que prendem ou travam não crescem com atributo: a Magia de Restrição aumenta o dano das magias dela)
@@ -191,7 +191,7 @@ function removeActive(player, id) {
 function applyEffect(player, id, { turns = 2, stacks = 1, power, elements, holdsSleep } = {}) {
   const def = EFFECTS[id];
   if (!def) return '';
-  if (perksOf(player).immune?.includes(id)) return `🧬 O sangue ${lineageOf(player).name} protege ${player.name}: **${def.name}** não pega.`;
+  if (perksOf(player).immune?.includes(id)) return `🧬 ${perkSource(player, 'immune').replace(/^o/, 'O')} protege ${player.name}: **${def.name}** não pega.`;
   const active = effectsOf(player);
   let extra = '';
 
@@ -317,8 +317,8 @@ function endOfTurn(player) {
   if (player.hp > 0) {
     const mana = Math.min(player.maxMana - player.mana, Math.round(player.maxMana * (blood.manaRegen ?? 0)));
     const hp = Math.min(player.maxHp - player.hp, Math.round(player.maxHp * (blood.hpRegen ?? 0)));
-    if (mana > 0) { player.mana += mana; lines.push(`🧬 ${player.name} recuperou ${mana} de mana (${lineageOf(player).name}).`); }
-    if (hp > 0) { player.hp += hp; lines.push(`🧬 ${player.name} recuperou ${hp} de vida (${lineageOf(player).name}).`); }
+    if (mana > 0) { player.mana += mana; lines.push(`🧬 ${player.name} recuperou ${mana} de mana (${perkSource(player, 'manaRegen')}).`); }
+    if (hp > 0) { player.hp += hp; lines.push(`🧬 ${player.name} recuperou ${hp} de vida (${perkSource(player, 'hpRegen')}).`); }
   }
   // Itens equipados que devolvem mana ou vida a cada turno
   if (player.hp > 0) {

@@ -285,10 +285,16 @@ function drawHeader(ctx, data, subtitle, points) {
   ctx.font = `26px ${FONT}`;
   ctx.fillStyle = MUTED;
   ctx.fillText(fitText(ctx, subtitle, 290), 394, 150);
+  if (data.trait) { // traço logo acima da linhagem
+    ctx.font = `bold 15px ${FONT}`; ctx.letterSpacing = '3px';
+    ctx.fillStyle = data.trait.color;
+    ctx.fillText(fitText(ctx, `TRAÇO ${data.trait.name.toUpperCase()}`, 410), 394, 37);
+    ctx.letterSpacing = '0px';
+  }
   if (data.lineage) { // linhagem acima do nome, na cor da raridade dela
     ctx.font = `bold 17px ${FONT}`; ctx.letterSpacing = '3px';
     ctx.fillStyle = data.lineage.color;
-    ctx.fillText(fitText(ctx, `LINHAGEM ${data.lineage.name.toUpperCase()}`, 410), 394, 52);
+    ctx.fillText(fitText(ctx, `LINHAGEM ${data.lineage.name.toUpperCase()}`, 410), 394, 56);
     ctx.letterSpacing = '0px';
   }
 
@@ -346,7 +352,7 @@ function renderGrimoirePage(ctx, data) {
 }
 
 // data: { view, name, age, level, xp, xpNext, points, magicPoints, skillPoints, attrs, portrait, grimoire, grimoireName,
-//         grimoireRarity, clovers, lineage: { name, color, crest } | null, lineageBonus: { atributo: pontos } }  (portrait/grimoire: imagens já carregadas, ou null). view: 'personagem' (padrão) ou 'grimorio'.
+//         grimoireRarity, clovers, lineage: { name, color, crest } | null, trait: { name, color, icon } | null, lineageBonus: { atributo: pontos } }  (portrait/grimoire: imagens já carregadas, ou null). view: 'personagem' (padrão) ou 'grimorio'.
 async function renderProfileImage(data) {
   const canvas = createCanvas(W, H);
   const ctx = canvas.getContext('2d');
@@ -365,6 +371,7 @@ async function renderProfileImage(data) {
   // Coluna esquerda: retrato e grimório
   drawPortrait(ctx, data.portrait, 50, 52, 304, 372);
   if (data.lineage?.crest) ctx.drawImage(data.lineage.crest, 264, 332, 100, 100); // brasão no canto do retrato
+  if (data.trait?.icon) ctx.drawImage(data.trait.icon, 40, 332, 100, 100); // ícone do traço no outro canto
   drawGrimoire(ctx, data.grimoire, 50, 446, 104, 126);
   ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
   ctx.font = `bold 17px ${FONT}`; ctx.letterSpacing = '4px';

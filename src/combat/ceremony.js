@@ -5,6 +5,7 @@ const { GIFEncoder, quantize, applyPalette } = require('gifenc');
 const { loadImage } = require('@napi-rs/canvas');
 const { loadArt, loadCloverArt, drawCover } = require('./art');
 const lineage = require('./lineages');
+const traits = require('./traits');
 const C = require('./config');
 const { grimoires, grimoireImagePath, RARITIES } = require('./grimoires');
 
@@ -285,23 +286,30 @@ const drawLineageName = ctx => (l, x, y) => {
   ctx.fillText(l.name, x, y);
 };
 
-// Roleta das linhagens (GIF) e a imagem final com o brasão. Retorna { gif, png }.
-async function renderLineage(result) {
+// Roleta das linhagens ou dos traços (GIF) e a imagem final com o desenho. Retorna { gif, png }.
+const renderLineage = result => renderDraw(result, {
+  pool: lineage.lineages, info: lineage, header: 'O SANGUE DO MAGO', label: 'LINHAGEM', art: lineage.crestPath,
+});
+const renderTrait = result => renderDraw(result, {
+  pool: traits.traits, info: traits, header: 'A ESSÊNCIA DO MAGO', label: 'TRAÇO', art: traits.iconPath,
+});
+
+async function renderDraw(result, { pool, info, header, label, art }) {
   const canvas = createCanvas(W, H);
   const ctx = canvas.getContext('2d');
-  const items = strip(Object.values(lineage.lineages), result, 40);
+  const items = strip(Object.values(pool), result, 40);
   const color = RARITY_COLORS[result.rarity];
   const caption = () => {
-    const r = lineage.RARITIES[result.rarity];
+    const r = info.RARITIES[result.rarity];
     ctx.font = `18px "${FONT}"`;
     ctx.fillStyle = color;
-    ctx.fillText(`${r.name.toUpperCase()} · ${lineage.chanceText(result.rarity)}`, W / 2, WIDE.y + WIDE.h + 24);
+    ctx.fillText(`${r.name.toUpperCase()} · ${info.chanceText(result.rarity)}`, W / 2, WIDE.y + WIDE.h + 24);
   };
   const frames = [];
   const N = 62;
   for (let f = 0; f <= N; f++) {
     const done = f === N;
-    background(ctx, done ? color : null, WIDE, null, 'O SANGUE DO MAGO', 'LINHAGEM');
+    background(ctx, done ? color : null, WIDE, null, header, label);
     reel(ctx, WIDE, items, startOffset() + easeOut(f / N) * (endOffset(items) - startOffset()), drawLineageName(ctx), done ? color : null);
     if (done) caption();
     frames.push({ data: new Uint8ClampedArray(ctx.getImageData(0, 0, W, H).data), delay: done ? 6000 : 50 });
@@ -309,8 +317,8 @@ async function renderLineage(result) {
   const gif = encodeGif(frames, [frames[0], frames[N >> 1], frames[N]]);
 
   // Imagem final: o brasão grande e o nome
-  background(ctx, color, null, null, 'LINHAGEM');
-  const file = lineage.crestPath(result.id);
+  background(ctx, color, null, null, label);
+  const file = art(result.id);
   const crest = file ? await loadImage(file).catch(() => null) : null;
   if (crest) ctx.drawImage(crest, W / 2 - 80, 44, 160, 160);
   ctx.textAlign = 'center';
@@ -320,7 +328,7 @@ async function renderLineage(result) {
   ctx.fillText(result.name, W / 2, crest ? 224 : H / 2);
   ctx.font = `17px "${FONT}"`;
   ctx.fillStyle = '#e8dcc0';
-  ctx.fillText(lineage.RARITIES[result.rarity].name.toUpperCase(), W / 2, crest ? 252 : H / 2 + 34);
+  ctx.fillText(info.RARITIES[result.rarity].name.toUpperCase(), W / 2, crest ? 252 : H / 2 + 34);
   return { gif, png: canvas.toBuffer('image/png') };
 }
 
@@ -332,5 +340,5 @@ const releaseAnimation = userId => animating.delete(userId);
 const BUSY_TEXT = '⏳ Espere a animação da Torre dos Grimórios terminar antes de usar outro comando de lá.';
 
 module.exports = {
-  rollGrimoire, rollClovers, renderCeremony, renderLineage, rarityHex, RARITY_COLORS, CLOVER_LINES, isAnimating, lockAnimation, releaseAnimation, BUSY_TEXT,
+  rollGrimoire, rollClovers, renderCeremony, renderLineage, renderTrait, rarityHex, RARITY_COLORS, CLOVER_LINES, isAnimating, lockAnimation, releaseAnimation, BUSY_TEXT,
 };

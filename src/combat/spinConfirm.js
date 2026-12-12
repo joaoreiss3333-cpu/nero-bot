@@ -1,4 +1,4 @@
-// Aviso antes de um spin que faria o jogador perder um grimório ou uma linhagem épica ou melhor.
+// Aviso antes de um spin que faria o jogador perder um grimório, uma linhagem ou um traço épico ou melhor.
 // Botões: sp:<tipo>:ok:<jogador>:<id do que ele tem> e sp:<tipo>:no:<jogador>
 const { ActionRowBuilder, ButtonBuilder, ButtonStyle, ContainerBuilder, TextDisplayBuilder, MessageFlags } = require('discord.js');
 const { rarityHex } = require('./ceremony');
@@ -6,7 +6,7 @@ const { rarityHex } = require('./ceremony');
 const PROTECTED = ['epico', 'lendario', 'mitico'];
 const needsConfirm = rarity => PROTECTED.includes(rarity);
 
-const KINDS = { grimorio: 'spingrimorio', linhagem: 'spinlinhagem' }; // tipo -> comando que faz o spin
+const KINDS = { grimorio: 'spingrimorio', linhagem: 'spinlinhagem', traco: 'spintraco' }; // tipo -> comando que faz o spin
 
 const note = content => new ContainerBuilder().addTextDisplayComponents(new TextDisplayBuilder().setContent(content));
 

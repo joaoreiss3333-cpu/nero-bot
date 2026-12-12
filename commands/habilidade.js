@@ -93,7 +93,7 @@ module.exports = {
     const focused = interaction.options.getFocused().toLowerCase();
 
     const profile = !me && getProfile(interaction.user.id);
-    const holder = me ?? { ranks: getRanks(interaction.user.id), lineage: profile.lineage, grimoire: profile.grimoire };
+    const holder = me ?? { ranks: getRanks(interaction.user.id), lineage: profile.lineage, trait: profile.trait, grimoire: profile.grimoire };
     const choices = ids
       .map(id => abilityOf(holder, id))
       .filter(a => a && a.type !== 'reaction' && a.name.toLowerCase().includes(focused))

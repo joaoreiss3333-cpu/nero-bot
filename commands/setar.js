@@ -4,12 +4,25 @@ const { SlashCommandBuilder, PermissionFlagsBits, MessageFlags } = require('disc
 const { getProfile, save } = require('../src/combat/profiles');
 const { getGrimoire, RARITIES } = require('../src/combat/grimoires');
 const lineage = require('../src/combat/lineages');
+const traits = require('../src/combat/traits');
 const { spentSkillPoints } = require('../src/combat/characters');
 const { CLOVER_COUNTS, cloversOf, cloverName } = require('../src/combat/clovers');
 const { inAnyBattle } = require('../src/combat/battle');
 const { isAnimating, BUSY_TEXT } = require('../src/combat/ceremony');
 
 const NONE_LINEAGE = 'nenhuma';
+const NONE_TRAIT = 'nenhum';
+
+// Traços do mais raro ao mais comum
+function traitChoices(typed) {
+  const order = Object.keys(traits.RARITIES);
+  const all = Object.values(traits.traits)
+    .sort((a, b) => order.indexOf(b.rarity) - order.indexOf(a.rarity))
+    .map(t => ({ name: `${t.name} (${traits.RARITIES[t.rarity].name})`, value: t.id }));
+  const matches = list => list.filter(c => c.name.toLowerCase().includes(typed));
+  const none = matches([{ name: 'Nenhum (remover)', value: NONE_TRAIT }]);
+  return [...matches(all).slice(0, 25 - none.length), ...none];
+}
 
 // Linhagens da mais rara à mais comum; o Discord mostra no máximo 25 (digitando o nome ou a raridade, aparece qualquer uma)
 function lineageChoices(typed) {
@@ -25,17 +38,19 @@ function lineageChoices(typed) {
 module.exports = {
   data: new SlashCommandBuilder()
     .setName('setar')
-    .setDescription('Staff: define o grimório, a linhagem e/ou o trevo de um jogador')
+    .setDescription('Staff: define o grimório, a linhagem, o traço e/ou o trevo de um jogador')
     .setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild)
     .addUserOption(o => o.setName('jogador').setDescription('De quem (padrão: você)'))
     .addStringOption(o => o.setName('grimorio').setDescription('Qual grimório (ou "Nenhum" para remover)').setAutocomplete(true))
     .addStringOption(o => o.setName('linhagem').setDescription('Qual linhagem (ou "Nenhuma" para remover)').setAutocomplete(true))
+    .addStringOption(o => o.setName('traco').setDescription('Qual traço (ou "Nenhum" para remover)').setAutocomplete(true))
     .addIntegerOption(o => o.setName('trevo').setDescription('Folhas do trevo do grimório')
       .addChoices(...CLOVER_COUNTS.map(n => ({ name: cloverName(n), value: n })))),
 
   async autocomplete(interaction) {
     const focused = interaction.options.getFocused(true);
     if (focused.name === 'grimorio') return require('./grimorio').autocomplete(interaction); // mesma lista do /grimorio
+    if (focused.name === 'traco') return interaction.respond(traitChoices(focused.value.toLowerCase()));
     return interaction.respond(lineageChoices(focused.value.toLowerCase()));
   },
 
@@ -45,13 +60,16 @@ module.exports = {
     const grimoireId = interaction.options.getString('grimorio');
     const lineageId = interaction.options.getString('linhagem');
     const clovers = interaction.options.getInteger('trevo');
-    if (!grimoireId && !lineageId && !clovers) return fail('Escolha pelo menos uma coisa para definir: `grimorio`, `linhagem` ou `trevo`.');
+    const traitId = interaction.options.getString('traco');
+    if (!grimoireId && !lineageId && !clovers && !traitId) return fail('Escolha pelo menos uma coisa para definir: `grimorio`, `linhagem`, `traco` ou `trevo`.');
 
     // Confere tudo antes de mudar qualquer coisa
     const grimoire = grimoireId && grimoireId !== 'nenhum' ? getGrimoire(grimoireId) : null;
     if (grimoireId && grimoireId !== 'nenhum' && !grimoire) return fail('Grimório não encontrado. Escolha um da lista.');
     const l = lineageId && lineageId !== NONE_LINEAGE ? lineage.getLineage(lineageId) : null;
     if (lineageId && lineageId !== NONE_LINEAGE && !l) return fail('Linhagem não encontrada. Escolha uma da lista.');
+    const t = traitId && traitId !== NONE_TRAIT ? traits.getTrait(traitId) : null;
+    if (traitId && traitId !== NONE_TRAIT && !t) return fail('Traço não encontrado. Escolha um da lista.');
     if (isAnimating(user.id)) return fail(BUSY_TEXT);
     if (inAnyBattle(user.id)) return fail('Não dá para mudar um personagem que está numa batalha.');
     const profile = getProfile(user.id);
@@ -89,6 +107,15 @@ module.exports = {
       } else {
         delete profile.lineage;
         done.push('🧬 Ficou sem linhagem');
+      }
+    }
+    if (traitId) {
+      if (t) {
+        profile.trait = t.id;
+        done.push(`✨ Traço **${t.name}** (${traits.RARITIES[t.rarity].name})`);
+      } else {
+        delete profile.trait;
+        done.push('✨ Ficou sem traço');
       }
     }
     save();

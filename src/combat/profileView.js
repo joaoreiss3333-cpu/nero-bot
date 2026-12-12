@@ -8,6 +8,7 @@ const { xpToNext } = require('./progression');
 const { getGrimoire, grimoireImagePath, RARITIES } = require('./grimoires');
 const { cloversOf } = require('./clovers');
 const lineages = require('./lineages');
+const traits = require('./traits');
 const { RARITY_COLORS } = require('./ceremony');
 
 // Imagem opcional: se falhar, o perfil sai com o espaço padrão em vez de dar erro
@@ -20,9 +21,11 @@ const tryLoad = async src => {
 async function profileCard(profile, { fallbackName, avatarUrl, view = 'personagem' }) {
   const grimoire = profile.grimoire ? getGrimoire(profile.grimoire) : null;
   const l = lineages.getLineage(profile.lineage);
+  const t = traits.getTrait(profile.trait);
   return renderProfileImage({
     lineage: l ? { name: l.name, color: RARITY_COLORS[l.rarity], crest: await tryLoad(lineages.crestPath(l.id)) } : null,
     lineageBonus: lineages.lineageAttrs(profile),
+    trait: t ? { name: t.name, color: RARITY_COLORS[t.rarity], icon: await tryLoad(traits.iconPath(t.id)) } : null,
     view,
     name: profile.name ?? fallbackName,
     age: profile.age ?? null,

@@ -111,7 +111,7 @@ function pageHome() {
       ${feature('#/arvore', 'g_atributos', 'Árvore de magias', 'Gaste pontos de habilidade para aprender magias e evoluir os ranks.', 'Abrir')}
       ${feature('#/perfil', 'g_comecar', 'Sua ficha', 'O seu personagem, com aparência, equipamento e atributos.', 'Ver ficha', '0%')}
       ${feature('#/grimorios', 'g_grimorios', 'Grimórios', 'Todos os grimórios do servidor, as raridades e as magias de cada um.', 'Ver estante', '15%')}
-      ${feature('#/linhagens', 'g_linhagens', 'Linhagens', 'O sangue do seu mago: atributos, vantagens e afinidade com grimórios.', 'Conhecer', '75%')}
+      ${feature('#/guia/linhagens', 'g_linhagens', 'Linhagens', 'O sangue do seu mago: atributos, vantagens e afinidade com grimórios.', 'Conhecer', '75%')}
       ${feature('#/guia', 'g_combate', 'Guia', 'Combate, progressão, atributos, efeitos e parties explicados.', 'Ler')}
     </div>`;
 }
@@ -121,7 +121,7 @@ function pageHome() {
 const GUIDE_CHAPTERS = [
   ['Primeiros passos', [['comecar', 'Da ficha à primeira batalha'], ['progressao', 'Níveis, XP, vida e mana'], ['atributos', 'O que cada ponto faz']]],
   ['Batalha', [['combate', 'Turnos, ações e golpes básicos'], ['efeitos', 'Debuffs e magias ativas'], ['parties', 'Lutar em grupo']]],
-  ['Seu mago', [['grimorios', 'Cerimônia, raridades e trevos'], ['linhagens', 'Sangue, vantagens e afinidade']]],
+  ['Seu mago', [['grimorios', 'Cerimônia, raridades e trevos'], ['linhagens', 'Sangue, vantagens e afinidade'], ['tracos', 'Qualidades e a lista completa']]],
   ['Mundo', [['mundo', 'Coleta, pesca e caça'], ['fome', 'Saciedade e comida'], ['itens', 'Raridades, receitas e moedas']]],
 ];
 
@@ -130,6 +130,9 @@ const fold = (title, body) => `<details class="fold"><summary>${title}</summary>
 
 async function pageGuide(current) {
   const g = await api('/api/guia');
+  // As listas completas só são buscadas no assunto delas
+  const lineageTiers = current === 'linhagens' ? await api('/api/linhagens') : [];
+  const traitTiers = current === 'tracos' ? await api('/api/tracos') : [];
   const steps = s => s.map(([lvl, v]) => `nível ${lvl}+: <b>${v}</b>`).join(' · ');
   const basic = g.basics.map(a => `<tr><td><b>${esc(a.name)}</b></td><td>${esc(a.typeLabel)}</td>
     <td>${a.ranks[0].resourceCost.amount} ${a.ranks[0].resourceCost.resource}</td><td>${fxText(a.ranks[0].details.join(' · '))}</td></tr>`).join('');
@@ -214,7 +217,12 @@ async function pageGuide(current) {
           <td>+${r.affinity.min}% a +${r.affinity.max}%</td></tr>`).join('')}</table>
       <p class="muted">O ganho é maior em grimórios comuns e menor nos mais raros, que já são fortes sozinhos. Os valores são
          aproximados (um golpe médio com 60 pontos no atributo) e não contam os atributos nem as vantagens da linhagem.</p>
-      <p style="margin-top:1em"><a href="#/linhagens">Ver todas as linhagens →</a></p>`],
+      <h3 style="margin-top:1.4em">Todas as linhagens</h3>
+      ${lineageList(lineageTiers)}`],
+    ['tracos', 'Traços', `
+      <p>O traço é uma qualidade do seu mago, que soma com a linhagem. Você descobre o seu com <code>/traco</code> (precisa da ficha),
+         <b>uma única vez</b>; depois disso, só com um spin de traço (<code>/spintraco</code>).</p>
+      ${traitList(traitTiers)}`],
     ['mundo', 'Mundo aberto', (() => { const w = g.world; const drops = loc => loc.drops.map(d => `${emojiImg(d.emoji)} ${esc(d.name)} <small class="muted">(${d.chance}%)</small>`).join(', ');
       const kindName = { coleta: 'Coleta', caca: 'Caça', pesca: 'Pesca' };
       return `
@@ -287,6 +295,7 @@ async function pageGuide(current) {
         <div class="guide-steps">${step(order[i - 1], '← *', '')}${step(order[i + 1], '* →', 'primary')}</div>
       </div>
     </div>`;
+  if (section.id === 'tracos') wireTraits();
 }
 
 // ================= Grimórios =================
@@ -347,16 +356,51 @@ const lineageCard = (l, mine) => `
     <div class="lin-affinity"><b>Afinidade:</b> ${affinityLinks(l)}</div>
   </article>`;
 
-async function pageLineages() {
-  const tiers = await api('/api/linhagens');
-  const total = tiers.reduce((s, t) => s + t.lineages.length, 0);
-  $app.innerHTML = `
-    ${bannerArt('b_linhagens', 'O sangue do mago', 'Linhagens', `${total} linhagens. Descubra a sua com <code>/linhagem</code> no Discord: ela dá atributos, vantagens e afinidade com alguns grimórios. O <b>+%</b> de cada um é quanto as magias dele ficam mais fortes.`)}
-    ${tiers.map(t => `
-      <div class="shelf-head"><span class="tag rar-${t.id}">${esc(t.name)}</span>
-        <span>${esc(t.chance)} de chance · atributos +${t.bonus[0]}% e +${t.bonus[1]}%</span></div>
-      <div class="lineages">${t.lineages.map(l => lineageCard(l, me?.lineage?.id === l.id)).join('')}</div>`).join('')}`;
+// Todas as linhagens, por raridade (no Guia)
+const lineageList = tiers => tiers.map(t => `
+  <div class="shelf-head"><span class="tag rar-${t.id}">${esc(t.name)}</span>
+    <span>${esc(t.chance)} de chance · atributos +${t.bonus[0]}% e +${t.bonus[1]}%</span></div>
+  <div class="lineages">${t.lineages.map(l => lineageCard(l, me?.lineage?.id === l.id)).join('')}</div>`).join('');
+
+// ================= Traços =================
+const traitIcon = t => `<span class="trait-icon">${t.icon ? `<img src="${esc(t.icon)}" alt="" loading="lazy">` : clover(4)}</span>`;
+
+// Todos os traços, com busca e filtro por raridade (no Guia)
+const traitList = tiers => `
+  <div class="trait-tools">
+    <input type="search" id="trait-search" placeholder="Pesquisar traço..." aria-label="Pesquisar traço">
+    <div class="trait-filters">
+      <button class="chip on" data-rar="">Todas</button>
+      ${tiers.map(t => `<button class="chip" data-rar="${t.id}" title="${esc(t.chance)} de chance">${esc(t.name)}</button>`).join('')}
+    </div>
+  </div>
+  <div class="traits">${tiers.flatMap(t => t.traits).map(t => `
+    <details class="card trait rar-${t.rarity}" data-rar="${t.rarity}" data-name="${esc(plain(t.name))}">
+      <summary>${traitIcon(t)}<span class="trait-head">
+        <span class="tag rar-${t.rarity}">${esc(t.rarityName)}</span>
+        <b>${esc(t.name)}</b>
+        <small class="muted">${me?.trait?.id === t.id ? 'Seu traço · ' : ''}Abrir efeito</small>
+      </span></summary>
+      <p class="muted">${esc(t.flavor)}</p>
+      <ul>${t.effects.map(e => `<li>${esc(e)}</li>`).join('')}</ul>
+    </details>`).join('')}</div>`;
+
+function wireTraits() {
+  let rar = '';
+  const search = document.getElementById('trait-search');
+  const filter = () => $app.querySelectorAll('.trait').forEach(el => {
+    el.hidden = (rar && el.dataset.rar !== rar) || !el.dataset.name.includes(plain(search.value.trim()));
+  });
+  search.oninput = filter;
+  $app.querySelectorAll('.chip').forEach(b => b.onclick = () => {
+    rar = b.dataset.rar;
+    $app.querySelectorAll('.chip').forEach(x => x.classList.toggle('on', x === b));
+    filter();
+  });
 }
+
+// Texto sem acento e em minúsculas, para a busca
+const plain = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 
 // ================= Perfil =================
 // Emblema do trevo (a mesma arte do bot)
@@ -370,17 +414,26 @@ const perfilIcon = (id, cls = '') => `<img class="${cls}" src="/img/perfil/${id}
 
 // Espaços de roupa (à esquerda do retrato); os outros (arma, acessório, broche) ficam à direita
 const ROUPAS = ['camisa', 'calca', 'calcado'];
-const gearSlot = ({ slot, label, item }) => `
-  <div class="doll-slot${item ? '' : ' empty'}" title="${esc(item ? `${item.name}: ${item.description}` : `${label}: vazio`)}">
+const gearSlot = ({ slot, label, item, locked }) => {
+  const short = label.replace(/ \(.*\)$/, '');
+  return `
+  <div class="doll-slot${item ? ` rar-${item.rarity}` : ' empty'}" tabindex="0">
     <span class="rune">${item ? emojiImg(item.emoji) : perfilIcon(`slot_${slot}`)}</span>
-    <small>${esc(label.replace(/ \(.*\)$/, ''))}</small>
+    <small>${esc(short)}</small>
     <b>${item ? esc(item.name) : 'Vazio'}</b>
+    <span class="tip" role="tooltip"><strong>${esc(item ? item.name : short)}</strong>${item
+      ? `<em>${esc(item.rarityName)}</em>${esc(item.description)}`
+      : locked ? 'Só dá para usar com a Varinha equipada.' : 'Nada equipado. Use /equipar no Discord.'}</span>
   </div>`;
+};
 
 async function pagePerfil() {
   if (!me?.user) { $app.innerHTML = needLogin('a sua ficha'); return; }
   const inv = await api('/api/inventario');
   const p = me;
+  // O broche só vem na lista com a Varinha equipada; sem ela, o espaço aparece vazio, explicando o motivo
+  const gear = inv.equipment.some(e => e.slot === 'broche') ? inv.equipment
+    : [...inv.equipment, { slot: 'broche', label: 'Broche', item: null, locked: true }];
   const c = p.character ?? {};
   const name = c.name ?? p.user.username;
   const portrait = c.portrait ?? p.user.avatar;
@@ -394,11 +447,12 @@ async function pagePerfil() {
       <header><h2>${title}</h2>${points ? `<span class="free">${plural(points, 'ponto livre', 'pontos livres')}</span>` : ''}</header>
       ${p.attrs.filter(a => a.group === id).map(a => {
         const total = a.value + a.bonus;
+      const width = n => (n / Math.max(p.attributeCap, total)) * 100; // o bônus continua visível acima do limite
         return `<div class="attr">
           ${perfilIcon(a.id, 'attr-icon')}
           <div class="attr-body">
             <span>${esc(a.name)}${a.bonus ? ` <small class="lin-bonus" title="Pontos da linhagem">+${a.bonus}</small>` : ''}</span>
-            <div class="stroke"><i style="width:${Math.min(100, (total / p.attributeCap) * 100)}%"></i></div>
+            <div class="stroke" title="Base ${a.value}${a.bonus ? ` · linhagem +${a.bonus}` : ''}"><i style="width:${width(a.value)}%"></i><i class="bonus" style="width:${width(a.bonus)}%"></i></div>
           </div>
           <b>${total}</b>
         </div>`;
@@ -414,22 +468,22 @@ async function pagePerfil() {
         <div class="who">
           <div class="kicker">Ficha do cavaleiro mágico</div>
           <h1>${esc(name)}</h1>
-          <div class="sub">${c.age != null ? `${esc(c.age)} anos` : 'Idade desconhecida'} · @${esc(p.user.username)}</div>
+          <div class="sub"><span>${c.age != null ? `${esc(c.age)} anos` : 'Idade desconhecida'}</span><span>@${esc(p.user.username)}</span></div>
         </div>
         ${p.grimoire?.clovers ? `<div class="trevo" title="As folhas do trevo fortalecem as magias do grimório">${cloverArt(p.grimoire.clovers, '')}<small>Trevo de ${p.grimoire.clovers} folhas</small></div>` : ''}
       </header>
 
       <div class="xp">
-        <div class="xp-top"><span>Experiência</span><span>${p.xpToNext ? `${p.xp.toLocaleString('pt-BR')} / ${p.xpToNext.toLocaleString('pt-BR')} XP` : 'Nível máximo'}</span></div>
+        <div class="xp-top"><span>Experiência</span><b>${p.xpToNext ? `${p.xp.toLocaleString('pt-BR')} / ${p.xpToNext.toLocaleString('pt-BR')} XP` : '✦ Nível máximo ✦'}</b></div>
         <div class="meter"><span style="width:${xpPct}%"></span></div>
       </div>
 
       <div class="knight-body">
         <div class="knight-left">
           <div class="doll">
-            <div class="doll-col">${inv.equipment.filter(e => ROUPAS.includes(e.slot)).map(gearSlot).join('')}</div>
+            <div class="doll-col">${gear.filter(e => ROUPAS.includes(e.slot)).map(gearSlot).join('')}</div>
             <div class="portrait">${portrait ? `<img src="${esc(portrait)}" alt="Aparência de ${esc(name)}">` : `<div class="no-pic">${clover(4)}</div>`}</div>
-            <div class="doll-col">${inv.equipment.filter(e => !ROUPAS.includes(e.slot)).map(gearSlot).join('')}</div>
+            <div class="doll-col">${gear.filter(e => !ROUPAS.includes(e.slot)).map(gearSlot).join('')}</div>
           </div>
           <div class="vitals">
             ${vital('hp', 'vida', 'Vida', p.stats.hp)}
@@ -448,7 +502,7 @@ async function pagePerfil() {
       </div>
 
       <div class="bonds">
-        <div class="bond">
+        <div class="bond ${p.grimoire ? `rar-${p.grimoire.rarity}` : ''}">
           ${p.grimoire ? `
             <div class="grim-book">${p.grimoire.cover ? `<img src="${esc(p.grimoire.cover)}" alt="">` : bookIcon(p.grimoire.rarity)}</div>
             <div class="bond-text">
@@ -463,7 +517,7 @@ async function pagePerfil() {
           : `<div class="grim-book">${bookIcon('comum')}</div>
              <div class="bond-text"><small>Grimório</small><div class="gname">Sem grimório</div><p>Receba o seu na cerimônia, a partir do nível 3.</p></div>`}
         </div>
-        <div class="bond">
+        <div class="bond ${p.lineage ? `rar-${p.lineage.rarity}` : ''}">
           ${p.lineage ? `
             ${crest(p.lineage, 'lin-mini')}
             <div class="bond-text">
@@ -477,6 +531,10 @@ async function pagePerfil() {
              <div class="bond-text"><small>Linhagem</small><div class="gname">Desconhecida</div><p>Descubra com <code>/linhagem</code> no Discord.</p></div>`}
         </div>
       </div>
+      ${p.trait ? `<div class="bonds"><div class="bond wide rar-${p.trait.rarity}">${traitIcon(p.trait)}<div class="bond-text">
+        <small>Traço</small><div class="gname">${esc(p.trait.name)}</div>
+        <span class="tag rar-${p.trait.rarity}">${esc(p.trait.rarityName)}</span>
+        <ul class="lin-traits">${p.trait.effects.map(e => `<li>${esc(e)}</li>`).join('')}</ul></div></div></div>` : ''}
     </section>`;
 }
 
@@ -741,7 +799,7 @@ function pageLoja() {
 }
 
 // ================= Rotas =================
-const routes = { '': pageHome, guia: pageGuide, linhagens: pageLineages, grimorios: pageGrimoires, arvore: pageArvore, perfil: pagePerfil, loja: pageLoja };
+const routes = { '': pageHome, guia: pageGuide, linhagens: () => pageGuide('linhagens'), tracos: () => pageGuide('tracos'), grimorios: pageGrimoires, arvore: pageArvore, perfil: pagePerfil, loja: pageLoja };
 
 async function route() {
   const [name = '', arg] = location.hash.replace(/^#\/?/, '').split('/');

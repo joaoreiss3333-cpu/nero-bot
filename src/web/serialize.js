@@ -3,6 +3,7 @@ const { abilities, resolveAbility, typeLabel } = require('../combat/abilities');
 const { grimoires, getGrimoire, RARITIES } = require('../combat/grimoires');
 const { cloversOf } = require('../combat/clovers');
 const lineage = require('../combat/lineages');
+const traits = require('../combat/traits');
 const { CATEGORIES, RARITIES: ITEM_RARITIES, inventoryOf, getItem } = require('../combat/items');
 const { SLOTS, equippedOf, usesLeft } = require('../combat/equipment');
 const economy = require('../combat/economy');
@@ -285,8 +286,9 @@ function playerProfile(profile, user) {
     skillPoints: profile.skillPoints ?? 0,
     attrs: Object.entries(ATTRIBUTES).map(([id, name]) => ({ id, name, value: profile.attrs[id] ?? 0, bonus: lineage.lineageAttrs(profile)[id] ?? 0, group: isMagicAttr(id) ? 'magico' : 'fisico' })),
     lineage: lineage.lineageOf(profile) ? publicLineage(lineage.lineageOf(profile)) : null,
+    trait: traits.traitOf(profile) ? publicTrait(traits.traitOf(profile)) : null,
     attributeCap: C.ATTRIBUTE_CAP,
-    stats: { hp: maxHp(profile.level), mana: Math.round(maxMana(profile.level) * (1 + (lineage.perksOf(profile).manaMax ?? 0))), energy: maxEnergy(profile.level), speed: speed(profile) },
+    stats: { hp: Math.round(maxHp(profile.level) * (1 + (lineage.perksOf(profile).hpMax ?? 0))), mana: Math.round(maxMana(profile.level) * (1 + (lineage.perksOf(profile).manaMax ?? 0))), energy: Math.round(maxEnergy(profile.level) * (1 + (lineage.perksOf(profile).energyMax ?? 0))), speed: speed(profile) },
     grimoire: g ? { ...g, rarityName: RARITIES[g.rarity].name, clovers: cloversOf(profile), cover: grimoireImagePath(g.id) ? `/api/grimorios/${g.id}/capa` : null } : null,
     learned: profile.learned.map(id => abilities[id] && ({
       id, name: abilities[id].name, rank: rankOf(profile, id), ranks: (abilities[id].ranks?.length ?? 0) + 1,
@@ -381,6 +383,17 @@ function lineageCatalog() {
   }));
 }
 
+// Um traço como o site mostra
+const publicTrait = t => ({
+  id: t.id, name: t.name, rarity: t.rarity, rarityName: traits.RARITIES[t.rarity].name, flavor: t.flavor, effects: t.effects,
+  icon: artUrl('tracos', `${t.id}.png`),
+});
+
+// Todos os traços, do mais comum ao mais raro
+const traitCatalog = () => Object.entries(traits.RARITIES).map(([id, r]) => ({
+  id, name: r.name, chance: traits.chanceText(id), traits: Object.values(traits.traits).filter(t => t.rarity === id).map(publicTrait),
+}));
+
 // Números do jogo para o guia (sempre iguais ao config.js)
 function guide() {
   return {
@@ -416,4 +429,4 @@ function guide() {
   };
 }
 
-module.exports = { catalog, playerTree, playerProfile, playerInventory, guide, lineageCatalog, shops };
+module.exports = { catalog, playerTree, playerProfile, playerInventory, guide, lineageCatalog, traitCatalog, shops };

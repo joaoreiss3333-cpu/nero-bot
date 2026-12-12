@@ -40,6 +40,7 @@ function newPlayer(user, team) {
     pos: null, // definida na fase de posicionamento
     grimoire: stats.grimoire, // as folhas (trevos) só fortalecem as magias deste grimório (clovers.js)
     lineage: stats.lineage, // vantagens e afinidade (lineages.js); os atributos dela já vêm somados em `attrs`
+    trait: stats.trait, // vantagens do traço (traits.js)
     clovers: stats.clovers,
     npc: !!user.npc, // criatura controlada pelo bot (hunt.js, dungeon/)
     custom: user.custom, // golpes próprios da criatura (id -> habilidade), fora do catálogo
@@ -713,7 +714,7 @@ function resolveAttack(attacker, defender, attack, reaction, battle, guardian = 
   if (crit) log += `\n💥 **Golpe crítico!**`;
   if (darkFails) log += `\n☀️ A dispersão de luz é grande demais: a escuridão de ${defender.name} não consegue absorvê-la.`;
   if (spellResist > 0) log += `\n🛡️ As proteções de ${defender.name} reduziram o dano em ${Math.round(resist * 100)}%.`; // só a Resistência não avisa (todo golpe teria a linha)
-  if (blood > 0) log += `\n🧬 O sangue ${lineage.lineageOf(defender).name} segurou parte do golpe.`;
+  if (blood > 0) log += `\n🧬 ${lineage.perkSource(defender, 'damageResist', 'magicResist').replace(/^o/, 'O')} segurou parte do golpe.`;
   if (vuln > 1) log += `\n💧 ${defender.name} está vulnerável a esse elemento (dano x${+vuln.toFixed(2)}).`;
 
   if (reaction) {
