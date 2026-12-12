@@ -246,16 +246,21 @@ async function pageGuide(current) {
          (maçã) ou se cozinha com <code>/criar</code>: ${foods.map(f => `${emojiImg(f.emoji)} ${esc(f.name)}`).join(', ')}.</p>`; })()],
     ['itens', 'Itens e fabricação', (() => { const w = g.world; const mi = w.craftMinInt;
       return `
-      <p>Itens vêm de três lugares: <b>coleta</b> no mundo aberto, <b>dungeons e missões</b> (em breve) e <b>fabricação</b> com <code>/criar</code>. Equipe 1 arma e 1 acessório com <code>/equipar</code>; consumíveis são usados na batalha pelo <code>/habilidade</code>.
+      <p>Itens vêm de três lugares: <b>coleta</b> no mundo aberto, <b>masmorras</b> (<code>/explorar masmorra</code>) e <b>fabricação</b> com <code>/criar</code>. Equipe 1 arma e 1 acessório com <code>/equipar</code>; consumíveis são usados na batalha pelo <code>/habilidade</code>.
          Cada item tem uma raridade, e o que é mais raro exige mais <b>Inteligência</b> e ingredientes mais raros. A fabricação nunca falha: se você tem o que a receita pede, o item sai.</p>
-      <p><b>Juntando itens:</b> alguns itens se fabricam a partir de outros já prontos. O <b>Broche Mágico</b> não se equipa sozinho:
-         use <code>/criar</code> com 1 <b>Varinha</b> e 1 <b>Broche Mágico</b> para fazer a <b>Varinha com Broche</b>, que dá
-         +12% no dano e na cura das magias (a varinha comum dá +8%). Se a varinha estava equipada, a nova já entra no lugar.</p>
+      <p><b>Fabricação em degraus:</b> os itens fortes são feitos de itens menores. Primeiro vêm os materiais da coleta e da caça;
+         com eles se fazem <b>materiais trabalhados</b> (tábua, barra de ferro, couro curtido, tecido); depois entram os
+         <b>materiais de masmorra</b>, que viram <b>componentes</b> (Cristal Lapidado, Núcleo Arcano); e só então o item final.</p>
+      <p><b>Chefes:</b> nas Ruínas Esquecidas, cada chefe solta um material só dele, um para cada explorador: a Aranha Rainha a
+         <b>Seda</b>, o Necromante a <b>Tinta Sombria</b> e o Colosso o <b>Coração do Colosso</b>. Quem caiu na expedição tem só
+         metade da chance.</p>
+      <p><b>Linha da magia:</b> Varinha → Varinha com Broche → Cajado Mágico → Cajado Arcano → Cajado Celestial. Cada um é
+         ingrediente do próximo, e o novo já entra equipado. Os materiais marcados como <b>masmorras futuras</b> ainda não caem em lugar nenhum.</p>
       <table><tr><th>Raridade</th><th>Inteligência mínima</th></tr>
         ${g.rarities.length ? Object.entries(mi).map(([id, n]) => `<tr><td>${esc({ comum: 'Comum', incomum: 'Incomum', raro: 'Raro', epico: 'Épico', lendario: 'Lendário' }[id])}</td><td>${n}</td></tr>`).join('') : ''}</table>
       ${fold(`Receitas (${w.recipes.length})`, `<table><tr><th>Item</th><th>Ingredientes</th><th>Inteligência</th></tr>
         ${w.recipes.map(r => `<tr><td>${emojiImg(r.item.emoji)} <b>${esc(r.item.name)}</b>${r.qty > 1 ? ` ×${r.qty}` : ''} <small class="muted">· ${esc(r.item.rarityName)}</small></td>
-          <td>${r.ingredients.map(i => `${emojiImg(i.emoji)} ${esc(i.name)} ×${i.qty}`).join(', ')}</td><td>${r.minInt}+</td></tr>`).join('')}</table>`)}
+          <td>${r.ingredients.map(i => `${emojiImg(i.emoji)} ${esc(i.name)} ×${i.qty}${i.future ? ' <small class="muted">(masmorras futuras)</small>' : ''}`).join(', ')}</td><td>${r.minInt}+</td></tr>`).join('')}</table>`)}
       <h3 style="margin-top:1.2em">Lojas e moedas</h3>
       <p>A moeda do jogo é a <b>${esc(w.currency.name)}</b> ${emojiImg(w.currency.emoji)}. Venda qualquer item com <code>/vender</code> (as lojas pagam ${Math.round(w.sellRate * 100)}% do valor)
          e compre no Discord, com <code>/loja</code> e <code>/feira</code>, no canal de cada uma.</p>`; })()],

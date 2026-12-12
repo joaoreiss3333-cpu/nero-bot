@@ -26,6 +26,8 @@ module.exports = {
     if (!entries.length) {
       container.addTextDisplayComponents(text('*Seu inventário está vazio.*\nOs itens que você conseguir pelo caminho aparecem aqui.'));
     } else {
+      // Com muitos itens as descrições não cabem na mensagem (limite do Discord): aí vão só os nomes
+      const brief = entries.reduce((n, e) => n + (e.item.description?.length ?? 0) + 60, 0) > 3000;
       for (const [catId, cat] of Object.entries(CATEGORIES)) {
         const list = entries.filter(e => e.item.category === catId);
         if (!list.length) continue;
@@ -33,7 +35,7 @@ module.exports = {
           .addSeparatorComponents(new SeparatorBuilder())
           .addTextDisplayComponents(text([
             `### ${cat.emoji} ${cat.name}`,
-            ...list.map(({ item, qty }) => `${item.emoji ?? '•'} **${item.name}** ×${qty} ${RARITIES[item.rarity].emoji}${equipped.has(item.id) ? ' · **equipado**' : ''}${item.uses ? ` · ${usesLeft(profile, item.id)} uso(s)` : ''}${item.description ? `\n-# ${item.description}` : ''}`),
+            ...list.map(({ item, qty }) => `${item.emoji ?? '•'} **${item.name}** ×${qty} ${RARITIES[item.rarity].emoji}${equipped.has(item.id) ? ' · **equipado**' : ''}${item.uses ? ` · ${usesLeft(profile, item.id)} uso(s)` : ''}${item.description && !brief ? `\n-# ${item.description}` : ''}`),
           ].join('\n')));
       }
       const total = entries.reduce((s, e) => s + e.qty, 0);

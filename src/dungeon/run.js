@@ -240,7 +240,13 @@ async function explore(run) {
   if (run.over) return;
   await run.channel.send(card(`## 👑 ${boss.name}\n${boss.intro}`, { image: art(dungeon, `${bossId}.png`) }));
   if (!(await fight(run, 'boss', { enemyId: bossId, intro: `👑 **${boss.name}** se ergue diante do grupo!` }))) return;
-  await reveal(run, 'raro', { title: '🏆 O tesouro da masmorra', text: 'Atrás do chefe, o baú que todos queriam.', image: 'bau_chefe.jpg' });
+  // O material do chefe: um para cada um, além do baú
+  let trophy = '';
+  if (boss.drop) {
+    for (const m of run.members) run.bag[m.id][boss.drop] = (run.bag[m.id][boss.drop] ?? 0) + 1;
+    trophy = `\nDe **${boss.name}**, cada um tirou: ${R.lootText({ [boss.drop]: 1 })}`;
+  }
+  await reveal(run, 'raro', { title: '🏆 O tesouro da masmorra', text: `Atrás do chefe, o baú que todos queriam.${trophy}`, image: 'bau_chefe.jpg' });
   return finish(run, 'vitoria');
 }
 

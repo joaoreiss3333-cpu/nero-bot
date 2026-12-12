@@ -356,7 +356,7 @@ function worldGuide() {
     craftMinInt: C.CRAFT_MIN_INT,
     recipes: crafting.allRecipes().map(r => ({
       item: publicItem(r.item), qty: r.qty, minInt: r.minInt,
-      ingredients: Object.entries(r.ingredients).map(([id, n]) => ({ ...publicItem(getItem(id)), qty: n })),
+      ingredients: Object.entries(r.ingredients).map(([id, n]) => ({ ...publicItem(getItem(id)), qty: n, future: !!getItem(id).future })),
     })),
   };
 }

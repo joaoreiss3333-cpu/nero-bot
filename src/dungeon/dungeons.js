@@ -5,7 +5,7 @@
 //            attacks: [{ name, range, power (× o golpe da criatura), cooldown, magic, applies, splash, push, lifesteal }]
 //            summons: reforços que um chefe chama (viram invocações do motor de batalha)
 //   fights   combates comuns (lista de criaturas, repetida até completar o número de inimigos)
-//   elites, bosses  ids de criaturas
+//   elites, bosses  ids de criaturas (o `drop` de um chefe é o item que só ele solta, um para cada explorador)
 //   stages   o que pode aparecer atrás das portas em cada etapa antes do chefe
 //   events   salas de escolha. Uma opção com `attr` é um teste: dá certo mais vezes quanto mais pontos o melhor do grupo tem.
 //   loot     o que os baús dão: cada jogador sorteia o seu
@@ -55,7 +55,7 @@ const RUINAS = {
         { name: 'Garras', range: 1, power: 1 },
       ] },
 
-    aranha_rainha: { name: 'Aranha Rainha', kind: 'boss', speed: 0.6,
+    aranha_rainha: { name: 'Aranha Rainha', kind: 'boss', drop: 'seda_aranha', speed: 0.6,
       intro: 'Fios grossos como cordas cobrem o salão. Do teto, algo enorme desce devagar.',
       attacks: [
         { name: 'Chuva de Teias', range: 4, power: 0.8, cooldown: 4, applies: [{ effect: 'preso', turns: 1 }], splash: { radius: 1, share: 0.5 } },
@@ -63,14 +63,14 @@ const RUINAS = {
         { name: 'Ferrão', range: 3, power: 0.8 },
       ],
       summons: { name: 'Ninhada', label: 'Filhote', icon: 'aranha', count: 2, cooldown: 6, hp: 0.2, dmg: 0.35, text: 'rompeu os casulos e os filhotes saíram' } },
-    necromante: { name: 'Necromante das Ruínas', kind: 'boss', speed: 0.7,
+    necromante: { name: 'Necromante das Ruínas', kind: 'boss', drop: 'tinta_sombria', speed: 0.7,
       intro: 'Velas verdes se acendem sozinhas. Um mago encapuzado abre um grimório sem trevo nenhum na capa.',
       attacks: [
         { name: 'Véu Sombrio', range: 4, power: 0.9, magic: true, cooldown: 4, applies: [{ effect: 'escuridao', turns: 2 }] },
         { name: 'Orbe Sombrio', range: 5, power: 1, magic: true },
       ],
       summons: { name: 'Erguer os Mortos', label: 'Morto-vivo', icon: 'esqueleto', count: 2, cooldown: 6, hp: 0.25, dmg: 0.4, text: 'ergueu os mortos do chão' } },
-    colosso: { name: 'Colosso das Ruínas', kind: 'boss', speed: 0.2,
+    colosso: { name: 'Colosso das Ruínas', kind: 'boss', drop: 'coracao_colosso', speed: 0.2,
       intro: 'As pedras do salão se arrastam sozinhas e se empilham até ganhar olhos.',
       attacks: [
         { name: 'Terremoto', range: 2, power: 1.2, cooldown: 3, splash: { radius: 2, share: 0.7 }, applies: [{ effect: 'lentidao', turns: 1 }] },
@@ -151,10 +151,10 @@ const RUINAS = {
   loot: {
     comum: { rolls: 2, table: [
       ['minerio_ferro', 22, 1, 3], ['carvao', 18, 1, 3], ['poeira_mana', 20, 1, 3], ['fibra', 12, 2, 4],
-      ['erva_medicinal', 12, 1, 3], ['cogumelo', 9, 2, 4], ['barra_ferro', 5, 1, 1], ['cristal_arcano', 2, 1, 1],
+      ['erva_medicinal', 12, 1, 3], ['cogumelo', 9, 2, 4], ['barra_ferro', 5, 1, 1], ['osso_antigo', 14, 1, 2], ['cristal_arcano', 1, 1, 1],
     ] },
     raro: { rolls: 3, table: [
-      ['poeira_mana', 18, 2, 4], ['barra_ferro', 18, 1, 2], ['cristal_arcano', 15, 1, 2], ['seiva_dourada', 12, 1, 1],
+      ['poeira_mana', 18, 2, 4], ['barra_ferro', 14, 1, 2], ['osso_antigo', 14, 1, 2], ['cristal_arcano', 13, 1, 2], ['seiva_dourada', 12, 1, 1],
       ['perola_rio', 9, 1, 1], ['bola_fumaca', 8, 1, 1], ['varinha', 4, 1, 1], ['faca_paralisadora', 3, 1, 1],
       ['pedras_de_mago', 2, 1, 1], ['colar_reforco_magico', 1, 1, 1], ['aneis_aumento_magia', 1, 1, 1],
     ] },

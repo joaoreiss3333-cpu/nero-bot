@@ -126,7 +126,7 @@ module.exports = {
     montanha: '1579945585291559126', lago: '1579948623553372250',
     feira: '1579951702491136130', loja: '1579951915901390980',
   },
-  CRAFT_MIN_INT: { comum: 0, incomum: 10, raro: 30, epico: 55, lendario: 80 },
+  CRAFT_MIN_INT: { comum: 0, incomum: 5, raro: 15, epico: 30, lendario: 50 },
   // ---- Masmorras (src/dungeon). Números provisórios (revisão geral depois) ----
   DUNGEON: {
     LOBBY_MS: 5 * 60_000,          // tempo para o grupo se formar

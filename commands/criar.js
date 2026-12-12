@@ -38,6 +38,15 @@ Você fabricou ${item.emoji} **${item.name}** ×${r.made} ${RARITIES[item.rarity
       return `${r.item.emoji} **${r.item.name}**${r.qty > 1 ? ` ×${r.qty}` : ''} ${RARITIES[r.item.rarity].emoji} — ${status}\n-# ${ingredientsText(r)} · Inteligência ${r.minInt}+`;
     });
     const head = `## 🔨 Receitas\n-# Sua Inteligência: ${intelligence(profile)}`;
-    return interaction.reply(say([head, ...lines], { ephemeral: true }));
+    // As receitas não cabem numa mensagem só: vão em partes, com folga para os emojis desenhados
+    const pages = [[head]];
+    let size = head.length;
+    for (const line of lines) {
+      if (size + line.length > 2500) { pages.push([]); size = 0; }
+      pages.at(-1).push(line);
+      size += line.length;
+    }
+    await interaction.reply(say(pages[0], { ephemeral: true }));
+    for (const page of pages.slice(1)) await interaction.followUp(say(page, { ephemeral: true }));
   },
 };

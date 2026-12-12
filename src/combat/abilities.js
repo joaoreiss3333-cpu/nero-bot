@@ -105,6 +105,26 @@ const abilities = {
     active: { turns: 3, mods: { magicPct: 0.2 }, emoji: '🪡' } },
   usar_escorpiao: { id: 'usar_escorpiao', item: 'escorpiao_magico', consumes: true, once: true, name: 'Escorpião Mágico', description: '+35% no dano das magias por 3 turnos; depois -15% por 2 turnos.', type: 'bonus', energyCost: 0,
     active: { turns: 3, mods: { magicPct: 0.35 }, emoji: '🦂', then: { id: 'ressaca_escorpiao', name: 'Ressaca do Escorpião', emoji: '🦂', turns: 2, mods: { magicPct: -0.15 } } } },
+  usar_pocao_vida: { id: 'usar_pocao_vida', item: 'pocao_vida', consumes: true, once: true, name: 'Poção de Vida', description: 'Recupera 25% da sua vida.', type: 'bonus', energyCost: 0,
+    canUse: (battle, user) => (user.hp < user.maxHp ? null : 'Sua vida já está cheia.'),
+    use(battle, user) {
+      const healed = Math.min(user.maxHp - user.hp, Math.round(user.maxHp * 0.25));
+      user.hp += healed;
+      return `🍷 ${user.name} bebeu a poção: ❤️ +${healed} de vida.`;
+    } },
+  usar_pocao_mana: { id: 'usar_pocao_mana', item: 'pocao_mana', consumes: true, once: true, name: 'Poção de Mana', description: 'Recupera 25% da sua mana.', type: 'bonus', energyCost: 0,
+    canUse: (battle, user) => (user.mana < user.maxMana ? null : 'Sua mana já está cheia.'),
+    use(battle, user) {
+      const gained = Math.min(user.maxMana - user.mana, Math.round(user.maxMana * 0.25));
+      user.mana += gained;
+      return `🍶 ${user.name} bebeu a poção: 🔷 +${gained} de mana.`;
+    } },
+  usar_antidoto: { id: 'usar_antidoto', item: 'antidoto', consumes: true, once: true, name: 'Antídoto', description: 'Tira o veneno do corpo.', type: 'bonus', energyCost: 0,
+    canUse: (battle, user) => (user.effects?.envenenado ? null : 'Você não está envenenado.'),
+    use(battle, user) {
+      delete user.effects.envenenado;
+      return `💊 ${user.name} tomou o antídoto e o veneno passou.`;
+    } },
   usar_cabine_eilia: { id: 'usar_cabine_eilia', item: 'cabine_eilia', once: true, name: 'Cabine de Eilia', description: 'Cura 25% da vida sua ou de um aliado a até 2 casas.', type: 'bonus', energyCost: 0, allyRange: 2,
     use(battle, user, target) {
       const healed = Math.min(target.maxHp - target.hp, Math.round(target.maxHp * 0.25));
