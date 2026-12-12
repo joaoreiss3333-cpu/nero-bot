@@ -930,7 +930,7 @@ const abilities = {
   // Velocidade da luz: golpes difíceis de esquivar, feixes em área, cura e um avatar gigante. O Raio do Castigo Divino
   // é impossível de esquivar e a Escuridão não consegue absorvê-lo. Escala de atributo da raridade (1,7x).
   // Árvore: Espada de Luz -> { Chicote -> Luz de Avior -> Raio do Castigo Divino }, { Flash Cortador -> Flechas do Julgamento }, { Salto Fotônico },
-  //         { Partículas de Cura -> Monarca Absoluto }.
+  //         { Partículas de Cura }, { Monarca Absoluto }.
   // Fragmentos de luz lançados em alta velocidade: rápidos demais para esquivar com facilidade
   espada_de_luz_do_julgamento: {
     id: 'espada_de_luz_do_julgamento', name: 'Espada de Luz do Julgamento', description: 'Cria vários fragmentos de luz ao redor, quatro menores passando por um maior, e os lança em alta velocidade no alvo. Atinge de longe e, por ser veloz como a luz, é mais difícil de esquivar.', actionText: 'Espada de Luz do Julgamento', gif: 'luz_espada_de_luz_do_julgamento.gif', grimoire: 'luz', magic: true,
@@ -969,8 +969,8 @@ const abilities = {
   // Esfera de poder que se aplana em lâminas de luz e cai sobre todos os inimigos ao redor
   flechas_do_julgamento: {
     id: 'flechas_do_julgamento', name: 'Flechas do Julgamento', description: 'Libera o poder mágico numa esfera que se expande, se aplana e vira inúmeras lâminas de luz, que caem sozinhas sobre os alvos. Ação bônus que atinge todos os inimigos ao seu redor.', actionText: 'Flechas do Julgamento', gif: 'luz_flechas_do_julgamento.gif', grimoire: 'luz', magic: true,
-    type: 'bonus', usesAttack: true, manaCost: 50, cooldown: 4, area: { radius: 4 }, damage: [9, 13], attribute: 'magiaAtaque',
-    minLevel: 20, after: 'flash_cortador_dos_ceus',
+    type: 'bonus', usesAttack: true, manaCost: 65, cooldown: 5, area: { radius: 4 }, damage: [19, 26], attribute: 'magiaAtaque',
+    minLevel: 32, after: 'flash_cortador_dos_ceus',
     use(battle, user) {
       const lines = [`🗡️ A esfera de luz de ${user.name} se abriu em inúmeras lâminas, que caíram sobre os inimigos.`];
       for (const foe of foesInArea(battle, user, this.area.radius)) {
@@ -989,8 +989,8 @@ const abilities = {
   // Avatar gigante de luz: por alguns turnos você bate mais forte e sofre menos dano (lento: recarga longa)
   monarca_absoluto: {
     id: 'monarca_absoluto', name: 'Monarca Absoluto do Brilho Sagrado', description: 'Emite luz do corpo e projeta uma imagem gigante de si mesmo. Por alguns turnos você causa mais dano e sofre menos; é lento para a Magia de Luz, então demora a recarregar.', actionText: 'Monarca Absoluto do Brilho Sagrado', gif: 'luz_monarca_absoluto.gif', grimoire: 'luz', magic: true,
-    type: 'bonus', attribute: 'magiaReforco', manaCost: 60, cooldown: 6, active: { name: 'Monarca Absoluto', emoji: '👑', turns: 3, mods: { damageBonus: 6, damageResist: 0.2 } },
-    minLevel: 26, after: 'particulas_de_cura_de_luz',
+    type: 'bonus', attribute: 'magiaReforco', manaCost: 30, cooldown: 5, active: { name: 'Monarca Absoluto', emoji: '👑', turns: 3, mods: { damageBonus: 3, damageResist: 0.1 } },
+    minLevel: 8, after: 'espada_de_luz_do_julgamento',
   },
   // Coluna de luz enorme: alcance muito amplo, impossível de esquivar e a Escuridão não consegue absorvê-la
   raio_do_castigo_divino: {
