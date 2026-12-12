@@ -7,6 +7,8 @@ for (const [file, family] of [
   ['PirataOne-Regular.ttf', 'Pirata One'],
   ['AlegreyaSans-Medium.ttf', 'Alegreya Sans'],
   ['AlegreyaSans-Bold.ttf', 'Alegreya Sans'],
+  ['Cinzel.ttf', 'Cinzel'], // as duas do perfil do site, também no card do /perfil
+  ['Inter.ttf', 'Inter'],
 ]) GlobalFonts.registerFromPath(path.join(ROOT, 'fonts', file), family);
 
 const TITLE = '"Pirata One", Georgia, serif';

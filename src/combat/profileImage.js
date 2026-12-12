@@ -1,408 +1,281 @@
-// Imagem do /perfil: uma "página de grimório" (arte de fundo em assets/ui, com moldura dourada) com a foto do personagem, o grimório, nome, idade, nível e atributos.
+// Imagem do /perfil: fundo escuro liso e um quadro para cada coisa (nome, foto, atributos, grimório, linhagem e traço).
+// Mesmas cores e letras do perfil do site.
 const { createCanvas } = require('@napi-rs/canvas');
 const { ATTRIBUTES, PHYSICAL_ATTRIBUTES, MAGIC_ATTRIBUTES } = require('./progression');
 const { ATTRIBUTE_CAP } = require('./config');
+const { loadCloverArt, drawCover } = require('./art');
 
 const W = 1000;
 const H = 620;
-const { TITLE, BODY: FONT, loadArt, loadCloverArt, drawCover, slashPath } = require('./art');
+const TITLE = 'Cinzel, Georgia, serif';
+const FONT = 'Inter, "Alegreya Sans", sans-serif';
 
-const GOLD = '#d9b45a';
-const GOLD_LIGHT = '#f3dc9a';
-const GOLD_DARK = '#8a6a22';
-const TEXT = '#efe6d2';
-const MUTED = '#a89c82';
+const BG = '#0d0d0f';
+const PANEL = '#181619';
+const GOLD = '#c5a66b';
+const GOLD_LIGHT = '#e8d3a0';
+const TEXT = '#e8dfce';
+const MUTED = '#8f877a';
+const LINE = 'rgba(197,166,107,0.24)';
+const TRACK = '#29262b';
 
 // Atributos de cada página: físicos no perfil do personagem, mágicos no perfil do grimório
-const PHYSICAL_GROUP = { title: 'ATRIBUTOS FÍSICOS', keys: Object.keys(PHYSICAL_ATTRIBUTES), light: '#ff5a36', dark: '#8c0f16' };
-const MAGIC_GROUP = { title: 'ATRIBUTOS MÁGICOS', keys: Object.keys(MAGIC_ATTRIBUTES), light: '#a98bff', dark: '#4a3aa8' };
+const PHYSICAL_GROUP = { title: 'ATRIBUTOS FÍSICOS', keys: Object.keys(PHYSICAL_ATTRIBUTES), light: '#c0303f', dark: '#7a1a25' };
+const MAGIC_GROUP = { title: 'ATRIBUTOS MÁGICOS', keys: Object.keys(MAGIC_ATTRIBUTES), light: '#9362c7', dark: '#553a7d' };
 
-function goldGradient(ctx, x0, y0, x1, y1) {
-  const g = ctx.createLinearGradient(x0, y0, x1, y1);
-  g.addColorStop(0, GOLD_LIGHT);
-  g.addColorStop(0.5, GOLD);
-  g.addColorStop(1, GOLD_DARK);
-  return g;
+// Escreve um texto; `max` encolhe a letra até caber (e corta com "…" se nem assim der)
+function write(ctx, text, x, y, { size = 16, weight = 500, family = FONT, color = TEXT, align = 'left', spacing = 0, max = null, min = 13 } = {}) {
+  ctx.textAlign = align;
+  ctx.textBaseline = 'middle';
+  ctx.letterSpacing = `${spacing}px`;
+  const font = s => { ctx.font = `${weight} ${s}px ${family}`; };
+  font(size);
+  if (max) {
+    while (size > min && ctx.measureText(text).width > max) font(--size);
+    if (ctx.measureText(text).width > max) {
+      while (text.length > 1 && ctx.measureText(`${text}…`).width > max) text = text.slice(0, -1);
+      text = `${text}…`;
+    }
+  }
+  ctx.fillStyle = color;
+  ctx.fillText(text, x, y);
+  const width = ctx.measureText(text).width;
+  ctx.letterSpacing = '0px';
+  return width;
 }
 
-// Trevo de `leaves` folhas (o de cinco é o símbolo do anti-magia) com a ponta de cada folha no centro
-function cloverPath(ctx, cx, cy, r, leaves = 5) {
+// Contorno com dois cantos cortados
+function cutPath(ctx, x, y, w, h, cut = 14) {
   ctx.beginPath();
-  for (let i = 0; i < leaves; i++) {
-    const a = (i * (360 / leaves) - 90) * (Math.PI / 180);
+  ctx.moveTo(x + cut, y);
+  ctx.lineTo(x + w, y);
+  ctx.lineTo(x + w, y + h - cut);
+  ctx.lineTo(x + w - cut, y + h);
+  ctx.lineTo(x, y + h);
+  ctx.lineTo(x, y + cut);
+  ctx.closePath();
+}
+
+// Um quadro do cartão; `accent` pinta a borda de cima (cor da raridade)
+function panel(ctx, x, y, w, h, accent = null) {
+  cutPath(ctx, x, y, w, h);
+  ctx.fillStyle = PANEL;
+  ctx.fill();
+  if (accent) {
     ctx.save();
-    ctx.translate(cx, cy);
-    ctx.rotate(a + Math.PI / 2);
-    const k = 0.7; // largura da folha (menor = folhas mais separadas)
-    ctx.moveTo(0, -0.14 * r);
-    ctx.bezierCurveTo(-0.1 * k * r, -0.35 * r, -0.95 * k * r, -0.55 * r, -0.55 * k * r, -0.93 * r);
-    ctx.bezierCurveTo(-0.3 * k * r, -1.1 * r, -0.04 * k * r, -0.95 * r, 0, -0.74 * r);
-    ctx.bezierCurveTo(0.04 * k * r, -0.95 * r, 0.3 * k * r, -1.1 * r, 0.55 * k * r, -0.93 * r);
-    ctx.bezierCurveTo(0.95 * k * r, -0.55 * r, 0.1 * k * r, -0.35 * r, 0, -0.14 * r);
+    ctx.clip();
+    const glow = ctx.createLinearGradient(x, y, x, y + 70);
+    glow.addColorStop(0, `${accent}2e`); glow.addColorStop(1, `${accent}00`);
+    ctx.fillStyle = glow;
+    ctx.fillRect(x, y, w, 70);
+    ctx.fillStyle = accent;
+    ctx.fillRect(x, y, w, 3);
     ctx.restore();
   }
-}
-
-function drawClover(ctx, cx, cy, r, { fill, stroke, lineWidth = 1, leaves = 5 }) {
-  cloverPath(ctx, cx, cy, r, leaves);
-  if (fill) { ctx.fillStyle = fill; ctx.fill(); }
-  if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lineWidth; ctx.stroke(); }
-}
-
-// Fundo ilustrado da página; sem o arquivo, um degradê escuro
-function background(ctx, art) {
-  if (art) {
-    drawCover(ctx, art, 0, 0, W, H);
-    ctx.fillStyle = 'rgba(8,5,8,0.22)';
-    ctx.fillRect(0, 0, W, H);
-    return;
-  }
-  const bg = ctx.createRadialGradient(W * 0.4, H * 0.45, 40, W * 0.5, H * 0.5, W * 0.75);
-  bg.addColorStop(0, '#241a1c'); bg.addColorStop(1, '#070506');
-  ctx.fillStyle = bg;
-  ctx.fillRect(0, 0, W, H);
-}
-
-function framePath(ctx, x, y, w, h) {
-  ctx.beginPath();
-  ctx.rect(x, y, w, h);
-}
-
-// Retrato do personagem numa moldura reta, com a sombra vermelha deslocada (como no site)
-function drawPortrait(ctx, img, x, y, w, h) {
-  ctx.fillStyle = '#6d0a10';
-  ctx.fillRect(x + 9, y + 9, w, h);
-  ctx.save();
-  framePath(ctx, x, y, w, h);
-  ctx.clip();
-  if (img) {
-    ctx.fillStyle = '#0b0712';
-    ctx.fillRect(x, y, w, h);
-    drawCover(ctx, img, x, y, w, h);
-  } else {
-    const g = ctx.createLinearGradient(x, y, x, y + h);
-    g.addColorStop(0, '#2a2040'); g.addColorStop(1, '#0d0816');
-    ctx.fillStyle = g; ctx.fillRect(x, y, w, h);
-    drawClover(ctx, x + w / 2, y + h / 2, 90, { fill: 'rgba(217,180,90,0.18)' });
-  }
-  // sombra suave embaixo para a moldura "afundar" a foto
-  const shade = ctx.createLinearGradient(x, y + h * 0.7, x, y + h);
-  shade.addColorStop(0, 'rgba(0,0,0,0)'); shade.addColorStop(1, 'rgba(0,0,0,0.55)');
-  ctx.fillStyle = shade; ctx.fillRect(x, y, w, h);
-  ctx.restore();
-
-  framePath(ctx, x, y, w, h);
-  ctx.strokeStyle = goldGradient(ctx, x, y, x + w, y + h);
-  ctx.lineWidth = 6; ctx.stroke();
-  framePath(ctx, x + 8, y + 8, w - 16, h - 16);
-  ctx.strokeStyle = 'rgba(217,180,90,0.45)';
-  ctx.lineWidth = 1.5; ctx.stroke();
-}
-
-// Grimório: um livro de lado (lombada à esquerda). Com imagem, ela vira a capa; sem imagem, capa de couro lisa.
-function drawGrimoire(ctx, img, x, y, w, h) {
-  const spine = 14;
-  ctx.save();
-  ctx.beginPath(); ctx.roundRect(x, y, w, h, 3); ctx.clip();
-  if (img) {
-    ctx.fillStyle = '#0b0712'; ctx.fillRect(x, y, w, h);
-    drawCover(ctx, img, x, y, w, h);
-  } else {
-    const g = ctx.createLinearGradient(x, y, x + w, y + h);
-    g.addColorStop(0, '#3a2a55'); g.addColorStop(1, '#170f26');
-    ctx.fillStyle = g; ctx.fillRect(x, y, w, h);
-    ctx.strokeStyle = 'rgba(217,180,90,0.55)'; ctx.lineWidth = 1.5;
-    ctx.strokeRect(x + spine + 8, y + 8, w - spine - 16, h - 16);
-  }
-  if (!img) { // lombada
-    const sg = ctx.createLinearGradient(x, 0, x + spine, 0);
-    sg.addColorStop(0, 'rgba(0,0,0,0.65)'); sg.addColorStop(0.6, 'rgba(255,255,255,0.10)'); sg.addColorStop(1, 'rgba(0,0,0,0.35)');
-    ctx.fillStyle = sg; ctx.fillRect(x, y, spine, h);
-  }
-  ctx.restore();
-
-  ctx.beginPath(); ctx.roundRect(x, y, w, h, 3);
-  ctx.strokeStyle = goldGradient(ctx, x, y, x + w, y + h);
-  ctx.lineWidth = 4; ctx.stroke();
-  for (const cy of img ? [] : [y + h * 0.22, y + h * 0.78]) { // tiras douradas da lombada
-    ctx.fillStyle = GOLD;
-    ctx.fillRect(x, cy - 2, spine, 4);
-  }
-}
-
-function fitText(ctx, text, maxWidth) {
-  if (ctx.measureText(text).width <= maxWidth) return text;
-  while (text.length > 1 && ctx.measureText(`${text}…`).width > maxWidth) text = text.slice(0, -1);
-  return `${text}…`;
-}
-
-// Linha com texto no centro e filetes dourados dos lados
-function ornamentLine(ctx, x0, x1, y, label) {
-  ctx.font = `24px ${TITLE}`;
-  ctx.letterSpacing = '3px';
-  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  const tw = ctx.measureText(label).width;
-  const cx = (x0 + x1) / 2;
-  ctx.strokeStyle = 'rgba(217,180,90,0.6)'; ctx.lineWidth = 1.5;
-  ctx.beginPath(); ctx.moveTo(x0, y); ctx.lineTo(cx - tw / 2 - 18, y); ctx.moveTo(cx + tw / 2 + 18, y); ctx.lineTo(x1, y); ctx.stroke();
-  ctx.fillStyle = GOLD;
-  ctx.fillText(label, cx + 2, y + 1);
-  ctx.letterSpacing = '0px';
-}
-
-// `bonus`: pontos da linhagem, desenhados em dourado na barra e como "+N" ao lado do nome; o número é o total
-function drawAttributeRow(ctx, label, value, y, group, bonus = 0) {
-  const x = 392;
-  const barX = 620;
-  const barW = 290;
-  const barH = 15;
-  ctx.textBaseline = 'middle';
-  ctx.textAlign = 'left';
-  ctx.font = `bold 22px ${FONT}`;
-  ctx.fillStyle = TEXT;
-  ctx.fillText(label, x, y);
-  if (bonus) {
-    const lw = ctx.measureText(label).width;
-    ctx.font = `bold 15px ${FONT}`;
-    ctx.fillStyle = GOLD;
-    ctx.fillText(`+${bonus}`, x + lw + 7, y + 1);
-  }
-
-  const seg = barW / 10; // 10 gomos inclinados, cada um vale um décimo do limite
-  const total = value + bonus;
-  const filled = Math.max(0, Math.min(1, total / ATTRIBUTE_CAP)) * 10;
-  const own = Math.max(0, Math.min(1, value / ATTRIBUTE_CAP)) * 10; // daqui para a frente, o pedaço é da linhagem
-  for (let i = 0; i < 10; i++) {
-    const sx = barX + i * seg;
-    slashPath(ctx, sx, y - barH / 2, seg + 2, barH, 5);
-    ctx.fillStyle = 'rgba(0,0,0,0.6)';
-    ctx.fill();
-    const part = Math.max(0, Math.min(1, filled - i));
-    if (part > 0) {
-      ctx.save();
-      ctx.clip();
-      const g = ctx.createLinearGradient(barX, 0, barX + barW, 0);
-      g.addColorStop(0, group.dark); g.addColorStop(1, group.light);
-      ctx.fillStyle = g;
-      ctx.fillRect(sx, y - barH / 2, (seg + 2) * part, barH);
-      const mine = Math.max(0, Math.min(1, own - i));
-      if (part > mine) {
-        ctx.fillStyle = goldGradient(ctx, sx, 0, sx + seg, 0);
-        ctx.fillRect(sx + (seg + 2) * mine, y - barH / 2, (seg + 2) * (part - mine), barH);
-      }
-      ctx.restore();
-    }
-    slashPath(ctx, sx, y - barH / 2, seg + 2, barH, 5);
-    ctx.strokeStyle = 'rgba(217,180,90,0.5)'; ctx.lineWidth = 1.2; ctx.stroke();
-  }
-
-  ctx.textAlign = 'right';
-  ctx.font = `bold 26px ${FONT}`;
-  ctx.fillStyle = GOLD_LIGHT;
-  ctx.fillText(String(total), 962 - 4, y + 1);
-}
-
-function drawLevelBadge(ctx, cx, cy, level) {
-  const r = 56;
-  const rg = ctx.createRadialGradient(cx, cy, 6, cx, cy, r);
-  rg.addColorStop(0, '#2c2046'); rg.addColorStop(1, '#0d0816');
-  ctx.fillStyle = rg;
-  ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.fill();
-  drawClover(ctx, cx, cy + 6, 46, { fill: 'rgba(217,180,90,0.14)' });
-  ctx.strokeStyle = goldGradient(ctx, cx - r, cy - r, cx + r, cy + r); ctx.lineWidth = 5;
-  ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.stroke();
-  ctx.lineWidth = 1.5; ctx.strokeStyle = 'rgba(217,180,90,0.55)';
-  ctx.beginPath(); ctx.arc(cx, cy, r - 8, 0, Math.PI * 2); ctx.stroke();
-
-  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  ctx.font = `bold 14px ${FONT}`; ctx.letterSpacing = '3px';
-  ctx.fillStyle = MUTED;
-  ctx.fillText('NÍVEL', cx + 1, cy - 25);
-  ctx.letterSpacing = '0px';
-  ctx.font = `50px ${TITLE}`;
-  ctx.fillStyle = goldGradient(ctx, cx, cy - 20, cx, cy + 30);
-  ctx.fillText(String(level), cx, cy + 8);
-}
-
-// Barra de XP do nível atual; sem `xpNext` (nível máximo) ela aparece cheia
-function drawXpBar(ctx, x, y, w, xp, xpNext) {
-  const h = 12;
-  ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
-  ctx.font = `bold 16px ${FONT}`; ctx.letterSpacing = '2px';
-  ctx.fillStyle = GOLD;
-  ctx.fillText('XP', x, y);
-  ctx.letterSpacing = '0px';
-  const bx = x + 36;
-  const bw = w - 36 - 130;
-  ctx.fillStyle = 'rgba(0,0,0,0.5)';
-  ctx.beginPath(); ctx.roundRect(bx, y - h / 2, bw, h, 6); ctx.fill();
-  const frac = xpNext ? Math.max(0, Math.min(1, xp / xpNext)) : 1;
-  if (frac > 0) {
-    ctx.fillStyle = goldGradient(ctx, bx, 0, bx + bw, 0);
-    ctx.beginPath(); ctx.roundRect(bx, y - h / 2, Math.max(h, bw * frac), h, 6); ctx.fill();
-  }
-  ctx.strokeStyle = 'rgba(217,180,90,0.5)'; ctx.lineWidth = 1.5;
-  ctx.beginPath(); ctx.roundRect(bx, y - h / 2, bw, h, 6); ctx.stroke();
-  ctx.font = `16px ${FONT}`; ctx.fillStyle = MUTED;
-  ctx.fillText(xpNext ? `${xp} / ${xpNext}` : 'MÁXIMO', bx + bw + 12, y + 1);
-}
-
-// Selo com os pontos de atributo que ainda dá para gastar (destacado quando há pontos)
-function drawPointsTag(ctx, cx, y, points, singular = 'PONTO', plural = 'PONTOS', w = 156) {
-  const h = 30;
-  const x = cx - w / 2;
-  const has = points > 0;
-  slashPath(ctx, x, y - h / 2, w, h, 10);
-  ctx.fillStyle = has ? 'rgba(179,20,28,0.85)' : 'rgba(0,0,0,0.55)';
-  ctx.fill();
-  ctx.strokeStyle = has ? GOLD : 'rgba(217,180,90,0.35)'; ctx.lineWidth = has ? 2 : 1.5;
+  cutPath(ctx, x, y, w, h);
+  ctx.strokeStyle = LINE;
+  ctx.lineWidth = 1;
   ctx.stroke();
-  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  ctx.font = `bold 17px ${FONT}`; ctx.letterSpacing = '1px';
-  ctx.fillStyle = has ? GOLD_LIGHT : MUTED;
-  ctx.fillText(`${points} ${points === 1 ? singular : plural}`, cx, y + 1);
-  ctx.letterSpacing = '0px';
 }
 
-// Trevo do grimório (3, 4 ou 5 folhas), centrado em (cx, cy)
-const CLOVER_SIZE = 64;
-const drawGrimoireClover = (ctx, image, cx, cy) => ctx.drawImage(image, cx - CLOVER_SIZE / 2, cy - CLOVER_SIZE / 2, CLOVER_SIZE, CLOVER_SIZE);
-
-// Cabeçalho da direita (igual nas duas páginas): nome, subtítulo, nível, pontos e XP
-function drawHeader(ctx, data, subtitle, points) {
-  ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
-  let nameSize = 62;
-  ctx.font = `${nameSize}px ${TITLE}`;
-  while (nameSize > 34 && ctx.measureText(data.name).width > 410) {
-    nameSize -= 2;
-    ctx.font = `${nameSize}px ${TITLE}`;
-  }
-  ctx.fillStyle = goldGradient(ctx, 0, 60, 0, 130);
-  ctx.shadowColor = 'rgba(0,0,0,0.7)'; ctx.shadowBlur = 8; ctx.shadowOffsetY = 3;
-  ctx.fillText(fitText(ctx, data.name, 410), 392, 110);
-  ctx.shadowColor = 'transparent'; ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
-
-  ctx.font = `26px ${FONT}`;
-  ctx.fillStyle = MUTED;
-  ctx.fillText(fitText(ctx, subtitle, 290), 394, 150);
-  if (data.trait) { // traço logo acima da linhagem
-    ctx.font = `bold 15px ${FONT}`; ctx.letterSpacing = '3px';
-    ctx.fillStyle = data.trait.color;
-    ctx.fillText(fitText(ctx, `TRAÇO ${data.trait.name.toUpperCase()}`, 410), 394, 37);
-    ctx.letterSpacing = '0px';
-  }
-  if (data.lineage) { // linhagem acima do nome, na cor da raridade dela
-    ctx.font = `bold 17px ${FONT}`; ctx.letterSpacing = '3px';
-    ctx.fillStyle = data.lineage.color;
-    ctx.fillText(fitText(ctx, `LINHAGEM ${data.lineage.name.toUpperCase()}`, 410), 394, 56);
-    ctx.letterSpacing = '0px';
-  }
-
-  drawLevelBadge(ctx, 880, 100, data.level);
-  drawPointsTag(ctx, 880, 178, points ?? 0, 'ATRIBUTO', 'ATRIBUTOS');
-  drawPointsTag(ctx, 700, 142, data.skillPoints ?? 0, 'HABILIDADE', 'HABILIDADES', 184); // pontos para comprar magias (árvore do site)
-  drawXpBar(ctx, 392, 180, 400, data.xp ?? 0, data.xpNext ?? null);
+function divider(ctx, x0, y0, x1, y1) {
+  ctx.strokeStyle = LINE;
+  ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
 }
 
-// Lista de atributos de um grupo, começando em y = 205
-function drawAttributes(ctx, group, attrs, gap, title = group.title, bonus = {}) {
-  let y = 210;
-  ornamentLine(ctx, 392, 962, y, title);
-  y += 35;
-  for (const key of group.keys) {
-    drawAttributeRow(ctx, ATTRIBUTES[key], attrs[key] ?? 0, y, group, bonus[key]);
-    y += gap;
+// Fundo liso com riscos diagonais bem fracos e um fio dourado em volta
+function background(ctx) {
+  ctx.fillStyle = BG;
+  ctx.fillRect(0, 0, W, H);
+  ctx.strokeStyle = 'rgba(255,255,255,0.022)';
+  ctx.lineWidth = 6;
+  for (let x = -H; x < W; x += 22) {
+    ctx.beginPath(); ctx.moveTo(x, H); ctx.lineTo(x + H, 0); ctx.stroke();
+  }
+  cutPath(ctx, 8, 8, W - 16, H - 16, 20);
+  ctx.strokeStyle = 'rgba(197,166,107,0.45)';
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+}
+
+// Lugar vazio: um losango fino no meio
+function emptyMark(ctx, cx, cy, r) {
+  ctx.strokeStyle = 'rgba(197,166,107,0.35)';
+  ctx.lineWidth = 1.5;
+  for (const k of [r, r * 0.55]) {
+    ctx.beginPath();
+    ctx.moveTo(cx, cy - k); ctx.lineTo(cx + k, cy); ctx.lineTo(cx, cy + k); ctx.lineTo(cx - k, cy);
+    ctx.closePath();
+    ctx.stroke();
   }
 }
 
-// Página do grimório: capa grande, nome, raridade e trevo à esquerda; atributos mágicos e os pontos mágicos à direita
-function renderGrimoirePage(ctx, data) {
-  drawGrimoire(ctx, data.grimoire, 72, 58, 260, 340);
-  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  ctx.font = `bold 17px ${FONT}`; ctx.letterSpacing = '4px';
+// Faixa de cima: nome, idade e esquadrão, XP e nível (igual nas duas páginas)
+function drawHeader(ctx, data) {
+  panel(ctx, 22, 22, 956, 108);
+  write(ctx, data.name, 44, 62, { size: 50, weight: 700, family: TITLE, color: GOLD_LIGHT, max: 790, min: 28 });
+
+  const age = data.age == null ? 'Idade desconhecida' : `${data.age} anos`;
+  const w = write(ctx, age, 45, 104, { size: 21, color: MUTED });
+  divider(ctx, 45 + w + 14, 92, 45 + w + 14, 116);
+  write(ctx, data.squad ?? 'Sem esquadrão', 45 + w + 29, 104,
+    { size: 21, weight: data.squad ? 700 : 500, color: data.squad ? GOLD : MUTED, max: 450 - w });
+
+  const x = 540, width = 300;
+  write(ctx, 'XP', x, 96, { size: 16, weight: 700, color: GOLD, spacing: 2 });
+  write(ctx, data.xpNext ? `${data.xp ?? 0} / ${data.xpNext}` : 'MÁXIMO', x + width, 96, { size: 17, color: MUTED, align: 'right' });
+  const frac = data.xpNext ? Math.max(0, Math.min(1, (data.xp ?? 0) / data.xpNext)) : 1;
+  ctx.fillStyle = TRACK;
+  ctx.fillRect(x, 109, width, 8);
   ctx.fillStyle = GOLD;
-  ctx.fillText('GRIMÓRIO', 204, 432);
-  ctx.letterSpacing = '0px';
-  ctx.strokeStyle = 'rgba(217,180,90,0.5)'; ctx.lineWidth = 1.5;
-  ctx.beginPath(); ctx.moveTo(80, 450); ctx.lineTo(328, 450); ctx.stroke();
+  ctx.fillRect(x, 109, width * frac, 8);
 
-  let gSize = 40;
-  const gName = data.grimoireName ?? 'Sem grimório';
-  ctx.font = `${gSize}px ${TITLE}`;
-  while (gSize > 20 && ctx.measureText(gName).width > 290) { gSize -= 2; ctx.font = `${gSize}px ${TITLE}`; }
-  ctx.fillStyle = data.grimoireName ? goldGradient(ctx, 0, 470, 0, 510) : MUTED;
-  ctx.fillText(gName, 204, 490);
+  divider(ctx, 860, 38, 860, 114);
+  write(ctx, 'NÍVEL', 920, 48, { size: 15, weight: 700, color: MUTED, align: 'center', spacing: 3 });
+  write(ctx, String(data.level), 919, 91, { size: 58, weight: 700, family: TITLE, color: GOLD_LIGHT, align: 'center' });
+}
 
-  ctx.font = `22px ${FONT}`; ctx.fillStyle = MUTED;
-  ctx.shadowColor = 'rgba(0,0,0,0.9)'; ctx.shadowBlur = 6; // a linha cai sobre a arte do fundo
-  ctx.fillStyle = TEXT;
-  if (data.grimoireRarity) {
-    const tw = ctx.measureText(data.grimoireRarity).width;
-    const shift = data.emblem ? CLOVER_SIZE / 2 + 4 : 0; // abre espaço para o trevo ao lado da raridade
-    ctx.fillText(data.grimoireRarity, 204 - shift, 540);
-    ctx.shadowColor = 'transparent'; ctx.shadowBlur = 0;
-    if (data.emblem) drawGrimoireClover(ctx, data.emblem, 204 - shift + tw / 2 + CLOVER_SIZE / 2 + 8, 540);
+function drawPortrait(ctx, img, x, y, w, h) {
+  panel(ctx, x, y, w, h);
+  const [ix, iy, iw, ih] = [x + 8, y + 8, w - 16, h - 16];
+  ctx.save();
+  cutPath(ctx, ix, iy, iw, ih, 10);
+  ctx.clip();
+  ctx.fillStyle = BG;
+  ctx.fillRect(ix, iy, iw, ih);
+  if (img) drawCover(ctx, img, ix, iy, iw, ih);
+  else emptyMark(ctx, ix + iw / 2, iy + ih / 2, 46);
+  ctx.restore();
+}
+
+// Capa do grimório; sem imagem, uma capa de couro lisa
+function drawBook(ctx, img, x, y, w, h) {
+  if (!img) {
+    ctx.fillStyle = '#211b28';
+    ctx.fillRect(x, y, w, h);
+    ctx.fillStyle = 'rgba(0,0,0,0.4)';
+    ctx.fillRect(x, y, w * 0.12, h);
+    emptyMark(ctx, x + w * 0.56, y + h / 2, w * 0.2);
   } else {
-    ctx.fillText('Recebido na Cerimônia', 204, 540);
+    ctx.save();
+    ctx.beginPath(); ctx.roundRect(x, y, w, h, 4); ctx.clip();
+    drawCover(ctx, img, x, y, w, h);
+    ctx.restore();
   }
-  ctx.shadowColor = 'transparent'; ctx.shadowBlur = 0;
+  ctx.beginPath(); ctx.roundRect(x, y, w, h, 4);
+  ctx.strokeStyle = GOLD; ctx.lineWidth = 1.5; ctx.stroke();
+}
 
-  drawHeader(ctx, data, 'Página do Grimório', data.magicPoints);
-  drawAttributes(ctx, MAGIC_GROUP, data.attrs, 47, data.grimoireName ? MAGIC_GROUP.title : 'BLOQUEADOS ATÉ A CERIMÔNIA', data.lineageBonus);
+// Barras dos atributos. `bonus`: pontos de linhagem/traço, em dourado na barra e como "+N"; o número é o total
+function drawAttributes(ctx, x, y, w, h, group, data, points, locked = false) {
+  panel(ctx, x, y, w, h);
+  write(ctx, group.title, x + 22, y + 27, { size: 22, weight: 700, family: TITLE, color: GOLD, spacing: 2 });
+
+  const left = [];
+  if (points) left.push(`${points} ${points === 1 ? 'ponto' : 'pontos'}`);
+  if (data.skillPoints) left.push(`${data.skillPoints} ${data.skillPoints === 1 ? 'habilidade' : 'habilidades'}`); // para comprar magias na árvore do site
+  if (locked) left.splice(0, left.length, 'Liberados na Cerimônia');
+  if (left.length) write(ctx, left.join('  ·  '), x + w - 22, y + 27, { size: 17, weight: 700, color: locked ? MUTED : '#e2646f', align: 'right' });
+  divider(ctx, x + 22, y + 50, x + w - 22, y + 50);
+
+  const top = y + 53;
+  const gap = (h - 60) / group.keys.length;
+  const barX = x + 250;
+  const barW = w - 250 - 88;
+  group.keys.forEach((key, i) => {
+    const cy = top + gap * i + gap / 2;
+    const own = data.attrs[key] ?? 0;
+    const bonus = data.lineageBonus?.[key] ?? 0;
+    const lw = write(ctx, ATTRIBUTES[key], x + 22, cy, { size: 21, color: TEXT });
+    if (bonus) write(ctx, `+${bonus}`, x + 22 + lw + 6, cy, { size: 16, weight: 700, color: GOLD });
+
+    const part = v => barW * Math.max(0, Math.min(1, v / ATTRIBUTE_CAP));
+    ctx.fillStyle = TRACK;
+    ctx.fillRect(barX, cy - 6, barW, 12);
+    const g = ctx.createLinearGradient(barX, 0, barX + barW, 0);
+    g.addColorStop(0, group.dark); g.addColorStop(1, group.light);
+    ctx.fillStyle = g;
+    ctx.fillRect(barX, cy - 6, part(own), 12);
+    ctx.fillStyle = GOLD;
+    ctx.fillRect(barX + part(own), cy - 6, part(own + bonus) - part(own), 12);
+    ctx.fillStyle = PANEL; // divisões a cada décimo da barra
+    for (let t = 1; t < 10; t++) ctx.fillRect(barX + (barW * t) / 10 - 1, cy - 6, 2, 12);
+
+    write(ctx, String(own + bonus), x + w - 22, cy, { size: 29, weight: 700, color: own + bonus ? TEXT : MUTED, align: 'right' });
+  });
+}
+
+// Trevo do grimório com o número de folhas escrito ao lado, centrado em cx
+function cloverLine(ctx, data, x, y, center = false) {
+  if (!data.clovers) return;
+  const label = `Trevo de ${data.clovers} folhas`;
+  const size = 46;
+  ctx.font = `500 19px ${FONT}`;
+  const total = size + 8 + ctx.measureText(label).width;
+  const left = center ? x - total / 2 : x;
+  if (data.emblem) ctx.drawImage(data.emblem, left, y - size / 2, size, size);
+  write(ctx, label, left + size + 8, y, { size: 19, color: data.clovers === 5 ? '#e2646f' : TEXT });
+}
+
+// Quadro do grimório na página do personagem
+function grimoireCard(ctx, data, x, y, w, h) {
+  const has = !!data.grimoireName;
+  panel(ctx, x, y, w, h, has ? data.grimoireColor : null);
+  drawBook(ctx, data.grimoire, x + 16, y + 16, 106, h - 32);
+  const tx = x + 140;
+  write(ctx, 'GRIMÓRIO', tx, y + 24, { size: 15, weight: 700, color: MUTED, spacing: 3 });
+  write(ctx, has ? data.grimoireName : 'Sem grimório', tx, y + 57, { size: 32, weight: 700, family: TITLE, color: has ? TEXT : MUTED, max: w - 152, min: 18 });
+  write(ctx, has ? data.grimoireRarity : 'Recebido na Cerimônia', tx, y + 91, { size: 19, weight: has ? 700 : 500, color: has ? data.grimoireColor : MUTED, max: w - 152 });
+  cloverLine(ctx, data, tx, y + 130);
+}
+
+// Quadro de linhagem ou traço: imagem, nome e raridade, centralizados
+function bondCard(ctx, label, item, x, y, w, h) {
+  panel(ctx, x, y, w, h, item?.color);
+  const cx = x + w / 2;
+  write(ctx, label, cx, y + 21, { size: 15, weight: 700, color: MUTED, align: 'center', spacing: 3 });
+  if (item?.image) ctx.drawImage(item.image, cx - 37, y + 33, 74, 74);
+  else emptyMark(ctx, cx, y + 70, 27);
+  write(ctx, item?.name ?? (label === 'LINHAGEM' ? 'Sem linhagem' : 'Sem traço'), cx, y + 123,
+    { size: 24, weight: 700, family: TITLE, color: item ? TEXT : MUTED, align: 'center', max: w - 20, min: 15 });
+  if (item) write(ctx, item.rarity, cx, y + 147, { size: 16, weight: 700, color: item.color, align: 'center' });
+}
+
+function renderCharacterPage(ctx, data) {
+  drawPortrait(ctx, data.portrait, 22, 140, 272, 292);
+  drawAttributes(ctx, 304, 140, 674, 292, PHYSICAL_GROUP, data, data.points);
+
+  grimoireCard(ctx, data, 22, 442, 424, 164);
+  bondCard(ctx, 'LINHAGEM', data.lineage && { ...data.lineage, image: data.lineage.crest }, 456, 442, 256, 164);
+  bondCard(ctx, 'TRAÇO', data.trait && { ...data.trait, image: data.trait.icon }, 722, 442, 256, 164);
+}
+
+// Página do grimório: capa grande, nome, raridade e trevo à esquerda; atributos mágicos à direita
+function renderGrimoirePage(ctx, data) {
+  const has = !!data.grimoireName;
+  panel(ctx, 22, 140, 332, 466, has ? data.grimoireColor : null);
+  write(ctx, 'GRIMÓRIO', 188, 164, { size: 15, weight: 700, color: MUTED, align: 'center', spacing: 3 });
+  drawBook(ctx, data.grimoire, 79, 182, 218, 284);
+  write(ctx, has ? data.grimoireName : 'Sem grimório', 188, 501, { size: 36, weight: 700, family: TITLE, color: has ? TEXT : MUTED, align: 'center', max: 304, min: 20 });
+  write(ctx, has ? data.grimoireRarity : 'Recebido na Cerimônia', 188, 537, { size: 20, weight: has ? 700 : 500, color: has ? data.grimoireColor : MUTED, align: 'center' });
+  cloverLine(ctx, data, 188, 576, true);
+
+  drawAttributes(ctx, 364, 140, 614, 466, MAGIC_GROUP, data, data.magicPoints, !has);
 }
 
 // data: { view, name, age, level, xp, xpNext, points, magicPoints, skillPoints, attrs, portrait, grimoire, grimoireName,
-//         grimoireRarity, clovers, lineage: { name, color, crest } | null, trait: { name, color, icon } | null, lineageBonus: { atributo: pontos } }  (portrait/grimoire: imagens já carregadas, ou null). view: 'personagem' (padrão) ou 'grimorio'.
+//         grimoireRarity, grimoireColor, clovers, squad, lineage: { name, rarity, color, crest } | null,
+//         trait: { name, rarity, color, icon } | null, lineageBonus: { atributo: pontos } }  (portrait/grimoire: imagens já carregadas, ou null). view: 'personagem' (padrão) ou 'grimorio'.
 async function renderProfileImage(data) {
   const canvas = createCanvas(W, H);
   const ctx = canvas.getContext('2d');
-
-  const art = await loadArt(data.view === 'grimorio' ? 'grimoire_bg' : 'profile_bg');
-  background(ctx, art);
-  if (!art) border(ctx);
-
   data = { ...data, emblem: data.clovers ? (await loadCloverArt())[data.clovers] : null };
 
-  if (data.view === 'grimorio') {
-    renderGrimoirePage(ctx, data);
-    return canvas.toBuffer('image/png');
-  }
-
-  // Coluna esquerda: retrato e grimório
-  drawPortrait(ctx, data.portrait, 50, 52, 304, 372);
-  if (data.lineage?.crest) ctx.drawImage(data.lineage.crest, 264, 332, 100, 100); // brasão no canto do retrato
-  if (data.trait?.icon) ctx.drawImage(data.trait.icon, 40, 332, 100, 100); // ícone do traço no outro canto
-  drawGrimoire(ctx, data.grimoire, 50, 446, 104, 126);
-  ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
-  ctx.font = `bold 17px ${FONT}`; ctx.letterSpacing = '4px';
-  ctx.fillStyle = GOLD;
-  ctx.fillText('GRIMÓRIO', 176, 468);
-  ctx.letterSpacing = '0px';
-  ctx.strokeStyle = 'rgba(217,180,90,0.5)'; ctx.lineWidth = 1.5;
-  ctx.beginPath(); ctx.moveTo(176, 486); ctx.lineTo(354, 486); ctx.stroke();
-  // tipo da magia (nome do grimório) e raridade, ao lado da foto
-  let gSize = 34;
-  const gName = data.grimoireName ?? 'Sem grimório';
-  ctx.font = `${gSize}px ${TITLE}`;
-  while (gSize > 18 && ctx.measureText(gName).width > 178) { gSize -= 2; ctx.font = `${gSize}px ${TITLE}`; }
-  ctx.fillStyle = data.grimoireName ? goldGradient(ctx, 0, 500, 0, 540) : MUTED;
-  ctx.fillText(gName, 176, 510);
-  if (data.grimoireRarity) {
-    ctx.font = `20px ${FONT}`; ctx.fillStyle = MUTED;
-    ctx.fillText(data.grimoireRarity, 177, 540);
-    // Trevo do grimório logo depois da raridade
-    if (data.emblem) drawGrimoireClover(ctx, data.emblem, 177 + ctx.measureText(data.grimoireRarity).width + CLOVER_SIZE / 2 + 4, 543);
-  }
-
-  if (data.squad) { // esquadrão, embaixo do grimório
-    ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
-    ctx.font = `bold 15px ${FONT}`; ctx.letterSpacing = '2px'; ctx.fillStyle = GOLD;
-    ctx.fillText(fitText(ctx, data.squad.toUpperCase(), 210), 176, 580);
-    ctx.letterSpacing = '0px';
-  }
-
-  drawHeader(ctx, data, data.age == null ? 'Idade desconhecida' : `${data.age} anos`, data.points);
-  drawAttributes(ctx, PHYSICAL_GROUP, data.attrs, 56, PHYSICAL_GROUP.title, data.lineageBonus);
+  background(ctx);
+  drawHeader(ctx, data);
+  if (data.view === 'grimorio') renderGrimoirePage(ctx, data);
+  else renderCharacterPage(ctx, data);
 
   return canvas.toBuffer('image/png');
 }

@@ -24,10 +24,10 @@ async function profileCard(profile, { fallbackName, avatarUrl, view = 'personage
   const l = lineages.getLineage(profile.lineage);
   const t = traits.getTrait(profile.trait);
   return renderProfileImage({
-    lineage: l ? { name: l.name, color: RARITY_COLORS[l.rarity], crest: await tryLoad(lineages.crestPath(l.id)) } : null,
+    lineage: l ? { name: l.name, rarity: RARITIES[l.rarity].name, color: RARITY_COLORS[l.rarity], crest: await tryLoad(lineages.crestPath(l.id)) } : null,
     lineageBonus: lineages.lineageAttrs(profile),
     squad: squad?.name ?? null,
-    trait: t ? { name: t.name, color: RARITY_COLORS[t.rarity], icon: await tryLoad(traits.iconPath(t.id)) } : null,
+    trait: t ? { name: t.name, rarity: RARITIES[t.rarity].name, color: RARITY_COLORS[t.rarity], icon: await tryLoad(traits.iconPath(t.id)) } : null,
     view,
     name: profile.name ?? fallbackName,
     age: profile.age ?? null,
@@ -42,6 +42,7 @@ async function profileCard(profile, { fallbackName, avatarUrl, view = 'personage
     grimoire: await tryLoad(profile.grimoireUrl ?? (grimoire && grimoireImagePath(grimoire.id))),
     grimoireName: grimoire?.name ?? null,
     grimoireRarity: grimoire ? RARITIES[grimoire.rarity].name : null,
+    grimoireColor: grimoire ? RARITY_COLORS[grimoire.rarity] : null,
     clovers: grimoire ? cloversOf(profile) : null,
   });
 }
