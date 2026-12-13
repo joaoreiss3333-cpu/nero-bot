@@ -2163,8 +2163,8 @@ const abilities = {
   // Espelho ampliado até o tamanho da magia: devolve o feitiço para quem lançou
   reflexao_completa: {
     id: 'reflexao_completa', name: 'Reflexão Completa', description: 'Salta na frente da magia que se aproxima com um espelho e o amplia até o tamanho dela, refletindo-a de volta para o conjurador. Reação contra magia: você não sofre dano e quem lançou recebe parte dele.', actionText: 'Reflexão Completa', gif: 'espelho_reflexao_completa.gif', grimoire: 'espelho', magic: true,
-    type: 'reaction', kind: 'reflect', attribute: 'magiaDefesa', reflect: 0.5, onlyVsMagic: true, manaCost: 40, emoji: '🪞',
-    minLevel: 10, after: 'raio_refletido',
+    type: 'reaction', kind: 'reflect', attribute: 'magiaDefesa', reflect: 0.75, onlyVsMagic: true, manaCost: 48, emoji: '🪞',
+    minLevel: 30, after: 'raio_refletido',
   },
   // Espelhos refletem a luz uns nos outros: acerta o alvo e quem está entre os espelhos (perto dele)
   refrao_de_reflexao: {
