@@ -2,7 +2,9 @@
 const { SlashCommandBuilder, PermissionFlagsBits } = require('discord.js');
 const { say, fail } = require('../src/combat/ui');
 const { getProfile, save } = require('../src/combat/profiles');
-const { ITEMS, getItem, addItem, ownerOf } = require('../src/combat/items');
+const { ITEMS, CATEGORIES, RARITIES, getItem, addItem, ownerOf } = require('../src/combat/items');
+
+const plain = text => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase(); // sem acentos e em minúsculas
 
 module.exports = {
   data: new SlashCommandBuilder()
@@ -14,10 +16,15 @@ module.exports = {
     .addIntegerOption(o => o.setName('quantidade').setDescription('Quantos (negativo tira)').setRequired(true)),
 
   async autocomplete(interaction) {
-    const typed = interaction.options.getFocused().toLowerCase();
+    // Cada palavra digitada pode estar no nome, na categoria ou na raridade ("roupa yami", "lendario", "calca"), com ou sem acento
+    const words = plain(interaction.options.getFocused()).split(/\s+/).filter(Boolean);
     return interaction.respond(Object.keys(ITEMS).map(getItem)
-      .map(i => ({ name: `${i.emoji} ${i.name}`, value: i.id }))
-      .filter(c => c.name.toLowerCase().includes(typed)).slice(0, 25));
+      .filter(i => {
+        const about = plain(`${i.name} ${CATEGORIES[i.category].name} ${RARITIES[i.rarity].name}`);
+        return words.every(w => about.includes(w));
+      })
+      .map(i => ({ name: `${i.emoji} ${i.name}${i.outfit ? ` (${RARITIES[i.rarity].name})` : ''}`, value: i.id }))
+      .slice(0, 25)); // o Discord mostra no máximo 25 opções
   },
 
   async execute(interaction) {
