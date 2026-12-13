@@ -856,25 +856,20 @@ const abilities = {
   // ---- Grimório da Roseira (ÉPICO) ----
   // Rosas selvagens e espinhos: lança perfurante, vinhas que perseguem e prendem, um jardim em área que fica mais forte
   // contra inimigos amaldiçoados e uma barreira de espinhos com perfume que confunde. Escala de atributo da raridade (1,4x).
-  // Árvore: Lança Escarlate -> { Roseiral Caçador -> Paraíso de Rosa Azul }, { Barreira de Espinhos e Rosas }.
+  // Árvore: Roseiral Caçador -> { Paraíso de Rosa Azul -> Lança Escarlate }, { Barreira de Espinhos e Rosas }.
   // Lança gigante de rosas torcidas, arremessada de longe: os espinhos fazem sangrar
   lanca_de_fios_escarlate: {
     id: 'lanca_de_fios_escarlate', name: 'Lança de Batalha Elegante de Fios Escarlate', description: 'Torce várias mechas de rosas selvagens na forma de uma lança gigante, com uma grande rosa na ponta do eixo, e a arremessa com a mão. Atinge de longe e os espinhos fazem o alvo sangrar.', actionText: 'Lança de Batalha Elegante de Fios Escarlate', gif: 'roseira_lanca_de_fios_escarlate.gif', grimoire: 'roseira', magic: true,
-    type: 'attack', range: 4, damage: [10, 15], attribute: 'magiaMaldicao', manaCost: 24,
-    applies: [{ effect: 'sangramento', turns: 2, stacks: 1, power: 2 }],
-    minLevel: 6, // raiz da árvore da Roseira
-    // Rank II: mais dano. Rank III: mais dano e os espinhos abrem um sangramento mais fundo.
-    ranks: [
-      { minLevel: 16, damage: [13, 18] },
-      { minLevel: 28, damage: [16, 22], applies: [{ effect: 'sangramento', turns: 3, stacks: 2, power: 2 }] },
-    ],
+    type: 'attack', range: 5, damage: [22, 30], attribute: 'magiaMaldicao', manaCost: 62, cooldown: 4,
+    applies: [{ effect: 'sangramento', turns: 3, stacks: 2, power: 2 }],
+    minLevel: 34, after: 'paraiso_de_rosa_azul',
   },
   // Cabo de espada com vinhas no lugar da lâmina: perseguem o alvo (difícil de esquivar), prendem e viram uma árvore de espinhos
   roseiral_cacador: {
     id: 'roseiral_cacador', name: 'Roseiral Caçador de Cadáveres', description: 'Puxa do grimório o cabo de uma espada com vinhas espinhosas no lugar da lâmina. Elas perseguem o alvo mesmo que ele fuja e, ao capturá-lo, se erguem numa árvore de espinhos. Difícil de esquivar, prende o alvo no lugar e o faz sangrar.', actionText: 'Roseiral Caçador de Cadáveres', gif: 'roseira_roseiral_cacador.gif', grimoire: 'roseira', magic: true,
-    type: 'attack', range: 4, damage: [12, 17], attribute: 'magiaRestricao', manaCost: 36, cooldown: 2, dodgePenalty: 0.25,
+    type: 'attack', range: 4, damage: [9, 13], attribute: 'magiaRestricao', manaCost: 26, cooldown: 2, dodgePenalty: 0.25,
     applies: [{ effect: 'preso', turns: 1 }, { effect: 'sangramento', turns: 2, stacks: 1, power: 2 }],
-    minLevel: 12, after: 'lanca_de_fios_escarlate',
+    minLevel: 6, // raiz da árvore da Roseira
     // Rank II: mais dano e prende por mais tempo. Rank III: várias árvores de uma vez (atinge quem está perto do alvo).
     ranks: [
       { minLevel: 22, damage: [15, 21], applies: [{ effect: 'preso', turns: 2 }, { effect: 'sangramento', turns: 2, stacks: 1, power: 2 }] },
@@ -918,7 +913,7 @@ const abilities = {
     type: 'reaction', kind: 'block', absorb: [4, 7], attribute: 'magiaDefesa', manaCost: 26, emoji: '🌹',
     thorns: [3, 5],
     applies: [{ effect: 'cegueira', turns: 2, power: 0.2 }],
-    minLevel: 10, after: 'lanca_de_fios_escarlate',
+    minLevel: 10, after: 'roseiral_cacador',
     // Rank II: barreira mais grossa, espinhos maiores e as vinhas podem atar o atacante
     ranks: [
       { minLevel: 24, absorb: [7, 11], thorns: [5, 8], applies: [{ effect: 'cegueira', turns: 2, power: 0.2 }, { effect: 'preso', turns: 1, chance: 0.35 }] },
