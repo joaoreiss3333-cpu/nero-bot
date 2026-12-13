@@ -10,7 +10,7 @@
 // profile.itemUses = { idDoItem: gastos }.
 const { getItem, addItem, hasItem } = require('./items');
 
-// As roupas (camisa, calça e calçado) já têm espaço, mas ainda não existe nenhuma peça no catálogo
+// As peças de roupa (camisa, calça e calçado) vêm de outfits.js, com o bônus do kit completo
 const SLOTS = { arma: 'Arma', acessorio: 'Acessório', camisa: 'Camisa', calca: 'Calça', calcado: 'Calçado' };
 
 // { slot: item } do que está equipado (e ainda no inventário: item vendido ou gasto deixa de valer)

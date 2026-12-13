@@ -425,7 +425,7 @@ const perfilIcon = (id, cls = '') => `<img class="${cls}" src="/img/perfil/${id}
 const ROUPAS = ['camisa', 'calca', 'calcado'];
 const gearSlot = ({ slot, label, item }) => `
   <div class="doll-slot${item ? ` rar-${item.rarity}` : ' empty'}" tabindex="0">
-    <span class="rune">${item ? emojiImg(item.emoji) : perfilIcon(`slot_${slot}`)}</span>
+    <span class="rune${item?.image ? ' art' : ''}">${item ? (item.image ? `<img src="${esc(item.image)}" alt="">` : emojiImg(item.emoji)) : perfilIcon(`slot_${slot}`)}</span>
     <small>${esc(label)}</small>
     <b>${item ? esc(item.name) : 'Vazio'}</b>
     <span class="tip" role="tooltip"><strong>${esc(item ? item.name : label)}</strong>${item

@@ -7,6 +7,7 @@ const CATEGORIES = {
   comida: { name: 'Comidas', emoji: '🍽️' },
   material: { name: 'Materiais', emoji: '🪨' },
   equipamento: { name: 'Equipamentos', emoji: '🗡️' },
+  roupa: { name: 'Roupas', emoji: '👕' },
   outro: { name: 'Outros', emoji: '📦' },
 };
 
@@ -17,6 +18,7 @@ const RARITIES = {
   raro: { name: 'Raro', emoji: '🟦' },
   epico: { name: 'Épico', emoji: '🟪' },
   lendario: { name: 'Lendário', emoji: '🟧' },
+  mitico: { name: 'Mítico', emoji: '🟥' }, // por enquanto só nas roupas (outfits.js)
 };
 
 // Catálogo de itens. Cada item:
@@ -117,6 +119,9 @@ const ITEMS = {
   tabua: { name: 'Tábua', emoji: '🟫', category: 'material', value: 5, description: 'Madeira aplainada.' },
   corda: { name: 'Corda', emoji: '➰', category: 'material', value: 8, description: 'Fibras trançadas.' },
   barra_ferro: { name: 'Barra de Ferro', emoji: '🔩', category: 'material', rarity: 'incomum', value: 25, description: 'Ferro fundido, pronto para forjar.' },
+
+  // Roupas de personagens (uma peça por espaço) e a Caixa de Roupas: geradas a partir de outfits.js
+  ...require('./outfits').outfitItems(),
 };
 
 const DEFAULT_MAX_STACK = 99;

@@ -258,6 +258,7 @@ td.fx + td { vertical-align: middle; }
 .doll-slot.rar-lendario { --r: #e8a730; } .doll-slot.rar-mitico { --r: #ff4d7d; }
 .doll-slot .rune { width: 74px; height: 74px; display: grid; place-items: center; font-size: 34px; margin-bottom: 6px; border: 1px solid var(--r); border-radius: 4px; background: radial-gradient(circle, color-mix(in srgb, var(--r) 22%, var(--k-panel)), var(--k-bg) 78%); box-shadow: inset 0 0 0 3px var(--k-bg), inset 0 0 0 4px var(--k-line); transition: transform .2s, border-color .2s, box-shadow .2s; }
 .doll-slot .rune img { width: 56px; height: 56px; object-fit: contain; }
+.doll-slot .rune.art img { width: 100%; height: 100%; } /* peça de roupa: o desenho já traz a moldura da raridade */
 .doll-slot:hover .rune, .doll-slot:focus-visible .rune { transform: translateY(-2px); border-color: var(--k-gold); box-shadow: inset 0 0 0 3px var(--k-bg), inset 0 0 0 4px var(--k-line), 0 6px 14px rgba(0, 0, 0, .55); }
 .doll-slot small { font: 600 9px var(--k-body); letter-spacing: .18em; text-transform: uppercase; color: var(--k-gold); }
 .doll-slot b { font: 500 12px var(--k-body); overflow-wrap: anywhere; }

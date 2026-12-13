@@ -166,10 +166,11 @@ function lineageAttrs(holder) {
   return Object.fromEntries(Object.entries(pct).map(([attr, n]) => [attr, Math.round((holder.attrs?.[attr] ?? 0) * n / 100)]));
 }
 
-// Atributos da ficha + os da linhagem
+// Atributos da ficha + os da linhagem + os dos kits de roupa completos (outfits.js)
 function effectiveAttrs(profile) {
   const out = { ...profile.attrs };
   for (const [attr, n] of Object.entries(lineageAttrs(profile))) out[attr] = (out[attr] ?? 0) + n;
+  for (const [attr, n] of Object.entries(require('./outfits').outfitAttrs(profile))) out[attr] = (out[attr] ?? 0) + n;
   return out;
 }
 

@@ -284,7 +284,7 @@ function playerProfile(profile, user) {
     points: profile.points,
     magicPoints: profile.magicPoints ?? 0,
     skillPoints: profile.skillPoints ?? 0,
-    attrs: Object.entries(ATTRIBUTES).map(([id, name]) => ({ id, name, value: profile.attrs[id] ?? 0, bonus: lineage.lineageAttrs(profile)[id] ?? 0, group: isMagicAttr(id) ? 'magico' : 'fisico' })),
+    attrs: Object.entries(ATTRIBUTES).map(([id, name]) => ({ id, name, value: profile.attrs[id] ?? 0, bonus: (lineage.effectiveAttrs(profile)[id] ?? 0) - (profile.attrs[id] ?? 0), group: isMagicAttr(id) ? 'magico' : 'fisico' })),
     lineage: lineage.lineageOf(profile) ? publicLineage(lineage.lineageOf(profile)) : null,
     trait: traits.traitOf(profile) ? publicTrait(traits.traitOf(profile)) : null,
     attributeCap: C.ATTRIBUTE_CAP,
@@ -327,9 +327,13 @@ function hungerView(profile) {
   return { value, max: C.HUNGER_MAX, state: state.name, penalty: state.text };
 }
 
+// Desenho próprio do item, quando existe (por enquanto, as peças de roupa em assets/roupas)
+const ROUPAS_DIR = path.join(__dirname, '..', '..', 'assets', 'roupas');
+const itemImage = item => (item.outfit && fs.existsSync(path.join(ROUPAS_DIR, `${item.id}.png`)) ? `/img/roupas/${item.id}.png` : null);
+
 // Um item como o site mostra (loja, receitas, coleta)
 const publicItem = item => ({
-  id: item.id, name: item.name, emoji: item.emoji ?? null, description: item.description ?? '', value: item.value ?? 0,
+  id: item.id, name: item.name, emoji: item.emoji ?? null, image: itemImage(item), description: item.description ?? '', value: item.value ?? 0,
   rarity: item.rarity, rarityName: ITEM_RARITIES[item.rarity].name, rarityEmoji: ITEM_RARITIES[item.rarity].emoji,
   hunger: item.food?.hunger ?? null,
 });
