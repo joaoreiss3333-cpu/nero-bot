@@ -20,7 +20,8 @@ module.exports = {
   ACTION_GIF_WAIT_MS: 10_000,     // quanto tempo o embed de uma ação fica na tela (o GIF roda) antes de sumir e o jogo seguir (0 = desliga)
   COLUMN_LETTERS,
   gridSizeFor,
-  MOVES_PER_TURN: 2,              // casas por turno (sem diagonal)
+  MOVES_PER_TURN: 3,              // casas por turno (sem diagonal)
+  SUMMON_MOVES: 2,                // casas que cada invocação anda no fim do turno do dono
   // ---- Progressão (todos os números de balanceamento ficam aqui) ----
   MAX_LEVEL: 50,
   ATTRIBUTE_CAP: 100,             // teto de cada atributo

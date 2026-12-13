@@ -540,7 +540,7 @@ function runSummons(battle, owner) {
     let foe = foes.sort((x, y) => summonDistance(s, x.pos) - summonDistance(s, y.pos))[0];
     if (summonDistance(s, foe.pos) > 1) {
       const path = pathToFoe(battle, s, foes);
-      if (path) { for (const step of path.steps.slice(0, C.MOVES_PER_TURN)) s.pos = step; foe = path.foe; }
+      if (path) { for (const step of path.steps.slice(0, C.SUMMON_MOVES)) s.pos = step; foe = path.foe; }
     }
     if (summonDistance(s, foe.pos) <= 1) {
       // `cleave` (golems de areia): o golpe pega todos os inimigos colados na invocação, não só o alvo
