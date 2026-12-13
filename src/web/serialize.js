@@ -89,7 +89,7 @@ function details(a) {
   if (a.absorb) out.push(`Absorve ${a.absorb[0]}–${a.absorb[1]}${a.attribute ? ` + ${ATTRIBUTES[a.attribute]}` : ''}`);
   if (a.range) out.push(`Alcance ${a.range}`);
   if (a.targetRange) out.push(`Alcance ${a.targetRange}`);
-  if (a.area) out.push(a.area.atTarget ? `Área de ${a.area.radius} casa(s) em volta do alvo` : `Área de ${a.area.radius} casas`);
+  if (a.area) out.push(a.area.radius >= 99 ? 'Pega todos os inimigos' : a.area.atTarget ? `Área de ${a.area.radius} casa(s) em volta do alvo` : `Área de ${a.area.radius} casas`);
   if (a.radius) out.push(`Raio de ${a.radius} casas`);
   if (a.splash) out.push(`Respingo: ${Math.round(a.splash.share * 100)}% do dano a até ${a.splash.radius} casa(s) do alvo`);
   if (a.ignoreBlock) out.push('Ignora Bloqueio');

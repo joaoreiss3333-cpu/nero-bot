@@ -420,9 +420,12 @@ const abilities = {
     id: 'grande_arvore_mistilteinn', name: 'Grande Árvore Mistilteinn', description: 'Espalha raízes por uma área ampla que absorvem a mana de todos dentro dela; com essa mana, cria uma árvore enorme, capaz de engolir uma cidade, que captura os inimigos. Longo alcance: rouba mana e enraíza todos os inimigos ao seu redor.', actionText: 'Grande Árvore Mistilteinn', gif: 'arvore_grande_arvore_mistilteinn.gif', grimoire: 'arvore_do_mundo', magic: true,
     type: 'bonus', attribute: 'magiaRestricao', usesAttack: true, manaCost: 50, cooldown: 5, area: { radius: 5 }, drainArea: 20,
     applies: [{ effect: 'preso', turns: 2, to: 'enemy' }],
+    active: { emoji: '🌳', turns: 3 }, // 3: some junto com o Preso dos inimigos
+    areaArt: 'assets/ui/arvore_mistilteinn.png', // enquanto está ativa, a árvore aparece no mapa cobrindo o alcance (image.js)
     minLevel: 30, after: 'formacao_dracaena',
     // A drenagem acontece aqui; o Preso de cada inimigo da área vem do `applies`
     use(battle, user) {
+      (user.areaArtAt ??= {})[this.id] = { ...user.pos }; // a árvore fica onde nasceu, mesmo que quem usou ande
       const lines = [`🌳 As raízes de ${user.name} tomaram o campo e absorveram a mana ao redor: nasceu a **Grande Árvore Mistilteinn**.`];
       let total = 0;
       for (const foe of foesInArea(battle, user, this.area.radius)) {
@@ -446,12 +449,13 @@ const abilities = {
   // Sem ranks: com tantas magias, a progressão é a própria árvore, da mais fraca para a mais forte.
   // Árvore: Mundo do Glamour -> { Materialização dos Sonhos -> Manipulação do Mundo dos Sonhos }, { Névoa do Sono -> Fitas do Sono Profundo },
   //         { Materialização de Defesa -> Anéis da Vigília }.
-  // Névoa escura em área: puxa os inimigos próximos para o mundo dos sonhos e deixa o Mundo do Glamour ativo em quem usou
+  // Névoa escura no mapa inteiro: puxa os inimigos para o mundo dos sonhos e deixa o Mundo do Glamour ativo em quem usou
   mundo_do_glamour: {
-    id: 'mundo_do_glamour', name: 'Mundo do Glamour', description: 'Libera uma névoa escura que puxa os inimigos próximos para um mundo de sonhos, onde ficam Sonolentos e Vulneráveis às magias dos Sonhos. Enquanto o Mundo do Glamour estiver ativo, as outras magias dos Sonhos ficam liberadas.', actionText: 'Mundo do Glamour', gif: 'sonhos_mundo_do_glamour.gif', grimoire: 'sonhos', magic: true,
-    type: 'bonus', attribute: 'magiaRestricao', usesAttack: true, manaCost: 45, cooldown: 5, area: { radius: 4 },
+    id: 'mundo_do_glamour', name: 'Mundo do Glamour', description: 'Libera uma névoa escura que puxa todos os inimigos para um mundo de sonhos e muda o cenário da batalha: onde ficam Sonolentos e Vulneráveis às magias dos Sonhos. Enquanto ele estiver aberto, seus golpes não os acordam e as outras magias dos Sonhos ficam liberadas.', actionText: 'Mundo do Glamour', gif: 'sonhos_mundo_do_glamour.gif', grimoire: 'sonhos', magic: true,
+    type: 'bonus', attribute: 'magiaRestricao', usesAttack: true, manaCost: 45, cooldown: 5, area: { radius: 99 }, // 99: pega o mapa inteiro
     applies: [{ effect: 'vulneravel', turns: 4, elements: { sonho: 1.25 }, to: 'enemy' }, { effect: 'sonolento', turns: 2, to: 'enemy' }],
     active: { emoji: '🌙', turns: 4 },
+    mapArt: 'assets/ui/glamour_map.jpg', // enquanto está ativo, o chão da batalha vira este (image.js)
     minLevel: 8, // raiz da árvore dos Sonhos
   },
   // A imaginação ganha forma dentro do sonho e ataca o alvo (não o acorda)

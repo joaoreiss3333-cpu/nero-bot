@@ -4,7 +4,8 @@ const { TITLE, BODY, loadArt, drawCover, slashPath } = require('./art');
 const { MOVES_PER_TURN } = require('./config');
 const { DIRECTIONS, formatCoord } = require('./grid');
 const { currentPlayer, checkStep } = require('./battle');
-const { listStatus } = require('./effects');
+const { listStatus, hasActive } = require('./effects');
+const { getAbility } = require('./abilities');
 const { loadEffectIcon } = require('./effectIcons');
 
 // Medidas lógicas das imagens, convertidas para pixels reais por SCALE. O mapa e o painel são
@@ -67,7 +68,7 @@ function background(L, withLabels, art, artName = '') {
     }
   }
 
-  ctx.strokeStyle = 'rgba(240,226,190,0.30)';
+  ctx.strokeStyle = /glamour/.test(artName) ? 'rgba(84,30,92,0.45)' : 'rgba(240,226,190,0.30)'; // chão claro pede grade escura
   ctx.lineWidth = 1.5;
   for (let c = 0; c <= L.cols; c++) {
     ctx.beginPath(); ctx.moveTo(c * L.cellW, 0); ctx.lineTo(c * L.cellW, L.mapH); ctx.stroke();
@@ -719,17 +720,69 @@ function drawNumber(ctx, L, p) {
 }
 
 // Imagem 1: o mapa com os jogadores. Retorna um Buffer JPEG.
+// Magia que muda o cenário (`mapArt`, ex: Mundo do Glamour): vale enquanto alguém vivo estiver com ela ativa
+const SCENERIES = ['mundo_do_glamour'];
+const sceneryOf = battle => SCENERIES.find(id => battle.players.some(p => p.hp > 0 && hasActive(p, id)));
+
+// Magias de área que ficam desenhadas no mapa (`areaArt`, ex: a Grande Árvore Mistilteinn) enquanto ativas: o alcance
+// ganha um contorno verde e a arte fica centrada onde a magia nasceu, por baixo das peças
+const AREA_ARTS = ['grande_arvore_mistilteinn'];
+async function drawAreaArts(ctx, L, battle) {
+  for (const player of battle.players) {
+    for (const id of AREA_ARTS) {
+      const at = player.areaArtAt?.[id];
+      if (!at || player.hp <= 0 || !hasActive(player, id)) continue;
+      const { area, areaArt } = getAbility(id);
+      const inside = (col, row) => Math.abs(col - at.col) + Math.abs(row - at.row) <= area.radius;
+      const art = await loadFile(areaArt);
+      if (art) {
+        const c = cellCenter(L, at);
+        const size = (area.radius * 2 + 1) * L.cellW;
+        ctx.drawImage(art, c.x - size / 2, c.y - size / 2, size, size);
+      }
+      // A grade e o contorno do alcance vão por cima da arte, para as casas continuarem visíveis
+      ctx.save();
+      for (let col = 0; col < L.cols; col++) {
+        for (let row = 0; row < L.rows; row++) {
+          const { x, y } = cellOrigin(L, { col, row });
+          ctx.strokeStyle = 'rgba(240,226,190,0.30)';
+          ctx.lineWidth = 1.5;
+          ctx.strokeRect(x, y, L.cellW, L.cellH);
+        }
+      }
+      ctx.strokeStyle = '#b9ff8a';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      for (let col = 0; col < L.cols; col++) {
+        for (let row = 0; row < L.rows; row++) {
+          if (!inside(col, row)) continue;
+          const { x, y } = cellOrigin(L, { col, row });
+          const edge = (dc, dr, x1, y1, x2, y2) => { if (!inside(col + dc, row + dr)) { ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); } };
+          edge(-1, 0, x, y, x, y + L.cellH);
+          edge(1, 0, x + L.cellW, y, x + L.cellW, y + L.cellH);
+          edge(0, -1, x, y, x + L.cellW, y);
+          edge(0, 1, x, y + L.cellH, x + L.cellW, y + L.cellH);
+        }
+      }
+      ctx.stroke();
+      ctx.restore();
+    }
+  }
+}
+
 // `aim` ({ cells, cursor }): a janela da mira, com as casas do golpe em vermelho
 async function renderMapImage(battle, { aim = null } = {}) {
   const L = layoutOf(battle);
   const canvas = createCanvas(px(L.mapW), px(L.mapH));
   const ctx = canvas.getContext('2d');
   // As coordenadas só aparecem na hora de escolher o setor inicial; depois somem
-  const mapArt = battle.dungeon?.mapArt; // cada masmorra tem o próprio chão
+  const scenery = sceneryOf(battle);
+  const mapArt = (scenery && getAbility(scenery).mapArt) || battle.dungeon?.mapArt; // cada masmorra tem o próprio chão
   const ground = (mapArt && await loadFile(mapArt)) || await loadArt('battle_map');
   ctx.drawImage(background(L, battle.phase === 'placement', ground, mapArt), 0, 0);
   ctx.scale(SCALE, SCALE);
   ctx.imageSmoothingQuality = 'high'; // reduz retratos e ícones sem serrilhar
+  await drawAreaArts(ctx, L, battle);
 
   if (battle.phase === 'combat') {
     const cur = currentPlayer(battle);

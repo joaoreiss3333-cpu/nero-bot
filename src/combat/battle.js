@@ -695,6 +695,8 @@ function lineageHit(attacker, targets, damage, ability) {
 // `battle` é opcional: só é preciso para golpes que mexem no mapa (displace)
 // `guardian`: aliado que usou a reação (de bloqueio, `guardsAllies`) para proteger o defensor; ele paga e os atributos são dele
 function resolveAttack(attacker, defender, attack, reaction, battle, guardian = null) {
+  // Dentro do Mundo do Glamour, nenhum golpe de quem abriu o sonho acorda o alvo (nem Soco); o dos aliados acorda
+  if (fx.hasActive(attacker, 'mundo_do_glamour')) attack = { ...attack, keepsAsleep: true };
   const reactor = guardian ?? defender;
   // Dano bruto: golpe + bônus de efeitos do atacante, com chance de crítico e vulnerabilidade do alvo ao elemento
   let raw = attackDamage(attacker, attack) + fx.getMods(attacker).damageBonus;

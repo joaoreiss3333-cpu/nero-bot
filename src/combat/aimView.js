@@ -47,7 +47,7 @@ async function aimPayload(battle, me, ability) {
       new ActionRowBuilder().addComponents(arrow('left', '⬅️'), arrow('down', '⬇️'), arrow('right', '➡️'), cancel),
     ];
 
-  const tip = shape.kind === 'around' ? 'Este golpe sai em volta de você.' : 'Use as setas para mover a mira.';
+  const tip = shape.kind === 'around' ? 'Não precisa mirar.' : 'Use as setas para mover a mira.';
   const container = new ContainerBuilder()
     .setAccentColor(EMBED_COLOR)
     .addTextDisplayComponents(text(`### 🎯 ${ability.name}\n-# Golpe ${SHAPE_NAMES[shape.kind]}. ${tip}`))
