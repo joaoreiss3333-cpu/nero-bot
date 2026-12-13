@@ -1185,15 +1185,11 @@ const abilities = {
       { minLevel: 22, absorb: [9, 14], cutsThrough: true },
     ],
   },
-  // Lança enorme girando em alta velocidade, empurrada de perto: perfura a defesa
+  // Lança enorme girando em alta velocidade, empurrada de perto: a magia mais forte do Aço (topo da árvore, sem rank)
   lanca_espiral_flamejante: {
     id: 'lanca_espiral_flamejante', name: 'Lança Espiral Flamejante', description: 'Cria uma lança enorme de cabeça em espiral que gira em alta velocidade e, com um impulso, perfura blocos grossos de pedra. Golpe de curto alcance, forte, que atravessa o Bloqueio.', actionText: 'Lança Espiral Flamejante', gif: 'aco_lanca_espiral_flamejante.gif', grimoire: 'aco', magic: true,
-    type: 'attack', range: 2, damage: [13, 18], attribute: 'magiaAtaque', manaCost: 32, cooldown: 2, ignoreBlock: true,
-    minLevel: 10, after: 'lanca_espiral_impetuosa',
-    // Rank II: lança maior, mais dano
-    ranks: [
-      { minLevel: 24, damage: [17, 24] },
-    ],
+    type: 'attack', range: 2, damage: [21, 29], attribute: 'magiaAtaque', manaCost: 55, cooldown: 3, ignoreBlock: true,
+    minLevel: 36, after: 'lanca_espiral_impetuosa',
   },
   // Correntes de aço enrolam braços, pernas e tronco: o alvo fica sem se mover e sem esquivar
   restricao_de_aco: {
