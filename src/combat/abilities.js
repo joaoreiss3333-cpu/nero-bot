@@ -218,19 +218,19 @@ const abilities = {
 
   // ---- Grimório do Espaço (ÉPICO) ----
   // Mais fraco que o Tempo (mítico), mas com muito controle de posição. Escala de atributo da raridade (1,4x).
-  // Árvore: Shootdown -> { Myriad Black -> Flapping -> Destruction } e { Gate -> Reflexo -> Mana Domination } e
-  // { Gate -> Esfera -> Red Room -> Crevice Men } e { Gate -> Blackout }. Sem `ranks`: são muitas magias para comprar.
+  // Árvore: Gate -> { Myriad Black -> Flapping -> Shootdown -> Destruction } e { Reflexo -> Mana Domination } e
+  // { Esfera -> Red Room -> Crevice Men } e { Blackout }. Sem `ranks`: são muitas magias para comprar.
   // Esferas que apagam o que tocam: ignoram o Bloqueio. Só a mana domina uma magia espacial (Grigora, Mana Domination, Reflexo).
   archangel_shootdown: {
     id: 'archangel_shootdown', name: 'Archangel Shootdown', description: 'Dispara uma esfera de magia espacial que apaga o que toca. Atravessa o Bloqueio do alvo.', gif: 'espaco_archangel_shootdown.gif', grimoire: 'espaco', magic: true, element: 'espaco',
-    type: 'attack', range: 3, damage: [10, 15], attribute: 'magiaAtaque', manaCost: 30, ignoreBlock: true,
-    minLevel: 8, // raiz da árvore do Espaço
+    type: 'attack', range: 4, damage: [21, 28], attribute: 'magiaAtaque', manaCost: 56, cooldown: 3, ignoreBlock: true,
+    minLevel: 34, after: 'fallen_angel_flapping',
   },
   // Balas mágicas por portais ao redor do alvo: alcance maior e mais difícil de esquivar, dano um pouco menor
   myriad_black: {
     id: 'myriad_black', name: 'Myriad Black', description: 'Balas mágicas saem de portais ao redor do alvo: difíceis de esquivar e também atingem quem estiver colado nele.', gif: 'espaco_myriad_black.gif', grimoire: 'espaco', magic: true, element: 'espaco',
     type: 'attack', range: 4, damage: [9, 14], attribute: 'magiaAtaque', manaCost: 34, dodgePenalty: 0.25, splash: { radius: 1, share: 0.4 }, // balas por portais ao redor do alvo
-    minLevel: 12, after: 'archangel_shootdown',
+    minLevel: 10, after: 'fallen_angel_gate',
   },
   // Massa de magia espacial que persegue o alvo; ao acertar, o teletransporta para longe (3+ casas de quem atacou)
   fallen_angel_flapping: {
@@ -241,14 +241,14 @@ const abilities = {
   // A grande massa: o golpe mais forte do Espaço, ignora Bloqueio, mas cara e com recarga
   archangel_destruction: {
     id: 'archangel_destruction', name: 'Archangel Destruction', description: 'A grande massa espacial, o golpe mais forte do Espaço. Ignora o Bloqueio e engole quem estiver perto do alvo.', gif: 'espaco_archangel_destruction.gif', grimoire: 'espaco', magic: true, element: 'espaco',
-    type: 'attack', range: 4, damage: [18, 26], attribute: 'magiaAtaque', manaCost: 55, cooldown: 3, ignoreBlock: true, splash: { radius: 2, share: 0.6 }, // a grande massa engole quem está por perto
-    minLevel: 28, after: 'fallen_angel_flapping',
+    type: 'attack', range: 4, damage: [25, 34], attribute: 'magiaAtaque', manaCost: 70, cooldown: 4, ignoreBlock: true, splash: { radius: 2, share: 0.6 }, // a grande massa engole quem está por perto
+    minLevel: 38, after: 'archangel_shootdown',
   },
   // Portal: leva você N casas numa direção (use `direcao` e `casas` no /habilidade). Não funciona imobilizado.
   fallen_angel_gate: {
     id: 'fallen_angel_gate', name: 'Fallen Angel Gate', description: 'Abre um portal e te leva várias casas na direção que você escolher. Não funciona se você estiver imobilizado.', gif: 'espaco_fallen_angel_gate.gif', grimoire: 'espaco', magic: true,
     type: 'bonus', attribute: 'magiaReforco', manaCost: 30, cooldown: 2, teleport: 'self', destRange: 5,
-    minLevel: 10, after: 'archangel_shootdown',
+    minLevel: 6, // raiz da árvore do Espaço
   },
   // O portal também devolve a magia inimiga ao lançador (metade do dano; nunca mata)
   fallen_angel_gate_reflexo: {
@@ -266,7 +266,7 @@ const abilities = {
   blackout: {
     id: 'blackout', name: 'Blackout', description: 'Abre um portal sob o inimigo e o joga para outro lugar do mapa, tirando ele do seu caminho ou do alcance do seu time.', gif: 'espaco_blackout.gif', grimoire: 'espaco', magic: true,
     type: 'bonus', attribute: 'magiaRestricao', usesAttack: true, manaCost: 40, cooldown: 4, targetRange: 5, teleport: 'enemy', destRange: 5,
-    minLevel: 22, after: 'different_dimension_sphere',
+    minLevel: 16, after: 'fallen_angel_gate',
   },
   // Domina a mana do lançador: anula a magia e ainda drena a mana dele (a defesa mais forte do Espaço, mas só contra magia)
   spatial_mana_domination: {
@@ -279,14 +279,16 @@ const abilities = {
     id: 'unopening_red_room', name: 'Unopening Red Room', description: 'Prende o alvo num cubo vermelho por vários turnos: ele não se move e fica mais fácil de acertar.', gif: 'espaco_unopening_red_room.gif', grimoire: 'espaco', magic: true, element: 'espaco',
     type: 'attack', range: 4, damage: [8, 12], attribute: 'magiaRestricao', manaCost: 48, cooldown: 5,
     applies: [{ effect: 'preso', turns: 4 }, { effect: 'lentidao', turns: 4 }],
-    minLevel: 32, after: 'different_dimension_sphere',
+    active: { emoji: '🌀', turns: 5 }, // o cubo fica aberto: só com ele dá para chamar os Crevice Men
+    minLevel: 26, after: 'different_dimension_sphere',
   },
   // Figuras com armas brotam do chão: 3 clones aparecem no mapa e atacam sozinhos no fim do seu turno (andam 2 casas e batem
   // se ficarem coladas no inimigo, sem reação possível). Dano baixo cada um: o dano base mais uma fração (22%) do bônus do atributo.
   crevice_men: {
-    id: 'crevice_men', name: 'Crevice Men', description: 'Figuras armadas brotam do chão e lutam por você, andando e atacando os inimigos sozinhas até serem destruídas.', gif: 'espaco_crevice_men.gif', grimoire: 'espaco', magic: true,
+    id: 'crevice_men', name: 'Crevice Men', description: 'Depois de acertar a Unopening Red Room, figuras armadas brotam do chão e lutam por você, andando e atacando os inimigos sozinhas até serem destruídas.', gif: 'espaco_crevice_men.gif', grimoire: 'espaco', magic: true,
     type: 'bonus', manaCost: 60, cooldown: 5, attribute: 'magiaCriacao', summon: { count: 3, hp: 14, damage: [2, 4], share: 0.22, label: 'Crevice Man', icon: 'crevice_men.png' },
-    minLevel: 38, after: 'unopening_red_room',
+    requiresActive: 'unopening_red_room',
+    minLevel: 30, after: 'unopening_red_room',
   },
 
   // ---- Grimório da Escuridão (LENDÁRIO) ----
