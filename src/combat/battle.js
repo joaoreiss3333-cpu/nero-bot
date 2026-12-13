@@ -293,7 +293,7 @@ function planBonus(battle, me, ability, dir, steps, foe) {
     return { error: `Alvo fora de alcance: **${ability.name}** alcança ${ability.targetRange} casas (sem diagonal).` };
   }
   if ((ability.active?.mods?.moveDelta ?? 0) > 0 && fx.getMods(me).noMove) return { error: `Você está imobilizado: **${ability.name}** não tira você do lugar.` };
-  // Invocação em lugar escolhido (`summon.placed`): com `direcao` e `casas`, a criatura nasce ali; sem eles, perto de você
+  // Invocação em lugar escolhido (`summon.placed`): com direção e casas, a criatura nasce ali; sem eles, perto de você
   if (ability.summon?.placed) {
     if (!dir || !steps) return {};
     if (steps > ability.destRange) return { error: `**${ability.name}** alcança no máximo ${ability.destRange} casas.` };
@@ -306,7 +306,7 @@ function planBonus(battle, me, ability, dir, steps, foe) {
   const who = ability.teleport === 'self' ? me : foe; // 'ally' (Bolha Onírica): quem viaja é o alvo, você ou um aliado
   if (ability.teleport === 'self' && fx.getMods(me).noMove) return { error: 'Você está imobilizado: nem um portal tira você daqui.' };
   if (ability.teleport === 'ally' && fx.getMods(who).noMove) return { error: `${who === me ? 'Você está imobilizado' : `${who.name} está imobilizado`}: a bolha não consegue levantar voo.` };
-  if (!dir || !steps) return { error: `**${ability.name}** precisa de \`direcao\` e \`casas\` (até ${ability.destRange}) para saber para onde levar ${ability.teleport === 'self' || who === me ? 'você' : 'o alvo'}.` };
+  if (!dir || !steps) return { error: `**${ability.name}** precisa de uma direção e um número de casas (até ${ability.destRange}) para saber para onde levar ${ability.teleport === 'self' || who === me ? 'você' : 'o alvo'}.` };
   if (steps > ability.destRange) return { error: `**${ability.name}** leva no máximo ${ability.destRange} casas.` };
   const { dc, dr } = DIRECTIONS[dir];
   const dest = { col: who.pos.col + dc * steps, row: who.pos.row + dr * steps };
@@ -474,7 +474,7 @@ function boostMovement(battle, me, ability) {
   if (extra > 0 && currentPlayer(battle) === me && !fx.getMods(me).noMove) {
     battle.turn.phase = 'move';
     battle.turn.movesLeft = extra;
-    lines.push(`🏃 Movimento reaberto: ${me.name} pode andar mais ${extra} casa(s) neste turno. Depois clique em **Ir para as ações**.`);
+    lines.push(`🏃 Movimento reaberto: ${me.name} pode andar mais ${extra} casa(s) neste turno.`);
   }
   return lines;
 }

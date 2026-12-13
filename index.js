@@ -34,7 +34,7 @@ client.on(Events.InteractionCreate, async interaction => {
     return;
   }
   const command = interaction.isChatInputCommand() ? client.commands.get(interaction.commandName) : null;
-  const isComponent = interaction.isButton() || interaction.isModalSubmit();
+  const isComponent = interaction.isButton() || interaction.isModalSubmit() || interaction.isStringSelectMenu();
   if (!command && !isComponent) return;
   try {
     if (command) await command.execute(interaction);

@@ -1,6 +1,6 @@
 const {
   getBattle, endBattle, currentPlayer, findPlayer, abilitiesOf, abilityOf, ownedIds, winnerTeam, victoryText, collectFallen,
-  movePlayer, startActions, resolveAttack, nextTurn, reactionBlock, abilityCost, resourceLabel, resourceOf, summonDistance, hitSummon,
+  movePlayer, resolveAttack, nextTurn, reactionBlock, abilityCost, resourceLabel, resourceOf, summonDistance, hitSummon,
   guardOptions, decoyFor, recoverBlocker, recoverResources,
 } = require('./battle');
 const { getMods, emojiOf } = require('./effects');
@@ -79,7 +79,7 @@ async function finishAttack(battle, reaction, guardian = null) {
 }
 
 // Encerra o turno de `me`. Se houver ataque preparado, ele é resolvido agora (o GIF do golpe já
-// apareceu quando a habilidade foi usada): aparece o painel com as opções de reação do alvo.
+// apareceu quando a habilidade foi escolhida): aparece o painel com as opções de reação do alvo.
 async function endTurn(battle, me, interaction) {
   const attack = battle.turn.queuedAttack;
   // Golpe preparado numa invocação: ela não reage, então o golpe é resolvido direto
@@ -129,7 +129,7 @@ async function endTurn(battle, me, interaction) {
   // Sem nenhuma reação que o defensor consiga usar (sem energia, atordoado...), o golpe acontece direto
   if (abilitiesOf(defender, 'reaction').every(a => reactionBlock(defender, a, attack)) && !guardOptions(battle, defender, attack).length) {
     battle.message = await battle.message.channel.send(
-      await panelPayload(battle, `👊 ${me.name} atacou ${defender.name} com **${attack.name}**, e ele não consegue reagir.`),
+      await panelPayload(battle, `👊 ${me.name} atacou ${defender.name} com **${attack.name}**, e ele não consegue reagir.`, { mention: false }),
     );
     return finishAttack(battle, null);
   }
@@ -187,15 +187,8 @@ async function handleButton(interaction) {
   if (kind === 'mv') {
     const result = movePlayer(battle, me, arg);
     if (result.error) return ephemeral(interaction, result.error);
-    const unlocked = battle.turn.phase === 'action' ? ' Movimento esgotado: ações liberadas.' : '';
+    const unlocked = battle.turn.phase === 'action' ? ' Movimento esgotado.' : '';
     return interaction.update(asEdit(await panelPayload(battle, `🏃 ${me.name} foi para **${formatCoord(me.pos)}**.${unlocked}`)));
-  }
-
-  // Termina a movimentação (mesmo sem ter se movido) e libera o ataque e a ação bônus
-  if (kind === 'act') {
-    if (battle.turn.phase !== 'move') return ephemeral(interaction, 'As ações já estão liberadas.');
-    startActions(battle);
-    return interaction.update(asEdit(await panelPayload(battle, `⚔️ ${me.name} terminou a movimentação. Ações liberadas: use \`/habilidade\`.`)));
   }
 
   // Recuperar mana e energia no lugar do turno inteiro

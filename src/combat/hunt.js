@@ -1,5 +1,5 @@
 // Caçada de javali: uma batalha de verdade (o motor de battle.js) contra uma criatura controlada pelo bot.
-// O jogador anda pelas setas do painel e ataca com o /habilidade, como em qualquer batalha; o javali age sozinho no turno dele.
+// O jogador anda pelas setas do painel e ataca pelos menus, como em qualquer batalha; o javali age sozinho no turno dele.
 // Ao vencer, o jogador leva a caça (a tabela `cacada` de crafting.js).
 const path = require('path');
 const { createBattle, getBattle, endBattle, currentPlayer, enemiesOf, abilitiesOf, abilityOf, canAfford, spend, checkStep, movePlayer, startActions } = require('./battle');

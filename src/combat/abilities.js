@@ -1,6 +1,6 @@
 // Catálogo de habilidades. Cada uma tem um `type`:
-//   attack   -> gasta a ação de ataque do turno (usada com /habilidade)
-//   bonus    -> gasta a ação bônus do turno (usada com /habilidade); precisa de `use(battle, user)` que retorna o log
+//   attack   -> gasta a ação de ataque do turno (menu Ação Ofensiva do painel)
+//   bonus    -> gasta a ação bônus do turno (menu Ação Bônus); precisa de `use(battle, user)` que retorna o log
 //               `usesAttack: true` -> magia ofensiva que age na hora como a bônus, mas gasta a AÇÃO DE ATAQUE (aparece como Ataque)
 //   reaction -> usada pelo defensor quando é atacado (aparece como botão)
 // Reações têm um `kind` ('dodge', 'block' ou 'capture') que define como são resolvidas.
@@ -244,7 +244,7 @@ const abilities = {
     type: 'attack', range: 4, damage: [18, 26], attribute: 'magiaAtaque', manaCost: 55, cooldown: 3, ignoreBlock: true, splash: { radius: 2, share: 0.6 }, // a grande massa engole quem está por perto
     minLevel: 32, after: 'archangel_shootdown',
   },
-  // Portal: leva você N casas numa direção (use `direcao` e `casas` no /habilidade). Não funciona imobilizado.
+  // Portal: leva você N casas numa direção (o jogador escolhe direção e casas). Não funciona imobilizado.
   fallen_angel_gate: {
     id: 'fallen_angel_gate', name: 'Fallen Angel Gate', description: 'Abre um portal e te leva várias casas na direção que você escolher. Não funciona se você estiver imobilizado.', gif: 'espaco_fallen_angel_gate.gif', grimoire: 'espaco', magic: true,
     type: 'bonus', attribute: 'magiaReforco', manaCost: 30, cooldown: 2, teleport: 'self', destRange: 5,
@@ -262,7 +262,7 @@ const abilities = {
     type: 'bonus', attribute: 'magiaRestricao', usesAttack: true, manaCost: 36, cooldown: 4, targetRange: 4, applies: [{ effect: 'preso', turns: 2, to: 'enemy' }],
     minLevel: 14, after: 'fallen_angel_gate',
   },
-  // Leva o ALVO N casas numa direção (use `direcao` e `casas`): tira o inimigo do alcance ou o joga para longe de você
+  // Leva o ALVO N casas numa direção (o jogador escolhe direção e casas): tira o inimigo do alcance ou o joga para longe de você
   blackout: {
     id: 'blackout', name: 'Blackout', description: 'Abre um portal sob o inimigo e o joga para outro lugar do mapa, tirando ele do seu caminho ou do alcance do seu time.', gif: 'espaco_blackout.gif', grimoire: 'espaco', magic: true,
     type: 'bonus', attribute: 'magiaRestricao', usesAttack: true, manaCost: 40, cooldown: 4, targetRange: 5, teleport: 'enemy', destRange: 5,
@@ -469,7 +469,7 @@ const abilities = {
     requiresActive: 'mundo_do_glamour',
     minLevel: 16, after: 'mundo_do_glamour',
   },
-  // O cenário muda à vontade de quem usa: você se move pelo sonho (use `direcao` e `casas`) e montanhas e construções te protegem
+  // O cenário muda à vontade de quem usa: você se move pelo sonho (o jogador escolhe direção e casas) e montanhas e construções te protegem
   manipulacao_do_mundo_dos_sonhos: {
     id: 'manipulacao_do_mundo_dos_sonhos', name: 'Manipulação do Mundo dos Sonhos', description: 'Com um gesto, o cenário do sonho muda por completo: montanhas e construções surgem e desaparecem. Leva você até outro ponto do mapa e ergue o Cenário Onírico, que reduz o dano recebido.', actionText: 'Manipulação do Mundo dos Sonhos', gif: 'sonhos_manipulacao_do_mundo_dos_sonhos.gif', grimoire: 'sonhos', magic: true,
     type: 'bonus', attribute: 'magiaReforco', manaCost: 40, cooldown: 4, teleport: 'self', destRange: 6,
@@ -582,7 +582,7 @@ const abilities = {
   },
 
   // ---- Grimório da Cópia (ÉPICO) ----
-  // Uma magia só, que vira as magias do inimigo: tocando o grimório dele, quem usa ESCOLHE (opção `copiar` do /habilidade)
+  // Uma magia só, que vira as magias do inimigo: tocando o grimório dele, quem usa ESCOLHE (o bot pergunta depois de escolher a magia)
   // uma magia de grimório que o inimigo aprendeu e pode lançá-la (ataque, bônus ou reação) enquanto durar o efeito
   // Magia Copiada, com os próprios atributos.
   // Limites: só de inimigos e com alcance de toque; só copia magias cujo nível mínimo você já tem; a escala de atributo da
@@ -616,7 +616,7 @@ const abilities = {
       for (let r = 2; r <= (foe.ranks?.[a.id] ?? 1); r++) if ((a.ranks?.[r - 2]?.minLevel ?? 1) <= user.level) rank = r;
       return rank;
     },
-    // A magia escolhida (opção `copiar`); sem escolha, só vale se houver exatamente uma possível
+    // A magia escolhida (`copyId`); sem escolha, só vale se houver exatamente uma possível
     pick(user, foe, copyId) {
       const list = this.copyable(user, foe);
       if (!list.length) return { error: `${foe.name} não tem nenhuma magia de grimório que dê para copiar.` };
@@ -648,7 +648,7 @@ const abilities = {
       }
       fx.setActive(user, { id: 'magia_copiada', name: 'Magia Copiada', emoji: '📋', turns: this.copy.turns });
       const rank = copies[a.id].rank;
-      return `📋 ${user.name} tocou o grimório de ${foe.name} e copiou **${a.name}**${rank > 1 ? ` (rank ${rank})` : ''} por ${this.copy.turns} turno(s).${dropped} Use pelo /habilidade.`;
+      return `📋 ${user.name} tocou o grimório de ${foe.name} e copiou **${a.name}**${rank > 1 ? ` (rank ${rank})` : ''} por ${this.copy.turns} turno(s).${dropped} Use pelos menus do painel.`;
     },
   },
 
@@ -734,7 +734,7 @@ const abilities = {
       return lines.join(NL);
     },
   },
-  // Controla quem está sangrando pelo próprio sangue: leva o alvo para onde quiser (use `direcao` e `casas`),
+  // Controla quem está sangrando pelo próprio sangue: leva o alvo para onde quiser (o jogador escolhe direção e casas),
   // ele fica Paralisado e sangra forte
   fluxo_sanguineo_da_marionete: {
     id: 'fluxo_sanguineo_da_marionete', name: 'Fluxo Sanguíneo da Marionete', description: 'Controla pelo sangue alguém que já foi atingido pela sua magia: o alvo sente dor intensa e seus olhos ficam brancos. Só funciona em quem está com Sangramento: você o move pelo mapa, e ele fica Paralisado (sem se mover nem reagir) e sangra forte.', actionText: 'Fluxo Sanguíneo da Marionete', gif: 'sangue_fluxo_sanguineo_da_marionete.gif', grimoire: 'sangue', magic: true,
@@ -1303,7 +1303,7 @@ const abilities = {
 
   // ---- Grimório da Areia (RARO) ----
   // Blocos de areia que absorvem água, um cubo que prende o alvo e três golems de areia que nascem onde você escolher
-  // (`direcao` e `casas` no /habilidade). Escala de atributo da raridade (1,15x).
+  // (o jogador escolhe direção e casas). Escala de atributo da raridade (1,15x).
   // Árvore: Nuvem de Areia Esmagadora -> { Caixa de Areia },
   //         { Cavaleiro de Areia -> Cavaleiro de Armadura Pesada de Areia -> Cavaleiro de Armadura Blindada de Areia }.
   // Bloco de areia arremessado no alvo: médio alcance; a areia absorve a água e seca o Encharcado
@@ -2153,7 +2153,7 @@ const abilities = {
     type: 'attack', range: 5, damage: [8, 12], attribute: 'magiaAtaque', manaCost: 18, dodgePenalty: 0.1,
     minLevel: 4, // raiz da árvore do Espelho
   },
-  // Teletransporte até um espelho invocado onde você quiser (use `direcao` e `casas`)
+  // Teletransporte até um espelho invocado onde você quiser (o jogador escolhe direção e casas)
   magia_de_espelhos: {
     id: 'magia_de_espelhos', name: 'Magia de Espelhos', description: 'Invoca um espelho no lugar que quiser e se teletransporta na hora até ele, surgindo à sua frente. Ação bônus para escapar, se reposicionar ou surpreender o adversário.', actionText: 'Magia de Espelhos', gif: 'espelho_magia_de_espelhos.gif', grimoire: 'espelho', magic: true,
     type: 'bonus', attribute: 'magiaCriacao', manaCost: 24, cooldown: 2, teleport: 'self', destRange: 5,
@@ -2387,7 +2387,7 @@ const abilities = {
   },
   // Vinhas que levam flores até o alvo: o pólen amplifica o poder mágico dele
   polen_magico: {
-    id: 'polen_magico', name: 'Pólen Mágico', description: 'Estende as mãos e faz brotar vinhas do corpo até o alvo, onde flores liberam um pólen que amplifica o poder mágico dele. Ação bônus em você ou num aliado a até 3 casas (opção alvo): mais dano e chance de crítico por 3 turnos.', actionText: 'Pólen Mágico', gif: 'plantas_polen_magico.gif', grimoire: 'plantas', magic: true,
+    id: 'polen_magico', name: 'Pólen Mágico', description: 'Estende as mãos e faz brotar vinhas do corpo até o alvo, onde flores liberam um pólen que amplifica o poder mágico dele. Ação bônus em você ou num aliado a até 3 casas: mais dano e chance de crítico por 3 turnos.', actionText: 'Pólen Mágico', gif: 'plantas_polen_magico.gif', grimoire: 'plantas', magic: true,
     type: 'bonus', attribute: 'magiaReforco', manaCost: 26, cooldown: 4, allyRange: 3,
     allyActive: { id: 'polen_magico', name: 'Pólen Mágico', emoji: '🌼', turns: 3, mods: { damageBonus: 5, critChance: 0.1 } },
     use(battle, user, target) {
@@ -2613,7 +2613,7 @@ const abilities = {
   },
   // Chamas que curam aos poucos, em você e num aliado ao mesmo tempo
   manto_da_fenix: {
-    id: 'manto_da_fenix', name: 'Manto da Fênix', description: 'Envolve o corpo em chamas que, enquanto queimam, curam os ferimentos e restauram a resistência; pode ir em outra pessoa ou ser dividido com ela. Ação bônus em você, e também no aliado escolhido (opção alvo): recupera vida e energia no fim dos próximos 3 turnos. Um golpe de água apaga o manto.', actionText: 'Manto da Fênix', gif: 'fogo_manto_da_fenix.gif', grimoire: 'fogo', magic: true,
+    id: 'manto_da_fenix', name: 'Manto da Fênix', description: 'Envolve o corpo em chamas que, enquanto queimam, curam os ferimentos e restauram a resistência; pode ir em outra pessoa ou ser dividido com ela. Ação bônus em você, e também no aliado escolhido: recupera vida e energia no fim dos próximos 3 turnos. Um golpe de água apaga o manto.', actionText: 'Manto da Fênix', gif: 'fogo_manto_da_fenix.gif', grimoire: 'fogo', magic: true,
     type: 'bonus', attribute: 'magiaCura', manaCost: 40, cooldown: 5, allyRange: 3, heal: [7, 11],
     allyActive: { id: 'manto_da_fenix', name: 'Manto da Fênix', emoji: '🪶', turns: 3, regen: { energy: 12 }, endsOnElement: 'agua' },
     use(battle, user, target) {
@@ -2637,7 +2637,7 @@ const abilities = {
   // Bolha de estrelas que leva você ou um aliado (e quem estiver colado) por cima de tudo até o ponto escolhido, e estoura.
   // Não precisa do Mundo do Glamour.
   bolha_onirica_do_viajante: {
-    id: 'bolha_onirica_do_viajante', name: 'Bolha Onírica do Viajante', description: 'Cria uma bolha de sonho cheia de estrelas e cores que carrega você ou um aliado em altíssima velocidade, por cima de obstáculos e defesas, até o ponto escolhido, onde estoura sem deixar rastro. Ação bônus (opção alvo para escolher um aliado, direcao e casas para o destino); até 2 aliados colados em quem viaja vão junto. Não precisa do Mundo do Glamour.', actionText: 'Bolha Onírica do Viajante', gif: 'sonhos_bolha_onirica_do_viajante.gif', grimoire: 'sonhos', magic: true,
+    id: 'bolha_onirica_do_viajante', name: 'Bolha Onírica do Viajante', description: 'Cria uma bolha de sonho cheia de estrelas e cores que carrega você ou um aliado em altíssima velocidade, por cima de obstáculos e defesas, até o ponto escolhido, onde estoura sem deixar rastro. Ação bônus (pode ser num aliado, direcao e casas para o destino); até 2 aliados colados em quem viaja vão junto. Não precisa do Mundo do Glamour.', actionText: 'Bolha Onírica do Viajante', gif: 'sonhos_bolha_onirica_do_viajante.gif', grimoire: 'sonhos', magic: true,
     type: 'bonus', attribute: 'magiaReforco', manaCost: 34, cooldown: 3, allyRange: 3, teleport: 'ally', destRange: 7, passengers: 2,
     teleportText: (me, who) => `🫧 A **Bolha Onírica** de ${me.name} levou ${who === me ? 'quem a criou' : who.name} voando por cima de tudo até o destino, e estourou.`,
     minLevel: 16, after: 'mundo_do_glamour',

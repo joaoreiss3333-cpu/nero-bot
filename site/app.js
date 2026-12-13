@@ -187,7 +187,7 @@ async function pageGuide(current) {
       <p class="muted">As reações de esquiva têm recarga: a Esquiva só pode ser usada uma vez por rodada, e as esquivas mágicas precisam de mais tempo.</p>`; })()],
     ['combate', 'Combate', `
       <p>As batalhas acontecem num mapa em grade. No seu turno você primeiro se move (até <b>${g.movesPerTurn}</b> casas, sem diagonal)
-         e depois age:</p>
+         e depois age, escolhendo nos menus <b>Ação Ofensiva</b> e <b>Ação Bônus</b> do painel:</p>
       <ul>
         <li><b>Ataque</b>: uma por turno. O golpe é resolvido quando você encerra o turno, e aí o defensor escolhe a reação.</li>
         <li><b>Ação bônus</b>: uma por turno, acontece na hora (portais, curas, magias ativas...).</li>
@@ -232,7 +232,7 @@ async function pageGuide(current) {
       <ul>
         <li><code>/coletar</code> na <b>Floresta</b>, no <b>Riacho</b>, no <b>Campo</b> e na <b>Montanha</b>: recursos básicos e, com pouquíssima chance, um item raro.</li>
         <li><code>/pescar</code> no <b>Riacho</b> e no <b>Lago</b>: peixes e, às vezes, uma truta. Às vezes ninguém morde.</li>
-        <li><code>/cacar</code> na <b>Floresta</b>: um combate de verdade contra um javali selvagem (caça de iniciante). Você anda pelas setas do painel e ataca com o <code>/habilidade</code>; se vencer, leva carne, couro e, com sorte, uma presa.</li>
+        <li><code>/cacar</code> na <b>Floresta</b>: um combate de verdade contra um javali selvagem (caça de iniciante). Você anda pelas setas do painel e ataca pelo menu <b>Ação Ofensiva</b>; se vencer, leva carne, couro e, com sorte, uma presa.</li>
       </ul>
       <table><tr><th>Local</th><th>Atividade</th><th>O que dá (chance)</th></tr>
         ${w.locations.map(l => `<tr><td>${emojiImg(l.emoji)} <b>${esc(l.name)}</b></td><td>${kindName[l.kind]}</td><td>${drops(l)}</td></tr>`).join('')}</table>
@@ -246,7 +246,7 @@ async function pageGuide(current) {
          (maçã) ou se cozinha com <code>/criar</code>: ${foods.map(f => `${emojiImg(f.emoji)} ${esc(f.name)}`).join(', ')}.</p>`; })()],
     ['itens', 'Itens e fabricação', (() => { const w = g.world; const mi = w.craftMinInt;
       return `
-      <p>Itens vêm de três lugares: <b>coleta</b> no mundo aberto, <b>masmorras</b> (<code>/explorar masmorra</code>) e <b>fabricação</b> com <code>/criar</code>. Equipe 1 arma e 1 acessório com <code>/equipar</code>; consumíveis são usados na batalha pelo <code>/habilidade</code>.
+      <p>Itens vêm de três lugares: <b>coleta</b> no mundo aberto, <b>masmorras</b> (<code>/explorar masmorra</code>) e <b>fabricação</b> com <code>/criar</code>. Equipe 1 arma e 1 acessório com <code>/equipar</code>; consumíveis são usados na batalha pelos menus de ação.
          Cada item tem uma raridade, e o que é mais raro exige mais <b>Inteligência</b> e ingredientes mais raros. A fabricação nunca falha: se você tem o que a receita pede, o item sai.</p>
       <p><b>Fabricação em degraus:</b> os itens fortes são feitos de itens menores. Primeiro vêm os materiais da coleta e da caça;
          com eles se fazem <b>materiais trabalhados</b> (tábua, barra de ferro, couro curtido, tecido); depois entram os
