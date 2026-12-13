@@ -1140,18 +1140,18 @@ const abilities = {
   // Carneiro gigante de algodão invocado no mapa (3×3 casas): persegue o inimigo e, como um aríete, o arremessa longe
   ovelha_dorminhoca: {
     id: 'ovelha_dorminhoca', name: 'Ataque da Ovelha Dorminhoca', description: 'Gera uma grande quantidade de algodão e a molda num carneiro gigante com chifres, que funciona como um aríete de curto alcance. Ação bônus que invoca o carneiro no mapa (ocupa 3×3 casas): ele persegue o inimigo, e o impacto o arremessa para longe.', actionText: 'Ataque da Ovelha Dorminhoca', gif: 'algodao_ovelha_dorminhoca.gif', grimoire: 'algodao', magic: true,
-    type: 'bonus', manaCost: 50, cooldown: 5, attribute: 'magiaCriacao',
+    type: 'bonus', manaCost: 58, cooldown: 5, attribute: 'magiaCriacao',
     summon: {
-      count: 1, size: 3, hp: 50, damage: [8, 12], share: 0.5, push: 3, label: 'Ovelha Dorminhoca', look: 'ovelha', icon: 'ovelha_dorminhoca.png', emoji: '🐏',
+      count: 1, size: 3, hp: 70, damage: [11, 16], share: 0.5, push: 4, label: 'Ovelha Dorminhoca', look: 'ovelha', icon: 'ovelha_dorminhoca.png', emoji: '🐏',
       text: (owner, n, hp) => (n
         ? `🐏 ${owner.name} moldou uma **Ovelha Dorminhoca** gigante de algodão, com ${hp} de vida. Ela investe sozinha contra os inimigos até ser destruída.`
         : `🐏 O algodão de ${owner.name} não encontrou espaço livre para formar a Ovelha Dorminhoca.`),
     },
-    minLevel: 18, after: 'lacos_de_ovelha',
+    minLevel: 24, after: 'lacos_de_ovelha',
     // Rank II: o carneiro bate mais forte e aguenta mais
     ranks: [
-      { minLevel: 30, summon: {
-        count: 1, size: 3, hp: 70, damage: [11, 16], share: 0.5, push: 4, label: 'Ovelha Dorminhoca', look: 'ovelha', icon: 'ovelha_dorminhoca.png', emoji: '🐏',
+      { minLevel: 32, summon: {
+        count: 1, size: 3, hp: 85, damage: [13, 18], share: 0.5, push: 4, label: 'Ovelha Dorminhoca', look: 'ovelha', icon: 'ovelha_dorminhoca.png', emoji: '🐏',
         text: (owner, n, hp) => (n
           ? `🐏 ${owner.name} moldou uma **Ovelha Dorminhoca** gigante de algodão, com ${hp} de vida. Ela investe sozinha contra os inimigos até ser destruída.`
           : `🐏 O algodão de ${owner.name} não encontrou espaço livre para formar a Ovelha Dorminhoca.`),
