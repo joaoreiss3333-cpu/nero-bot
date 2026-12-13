@@ -274,12 +274,12 @@ const abilities = {
     type: 'reaction', kind: 'capture', attribute: 'magiaDefesa', onlyVsMagic: true, drainMana: 35, manaCost: 45, emoji: '⬛',
     minLevel: 38, after: 'fallen_angel_gate_reflexo',
   },
-  // Leva todos os inimigos para um cubo vermelho: o cenário vira o cubo e, por 2 turnos, eles não se movem e ficam mais fáceis de acertar
+  // Leva todos os inimigos para um cubo vermelho: o cenário vira o cubo e, por 4 turnos, eles não se movem e ficam mais fáceis de acertar
   unopening_red_room: {
-    id: 'unopening_red_room', name: 'Unopening Red Room', description: 'Fecha todos os inimigos num cubo vermelho que toma o cenário da batalha. Causa dano e, por 2 turnos, eles não se movem e ficam mais fáceis de acertar.', actionText: 'Unopening Red Room', gif: 'espaco_unopening_red_room.gif', grimoire: 'espaco', magic: true, element: 'espaco',
+    id: 'unopening_red_room', name: 'Unopening Red Room', description: 'Fecha todos os inimigos num cubo vermelho que toma o cenário da batalha. Causa dano e, por 4 turnos, eles não se movem e ficam mais fáceis de acertar.', actionText: 'Unopening Red Room', gif: 'espaco_unopening_red_room.gif', grimoire: 'espaco', magic: true, element: 'espaco',
     type: 'bonus', usesAttack: true, area: { radius: 99 }, damage: [8, 12], attribute: 'magiaRestricao', manaCost: 48, cooldown: 5, // 99: pega o mapa inteiro
-    applies: [{ effect: 'preso', turns: 2, to: 'enemy' }, { effect: 'lentidao', turns: 2, to: 'enemy' }],
-    active: { emoji: '🌀', turns: 3 }, // 3: fecha junto com o Preso; o cubo fica aberto: só com ele dá para chamar os Crevice Men
+    applies: [{ effect: 'preso', turns: 4, to: 'enemy' }, { effect: 'lentidao', turns: 4, to: 'enemy' }],
+    active: { emoji: '🌀', turns: 5 }, // 5: fecha junto com o Preso; o cubo fica aberto: só com ele dá para chamar os Crevice Men
     mapArt: 'assets/ui/red_room_map.jpg', // enquanto está ativo, o chão da batalha vira este (image.js)
     minLevel: 22, after: 'different_dimension_sphere',
     use(battle, user) {
@@ -294,8 +294,9 @@ const abilities = {
   // Figuras com armas brotam do chão: 3 clones aparecem no mapa e atacam sozinhos no fim do seu turno (andam 2 casas e batem
   // se ficarem coladas no inimigo, sem reação possível). Dano baixo cada um: o dano base mais uma fração (22%) do bônus do atributo.
   crevice_men: {
-    id: 'crevice_men', name: 'Crevice Men', description: 'Com a Unopening Red Room aberta, figuras armadas brotam do chão e lutam por você, andando e atacando os inimigos sozinhas até serem destruídas.', gif: 'espaco_crevice_men.gif', grimoire: 'espaco', magic: true,
-    type: 'bonus', manaCost: 60, cooldown: 5, attribute: 'magiaCriacao', summon: { count: 3, hp: 14, damage: [2, 4], share: 0.22, label: 'Crevice Man', icon: 'crevice_men.png' },
+    id: 'crevice_men', name: 'Crevice Men', description: 'Com a Unopening Red Room aberta, figuras armadas brotam do chão e atacam os inimigos sozinhas. Elas são do mundo do cubo: somem quando ele fecha.', gif: 'espaco_crevice_men.gif', grimoire: 'espaco', magic: true,
+    type: 'bonus', manaCost: 60, cooldown: 5, attribute: 'magiaCriacao', summon: { count: 3, hp: 14, damage: [2, 4], share: 0.22, label: 'Crevice Man', icon: 'crevice_men.png', onlyWhile: 'unopening_red_room', // somem quando o cubo fecha
+      text: (owner, n, hp) => `👥 ${n} **Crevice Men** brotaram do chão do cubo, com ${hp} de vida cada. Eles lutam enquanto a Red Room estiver aberta.` },
     requiresActive: 'unopening_red_room',
     minLevel: 28, after: 'unopening_red_room',
   },

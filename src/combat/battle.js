@@ -334,7 +334,7 @@ function freeCellsNear(battle, from, except) {
 // Outros campos da invocação: `cleave` (o ataque pega todos os inimigos colados nela), `armor` (fração do dano que ela não sofre),
 // `remains` (do que ela se desfaz ao ser destruída, ex: 'areia').
 function summonClones(battle, owner, ability, at = null) {
-  const { count, damage, share, label, size = 1, push, look, emoji, icon, linkedActive, applies, cleave, armor, remains, decoy, decoyTeam, idle } = ability.summon;
+  const { count, damage, share, label, size = 1, push, look, emoji, icon, linkedActive, applies, cleave, armor, remains, decoy, decoyTeam, idle, onlyWhile } = ability.summon;
   // Magia de Criação do dono: invocações mais resistentes (o dano delas já cresce pelo atributo da magia, via `bonus`)
   const hp = Math.round(ability.summon.hp * (1 + (owner.attrs?.magiaCriacao ?? 0) * C.SPELL_PART_BONUS.creationHpPerPoint));
   battle.summons = battle.summons.filter(s => !(s.ownerId === owner.id && s.source === ability.id));
@@ -348,7 +348,7 @@ function summonClones(battle, owner, ability, at = null) {
   for (const pos of cells) {
     battle.summons.push({
       id: `s${battle.summonSeq = (battle.summonSeq ?? 0) + 1}`, source: ability.id, hp, maxHp: hp, linkedActive: linkedActive?.id,
-      ownerId: owner.id, name: `${label ?? 'Clone'} de ${owner.name}`, pos, damage, size, push, look, emoji, icon, applies, cleave, armor, remains, decoy, decoyTeam, idle,
+      ownerId: owner.id, name: `${label ?? 'Clone'} de ${owner.name}`, pos, damage, size, push, look, emoji, icon, applies, cleave, armor, remains, decoy, decoyTeam, idle, onlyWhile,
       bonus: Math.round(attributeBonus(owner, ability) * share), mult: powerOf(owner, ability, 'damage'), // mult: folhas e linhagem do dono
       itemPct: fx.itemPct(owner, ability, 'damage'),
     });
@@ -926,6 +926,12 @@ function resolveAttack(attacker, defender, attack, reaction, battle, guardian = 
 function nextTurn(battle) {
   const leaving = currentPlayer(battle);
   const end = fx.endOfTurn(leaving);
+  // `onlyWhile` (Crevice Men): a invocação só existe enquanto a magia ativa do dono durar; some antes de poder agir
+  const gone = battle.summons.filter(s => s.ownerId === leaving.id && s.onlyWhile && !fx.hasActive(leaving, s.onlyWhile));
+  if (gone.length) {
+    battle.summons = battle.summons.filter(s => !gone.includes(s));
+    end.lines.push(`🌀 O cubo se fechou: ${gone.length > 1 ? `os ${gone.length} Crevice Men sumiram` : 'o Crevice Man sumiu'} junto com ele.`);
+  }
   if (!end.defeated) end.lines.push(...runSummons(battle, leaving).lines); // os clones de quem terminou o turno agem agora
   end.lines.push(...runBombs(battle, leaving));
   if (leaving.duel?.turns !== undefined && --leaving.duel.turns <= 0) end.lines.push(...endDuel(battle, leaving));
