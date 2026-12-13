@@ -20,7 +20,9 @@ const BONUS_TEXT = {
   magicPct: 'no dano das magias', physicalPct: 'no dano físico', healPct: 'nas curas', blockPct: 'nos bloqueios',
   maxManaPct: 'de mana máxima', maxHpPct: 'de vida máxima', damageResist: 'de resistência a dano',
 };
-const ATTR_TEXT = { forca: 'Força', armasBrancas: 'Armas Brancas', magiaAtaque: 'Magia de Ataque', magiaDefesa: 'Magia de Defesa' };
+const ATTR_TEXT = { forca: 'Força', armasBrancas: 'Armas Brancas', magiaAtaque: 'Magia de Ataque', magiaDefesa: 'Magia de Defesa', magiaReforco: 'Magia de Reforço', destreza: 'Destreza',
+  magiaCriacao: 'Magia de Criação', magiaMaldicao: 'Magia de Maldição', inteligencia: 'Inteligência',
+  magiaCura: 'Magia de Cura', magiaRestricao: 'Magia de Restrição', resistencia: 'Resistência' };
 
 // Roupas: id: { name, rarity, kit: [atributos do kit completo], pieces: { espaço: { name, bonus (chave de BONUS_TEXT) } } }
 const OUTFITS = {
@@ -38,6 +40,102 @@ const OUTFITS = {
       camisa: { name: 'Blusa da Noelle', bonus: 'blockPct' },
       calca: { name: 'Saia da Noelle', bonus: 'magicPct' },
       calcado: { name: 'Sandálias da Noelle', bonus: 'maxManaPct' },
+    },
+  },
+  asta_epico: {
+    name: 'Roupa do Asta Evoluído', rarity: 'epico', kit: ['forca', 'armasBrancas'],
+    pieces: {
+      camisa: { name: 'Jaqueta do Asta Evoluído', bonus: 'physicalPct' },
+      calca: { name: 'Calça do Asta Evoluído', bonus: 'damageResist' },
+      calcado: { name: 'Botas do Asta Evoluído', bonus: 'maxHpPct' },
+    },
+  },
+  finral: {
+    name: 'Roupa do Finral', rarity: 'comum', kit: ['magiaReforco', 'destreza'], // portais (teleporte) e fuga
+    pieces: {
+      camisa: { name: 'Túnica do Finral', bonus: 'maxManaPct' },
+      calca: { name: 'Calça do Finral', bonus: 'damageResist' },
+      calcado: { name: 'Botas do Finral', bonus: 'maxHpPct' },
+    },
+  },
+  gauche: {
+    name: 'Roupa do Gauche', rarity: 'raro', kit: ['magiaDefesa', 'magiaCriacao'], // espelhos: reflexo e cópias
+    pieces: {
+      camisa: { name: 'Colete do Gauche', bonus: 'blockPct' },
+      calca: { name: 'Calça do Gauche', bonus: 'damageResist' },
+      calcado: { name: 'Botas do Gauche', bonus: 'magicPct' },
+    },
+  },
+  gordon: {
+    name: 'Roupa do Gordon', rarity: 'comum', kit: ['magiaMaldicao', 'inteligencia'], // maldição de veneno
+    pieces: {
+      camisa: { name: 'Uniforme e Quepe do Gordon', bonus: 'magicPct' },
+      calca: { name: 'Calça do Gordon', bonus: 'maxHpPct' },
+      calcado: { name: 'Botas do Gordon', bonus: 'maxManaPct' },
+    },
+  },
+  grey: {
+    name: 'Roupa da Grey', rarity: 'comum', kit: ['magiaReforco', 'magiaDefesa'], // transformação e proteção
+    pieces: {
+      camisa: { name: 'Corpete da Grey', bonus: 'maxManaPct' },
+      calca: { name: 'Calça Bufante da Grey', bonus: 'damageResist' },
+      calcado: { name: 'Sapatilhas da Grey', bonus: 'blockPct' },
+    },
+  },
+  mareoleona: {
+    name: 'Roupa da Mareoleona', rarity: 'lendario', kit: ['magiaAtaque', 'forca'], // fogo corpo a corpo
+    pieces: {
+      camisa: { name: 'Casaco da Mareoleona', bonus: 'magicPct' },
+      calca: { name: 'Calça da Mareoleona', bonus: 'maxHpPct' },
+      calcado: { name: 'Botinhas da Mareoleona', bonus: 'physicalPct' },
+    },
+  },
+  mimosa: {
+    name: 'Roupa da Mimosa', rarity: 'comum', kit: ['magiaCura', 'magiaCriacao'], // plantas que curam
+    pieces: {
+      camisa: { name: 'Blusa e Capa da Mimosa', bonus: 'healPct' },
+      calca: { name: 'Short da Mimosa', bonus: 'maxManaPct' },
+      calcado: { name: 'Botas da Mimosa', bonus: 'maxHpPct' },
+    },
+  },
+  nacht: {
+    name: 'Roupa do Nacht', rarity: 'epico', kit: ['magiaRestricao', 'magiaCriacao'], // sombras que prendem e demônios
+    pieces: {
+      camisa: { name: 'Casaco do Nacht', bonus: 'magicPct' },
+      calca: { name: 'Calça do Nacht', bonus: 'damageResist' },
+      calcado: { name: 'Botas do Nacht', bonus: 'maxManaPct' },
+    },
+  },
+  vanessa: {
+    name: 'Roupa da Vanessa', rarity: 'raro', kit: ['magiaRestricao', 'magiaDefesa'], // fios que prendem e o gato do destino
+    pieces: {
+      camisa: { name: 'Blusa e Chapéu da Vanessa', bonus: 'blockPct' },
+      calca: { name: 'Saia da Vanessa', bonus: 'maxManaPct' },
+      calcado: { name: 'Botas da Vanessa', bonus: 'damageResist' },
+    },
+  },
+  luck: {
+    name: 'Roupa do Luck', rarity: 'raro', kit: ['magiaAtaque', 'destreza'], // raio e velocidade
+    pieces: {
+      camisa: { name: 'Túnica do Luck', bonus: 'magicPct' },
+      calca: { name: 'Calça do Luck', bonus: 'maxHpPct' },
+      calcado: { name: 'Botas do Luck', bonus: 'physicalPct' },
+    },
+  },
+  yami: {
+    name: 'Roupa do Yami', rarity: 'lendario', kit: ['armasBrancas', 'magiaAtaque'], // katana e trevas
+    pieces: {
+      camisa: { name: 'Camiseta e Capa do Yami', bonus: 'maxHpPct' },
+      calca: { name: 'Calça do Yami', bonus: 'damageResist' },
+      calcado: { name: 'Botas do Yami', bonus: 'physicalPct' },
+    },
+  },
+  fuegoleon: {
+    name: 'Roupa do Fuegoleon', rarity: 'lendario', kit: ['magiaAtaque', 'magiaDefesa'], // fogo e liderança
+    pieces: {
+      camisa: { name: 'Casaco e Capa do Fuegoleon', bonus: 'magicPct' },
+      calca: { name: 'Calça do Fuegoleon', bonus: 'maxManaPct' },
+      calcado: { name: 'Botas do Fuegoleon', bonus: 'damageResist' },
     },
   },
 };
