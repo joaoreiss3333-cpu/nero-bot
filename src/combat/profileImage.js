@@ -201,39 +201,33 @@ function background(ctx, art) {
   ctx.fillRect(0, 0, W, H);
 }
 
-// Selo do nível: um trevo de quatro folhas dourado, com cabinho e o número no meio
-function levelSeal(ctx, level, cx, cy) {
-  ctx.save();
-  ctx.translate(cx, cy);
-  ctx.lineJoin = 'round';
-  ctx.lineCap = 'round';
-
-  for (const [color, width] of [[INK, 13], [GOLD, 6]]) { // cabinho
-    ctx.beginPath(); ctx.moveTo(0, 0); ctx.quadraticCurveTo(-4, 46, 24, 70);
-    ctx.strokeStyle = color; ctx.lineWidth = width; ctx.stroke();
+// Repinta o emblema verde de 4 folhas (assets/trevos/4.png) em ouro, pelo claro e escuro de cada ponto
+const GOLD_RAMP = [[0, [18, 10, 4]], [0.3, [40, 24, 6]], [0.6, [205, 160, 66]], [1, [255, 238, 184]]];
+let goldClover = null;
+function gildedClover(img) {
+  if (goldClover) return goldClover;
+  const canvas = createCanvas(img.width, img.height);
+  const ctx = canvas.getContext('2d');
+  ctx.drawImage(img, 0, 0);
+  const pixels = ctx.getImageData(0, 0, img.width, img.height);
+  const d = pixels.data;
+  for (let i = 0; i < d.length; i += 4) {
+    const light = (0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2]) / 255;
+    const k = GOLD_RAMP.findIndex(([at], n) => n && light <= at);
+    const [[a, from], [b, to]] = k > 0 ? [GOLD_RAMP[k - 1], GOLD_RAMP[k]] : GOLD_RAMP.slice(-2);
+    const t = Math.min(1, (light - a) / (b - a));
+    for (let c = 0; c < 3; c++) d[i + c] = from[c] + (to[c] - from[c]) * t;
   }
+  ctx.putImageData(pixels, 0, 0);
+  goldClover = canvas;
+  return canvas;
+}
 
-  const g = ctx.createRadialGradient(0, 0, 8, 0, 0, 72);
-  g.addColorStop(0, '#f9e3a0'); g.addColorStop(0.65, GOLD); g.addColorStop(1, '#8c6420');
-  for (let i = 0; i < 4; i++) {
-    ctx.save();
-    ctx.rotate(Math.PI / 4 + (i * Math.PI) / 2);
-    ctx.beginPath();
-    ctx.moveTo(0, 0);
-    ctx.bezierCurveTo(-10, -20, -42, -40, -34, -62);
-    ctx.bezierCurveTo(-27, -80, -6, -70, 0, -48);
-    ctx.bezierCurveTo(6, -70, 27, -80, 34, -62);
-    ctx.bezierCurveTo(42, -40, 10, -20, 0, 0);
-    ctx.fillStyle = g;
-    ctx.fill();
-    ctx.strokeStyle = INK;
-    ctx.lineWidth = 5;
-    ctx.stroke();
-    ctx.restore();
-  }
-  ctx.restore();
-
-  write(ctx, String(level), cx, cy + 3, { size: 48, weight: 400, family: TITLE, color: CREAM, align: 'center', outline: 9 });
+// Selo do nível: o trevo de quatro folhas em ouro com o número no meio
+function levelSeal(ctx, clover, level, cx, cy) {
+  const size = 205; // a imagem tem um brilho em volta; o trevo em si ocupa pouco mais da metade
+  ctx.drawImage(gildedClover(clover), cx - size / 2, cy - size / 2, size, size);
+  write(ctx, String(level), cx, cy + 2, { size: 46, weight: 400, family: TITLE, color: CREAM, align: 'center', outline: 8 });
 }
 
 // Faixa de cima: nome, idade, esquadrão, XP e nível (igual nas duas páginas)
@@ -259,7 +253,7 @@ function drawHeader(ctx, data) {
   ctx.strokeStyle = 'rgba(211,169,79,0.8)'; ctx.lineWidth = 1.5; ctx.stroke();
 
   write(ctx, 'NÍVEL', 815, 56, { size: 27, weight: 400, family: TITLE, color: GOLD, align: 'right', outline: 5 });
-  levelSeal(ctx, data.level, 888, 78);
+  levelSeal(ctx, data.levelClover, data.level, 888, 84);
 }
 
 // Retrato como um quadro de mangá, um pouco torto; sem imagem, linhas de velocidade e o trevo
@@ -465,7 +459,8 @@ async function renderProfileImage(data) {
   const canvas = createCanvas(W, H);
   const ctx = canvas.getContext('2d');
   const [art, paper] = await Promise.all([loadArt('profile_bg'), loadArt('parchment')]);
-  data = { ...data, paper, emblem: data.clovers ? (await loadCloverArt())[data.clovers] : null };
+  const clovers = await loadCloverArt();
+  data = { ...data, paper, levelClover: clovers[4], emblem: data.clovers ? clovers[data.clovers] : null };
 
   background(ctx, art);
   drawHeader(ctx, data);
