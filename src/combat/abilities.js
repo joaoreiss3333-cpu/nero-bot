@@ -223,14 +223,14 @@ const abilities = {
   // Esferas que apagam o que tocam: ignoram o Bloqueio. Só a mana domina uma magia espacial (Grigora, Mana Domination, Reflexo).
   archangel_shootdown: {
     id: 'archangel_shootdown', name: 'Archangel Shootdown', description: 'Dispara uma esfera de magia espacial que apaga o que toca. Atravessa o Bloqueio do alvo.', gif: 'espaco_archangel_shootdown.gif', grimoire: 'espaco', magic: true, element: 'espaco',
-    type: 'attack', range: 4, damage: [21, 28], attribute: 'magiaAtaque', manaCost: 56, cooldown: 3, ignoreBlock: true,
-    minLevel: 34, after: 'fallen_angel_flapping',
+    type: 'attack', range: 4, damage: [16, 23], attribute: 'magiaAtaque', manaCost: 48, cooldown: 3, ignoreBlock: true,
+    minLevel: 30, after: 'fallen_angel_flapping',
   },
   // Balas mágicas por portais ao redor do alvo: alcance maior e mais difícil de esquivar, dano um pouco menor
   myriad_black: {
     id: 'myriad_black', name: 'Myriad Black', description: 'Balas mágicas saem de portais ao redor do alvo: difíceis de esquivar e também atingem quem estiver colado nele.', gif: 'espaco_myriad_black.gif', grimoire: 'espaco', magic: true, element: 'espaco',
     type: 'attack', range: 4, damage: [9, 14], attribute: 'magiaAtaque', manaCost: 34, dodgePenalty: 0.25, splash: { radius: 1, share: 0.4 }, // balas por portais ao redor do alvo
-    minLevel: 10, after: 'fallen_angel_gate',
+    minLevel: 12, after: 'fallen_angel_gate',
   },
   // Massa de magia espacial que persegue o alvo; ao acertar, o teletransporta para longe (3+ casas de quem atacou)
   fallen_angel_flapping: {
@@ -241,14 +241,14 @@ const abilities = {
   // A grande massa: o golpe mais forte do Espaço, ignora Bloqueio, mas cara e com recarga
   archangel_destruction: {
     id: 'archangel_destruction', name: 'Archangel Destruction', description: 'A grande massa espacial, o golpe mais forte do Espaço. Ignora o Bloqueio e engole quem estiver perto do alvo.', gif: 'espaco_archangel_destruction.gif', grimoire: 'espaco', magic: true, element: 'espaco',
-    type: 'attack', range: 4, damage: [25, 34], attribute: 'magiaAtaque', manaCost: 70, cooldown: 4, ignoreBlock: true, splash: { radius: 2, share: 0.6 }, // a grande massa engole quem está por perto
-    minLevel: 38, after: 'archangel_shootdown',
+    type: 'attack', range: 4, damage: [18, 26], attribute: 'magiaAtaque', manaCost: 55, cooldown: 3, ignoreBlock: true, splash: { radius: 2, share: 0.6 }, // a grande massa engole quem está por perto
+    minLevel: 32, after: 'archangel_shootdown',
   },
   // Portal: leva você N casas numa direção (use `direcao` e `casas` no /habilidade). Não funciona imobilizado.
   fallen_angel_gate: {
     id: 'fallen_angel_gate', name: 'Fallen Angel Gate', description: 'Abre um portal e te leva várias casas na direção que você escolher. Não funciona se você estiver imobilizado.', gif: 'espaco_fallen_angel_gate.gif', grimoire: 'espaco', magic: true,
     type: 'bonus', attribute: 'magiaReforco', manaCost: 30, cooldown: 2, teleport: 'self', destRange: 5,
-    minLevel: 6, // raiz da árvore do Espaço
+    minLevel: 8, // raiz da árvore do Espaço
   },
   // O portal também devolve a magia inimiga ao lançador (metade do dano; nunca mata)
   fallen_angel_gate_reflexo: {
@@ -260,19 +260,19 @@ const abilities = {
   different_dimension_sphere: {
     id: 'different_dimension_sphere', name: 'Different Dimension Sphere', description: 'Prende o alvo numa barreira esférica: ele não consegue se mover, mas ainda ataca e reage.', gif: 'espaco_different_dimension_sphere.gif', grimoire: 'espaco', magic: true,
     type: 'bonus', attribute: 'magiaRestricao', usesAttack: true, manaCost: 36, cooldown: 4, targetRange: 4, applies: [{ effect: 'preso', turns: 2, to: 'enemy' }],
-    minLevel: 18, after: 'fallen_angel_gate',
+    minLevel: 14, after: 'fallen_angel_gate',
   },
   // Leva o ALVO N casas numa direção (use `direcao` e `casas`): tira o inimigo do alcance ou o joga para longe de você
   blackout: {
     id: 'blackout', name: 'Blackout', description: 'Abre um portal sob o inimigo e o joga para outro lugar do mapa, tirando ele do seu caminho ou do alcance do seu time.', gif: 'espaco_blackout.gif', grimoire: 'espaco', magic: true,
     type: 'bonus', attribute: 'magiaRestricao', usesAttack: true, manaCost: 40, cooldown: 4, targetRange: 5, teleport: 'enemy', destRange: 5,
-    minLevel: 16, after: 'fallen_angel_gate',
+    minLevel: 18, after: 'fallen_angel_gate',
   },
   // Domina a mana do lançador: anula a magia e ainda drena a mana dele. É a magia mais forte do Espaço (topo da árvore), só contra magia
   spatial_mana_domination: {
     id: 'spatial_mana_domination', name: 'Spatial Mana Domination', description: 'Reação contra magia: domina a mana de quem lançou, anula o feitiço e ainda drena a mana dele.', actionText: 'Spatial Mana Domination', gif: 'espaco_spatial_mana_domination.gif', grimoire: 'espaco',
-    type: 'reaction', kind: 'capture', attribute: 'magiaDefesa', onlyVsMagic: true, drainMana: 50, manaCost: 60, cooldown: 3, emoji: '⬛',
-    minLevel: 42, after: 'fallen_angel_gate_reflexo',
+    type: 'reaction', kind: 'capture', attribute: 'magiaDefesa', onlyVsMagic: true, drainMana: 35, manaCost: 45, emoji: '⬛',
+    minLevel: 38, after: 'fallen_angel_gate_reflexo',
   },
   // Leva o alvo para um cubo vermelho: 4 turnos sem se mover e mais difícil de esquivar
   unopening_red_room: {
@@ -280,7 +280,7 @@ const abilities = {
     type: 'attack', range: 4, damage: [8, 12], attribute: 'magiaRestricao', manaCost: 48, cooldown: 5,
     applies: [{ effect: 'preso', turns: 4 }, { effect: 'lentidao', turns: 4 }],
     active: { emoji: '🌀', turns: 5 }, // o cubo fica aberto: só com ele dá para chamar os Crevice Men
-    minLevel: 26, after: 'different_dimension_sphere',
+    minLevel: 22, after: 'different_dimension_sphere',
   },
   // Figuras com armas brotam do chão: 3 clones aparecem no mapa e atacam sozinhos no fim do seu turno (andam 2 casas e batem
   // se ficarem coladas no inimigo, sem reação possível). Dano baixo cada um: o dano base mais uma fração (22%) do bônus do atributo.
@@ -288,7 +288,7 @@ const abilities = {
     id: 'crevice_men', name: 'Crevice Men', description: 'Depois de acertar a Unopening Red Room, figuras armadas brotam do chão e lutam por você, andando e atacando os inimigos sozinhas até serem destruídas.', gif: 'espaco_crevice_men.gif', grimoire: 'espaco', magic: true,
     type: 'bonus', manaCost: 60, cooldown: 5, attribute: 'magiaCriacao', summon: { count: 3, hp: 14, damage: [2, 4], share: 0.22, label: 'Crevice Man', icon: 'crevice_men.png' },
     requiresActive: 'unopening_red_room',
-    minLevel: 30, after: 'unopening_red_room',
+    minLevel: 28, after: 'unopening_red_room',
   },
 
   // ---- Grimório da Escuridão (LENDÁRIO) ----
@@ -542,16 +542,16 @@ const abilities = {
   // Rajada saída da boca da aura de leão com chifres: a magia mais forte da Fera (topo da árvore), de longa distância
   rugido_da_quimera: {
     id: 'rugido_da_quimera', name: 'Rugido da Quimera', description: 'Cria um par de círculos mágicos às costas, formando uma aura em forma de cabeça de leão com chifres, de cuja boca sai uma poderosa rajada de magia. Ataque de longa distância que acende o Instinto Selvagem em você.', actionText: 'Rugido da Quimera', gif: 'fera_rugido_da_quimera.gif', grimoire: 'fera',
-    type: 'attack', range: 5, damage: [23, 31], attribute: 'magiaAtaque', manaCost: 60, cooldown: 4,
+    type: 'attack', range: 5, damage: [20, 27], attribute: 'magiaAtaque', manaCost: 52, cooldown: 3,
     active: instintoSelvagem(2),
-    minLevel: 36, after: 'beast_magic_whale',
+    minLevel: 32, after: 'beast_magic_whale',
   },
   // Espinhos da aura de porco-espinho disparados em todas as direções: área sem reação, pega todos ao redor (mesmo caídos)
   ferroes_do_porco_espinho_demoniaco: {
     id: 'ferroes_do_porco_espinho_demoniaco', name: 'Ferrões do Porco-Espinho Demoníaco', description: 'Forma às costas uma aura gigante de porco-espinho e dispara os espinhos como lanças que perfuram tudo ao redor, em todas as direções. Ataque em área que não dá chance de reação e atinge todos os inimigos próximos, até os que não conseguem se mover.', actionText: 'Ferrões do Porco-Espinho Demoníaco', gif: 'fera_ferroes_do_porco_espinho_demoniaco.gif', grimoire: 'fera',
     type: 'bonus', usesAttack: true, manaCost: 48, cooldown: 4, area: { radius: 3 }, damage: [12, 17], attribute: 'magiaAtaque',
     active: instintoSelvagem(2),
-    minLevel: 24, after: 'garra_de_urso',
+    minLevel: 28, after: 'garra_de_urso',
     use(battle, user) {
       const lines = [`🦔 Os espinhos da fera de ${user.name} dispararam como lanças em todas as direções.`];
       for (const foe of foesInArea(battle, user, this.area.radius)) {
@@ -722,9 +722,9 @@ const abilities = {
   // Sangue cobre o chão e crucifixos prendem os inimigos ao redor (sem dano): imóveis, sem esquiva e sangrando
   andaime_de_sangue_fresco: {
     id: 'andaime_de_sangue_fresco', name: 'Andaime de Sangue Fresco', description: 'Libera uma grande quantidade de sangue que cobre o chão, e crucifixos surgem prendendo pelos pulsos e pelo estômago quem estiver por perto. Os inimigos ao redor levam dano alto e ficam Imobilizados (sem se mover nem esquivar) e sangrando.', actionText: 'Andaime de Sangue Fresco', gif: 'sangue_andaime_de_sangue_fresco.gif', grimoire: 'sangue', magic: true,
-    type: 'bonus', attribute: 'magiaRestricao', usesAttack: true, manaCost: 70, cooldown: 5, area: { radius: 4 }, damage: [20, 27],
+    type: 'bonus', attribute: 'magiaRestricao', usesAttack: true, manaCost: 55, cooldown: 5, area: { radius: 4 }, damage: [14, 20],
     applies: [{ effect: 'imobilizado', turns: 2, to: 'enemy' }, { effect: 'sangramento', turns: 3, stacks: 1, power: 1, to: 'enemy' }],
-    minLevel: 42, after: 'fluxo_sanguineo_da_marionete',
+    minLevel: 34, after: 'fluxo_sanguineo_da_marionete',
     use(battle, user) {
       const lines = [`✝️ O sangue de ${user.name} cobriu o chão e os crucifixos se ergueram.`];
       for (const foe of foesInArea(battle, user, this.area.radius)) {
@@ -752,10 +752,10 @@ const abilities = {
     id: 'besta_vermelha', name: 'Besta Vermelha', description: 'Molda o sangue numa grande criatura sem olhos, presa a você por fios de sangue. Suas garras dilaceram defesas (ignora o Bloqueio) e fazem o alvo sangrar, e o sangue denso protege você, que recebe menos dano por alguns turnos; muita água a dissolve.', actionText: 'Besta Vermelha', gif: 'sangue_besta_vermelha.gif', grimoire: 'sangue', magic: true,
     type: 'attack', range: 2, damage: [16, 23], attribute: 'magiaMaldicao', manaCost: 50, cooldown: 3, ignoreBlock: true,
     applies: [{ effect: 'sangramento', turns: 3, stacks: 1, power: 1 }], active: { emoji: '👹', turns: 2, mods: { damageResist: 0.3 }, endsOnElement: 'agua' },
-    minLevel: 32, after: 'rebanho_de_feras_vermelhas',
+    minLevel: 26, after: 'rebanho_de_feras_vermelhas',
     // Rank II: garras mais fortes e a besta protege por mais tempo
     ranks: [
-      { minLevel: 40, damage: [21, 29], active: { emoji: '👹', turns: 3, mods: { damageResist: 0.3 }, endsOnElement: 'agua' } },
+      { minLevel: 32, damage: [21, 29], active: { emoji: '👹', turns: 3, mods: { damageResist: 0.3 }, endsOnElement: 'agua' } },
     ],
   },
   // Várias feras de sangue menores e soltas: aparecem no mapa e atacam sozinhas no fim do seu turno
@@ -831,14 +831,14 @@ const abilities = {
   // Serpente de quatro cabeças: cada cabeça tem uma chance de aplicar um elemento (fogo, gelo, vento, veneno)
   lindworm_de_quatro_cabecas: {
     id: 'lindworm_de_quatro_cabecas', name: 'Lindworm de Quatro Cabeças', description: 'Pinta uma grande serpente de quatro cabeças, cada uma soltando uma explosão de um elemento diferente. Cada cabeça tem uma chance de deixar o alvo com Queimadura, Lentidão, Sufocamento ou Envenenado.', actionText: 'Lindworm de Quatro Cabeças', gif: 'pintura_lindworm_de_quatro_cabecas.gif', grimoire: 'pintura', magic: true,
-    type: 'attack', range: 5, damage: [22, 30], attribute: 'magiaMaldicao', manaCost: 65, cooldown: 4,
+    type: 'attack', range: 4, damage: [18, 25], attribute: 'magiaMaldicao', manaCost: 52, cooldown: 3,
     applies: [
       { effect: 'queimadura', turns: 2, power: 2, chance: 0.4 }, // cabeça de fogo
       { effect: 'lentidao', turns: 2, chance: 0.4 }, // cabeça de gelo
       { effect: 'sufocamento', turns: 2, chance: 0.4 }, // cabeça de vento
       { effect: 'envenenado', turns: 3, power: 2, chance: 0.4 }, // cabeça de veneno
     ],
-    minLevel: 34, after: 'vouivre_fantasma',
+    minLevel: 26, after: 'vouivre_fantasma',
   },
   // Poço de tinta em forma de mola: prende o alvo (sem se mover e mais fácil de acertar), sem dano
   primavera_da_restricao: {
@@ -854,9 +854,9 @@ const abilities = {
   // Gigante pintado meio saído do chão dá um soco de longe: muito forte e pode atordoar
   gigante_souterrain: {
     id: 'gigante_souterrain', name: 'Braço Forte do Gigante Souterrain', description: 'Pinta um gigante meio saído do chão, que dá um soco no alvo com um punho incrivelmente denso. Alcance longo, dano alto e uma chance de deixar o alvo Atordoado.', actionText: 'Braço Forte do Gigante Souterrain', gif: 'pintura_gigante_souterrain.gif', grimoire: 'pintura', magic: true,
-    type: 'attack', range: 5, damage: [15, 21], attribute: 'magiaRestricao', manaCost: 42, cooldown: 3,
+    type: 'attack', range: 6, damage: [14, 20], attribute: 'magiaRestricao', manaCost: 46, cooldown: 3,
     applies: [{ effect: 'atordoado', turns: 1, chance: 0.25 }],
-    minLevel: 22, after: 'primavera_da_restricao',
+    minLevel: 24, after: 'primavera_da_restricao',
   },
 
   // ---- Grimório da Roseira (ÉPICO) ----
@@ -866,14 +866,14 @@ const abilities = {
   // Lança gigante de rosas torcidas, arremessada de longe: os espinhos fazem sangrar
   lanca_de_fios_escarlate: {
     id: 'lanca_de_fios_escarlate', name: 'Lança de Batalha Elegante de Fios Escarlate', description: 'Torce várias mechas de rosas selvagens na forma de uma lança gigante, com uma grande rosa na ponta do eixo, e a arremessa com a mão. Atinge de longe e os espinhos fazem o alvo sangrar.', actionText: 'Lança de Batalha Elegante de Fios Escarlate', gif: 'roseira_lanca_de_fios_escarlate.gif', grimoire: 'roseira', magic: true,
-    type: 'attack', range: 5, damage: [22, 30], attribute: 'magiaMaldicao', manaCost: 62, cooldown: 4,
+    type: 'attack', range: 5, damage: [18, 25], attribute: 'magiaMaldicao', manaCost: 46, cooldown: 3,
     applies: [{ effect: 'sangramento', turns: 3, stacks: 2, power: 2 }],
-    minLevel: 34, after: 'paraiso_de_rosa_azul',
+    minLevel: 28, after: 'paraiso_de_rosa_azul',
   },
   // Cabo de espada com vinhas no lugar da lâmina: perseguem o alvo (difícil de esquivar), prendem e viram uma árvore de espinhos
   roseiral_cacador: {
     id: 'roseiral_cacador', name: 'Roseiral Caçador de Cadáveres', description: 'Puxa do grimório o cabo de uma espada com vinhas espinhosas no lugar da lâmina. Elas perseguem o alvo mesmo que ele fuja e, ao capturá-lo, se erguem numa árvore de espinhos. Difícil de esquivar, prende o alvo no lugar e o faz sangrar.', actionText: 'Roseiral Caçador de Cadáveres', gif: 'roseira_roseiral_cacador.gif', grimoire: 'roseira', magic: true,
-    type: 'attack', range: 4, damage: [9, 13], attribute: 'magiaRestricao', manaCost: 26, cooldown: 2, dodgePenalty: 0.25,
+    type: 'attack', range: 4, damage: [10, 15], attribute: 'magiaRestricao', manaCost: 24, cooldown: 2, dodgePenalty: 0.25,
     applies: [{ effect: 'preso', turns: 1 }, { effect: 'sangramento', turns: 2, stacks: 1, power: 2 }],
     minLevel: 6, // raiz da árvore da Roseira
     // Rank II: mais dano e prende por mais tempo. Rank III: várias árvores de uma vez (atinge quem está perto do alvo).
@@ -970,8 +970,8 @@ const abilities = {
   // Esfera de poder que se aplana em lâminas de luz e cai sobre todos os inimigos ao redor
   flechas_do_julgamento: {
     id: 'flechas_do_julgamento', name: 'Flechas do Julgamento', description: 'Libera o poder mágico numa esfera que se expande, se aplana e vira inúmeras lâminas de luz, que caem sozinhas sobre os alvos. Ação bônus que atinge todos os inimigos ao seu redor.', actionText: 'Flechas do Julgamento', gif: 'luz_flechas_do_julgamento.gif', grimoire: 'luz', magic: true,
-    type: 'bonus', usesAttack: true, manaCost: 65, cooldown: 5, area: { radius: 4 }, damage: [19, 26], attribute: 'magiaAtaque',
-    minLevel: 32, after: 'flash_cortador_dos_ceus',
+    type: 'bonus', usesAttack: true, manaCost: 55, cooldown: 4, area: { radius: 4 }, damage: [14, 19], attribute: 'magiaAtaque',
+    minLevel: 26, after: 'flash_cortador_dos_ceus',
     use(battle, user) {
       const lines = [`🗡️ A esfera de luz de ${user.name} se abriu em inúmeras lâminas, que caíram sobre os inimigos.`];
       for (const foe of foesInArea(battle, user, this.area.radius)) {
@@ -991,7 +991,7 @@ const abilities = {
   monarca_absoluto: {
     id: 'monarca_absoluto', name: 'Monarca Absoluto do Brilho Sagrado', description: 'Emite luz do corpo e projeta uma imagem gigante de si mesmo. Por alguns turnos você causa mais dano e sofre menos; é lento para a Magia de Luz, então demora a recarregar.', actionText: 'Monarca Absoluto do Brilho Sagrado', gif: 'luz_monarca_absoluto.gif', grimoire: 'luz', magic: true,
     type: 'bonus', attribute: 'magiaReforco', manaCost: 30, cooldown: 5, active: { name: 'Monarca Absoluto', emoji: '👑', turns: 3, mods: { damageBonus: 3, damageResist: 0.1 } },
-    minLevel: 8, after: 'espada_de_luz_do_julgamento',
+    minLevel: 10, after: 'espada_de_luz_do_julgamento',
   },
   // Coluna de luz enorme: alcance muito amplo, impossível de esquivar e a Escuridão não consegue absorvê-la
   raio_do_castigo_divino: {
@@ -1188,8 +1188,8 @@ const abilities = {
   // Lança enorme girando em alta velocidade, empurrada de perto: a magia mais forte do Aço (topo da árvore, sem rank)
   lanca_espiral_flamejante: {
     id: 'lanca_espiral_flamejante', name: 'Lança Espiral Flamejante', description: 'Cria uma lança enorme de cabeça em espiral que gira em alta velocidade e, com um impulso, perfura blocos grossos de pedra. Golpe de curto alcance, forte, que atravessa o Bloqueio.', actionText: 'Lança Espiral Flamejante', gif: 'aco_lanca_espiral_flamejante.gif', grimoire: 'aco', magic: true,
-    type: 'attack', range: 2, damage: [21, 29], attribute: 'magiaAtaque', manaCost: 55, cooldown: 3, ignoreBlock: true,
-    minLevel: 36, after: 'lanca_espiral_impetuosa',
+    type: 'attack', range: 2, damage: [17, 24], attribute: 'magiaAtaque', manaCost: 38, cooldown: 2, ignoreBlock: true,
+    minLevel: 24, after: 'lanca_espiral_impetuosa',
   },
   // Correntes de aço enrolam braços, pernas e tronco: o alvo fica sem se mover e sem esquivar
   restricao_de_aco: {
