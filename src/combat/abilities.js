@@ -505,8 +505,8 @@ const abilities = {
   // Lutador: auras de animais que deixam o corpo mais forte e rápido. Escala de atributo da raridade (1,4x).
   // Os golpes e a investida acendem o Instinto Selvagem em quem usa (+dano e +1 casa de movimento; mais dano com pouca vida).
   // Com 7 magias, só a raiz tem rank (8 nós na árvore).
-  // Árvore: Garra de Urso -> { Investida de Guepardo -> Beast Magic: Whale }, { Armadura de Rinoceronte -> Regeneração da Hidra },
-  // { Rugido da Quimera -> Ferrões do Porco-Espinho Demoníaco }.
+  // Árvore: Garra de Urso -> { Investida de Guepardo -> Beast Magic: Whale -> Rugido da Quimera },
+  // { Armadura de Rinoceronte -> Regeneração da Hidra }, { Ferrões do Porco-Espinho Demoníaco }.
   // Garras de aura no braço: corpo a corpo; no rank a aura se estende e lança cortes no ar (mais alcance)
   garra_de_urso: {
     id: 'garra_de_urso', name: 'Garra de Urso', description: 'Envolve os braços numa aura alaranjada em forma de garras de urso, aumentando muito a força dos golpes. Ataque corpo a corpo que acende o Instinto Selvagem em você; no rank II, a aura se estende e alcança mais longe.', actionText: 'Garra de Urso', gif: 'fera_garra_de_urso.gif', grimoire: 'fera', magic: true,
@@ -532,26 +532,26 @@ const abilities = {
     type: 'reaction', kind: 'block', absorb: [7, 11], attribute: 'magiaDefesa', manaCost: 28, emoji: '🦏',
     minLevel: 12, after: 'garra_de_urso',
   },
-  // Baleia de mana: o golpe mais forte da Fera; o tamanho esmaga também quem está perto do alvo
+  // Baleia de mana: o tamanho esmaga também quem está perto do alvo
   beast_magic_whale: {
-    id: 'beast_magic_whale', name: 'Beast Magic: Whale', description: 'Uma enorme baleia feita de mana avança contra os adversários e os esmaga com seu tamanho e força. O golpe mais forte da Fera: atinge também quem está perto do alvo e acende o Instinto Selvagem.', actionText: 'Beast Magic: Whale', gif: 'fera_beast_magic_whale.gif', grimoire: 'fera', magic: true,
+    id: 'beast_magic_whale', name: 'Beast Magic: Whale', description: 'Uma enorme baleia feita de mana avança contra os adversários e os esmaga com seu tamanho e força. Atinge também quem está perto do alvo e acende o Instinto Selvagem.', actionText: 'Beast Magic: Whale', gif: 'fera_beast_magic_whale.gif', grimoire: 'fera', magic: true,
     type: 'attack', range: 4, damage: [19, 26], attribute: 'magiaAtaque', manaCost: 50, cooldown: 3,
     splash: { radius: 1, share: 0.55 }, active: instintoSelvagem(2),
     minLevel: 20, after: 'investida_de_guepardo',
   },
-  // Rajada saída da boca da aura de leão com chifres: o golpe de longa distância da Fera
+  // Rajada saída da boca da aura de leão com chifres: a magia mais forte da Fera (topo da árvore), de longa distância
   rugido_da_quimera: {
     id: 'rugido_da_quimera', name: 'Rugido da Quimera', description: 'Cria um par de círculos mágicos às costas, formando uma aura em forma de cabeça de leão com chifres, de cuja boca sai uma poderosa rajada de magia. Ataque de longa distância que acende o Instinto Selvagem em você.', actionText: 'Rugido da Quimera', gif: 'fera_rugido_da_quimera.gif', grimoire: 'fera',
-    type: 'attack', range: 5, damage: [13, 19], attribute: 'magiaAtaque', manaCost: 36, cooldown: 2,
+    type: 'attack', range: 5, damage: [23, 31], attribute: 'magiaAtaque', manaCost: 60, cooldown: 4,
     active: instintoSelvagem(2),
-    minLevel: 14, after: 'garra_de_urso',
+    minLevel: 36, after: 'beast_magic_whale',
   },
   // Espinhos da aura de porco-espinho disparados em todas as direções: área sem reação, pega todos ao redor (mesmo caídos)
   ferroes_do_porco_espinho_demoniaco: {
     id: 'ferroes_do_porco_espinho_demoniaco', name: 'Ferrões do Porco-Espinho Demoníaco', description: 'Forma às costas uma aura gigante de porco-espinho e dispara os espinhos como lanças que perfuram tudo ao redor, em todas as direções. Ataque em área que não dá chance de reação e atinge todos os inimigos próximos, até os que não conseguem se mover.', actionText: 'Ferrões do Porco-Espinho Demoníaco', gif: 'fera_ferroes_do_porco_espinho_demoniaco.gif', grimoire: 'fera',
     type: 'bonus', usesAttack: true, manaCost: 48, cooldown: 4, area: { radius: 3 }, damage: [12, 17], attribute: 'magiaAtaque',
     active: instintoSelvagem(2),
-    minLevel: 28, after: 'rugido_da_quimera',
+    minLevel: 24, after: 'garra_de_urso',
     use(battle, user) {
       const lines = [`🦔 Os espinhos da fera de ${user.name} dispararam como lanças em todas as direções.`];
       for (const foe of foesInArea(battle, user, this.area.radius)) {
