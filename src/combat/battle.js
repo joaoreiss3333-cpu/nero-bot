@@ -668,6 +668,9 @@ function recoverResources(player) {
   return { mana: gain('mana', 'maxMana'), energy: gain('energy', 'maxEnergy') };
 }
 
+// Quem pode mandar o grupo fugir: na masmorra, quem lidera a expedição; fora dela, o líder do time (o primeiro dele)
+const fleeLeader = (battle, player) => (battle.dungeon ? battle.dungeon.leaderId : battle.players.find(p => p.team === player.team && p.hp > 0)?.id);
+
 // Encerra a fase de movimento (mesmo sem ter se movido) e libera ataque e ação bônus
 function startActions(battle) {
   battle.turn.phase = 'action';
@@ -944,6 +947,6 @@ function nextTurn(battle) {
 
 module.exports = {
   siphon, lineageHit, createBattle, getBattle, inAnyBattle, endBattle, currentPlayer, enemiesOf, alliesOf, isAlive, winnerTeam, victoryText, collectFallen, needsTarget, findPlayer, abilitiesOf, abilityOf, ownedIds, abilityCost, resourceOf, resourceLabel, canAfford, spend, reactionBlock, clampMoves,
-  hpCostOf, pullTo, startDuel, planBonus, applyBonus, boostMovement, guardOptions, decoyFor, isOccupied, footprint, summonDistance, enemySummons, hitSummon, damageSummon, runSummons, placePlayer, allPlaced, checkStep, movePlayer, startActions, resolveAttack, nextTurn,
+  hpCostOf, pullTo, startDuel, planBonus, applyBonus, boostMovement, guardOptions, decoyFor, isOccupied, footprint, summonDistance, enemySummons, hitSummon, damageSummon, runSummons, placePlayer, allPlaced, checkStep, movePlayer, startActions, fleeLeader, resolveAttack, nextTurn,
   recoverBlocker, recoverResources,
 };

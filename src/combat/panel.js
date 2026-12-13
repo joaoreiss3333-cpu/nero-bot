@@ -1,7 +1,7 @@
 const {
   getBattle, endBattle, currentPlayer, findPlayer, abilitiesOf, abilityOf, ownedIds, winnerTeam, victoryText, collectFallen,
   movePlayer, resolveAttack, nextTurn, reactionBlock, abilityCost, resourceLabel, resourceOf, summonDistance, hitSummon,
-  guardOptions, decoyFor, recoverBlocker, recoverResources, footprint,
+  guardOptions, decoyFor, recoverBlocker, recoverResources, footprint, fleeLeader,
 } = require('./battle');
 const { getMods, emojiOf } = require('./effects');
 const { canReach } = require('./effects');
@@ -9,6 +9,7 @@ const { panelPayload, asEdit } = require('./render');
 const { playAction } = require('./actions');
 const { formatCoord, distance } = require('./grid');
 const { hitsIn, shapeOf } = require('./aim');
+const { fleeChance } = require('../dungeon/rules');
 const { ACTION_TIMEOUT_MS } = require('./config');
 
 const ephemeral = (interaction, content) => interaction.reply({ content, ephemeral: true });
@@ -159,6 +160,18 @@ async function endAimed(battle, me, interaction, attack, aim) {
   return nextInVolley(battle, lines.join('\n'));
 }
 
+// Fuga fora da masmorra, com a mesma conta de lá: a Destreza média de quem foge contra o nível de quem fica
+async function tryFlee(battle, me) {
+  const average = (players, value) => players.reduce((sum, p) => sum + value(p), 0) / players.length;
+  const mine = battle.players.filter(p => p.team === me.team && p.hp > 0);
+  const foes = battle.players.filter(p => p.team !== me.team && p.hp > 0);
+  const chance = fleeChance(average(mine, p => p.attrs?.destreza ?? 0), average(foes, p => p.level ?? 1), false);
+  if (Math.random() >= chance) return passTurn(battle, `🚪 ${me.name} tentou fugir, mas não conseguiu escapar. O turno foi perdido.`);
+  endBattle(battle);
+  const who = mine.length > 1 ? `${me.name} gritou para recuar e o grupo **escapou**` : `${me.name} **fugiu** da luta`;
+  return battle.message.edit(asEdit(await panelPayload(battle, `🚪 ${who}! Ninguém venceu.`, { frozen: true })));
+}
+
 // Encerra o turno de `me`. Se houver ataque preparado, ele é resolvido agora (o GIF do golpe já
 // apareceu quando a habilidade foi escolhida): aparece o painel com as opções de reação do alvo.
 async function endTurn(battle, me, interaction) {
@@ -287,14 +300,14 @@ async function handleButton(interaction) {
     } finally { battle.ending = false; }
   }
 
-  // Fugir da masmorra (só quem lidera): gasta o turno; se der certo, o grupo inteiro sai de mãos vazias
-  if (kind === 'flee' && battle.dungeon) {
-    if (me.id !== battle.dungeon.leaderId) return ephemeral(interaction, 'Só quem lidera a expedição pode tentar fugir.');
+  // Fugir (só quem lidera o grupo): gasta o turno; se der certo, o grupo inteiro sai da luta
+  if (kind === 'flee') {
+    if (me.id !== fleeLeader(battle, me)) return ephemeral(interaction, 'Só quem lidera o grupo pode tentar fugir.');
     if (battle.ending) return interaction.deferUpdate();
     battle.ending = true;
     try {
       await interaction.deferUpdate();
-      return await require('../dungeon/run').tryFlee(battle, me);
+      return await (battle.dungeon ? require('../dungeon/run').tryFlee(battle, me) : tryFlee(battle, me));
     } finally { battle.ending = false; }
   }
 

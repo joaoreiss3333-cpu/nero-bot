@@ -189,7 +189,8 @@ async function pageGuide(current) {
       <p>As batalhas acontecem num mapa em grade. No seu turno você primeiro se move (até <b>${g.movesPerTurn}</b> casas, sem diagonal)
          e depois age, escolhendo nos menus <b>Ação Ofensiva</b> e <b>Ação Bônus</b> do painel:</p>
       <ul>
-        <li><b>Ataque</b>: uma por turno. Você mira no mapa (um alvo, linha, cone ou explosão, conforme a magia) e confirma. O golpe é resolvido quando você encerra o turno: todo inimigo nas casas vermelhas é atingido e escolhe a própria reação.</li>
+        <li><b>Ataque</b>: uma por turno. Você mira no mapa (um alvo, linha, cone ou explosão, conforme a magia) e confirma. O golpe é resolvido quando você encerra o turno: todo inimigo nas casas vermelhas é atingido e escolhe a própria reação. Atacar encerra o turno, então use a ação bônus antes.</li>
+        <li><b>Fugir</b>: só quem lidera o grupo tenta; a chance sobe com a Destreza e, se falhar, o turno é perdido.</li>
         <li><b>Ação bônus</b>: uma por turno, acontece na hora (portais, curas, magias ativas...).</li>
         <li><b>Reação</b>: usada quando você é atacado (esquiva, bloqueio, capturas de magia...).</li>
       </ul>

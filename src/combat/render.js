@@ -2,33 +2,31 @@ const {
   AttachmentBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle, MessageFlags,
   ContainerBuilder, TextDisplayBuilder, MediaGalleryBuilder, MediaGalleryItemBuilder, SeparatorBuilder,
 } = require('discord.js');
-const { currentPlayer, findPlayer, checkStep, abilitiesOf, abilityCost, resourceLabel, reactionBlock, guardOptions, recoverBlocker } = require('./battle');
+const { currentPlayer, findPlayer, checkStep, abilitiesOf, abilityCost, resourceLabel, reactionBlock, guardOptions, recoverBlocker, fleeLeader } = require('./battle');
 const { describeEffects, getMods } = require('./effects');
-const { menuRows } = require('./actionMenu');
+const { actionRow } = require('./actionMenu');
 const { renderMapImage, renderPanelImage } = require('./image');
 const { EMBED_COLOR } = require('./config');
 
 const btn = (id, style = ButtonStyle.Secondary) => new ButtonBuilder().setCustomId(id).setStyle(style);
 const spacer = id => btn(id).setLabel('·').setDisabled(true);
 
-// Setas de movimento, os menus de Ação Ofensiva e Ação Bônus e, embaixo, Recuperar e Encerrar turno.
+// Setas de movimento, os botões de Ação Ofensiva e Ação Bônus e, embaixo, Recuperar, Fugir e Encerrar turno.
 // As setas só funcionam enquanto há movimento; a primeira ação fecha o movimento.
 function controlRows(battle) {
   const cur = currentPlayer(battle);
   const arrow = (dir, emoji) => btn(`mv:${dir}`).setEmoji(emoji).setDisabled(!!checkStep(battle, cur, dir).error);
 
-  const last = new ActionRowBuilder().addComponents(
-    btn('rec').setLabel('Recuperar').setEmoji('🔷').setDisabled(!!recoverBlocker(battle, cur)),
-    btn('end', ButtonStyle.Primary).setLabel('Encerrar turno').setEmoji('⏭️'),
-  );
-  // Masmorra: só quem lidera tenta fugir, e isso gasta o turno
-  if (battle.dungeon) last.addComponents(btn('flee', ButtonStyle.Danger).setLabel('Fugir').setEmoji('🚪').setDisabled(cur.id !== battle.dungeon.leaderId));
-
   return [
     new ActionRowBuilder().addComponents(spacer('sp1'), arrow('up', '⬆️'), spacer('sp2')),
     new ActionRowBuilder().addComponents(arrow('left', '⬅️'), arrow('down', '⬇️'), arrow('right', '➡️')),
-    ...menuRows(battle),
-    last,
+    actionRow(battle),
+    new ActionRowBuilder().addComponents(
+      btn('rec').setLabel('Recuperar').setEmoji('🔷').setDisabled(!!recoverBlocker(battle, cur)),
+      // Só quem lidera o grupo tenta fugir, e isso gasta o turno
+      btn('flee').setLabel('Fugir').setEmoji('🚪').setDisabled(cur.id !== fleeLeader(battle, cur)),
+      btn('end', ButtonStyle.Primary).setLabel('Encerrar turno').setEmoji('⏭️'),
+    ),
   ];
 }
 
@@ -62,7 +60,6 @@ function guardRow(battle) {
 // Na vez de um jogador (agir ou reagir), ele é mencionado fora do container; `mention: false` desliga.
 // Obs: mensagens V2 não aceitam `content` nem embeds, e não dá para mandar `components: []` (ficaria vazia).
 async function panelPayload(battle, text = '', { frozen = false, mention = true } = {}) {
-  if (!frozen) battle.lastText = text; // para redesenhar o painel sem perder o texto
   const placing = battle.phase === 'placement';
   let rows;
   if (battle.over || frozen) rows = [];
@@ -85,8 +82,8 @@ async function panelPayload(battle, text = '', { frozen = false, mention = true 
   else if (!battle.over && currentPlayer(battle).npc) footer = `${currentPlayer(battle).name} está agindo...`;
   else if (!battle.over) {
     footer = battle.turn.phase === 'move'
-      ? 'Movimente-se com as setas e escolha sua ação nos menus. Depois de agir, o movimento fecha.'
-      : 'Escolha sua ação nos menus ou encerre o turno.';
+      ? 'Movimente-se com as setas e escolha sua ação. A ofensiva encerra o turno: use a bônus antes.'
+      : 'Use a ação ofensiva (ela encerra o turno) ou clique em Encerrar turno.';
   }
 
   const container = new ContainerBuilder()

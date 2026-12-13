@@ -1,6 +1,6 @@
-// Os dois menus do painel de batalha: Ação Ofensiva e Ação Bônus. Aqui só se montam os menus;
-// o que acontece quando o jogador escolhe fica em useAbility.js.
-const { ActionRowBuilder, StringSelectMenuBuilder } = require('discord.js');
+// Os botões Ação Ofensiva e Ação Bônus do painel e a lista de ações que cada um abre, só para quem está na vez
+// (um menu no próprio painel deixaria o adversário abrir e ver os golpes). O que a escolha faz fica em useAbility.js.
+const { ActionRowBuilder, StringSelectMenuBuilder, ButtonBuilder, ButtonStyle } = require('discord.js');
 const { currentPlayer, abilitiesOf, abilityCost, resourceLabel, resourceOf, canAfford, hpCostOf } = require('./battle');
 const { getMods, hasActive } = require('./effects');
 const { getAbility } = require('./abilities');
@@ -52,32 +52,33 @@ function describe(me, ability) {
 // Ícone da opção: o desenho da magia; golpes sem desenho usam o emoji do item ou um soco
 const iconOf = a => abilityEmoji(a.id) ?? (a.item && getItem(a.item)?.emoji) ?? a.emoji ?? (a.magic ? '✨' : '👊');
 
-function menu(battle, me, { kind, title, icon, emoji, list, used }) {
-  // `menuSeq` muda o id a cada painel: assim o menu volta a ficar sem nada escolhido
-  const select = new StringSelectMenuBuilder().setCustomId(`bt:${kind}:${battle.menuSeq}`);
-  const off = used || !list.length || !!getMods(me).noAct;
-  const why = used ? 'já usada neste turno' : list.length ? 'você não pode agir' : 'nenhuma disponível';
-  // A primeira linha fica marcada: é assim que o menu fechado mostra o ícone desenhado dele
-  const header = { label: off ? `${title} (${why})` : title, value: 'menu', emoji: menuEmoji(icon) ?? emoji, default: true };
-  const options = off ? [] : list.slice(0, 24).map(a => ({
+const MENUS = {
+  atk: { title: 'Ação Ofensiva', icon: 'ofensiva', emoji: '⚔️', style: ButtonStyle.Danger, offensive: true, used: t => t.attacked },
+  bonus: { title: 'Ação Bônus', icon: 'bonus', emoji: '✨', style: ButtonStyle.Success, offensive: false, used: t => t.bonusUsed },
+};
+
+const actionsOf = (me, kind) => [...abilitiesOf(me, 'attack'), ...abilitiesOf(me, 'bonus')].filter(a => isOffensive(a) === MENUS[kind].offensive);
+
+// Os dois botões do painel
+function actionRow(battle) {
+  const me = currentPlayer(battle);
+  return new ActionRowBuilder().addComponents(Object.entries(MENUS).map(([kind, m]) => new ButtonBuilder()
+    .setCustomId(`bt:${kind}`).setLabel(m.title).setStyle(m.style).setEmoji(menuEmoji(m.icon) ?? m.emoji)
+    .setDisabled(!!m.used(battle.turn) || !!getMods(me).noAct || !actionsOf(me, kind).length)));
+}
+
+// A lista de ações de um botão (`ab:<escolha>:pick`), ou null se não houver nenhuma
+function actionList(battle, me, kind, choiceId) {
+  const m = MENUS[kind];
+  const list = actionsOf(me, kind);
+  if (m.used(battle.turn) || !list.length) return null;
+  const options = list.slice(0, 25).map(a => ({
     label: `${me.copied?.[a.id] && !me.abilities.includes(a.id) ? '📋 ' : ''}${a.name}${a.rank > 1 ? ` (rank ${a.rank})` : ''}${lockMark(battle, me, a)}`.slice(0, 100),
     description: describe(me, a),
     value: a.id,
     emoji: iconOf(a),
   }));
-  select.setDisabled(off).addOptions(header, ...options);
-  return new ActionRowBuilder().addComponents(select);
+  return [new ActionRowBuilder().addComponents(new StringSelectMenuBuilder().setCustomId(`ab:${choiceId}:pick`).setPlaceholder(m.title).addOptions(options))];
 }
 
-// As duas linhas com os menus do jogador da vez
-function menuRows(battle) {
-  const me = currentPlayer(battle);
-  battle.menuSeq = (battle.menuSeq ?? 0) + 1;
-  const all = [...abilitiesOf(me, 'attack'), ...abilitiesOf(me, 'bonus')];
-  return [
-    menu(battle, me, { kind: 'atk', title: 'Ação Ofensiva', icon: 'ofensiva', emoji: '⚔️', list: all.filter(isOffensive), used: battle.turn.attacked }),
-    menu(battle, me, { kind: 'bonus', title: 'Ação Bônus', icon: 'bonus', emoji: '✨', list: all.filter(a => !isOffensive(a)), used: battle.turn.bonusUsed }),
-  ];
-}
-
-module.exports = { menuRows, blocker };
+module.exports = { actionRow, actionList, blocker };
