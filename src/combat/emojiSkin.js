@@ -2,6 +2,8 @@
 // São **emojis do aplicativo**: ao ligar, o bot envia os que faltam. A troca é feita na saída, em toda mensagem que o
 // bot manda (texto, embeds e emojis de botões), então o código continua escrevendo o emoji comum, e ele vale sempre que
 // o desenho não existir ou não tiver sido enviado.
+// As peças de roupa têm ícone próprio (assets/emojis/<id da peça>.png, a arte de assets/roupas em 128x128): ele entra no
+// lugar do emoji comum quando o nome da peça vem logo depois ("👖 **Calça do Yami**").
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
@@ -13,12 +15,22 @@ const EMOJI = /\p{Extended_Pictographic}(?:️|\p{Emoji_Modifier})?(?:‍\p{Exte
 const CODE = /(```[\s\S]*?```|`[^`\n]*`)/; // dentro de código o emoji personalizado apareceria como texto cru
 const keyOf = emoji => [...emoji].map(c => c.codePointAt(0).toString(16)).filter(h => h !== 'fe0f').join('-');
 
+// Nomes das peças de roupa, do maior para o menor ("Calça do Asta Evoluído" antes de "Calça do Asta")
+let pieces = null;
+function pieceIcon(emoji, after) {
+  pieces ??= Object.entries(require('./outfits').outfitItems()).filter(([, i]) => i.outfit)
+    .map(([id, i]) => ({ id, name: i.name, emoji: i.emoji })).sort((a, b) => b.name.length - a.name.length);
+  const rest = after.slice(0, 100).replace(/^ \**/, '');
+  const piece = pieces.find(p => p.emoji === emoji && rest.startsWith(p.name));
+  return piece && custom.get(piece.id);
+}
+
 // Limites do Discord: o emoji personalizado ocupa bem mais caracteres, então a troca para quando o texto encheria
 const LIMITS = { content: 2000, textDisplays: 4000, title: 256, description: 4096, name: 256, value: 1024 };
 
 function skinText(text, budget) {
-  return text.split(CODE).map((part, i) => (i % 2 ? part : part.replace(EMOJI, match => {
-    const e = custom.get(keyOf(match));
+  return text.split(CODE).map((part, i) => (i % 2 ? part : part.replace(EMOJI, (match, at) => {
+    const e = pieceIcon(match, part.slice(at + match.length)) ?? custom.get(keyOf(match));
     if (!e) return match;
     const markup = `<:${e.name}:${e.id}>`;
     const cost = markup.length - match.length;
