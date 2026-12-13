@@ -720,8 +720,8 @@ function drawNumber(ctx, L, p) {
 }
 
 // Imagem 1: o mapa com os jogadores. Retorna um Buffer JPEG.
-// Magia que muda o cenário (`mapArt`, ex: Mundo do Glamour): vale enquanto alguém vivo estiver com ela ativa
-const SCENERIES = ['mundo_do_glamour'];
+// Magia que muda o cenário (`mapArt`: Mundo do Glamour, Unopening Red Room): vale enquanto alguém vivo estiver com ela ativa
+const SCENERIES = ['mundo_do_glamour', 'unopening_red_room'];
 const sceneryOf = battle => SCENERIES.find(id => battle.players.some(p => p.hp > 0 && hasActive(p, id)));
 
 // Magias de área que ficam desenhadas no mapa (`areaArt`, ex: a Grande Árvore Mistilteinn) enquanto ativas: o alcance
@@ -816,9 +816,10 @@ async function renderMapImage(battle, { aim = null } = {}) {
     }
     for (const cell of aim?.cells ?? []) {
       const o = cellOrigin(L, cell);
-      ctx.fillStyle = 'rgba(214,24,40,0.5)';
+      const onRed = scenery === 'unopening_red_room'; // no cubo vermelho a mira vira branca, senão some no chão
+      ctx.fillStyle = onRed ? 'rgba(255,255,255,0.45)' : 'rgba(214,24,40,0.5)';
       ctx.fillRect(o.x + 1, o.y + 1, L.cellW - 1, L.cellH - 1);
-      ctx.strokeStyle = '#ff4553';
+      ctx.strokeStyle = onRed ? '#ffffff' : '#ff4553';
       ctx.lineWidth = 2;
       ctx.strokeRect(o.x + 2, o.y + 2, L.cellW - 3, L.cellH - 3);
     }
