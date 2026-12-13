@@ -825,14 +825,14 @@ const abilities = {
   // Serpente de quatro cabeças: cada cabeça tem uma chance de aplicar um elemento (fogo, gelo, vento, veneno)
   lindworm_de_quatro_cabecas: {
     id: 'lindworm_de_quatro_cabecas', name: 'Lindworm de Quatro Cabeças', description: 'Pinta uma grande serpente de quatro cabeças, cada uma soltando uma explosão de um elemento diferente. Cada cabeça tem uma chance de deixar o alvo com Queimadura, Lentidão, Sufocamento ou Envenenado.', actionText: 'Lindworm de Quatro Cabeças', gif: 'pintura_lindworm_de_quatro_cabecas.gif', grimoire: 'pintura', magic: true,
-    type: 'attack', range: 4, damage: [12, 17], attribute: 'magiaMaldicao', manaCost: 46, cooldown: 3,
+    type: 'attack', range: 5, damage: [22, 30], attribute: 'magiaMaldicao', manaCost: 65, cooldown: 4,
     applies: [
       { effect: 'queimadura', turns: 2, power: 2, chance: 0.4 }, // cabeça de fogo
       { effect: 'lentidao', turns: 2, chance: 0.4 }, // cabeça de gelo
       { effect: 'sufocamento', turns: 2, chance: 0.4 }, // cabeça de vento
       { effect: 'envenenado', turns: 3, power: 2, chance: 0.4 }, // cabeça de veneno
     ],
-    minLevel: 24, after: 'vouivre_fantasma',
+    minLevel: 34, after: 'vouivre_fantasma',
   },
   // Poço de tinta em forma de mola: prende o alvo (sem se mover e mais fácil de acertar), sem dano
   primavera_da_restricao: {
@@ -848,9 +848,9 @@ const abilities = {
   // Gigante pintado meio saído do chão dá um soco de longe: muito forte e pode atordoar
   gigante_souterrain: {
     id: 'gigante_souterrain', name: 'Braço Forte do Gigante Souterrain', description: 'Pinta um gigante meio saído do chão, que dá um soco no alvo com um punho incrivelmente denso. Alcance longo, dano alto e uma chance de deixar o alvo Atordoado.', actionText: 'Braço Forte do Gigante Souterrain', gif: 'pintura_gigante_souterrain.gif', grimoire: 'pintura', magic: true,
-    type: 'attack', range: 6, damage: [18, 25], attribute: 'magiaRestricao', manaCost: 52, cooldown: 3,
+    type: 'attack', range: 5, damage: [15, 21], attribute: 'magiaRestricao', manaCost: 42, cooldown: 3,
     applies: [{ effect: 'atordoado', turns: 1, chance: 0.25 }],
-    minLevel: 26, after: 'primavera_da_restricao',
+    minLevel: 22, after: 'primavera_da_restricao',
   },
 
   // ---- Grimório da Roseira (ÉPICO) ----
