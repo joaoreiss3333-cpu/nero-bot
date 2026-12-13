@@ -1,8 +1,6 @@
 // Abre uma Caixa de Roupas do inventário: sai uma peça de roupa de personagem, sorteada pela raridade (outfits.js).
-const fs = require('fs');
-const path = require('path');
-const { SlashCommandBuilder, AttachmentBuilder, MediaGalleryBuilder, MediaGalleryItemBuilder } = require('discord.js');
-const { box, view, fail } = require('../src/combat/ui');
+const { SlashCommandBuilder } = require('discord.js');
+const { box, viewWithArt, fail } = require('../src/combat/ui');
 const { getProfile, save } = require('../src/combat/profiles');
 const { getItem, addItem, hasItem, RARITIES } = require('../src/combat/items');
 const { BOX_ID, OUTFITS, rollBox } = require('../src/combat/outfits');
@@ -33,12 +31,6 @@ module.exports = {
       `-# Peça da ${OUTFITS[piece.outfit].name}. Vista com /equipar.${left ? ` Ainda tem ${left} caixa(s).` : ''}`,
     ], ACCENT[piece.rarity]);
 
-    const art = path.join(__dirname, '..', 'assets', 'roupas', `${piece.id}.png`);
-    const files = [];
-    if (fs.existsSync(art)) {
-      files.push(new AttachmentBuilder(art, { name: `${piece.id}.png` }));
-      container.addMediaGalleryComponents(new MediaGalleryBuilder().addItems(new MediaGalleryItemBuilder().setURL(`attachment://${piece.id}.png`)));
-    }
-    return interaction.reply({ ...view(container), files });
+    return interaction.reply(viewWithArt(container, piece));
   },
 };

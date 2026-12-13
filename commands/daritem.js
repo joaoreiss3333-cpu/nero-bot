@@ -1,6 +1,6 @@
 // Staff: dá (ou tira, com quantidade negativa) itens de um jogador. Para testes e recompensas de eventos.
 const { SlashCommandBuilder, PermissionFlagsBits } = require('discord.js');
-const { say, fail } = require('../src/combat/ui');
+const { box, view, viewWithArt, fail } = require('../src/combat/ui');
 const { getProfile, save } = require('../src/combat/profiles');
 const { ITEMS, CATEGORIES, RARITIES, getItem, addItem, ownerOf } = require('../src/combat/items');
 
@@ -38,6 +38,8 @@ module.exports = {
     const before = profile.inventory[item.id] ?? 0;
     const after = addItem(profile, item.id, qty);
     save();
-    return interaction.reply({ ...say(`${item.emoji} ${user}: **${item.name}** ${before} → **${after}**.`), allowedMentions: { users: [] } });
+    const container = box(`${item.emoji} ${user}: **${item.name}** ${before} → **${after}**.`);
+    // Quem ganha uma roupa vê o desenho dela, como no /abrir
+    return interaction.reply({ ...(after > before ? viewWithArt(container, item) : view(container)), allowedMentions: { users: [] } });
   },
 };
