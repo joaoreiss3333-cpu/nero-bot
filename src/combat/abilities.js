@@ -268,11 +268,11 @@ const abilities = {
     type: 'bonus', attribute: 'magiaRestricao', usesAttack: true, manaCost: 40, cooldown: 4, targetRange: 5, teleport: 'enemy', destRange: 5,
     minLevel: 16, after: 'fallen_angel_gate',
   },
-  // Domina a mana do lançador: anula a magia e ainda drena a mana dele (a defesa mais forte do Espaço, mas só contra magia)
+  // Domina a mana do lançador: anula a magia e ainda drena a mana dele. É a magia mais forte do Espaço (topo da árvore), só contra magia
   spatial_mana_domination: {
     id: 'spatial_mana_domination', name: 'Spatial Mana Domination', description: 'Reação contra magia: domina a mana de quem lançou, anula o feitiço e ainda drena a mana dele.', actionText: 'Spatial Mana Domination', gif: 'espaco_spatial_mana_domination.gif', grimoire: 'espaco',
-    type: 'reaction', kind: 'capture', attribute: 'magiaDefesa', onlyVsMagic: true, drainMana: 25, manaCost: 40, emoji: '⬛',
-    minLevel: 30, after: 'fallen_angel_gate_reflexo',
+    type: 'reaction', kind: 'capture', attribute: 'magiaDefesa', onlyVsMagic: true, drainMana: 50, manaCost: 60, cooldown: 3, emoji: '⬛',
+    minLevel: 42, after: 'fallen_angel_gate_reflexo',
   },
   // Leva o alvo para um cubo vermelho: 4 turnos sem se mover e mais difícil de esquivar
   unopening_red_room: {
