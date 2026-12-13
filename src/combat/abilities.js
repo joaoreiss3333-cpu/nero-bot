@@ -706,7 +706,7 @@ const abilities = {
   // Sangue moldado em armas e criaturas. Os golpes de sangue fazem o alvo sangrar, e a Marionete só controla
   // quem está com Sangramento. A Foice rouba vida (`lifesteal`), a Besta protege quem a usa (muita água a dissolve), o Rebanho
   // invoca feras soltas e o Casulo cura o aliado mais ferido. Escala de atributo da raridade (1,4x).
-  // Árvore: Foice -> { Andaime -> Marionete }, { Besta Vermelha -> Rebanho }, { Casulo de Sangue }.
+  // Árvore: Foice -> { Marionete -> Andaime }, { Rebanho -> Besta Vermelha }, { Casulo de Sangue }.
   // Foice gigante de sangue: corpo a corpo, forte, rouba vida e faz o alvo sangrar
   foice_de_sangue_vital: {
     id: 'foice_de_sangue_vital', name: 'Foice de Sangue Vital', description: 'Molda uma grande quantidade de sangue numa foice gigante empunhada com a mão. Golpe corpo a corpo forte que drena parte do dano em vida e faz o alvo sangrar.', actionText: 'Foice de Sangue Vital', gif: 'sangue_foice_de_sangue_vital.gif', grimoire: 'sangue', magic: true,
@@ -721,14 +721,18 @@ const abilities = {
   },
   // Sangue cobre o chão e crucifixos prendem os inimigos ao redor (sem dano): imóveis, sem esquiva e sangrando
   andaime_de_sangue_fresco: {
-    id: 'andaime_de_sangue_fresco', name: 'Andaime de Sangue Fresco', description: 'Libera uma grande quantidade de sangue que cobre o chão, e crucifixos surgem prendendo pelos pulsos e pelo estômago quem estiver por perto. Os inimigos ao redor ficam Imobilizados (sem se mover nem esquivar) e sangrando.', actionText: 'Andaime de Sangue Fresco', gif: 'sangue_andaime_de_sangue_fresco.gif', grimoire: 'sangue', magic: true,
-    type: 'bonus', attribute: 'magiaRestricao', usesAttack: true, manaCost: 45, cooldown: 5, area: { radius: 3 },
+    id: 'andaime_de_sangue_fresco', name: 'Andaime de Sangue Fresco', description: 'Libera uma grande quantidade de sangue que cobre o chão, e crucifixos surgem prendendo pelos pulsos e pelo estômago quem estiver por perto. Os inimigos ao redor levam dano alto e ficam Imobilizados (sem se mover nem esquivar) e sangrando.', actionText: 'Andaime de Sangue Fresco', gif: 'sangue_andaime_de_sangue_fresco.gif', grimoire: 'sangue', magic: true,
+    type: 'bonus', attribute: 'magiaRestricao', usesAttack: true, manaCost: 70, cooldown: 5, area: { radius: 4 }, damage: [20, 27],
     applies: [{ effect: 'imobilizado', turns: 2, to: 'enemy' }, { effect: 'sangramento', turns: 3, stacks: 1, power: 1, to: 'enemy' }],
-    minLevel: 14, after: 'foice_de_sangue_vital',
-    // Rank II: o sangue se espalha mais e os crucifixos prendem por mais tempo
-    ranks: [
-      { minLevel: 26, area: { radius: 4 }, applies: [{ effect: 'imobilizado', turns: 3, to: 'enemy' }, { effect: 'sangramento', turns: 4, stacks: 1, power: 1, to: 'enemy' }] },
-    ],
+    minLevel: 42, after: 'fluxo_sanguineo_da_marionete',
+    use(battle, user) {
+      const lines = [`✝️ O sangue de ${user.name} cobriu o chão e os crucifixos se ergueram.`];
+      for (const foe of foesInArea(battle, user, this.area.radius)) {
+        lines.push(`🩸 ${foe.name} foi cravado num crucifixo (**${hitWithMagic(this, user, foe)}** de dano).`, ...fx.onHit(foe));
+      }
+      lines.push(...hitSummonsInArea(this, battle, user, this.area.radius));
+      return lines.join(NL);
+    },
   },
   // Controla quem está sangrando pelo próprio sangue: leva o alvo para onde quiser (use `direcao` e `casas`),
   // ele fica Paralisado e sangra forte
@@ -738,7 +742,7 @@ const abilities = {
     requiresTargetEffect: 'sangramento',
     applies: [{ effect: 'paralisado', turns: 2, to: 'enemy' }, { effect: 'sangramento', turns: 2, stacks: 1, power: 3, to: 'enemy' }],
     teleportText: (me, foe) => `🪢 ${me.name} controlou o sangue de ${foe.name} e o arrastou como uma marionete.`,
-    minLevel: 18, after: 'andaime_de_sangue_fresco',
+    minLevel: 18, after: 'foice_de_sangue_vital',
     canUse(battle, user, foe) {
       return fx.hasEffect(foe, 'sangramento') ? null : `${foe.name} não está sangrando: faça-o sangrar antes (por exemplo, com uma magia de sangue).`;
     },
@@ -748,10 +752,10 @@ const abilities = {
     id: 'besta_vermelha', name: 'Besta Vermelha', description: 'Molda o sangue numa grande criatura sem olhos, presa a você por fios de sangue. Suas garras dilaceram defesas (ignora o Bloqueio) e fazem o alvo sangrar, e o sangue denso protege você, que recebe menos dano por alguns turnos; muita água a dissolve.', actionText: 'Besta Vermelha', gif: 'sangue_besta_vermelha.gif', grimoire: 'sangue', magic: true,
     type: 'attack', range: 2, damage: [16, 23], attribute: 'magiaMaldicao', manaCost: 50, cooldown: 3, ignoreBlock: true,
     applies: [{ effect: 'sangramento', turns: 3, stacks: 1, power: 1 }], active: { emoji: '👹', turns: 2, mods: { damageResist: 0.3 }, endsOnElement: 'agua' },
-    minLevel: 22, after: 'foice_de_sangue_vital',
+    minLevel: 32, after: 'rebanho_de_feras_vermelhas',
     // Rank II: garras mais fortes e a besta protege por mais tempo
     ranks: [
-      { minLevel: 34, damage: [21, 29], active: { emoji: '👹', turns: 3, mods: { damageResist: 0.3 }, endsOnElement: 'agua' } },
+      { minLevel: 40, damage: [21, 29], active: { emoji: '👹', turns: 3, mods: { damageResist: 0.3 }, endsOnElement: 'agua' } },
     ],
   },
   // Várias feras de sangue menores e soltas: aparecem no mapa e atacam sozinhas no fim do seu turno
@@ -762,7 +766,7 @@ const abilities = {
       count: 3, hp: 18, damage: [3, 5], share: 0.25, label: 'Fera Vermelha', icon: 'fera_vermelha.png',
       text: (owner, n, hp) => `👹 ${owner.name} moldou ${n} Fera(s) Vermelha(s) de sangue, com ${hp} de vida cada. Elas atacam sozinhas até serem destruídas.`,
     },
-    minLevel: 30, after: 'besta_vermelha',
+    minLevel: 22, after: 'foice_de_sangue_vital',
   },
   // Veias de sangue envolvem o aliado mais ferido por perto (ou você): curam, quebram as maldições (debuffs) e o fortalecem
   casulo_de_sangue: {
