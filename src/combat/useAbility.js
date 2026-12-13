@@ -1,6 +1,7 @@
 // O que acontece quando o jogador escolhe uma ação nos menus do painel. Se a magia precisar de mais alguma coisa
-// (alvo, direção, casas, qual magia copiar), o bot pergunta numa mensagem que só o jogador vê; depois usa a ação.
-const { ActionRowBuilder, StringSelectMenuBuilder } = require('discord.js');
+// (mira, direção, casas, qual magia copiar), o bot pergunta numa mensagem que só o jogador vê; depois usa a ação.
+// Golpes no inimigo passam pela mira (aim.js): o jogador não escolhe o alvo, e sim as casas.
+const { ActionRowBuilder, StringSelectMenuBuilder, MessageFlags } = require('discord.js');
 const {
   lineageHit, getBattle, currentPlayer, enemiesOf, needsTarget, findPlayer, abilitiesOf, abilityOf, hpCostOf, planBonus, applyBonus,
   boostMovement, enemySummons, summonDistance, abilityCost, resourceLabel, spend, siphon, startActions,
@@ -9,6 +10,8 @@ const { canReach, getMods, applyAbilityEffects, applyAbilityActive, removeActive
 const { panelPayload, asEdit } = require('./render');
 const { playAction } = require('./actions');
 const { blocker } = require('./actionMenu');
+const { needsAim, cellsFor, hitsIn, canConfirm, startCursor, moveCursor } = require('./aim');
+const { aimPayload, aimClosed } = require('./aimView');
 const { getProfile, save } = require('./profiles');
 const { usesLeft, spendUse } = require('./equipment');
 const { distance } = require('./grid');
@@ -27,7 +30,7 @@ const answer = (interaction, content, components = []) => (interaction.customId.
 
 // Redesenha o painel com o mesmo texto, para o menu voltar a ficar sem nada escolhido
 const resetPanel = async (interaction, battle) => {
-  if (interaction.customId.startsWith('ab:')) return;
+  if (!interaction.customId.startsWith('bt:')) return;
   await battle.message.edit(asEdit(await panelPayload(battle, battle.lastText)));
 };
 
@@ -43,7 +46,7 @@ async function ask(interaction, battle, name, content, options) {
   return resetPanel(interaction, battle);
 }
 
-// Quem pode ser alvo desta habilidade: jogadores (`p:<id>`) e, para ataques, invocações inimigas (`s:<id>`)
+// Magias em aliados (Pólen Mágico, Captura de Fumaça) não têm mira: o jogador escolhe a pessoa (`p:<id>`)
 function targetsFor(battle, me, ability) {
   const allies = () => battle.players.filter(p => p !== me && p.team === me.team && p.hp > 0 && canReach(me, p));
   const person = p => ({
@@ -53,13 +56,7 @@ function targetsFor(battle, me, ability) {
   });
   if (ability.allyRange !== undefined) return [me, ...allies()].map(person); // em você ou num aliado
   // `targetsAllies` (Captura de Fumaça): o alvo também pode ser um aliado
-  const people = [...enemiesOf(battle, me), ...(ability.targetsAllies ? allies() : [])].map(person);
-  const summons = ability.type === 'attack' ? enemySummons(battle, me).map(s => ({
-    value: `s:${s.id}`,
-    label: `${s.name} (invocação)`.slice(0, 100),
-    description: `Vida ${s.hp}/${s.maxHp} · a ${summonDistance(s, me.pos)} casa(s)`,
-  })) : [];
-  return [...people, ...summons];
+  return [...enemiesOf(battle, me), ...(ability.targetsAllies ? allies() : [])].map(person);
 }
 
 // Confere a ação escolhida, pergunta o que ainda falta e, com tudo respondido, usa
@@ -73,13 +70,20 @@ async function advance(interaction, battle, me) {
   if (ability.consumes && !usesLeft(getProfile(me.id), ability.item)) return stop(interaction, battle, `Você não tem mais **${ability.name}**.`);
   if (ability.type === 'attack' && battle.turn.attacked) return stop(interaction, battle, 'Você já usou sua ação de ataque neste turno.');
 
-  if (!picks.target && (ability.allyRange !== undefined || needsTarget(ability))) {
+  // Golpe no inimigo: antes de usar, o jogador mira e confirma
+  if (needsAim(ability) && !picks.cells) {
+    battle.turn.choice.cursor = startCursor(battle, me, ability);
+    await interaction.followUp(await aimPayload(battle, me, ability));
+    return resetPanel(interaction, battle);
+  }
+
+  if (!needsAim(ability) && !picks.target && (ability.allyRange !== undefined || needsTarget(ability))) {
     const targets = targetsFor(battle, me, ability);
     if (!targets.length) return stop(interaction, battle, 'Os inimigos estão presos num **Duelo da Corrente de Almas**: você não consegue alcançá-los.');
     if (targets.length > 1) return ask(interaction, battle, 'target', `**${ability.name}**: em quem?`, targets);
     picks.target = targets[0].value;
   }
-  const foe = picks.target?.startsWith('p:') ? findPlayer(battle, picks.target.slice(2)) : null;
+  const foe = picks.target ? findPlayer(battle, picks.target.slice(2)) : null;
 
   if (ability.copyable && !picks.copy) {
     const spells = ability.copyable(me, foe);
@@ -112,54 +116,31 @@ async function use(interaction, battle, me, ability, foe) {
   const cost = abilityCost(me, ability);
   const channel = battle.message.channel;
 
-  // Atacar uma invocação inimiga: ela não reage e o golpe sai da vida dela no fim do turno
-  if (picks.target?.startsWith('s:')) {
-    const summon = enemySummons(battle, me).find(s => s.id === picks.target.slice(2));
-    if (!summon) return stop(interaction, battle, 'Essa invocação não está mais no mapa.');
-    const dist = summonDistance(summon, me.pos);
-    if (dist > Math.min(ability.range, mods.visionCap)) {
-      if (dist <= ability.range) return stop(interaction, battle, 'A **Escuridão** limita sua visão: você não enxerga o alvo a essa distância.');
-      return stop(interaction, battle, `Alvo fora de alcance: **${ability.name}** alcança ${ability.range} casa (sem diagonal).`);
-    }
-    startActions(battle); // agir fecha o movimento
-    battle.turn.attacked = true;
-    battle.turn.queuedAttack = ability;
-    battle.turn.queuedTargetId = `summon:${summon.id}`;
-    battle.turn.choice = null;
-    if (ability.cooldown) me.cooldowns[ability.id] = ability.cooldown;
-    spend(me, ability);
-    if (ability.consumesActive) removeActive(me, ability.consumesActive);
-    await answer(interaction, `✅ **${ability.name}** preparado em ${summon.name} (-${cost} ${resourceLabel(ability)}). O golpe acontece quando você encerrar o turno.`);
-    await playAction(channel, me.name, ability, { block: false });
-    return battle.message.edit(asEdit(await panelPayload(battle, `👊 ${me.name} preparou **${ability.name}** contra ${summon.name} (-${cost} ${resourceLabel(ability)}). O golpe acontece ao fim do turno.`)));
-  }
-
   // O alvo escolhido ainda precisa estar de pé
-  if (picks.target && (!foe || foe.hp <= 0 || (foe !== me && !canReach(me, foe)))) return stop(interaction, battle, 'Esse alvo não está mais ao seu alcance. Escolha a ação de novo.');
+  if (picks.target && ability.type !== 'attack' && (!foe || foe.hp <= 0 || (foe !== me && !canReach(me, foe)))) return stop(interaction, battle, 'Esse alvo não está mais ao seu alcance. Escolha a ação de novo.');
   if (ability.allyRange !== undefined && foe !== me && distance(me.pos, foe.pos) > ability.allyRange) {
     return stop(interaction, battle, `Aliado fora de alcance: **${ability.name}** alcança ${ability.allyRange} casas (sem diagonal).`);
   }
 
   if (ability.type === 'attack') {
-    if (distance(me.pos, foe.pos) > Math.min(ability.range, mods.visionCap)) {
-      if (distance(me.pos, foe.pos) <= ability.range) return stop(interaction, battle, 'A **Escuridão** limita sua visão: você não enxerga o alvo a essa distância.');
-      return stop(interaction, battle, `Alvo fora de alcance: **${ability.name}** alcança ${ability.range} casa (sem diagonal).`);
-    }
-    // O ataque só é resolvido quando o atacante encerra o turno (aí o defensor reage)
-    startActions(battle);
+    const hits = hitsIn(battle, me, picks.cells);
+    if (!hits.foes.length && !hits.summons.length) return stop(interaction, battle, 'Ninguém está mais na área mirada. Escolha a ação de novo.');
+    // O ataque só é resolvido quando o atacante encerra o turno (aí cada um que estiver nas casas reage)
+    startActions(battle); // agir fecha o movimento
     battle.turn.attacked = true;
     battle.turn.queuedAttack = ability;
-    battle.turn.queuedTargetId = foe.id;
+    battle.turn.aim = { cells: picks.cells, cursor: picks.cursor };
     battle.turn.choice = null;
     if (ability.cooldown) me.cooldowns[ability.id] = ability.cooldown;
     const lifeCost = hpCostOf(me, ability); // Apocalypra Astrauza: a magia consome também parte da vida
     spend(me, ability);
     if (ability.consumesActive) removeActive(me, ability.consumesActive); // a Lua Negra é gasta no golpe
     const lifeText = lifeCost ? ` e ❤️ ${lifeCost} de vida` : '';
-    await answer(interaction, `✅ **${ability.name}** preparado em ${foe.name} (-${cost} ${resourceLabel(ability)}${lifeText}). O dano e a reação do oponente acontecem quando você encerrar o turno.`);
+    const names = [...hits.foes, ...hits.summons].map(t => t.name).join(', ');
+    await answer(interaction, `✅ **${ability.name}** preparado em ${names} (-${cost} ${resourceLabel(ability)}${lifeText}). O dano e as reações acontecem quando você encerrar o turno.`);
     // O GIF do golpe aparece na hora (como na ação bônus); o dano e a reação ficam para o fim do turno
     await playAction(channel, me.name, ability, { block: false });
-    return battle.message.edit(asEdit(await panelPayload(battle, `👊 ${me.name} preparou **${ability.name}** contra ${foe.name} (-${cost} ${resourceLabel(ability)}${lifeText}). O golpe acontece ao fim do turno.${ability.hpCostText ? `\n${ability.hpCostText(me)}` : ''}`)));
+    return battle.message.edit(asEdit(await panelPayload(battle, `👊 ${me.name} preparou **${ability.name}** contra ${names} (-${cost} ${resourceLabel(ability)}${lifeText}). O golpe acontece ao fim do turno.${ability.hpCostText ? `\n${ability.hpCostText(me)}` : ''}`)));
   }
 
   // bonus (as ofensivas, com `usesAttack`, agem na hora igual, mas gastam a ação de ataque no lugar da bônus)
@@ -168,11 +149,13 @@ async function use(interaction, battle, me, ability, foe) {
   if (battle.turn[slot]) return stop(interaction, battle, onEnemy ? 'Você já usou sua ação de ataque neste turno.' : 'Você já usou sua ação bônus neste turno.');
   // Alcance e teleporte são conferidos antes de gastar mana ou a ação
   const dir = picks.dir === 'near' ? null : picks.dir ?? null;
-  const plan = planBonus(battle, me, ability, dir, picks.steps ? Number(picks.steps) : null, foe);
+  // área no alvo (Rede de Fios): o alcance vale para a casa mirada
+  const aimed = ability.area?.atTarget && picks.cursor ? { pos: picks.cursor } : foe;
+  const plan = planBonus(battle, me, ability, dir, picks.steps ? Number(picks.steps) : null, aimed);
   if (plan.error) return stop(interaction, battle, plan.error);
   // Ação bônus em área (`area`): atinge todos os inimigos dentro do raio, a partir de quem usou
   // (`area.atTarget`, ex: Rede de Fios: o raio é em volta do alvo, que precisa estar no alcance `targetRange`)
-  const center = ability.area?.atTarget ? foe.pos : me.pos;
+  const center = ability.area?.atTarget ? picks.cursor ?? foe.pos : me.pos;
   const inArea = ability.area ? enemiesOf(battle, me).filter(e => distance(center, e.pos) <= ability.area.radius) : null;
   // Magias de área com dano também valem só contra invocações inimigas dentro da área
   const summonsInArea = ability.area && ability.damage ? enemySummons(battle, me).filter(s => summonDistance(s, center) <= ability.area.radius) : [];
@@ -218,11 +201,38 @@ async function use(interaction, battle, me, ability, foe) {
   return battle.message.edit(asEdit(await panelPayload(battle, text)));
 }
 
-// Menus do painel (`bt:atk`, `bt:bonus`) e das perguntas (`ab:<escolha>:<pergunta>`)
+// Botões da janela da mira (`am:<escolha>:<seta, ok ou no>`)
+async function handleAim(interaction, battle, me, id, action) {
+  const choice = battle.turn.choice;
+  if (choice?.id !== id || choice.picks.cells) return interaction.update(aimClosed('Essa mira não vale mais. Escolha a ação de novo no painel.'));
+  if (action === 'no') {
+    battle.turn.choice = null;
+    return interaction.update(aimClosed('✖️ Mira cancelada.'));
+  }
+  const ability = abilityOf(me, choice.abilityId);
+  if (action !== 'ok') {
+    choice.cursor = moveCursor(battle, me, ability, choice.cursor, action) ?? choice.cursor;
+    await interaction.deferUpdate(); // desenhar o mapa pode passar de 3s
+    const payload = await aimPayload(battle, me, ability);
+    return interaction.editReply({ ...payload, flags: MessageFlags.IsComponentsV2, attachments: [] });
+  }
+  const cells = cellsFor(battle, me, ability, choice.cursor);
+  const hits = hitsIn(battle, me, cells);
+  if (!canConfirm(battle, me, ability, choice.cursor, hits)) return interaction.reply({ content: 'Não há ninguém nessa mira.', ephemeral: true });
+  choice.picks.cells = cells; // a partir daqui a mira está travada (clique duplo não usa duas vezes)
+  choice.picks.cursor = choice.cursor;
+  // Magias que agem numa pessoa só (ex: teleportar o inimigo) pegam quem está na casa mirada
+  const main = hits.foes.find(e => distance(e.pos, choice.cursor) === 0) ?? hits.foes[0];
+  if (main && ability.type !== 'attack' && !(ability.area && !ability.area.atTarget)) choice.picks.target = `p:${main.id}`;
+  await interaction.update(aimClosed(`🎯 Mira de **${ability.name}** confirmada.`));
+  return advance(interaction, battle, me);
+}
+
+// Menus do painel (`bt:atk`, `bt:bonus`), das perguntas (`ab:<escolha>:<pergunta>`) e botões da mira (`am:`)
 async function handleActionMenu(interaction) {
   const [prefix, arg, name] = interaction.customId.split(':');
   const fromPanel = prefix === 'bt';
-  const fail = content => (fromPanel ? interaction.reply({ content, ephemeral: true }) : interaction.update({ content, components: [] }));
+  const fail = content => (prefix === 'ab' ? interaction.update({ content, components: [] }) : interaction.reply({ content, ephemeral: true }));
 
   const battle = getBattle(interaction.channelId);
   if (!battle || (fromPanel && battle.message?.id !== interaction.message.id)) return fail('Este painel não está mais ativo.');
@@ -233,8 +243,10 @@ async function handleActionMenu(interaction) {
   if (currentPlayer(battle).id !== me.id) return fail('Não é o seu turno.');
   if (battle.dungeon) require('../dungeon/run').awake(battle);
 
+  if (prefix === 'am') return handleAim(interaction, battle, me, arg, name);
   if (fromPanel) {
     await interaction.deferUpdate(); // desenhar o painel pode passar de 3s
+    if (interaction.values[0] === 'menu') return; // a própria linha do título do menu
     battle.turn.choice = { id: interaction.id, abilityId: interaction.values[0], picks: {} };
   } else {
     if (battle.turn.choice?.id !== arg) return fail('Essa escolha não vale mais. Escolha a ação de novo no painel.');

@@ -4,6 +4,7 @@ const path = require('path');
 const { Client, Collection, Events, GatewayIntentBits } = require('discord.js');
 const { handleComponent } = require('./src/combat/components');
 const { registerEffectIcons } = require('./src/combat/effectIcons');
+const { registerAbilityIcons } = require('./src/combat/abilityIcons');
 const { installEmojiSkin, registerEmojis } = require('./src/combat/emojiSkin');
 const { trackRpMessage } = require('./src/rpActivity');
 
@@ -21,7 +22,9 @@ client.once(Events.ClientReady, c => {
   registerEffectIcons(c)
     .catch(err => console.error('Ícones dos efeitos indisponíveis (usando emojis comuns):', err.message))
     .then(() => registerEmojis(c))
-    .catch(err => console.error('Emojis desenhados indisponíveis (usando emojis comuns):', err.message));
+    .catch(err => console.error('Emojis desenhados indisponíveis (usando emojis comuns):', err.message))
+    .then(() => registerAbilityIcons(c))
+    .catch(err => console.error('Ícones das magias indisponíveis:', err.message));
 });
 
 client.on(Events.InteractionCreate, async interaction => {

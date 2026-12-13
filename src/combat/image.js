@@ -719,7 +719,8 @@ function drawNumber(ctx, L, p) {
 }
 
 // Imagem 1: o mapa com os jogadores. Retorna um Buffer JPEG.
-async function renderMapImage(battle) {
+// `aim` ({ cells, cursor }): a janela da mira, com as casas do golpe em vermelho
+async function renderMapImage(battle, { aim = null } = {}) {
   const L = layoutOf(battle);
   const canvas = createCanvas(px(L.mapW), px(L.mapH));
   const ctx = canvas.getContext('2d');
@@ -732,7 +733,7 @@ async function renderMapImage(battle) {
 
   if (battle.phase === 'combat') {
     const cur = currentPlayer(battle);
-    if (!battle.over && !battle.pending) {
+    if (!battle.over && !battle.pending && !aim) {
       // Realça as casas para onde as setas levam
       ctx.fillStyle = 'rgba(255,255,255,0.22)';
       for (const dir of Object.keys(DIRECTIONS)) {
@@ -759,6 +760,20 @@ async function renderMapImage(battle) {
           ctx.setLineDash([]);
         }
       }
+    }
+    for (const cell of aim?.cells ?? []) {
+      const o = cellOrigin(L, cell);
+      ctx.fillStyle = 'rgba(214,24,40,0.5)';
+      ctx.fillRect(o.x + 1, o.y + 1, L.cellW - 1, L.cellH - 1);
+      ctx.strokeStyle = '#ff4553';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(o.x + 2, o.y + 2, L.cellW - 3, L.cellH - 3);
+    }
+    if (aim?.cursor) { // a casa mirada
+      const o = cellOrigin(L, aim.cursor);
+      ctx.strokeStyle = '#ffd34d';
+      ctx.lineWidth = 4;
+      ctx.strokeRect(o.x + 3, o.y + 3, L.cellW - 5, L.cellH - 5);
     }
     for (const s of battle.summons ?? []) {
       const owner = battle.players.find(p => p.id === s.ownerId);

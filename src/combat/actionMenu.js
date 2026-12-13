@@ -4,6 +4,8 @@ const { ActionRowBuilder, StringSelectMenuBuilder } = require('discord.js');
 const { currentPlayer, abilitiesOf, abilityCost, resourceLabel, resourceOf, canAfford, hpCostOf } = require('./battle');
 const { getMods, hasActive } = require('./effects');
 const { getAbility } = require('./abilities');
+const { getItem } = require('./items');
+const { abilityEmoji, menuEmoji } = require('./abilityIcons');
 
 // Ofensiva: ataques e magias que agem no inimigo (`usesAttack`). O resto das ações bônus é suporte.
 const isOffensive = a => a.type === 'attack' || !!a.usesAttack;
@@ -47,20 +49,23 @@ function describe(me, ability) {
   return parts.join(' · ').slice(0, 100);
 }
 
-function menu(battle, me, { kind, title, emoji, list, used }) {
+// Ícone da opção: o desenho da magia; golpes sem desenho usam o emoji do item ou um soco
+const iconOf = a => abilityEmoji(a.id) ?? (a.item && getItem(a.item)?.emoji) ?? a.emoji ?? (a.magic ? '✨' : '👊');
+
+function menu(battle, me, { kind, title, icon, emoji, list, used }) {
   // `menuSeq` muda o id a cada painel: assim o menu volta a ficar sem nada escolhido
   const select = new StringSelectMenuBuilder().setCustomId(`bt:${kind}:${battle.menuSeq}`);
   const off = used || !list.length || !!getMods(me).noAct;
-  if (off) {
-    const why = used ? 'já usada neste turno' : list.length ? 'você não pode agir' : 'nenhuma disponível';
-    select.setPlaceholder(`${title} (${why})`).setDisabled(true).addOptions({ label: title, value: 'nada' });
-  } else {
-    select.setPlaceholder(`${emoji} ${title}`).addOptions(list.slice(0, 25).map(a => ({
-      label: `${me.copied?.[a.id] && !me.abilities.includes(a.id) ? '📋 ' : ''}${a.name}${a.rank > 1 ? ` (rank ${a.rank})` : ''}${lockMark(battle, me, a)}`.slice(0, 100),
-      description: describe(me, a),
-      value: a.id,
-    })));
-  }
+  const why = used ? 'já usada neste turno' : list.length ? 'você não pode agir' : 'nenhuma disponível';
+  // A primeira linha fica marcada: é assim que o menu fechado mostra o ícone desenhado dele
+  const header = { label: off ? `${title} (${why})` : title, value: 'menu', emoji: menuEmoji(icon) ?? emoji, default: true };
+  const options = off ? [] : list.slice(0, 24).map(a => ({
+    label: `${me.copied?.[a.id] && !me.abilities.includes(a.id) ? '📋 ' : ''}${a.name}${a.rank > 1 ? ` (rank ${a.rank})` : ''}${lockMark(battle, me, a)}`.slice(0, 100),
+    description: describe(me, a),
+    value: a.id,
+    emoji: iconOf(a),
+  }));
+  select.setDisabled(off).addOptions(header, ...options);
   return new ActionRowBuilder().addComponents(select);
 }
 
@@ -70,8 +75,8 @@ function menuRows(battle) {
   battle.menuSeq = (battle.menuSeq ?? 0) + 1;
   const all = [...abilitiesOf(me, 'attack'), ...abilitiesOf(me, 'bonus')];
   return [
-    menu(battle, me, { kind: 'atk', title: 'Ação Ofensiva', emoji: '⚔️', list: all.filter(isOffensive), used: battle.turn.attacked }),
-    menu(battle, me, { kind: 'bonus', title: 'Ação Bônus', emoji: '✨', list: all.filter(a => !isOffensive(a)), used: battle.turn.bonusUsed }),
+    menu(battle, me, { kind: 'atk', title: 'Ação Ofensiva', icon: 'ofensiva', emoji: '⚔️', list: all.filter(isOffensive), used: battle.turn.attacked }),
+    menu(battle, me, { kind: 'bonus', title: 'Ação Bônus', icon: 'bonus', emoji: '✨', list: all.filter(a => !isOffensive(a)), used: battle.turn.bonusUsed }),
   ];
 }
 

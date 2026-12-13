@@ -1,13 +1,14 @@
 const {
   getBattle, endBattle, currentPlayer, findPlayer, abilitiesOf, abilityOf, ownedIds, winnerTeam, victoryText, collectFallen,
   movePlayer, resolveAttack, nextTurn, reactionBlock, abilityCost, resourceLabel, resourceOf, summonDistance, hitSummon,
-  guardOptions, decoyFor, recoverBlocker, recoverResources,
+  guardOptions, decoyFor, recoverBlocker, recoverResources, footprint,
 } = require('./battle');
 const { getMods, emojiOf } = require('./effects');
 const { canReach } = require('./effects');
 const { panelPayload, asEdit } = require('./render');
 const { playAction } = require('./actions');
 const { formatCoord, distance } = require('./grid');
+const { hitsIn, shapeOf } = require('./aim');
 const { ACTION_TIMEOUT_MS } = require('./config');
 
 const ephemeral = (interaction, content) => interaction.reply({ content, ephemeral: true });
@@ -75,13 +76,95 @@ async function finishAttack(battle, reaction, guardian = null) {
   battle.pending = null;
   const result = resolveAttack(attacker, defender, attack, reaction, battle, guardian);
   const fallen = collectFallen(battle);
-  return passTurn(battle, [result.log, ...fallen].join('\n'));
+  const log = [result.log, ...fallen].join('\n');
+  // Golpe em área: o próximo atingido reage; o resultado deste fica no painel congelado
+  if (battle.volley?.queue.length && winnerTeam(battle) === null) {
+    await battle.message.edit(asEdit(await panelPayload(battle, log, { frozen: true })));
+    return nextInVolley(battle, '');
+  }
+  battle.volley = null;
+  return passTurn(battle, log);
+}
+
+// O golpe como cada atingido o recebe. Na explosão, só a casa mirada leva o golpe inteiro; em volta vale a parte
+// do respingo (`splash`). O que o golpe faz em quem ataca acontece uma vez só, no primeiro.
+function strikeFor(attack, aim, target, first) {
+  const shape = shapeOf(attack).kind;
+  const cells = target.pos && !target.ownerId ? [target.pos] : footprint(target);
+  const outer = shape === 'burst' && !!attack.splash && !cells.some(c => distance(c, aim.cursor) === 0);
+  const strike = { ...attack, splash: undefined, spread: shape !== 'single', share: outer ? attack.splash.share : 1 };
+  const others = (attack.applies ?? []).filter(e => e.to !== 'self');
+  if (outer) {
+    Object.assign(strike, { applies: attack.splashApplies ? others : [], push: undefined, displace: undefined, detonate: undefined, charge: undefined });
+  } else if (!first) Object.assign(strike, { applies: others, charge: undefined });
+  return strike;
+}
+
+// Passa para o próximo atingido pelo golpe em área. Quem não pode reagir leva na hora.
+async function nextInVolley(battle, text) {
+  const volley = battle.volley;
+  const me = findPlayer(battle, volley.attackerId);
+  const lines = text ? [text] : [];
+  while (volley.queue.length && winnerTeam(battle) === null) {
+    const defender = findPlayer(battle, volley.queue.shift());
+    if (!defender || defender.hp <= 0) continue;
+    const attack = strikeFor(volley.attack, volley.aim, defender, volley.first);
+    volley.first = false;
+    // Iscas do defensor ou do time dele (Meus Belos Clones, Bonecos de Fios): o golpe pode acertar um clone, sem reação
+    const decoy = decoyFor(battle, defender);
+    if (decoy) {
+      lines.push(`${decoy.emoji ?? '🎭'} ${me.name} foi enganado: **${attack.name}** acertou ${decoy.name} em vez de ${defender.name}!\n${hitSummon(battle, me, decoy, attack)}`);
+      continue;
+    }
+    const guards = guardOptions(battle, defender, attack).length;
+    // Criaturas da masmorra não reagem; e quem não consegue usar nenhuma reação também leva direto
+    if (!guards && ((battle.dungeon && defender.npc) || abilitiesOf(defender, 'reaction').every(a => reactionBlock(defender, a, attack)))) {
+      lines.push(resolveAttack(me, defender, attack, null, battle).log, ...collectFallen(battle));
+      continue;
+    }
+    if (lines.length) await battle.message.edit(asEdit(await panelPayload(battle, lines.join('\n'), { frozen: true })));
+    battle.pending = { attack, attackerId: me.id, defenderId: defender.id, timer: null, animating: true };
+    battle.message = await battle.message.channel.send(await panelPayload(
+      battle,
+      `👊 ${me.name} atacou com **${attack.name}**! ${defender.name}, escolha sua reação (${ACTION_TIMEOUT_MS / 1000}s).`,
+    ));
+    battle.pending.animating = false;
+    battle.pending.timer = setTimeout(() => {
+      if (battle.pending && !battle.pending.animating) finishAttack(battle, null).catch(console.error);
+    }, ACTION_TIMEOUT_MS);
+    return;
+  }
+  battle.volley = null;
+  return passTurn(battle, lines.join('\n'));
+}
+
+// Fim do turno com um golpe mirado: acerta quem estiver nas casas vermelhas agora
+async function endAimed(battle, me, interaction, attack, aim) {
+  await interaction.deferUpdate();
+  // Cegueira: o ataque pode errar por completo
+  if (Math.random() < getMods(me).missChance) {
+    return passTurn(battle, `${emojiOf('cegueira')} ${me.name} encerrou o turno, mas a **Cegueira** fez **${attack.name}** errar o alvo.`);
+  }
+  const hits = hitsIn(battle, me, aim.cells);
+  if (!hits.foes.length && !hits.summons.length) {
+    return passTurn(battle, `⏭️ ${me.name} encerrou o turno. Não sobrou ninguém na área de **${attack.name}**.`);
+  }
+  const names = [...hits.foes, ...hits.summons].map(t => t.name).join(', ');
+  const lines = [`⏭️ ${me.name} encerrou o turno e atacou ${names} com **${attack.name}**!`];
+  // Invocações não reagem: o golpe sai direto
+  for (const summon of hits.summons) lines.push(hitSummon(battle, me, summon, strikeFor(attack, aim, summon, false)));
+  // Quem está na casa mirada é o primeiro (é nele que valem os efeitos do golpe em quem ataca)
+  const queue = hits.foes.sort((a, b) => distance(a.pos, aim.cursor) - distance(b.pos, aim.cursor)).map(f => f.id);
+  battle.volley = { attack, aim, attackerId: me.id, queue, first: true };
+  return nextInVolley(battle, lines.join('\n'));
 }
 
 // Encerra o turno de `me`. Se houver ataque preparado, ele é resolvido agora (o GIF do golpe já
 // apareceu quando a habilidade foi escolhida): aparece o painel com as opções de reação do alvo.
 async function endTurn(battle, me, interaction) {
   const attack = battle.turn.queuedAttack;
+  if (attack && battle.turn.aim) return endAimed(battle, me, interaction, attack, battle.turn.aim);
+  // Daqui para baixo: criaturas controladas pelo bot, que atacam um alvo sem mirar
   // Golpe preparado numa invocação: ela não reage, então o golpe é resolvido direto
   if (attack && String(battle.turn.queuedTargetId).startsWith('summon:')) {
     const summon = (battle.summons ?? []).find(s => `summon:${s.id}` === battle.turn.queuedTargetId);

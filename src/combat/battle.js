@@ -419,6 +419,7 @@ function hitSummon(battle, attacker, summon, attack) {
   let raw = attackDamage(attacker, attack) + fx.getMods(attacker).damageBonus;
   const crit = Math.random() < C.CRIT_CHANCE_BASE + fx.getMods(attacker).critChance;
   if (crit) raw *= C.CRIT_MULTIPLIER;
+  raw *= attack.share ?? 1;
   const damage = summonTakes(summon, raw);
   const center = footprint(summon).sort((a, b) => distance(a, attacker.pos) - distance(b, attacker.pos))[0];
   summon.hp = Math.max(0, summon.hp - damage);
@@ -699,6 +700,7 @@ function resolveAttack(attacker, defender, attack, reaction, battle, guardian = 
   const momentum = Math.min(attack.momentumCap ?? Infinity, moved * (attack.momentum ?? 0));
   raw += momentum;
   raw = Math.round(raw * lineage.targetMult(attacker, defender)); // Kira, Swing
+  raw = Math.round(raw * (attack.share ?? 1)); // na explosão, quem está fora da casa mirada leva só uma parte
   const crit = Math.random() < C.CRIT_CHANCE_BASE + fx.getMods(attacker).critChance;
   if (crit) raw *= C.CRIT_MULTIPLIER;
   const vuln = fx.vulnerability(defender, attack.element);
@@ -780,7 +782,7 @@ function resolveAttack(attacker, defender, attack, reaction, battle, guardian = 
       // `magicBonus` (Materialização de Defesa): o objeto imaginado é feito sob medida contra a magia que vem
       const physical = reaction.physicalBonus && !attack.magic ? reaction.physicalBonus : reaction.magicBonus && attack.magic ? reaction.magicBonus : 1;
       // `weakVsSplash` (Parede Armada do Castelo de Aço): o muro só cobre uma direção, então golpes que se espalham (`splash`) passam pelos lados
-      const spread = reaction.weakVsSplash && attack.splash ? reaction.weakVsSplash : 1;
+      const spread = reaction.weakVsSplash && (attack.splash || attack.spread) ? reaction.weakVsSplash : 1;
       // `pierceBlock` (Dança das Belas Lâminas de Cerejeira): parte do golpe passa pelas brechas e a defesa segura menos
       // `ignoresPierce` (Ninho do Dragão do Mar): nada passa pelas brechas dessa defesa
       const gaps = reaction.ignoresPierce ? 1 : 1 - (attack.pierceBlock ?? 0);
