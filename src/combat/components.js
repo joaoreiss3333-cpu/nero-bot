@@ -10,6 +10,7 @@ async function handleComponent(interaction) {
   if (id.startsWith('ch:')) return handleChallenge(interaction);
   if (id.startsWith('pt:')) return handlePartyInvite(interaction);
   if (id.startsWith('fc:')) return handleFicha(interaction);
+  if (id.startsWith('fr:')) return require('../ficha').handleReview(interaction); // avaliação da staff
   if (id.startsWith('pl:')) return handlePlacement(interaction);
   if (id.startsWith('rs:')) return require('../../commands/resetar').handleReset(interaction); // confirmação do /resetar
   if (id.startsWith('sp:')) return require('./spinConfirm').handleSpinButton(interaction); // aviso antes dos spins

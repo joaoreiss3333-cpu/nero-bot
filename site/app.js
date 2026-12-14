@@ -139,7 +139,7 @@ async function pageGuide(current) {
   const sections = [
     ['comecar', 'Começando', `
       <ol>
-        <li>Crie sua ficha com <code>/ficha</code> no canal de criação de fichas.</li>
+        <li>Crie sua ficha com <code>/ficha</code> no canal de criação de fichas. No fim, a sua linhagem e o seu traço são sorteados e a ficha vai para a staff. Os outros comandos liberam quando ela for aprovada.</li>
         <li>Veja seu personagem com <code>/perfil</code> (ou aqui no site, em <a href="#/perfil">Perfil</a>).</li>
         <li>Distribua seus pontos de atributo com <code>/distribuir</code>.</li>
         <li>No nível 3, vá à <b>Torre dos Grimórios</b> e use <code>/cerimonia</code> para receber o seu grimório e o seu trevo (só uma vez).</li>
@@ -205,7 +205,7 @@ async function pageGuide(current) {
         ${g.rarities.map(r => `<tr><td><span class="tag rar-${r.id}">${esc(r.name)}</span></td><td>${esc(r.chance)}</td><td>${g.raritiesScale[r.id]}×</td></tr>`).join('')}</table>
       <p style="margin-top:1em"><a href="#/grimorios">Ver todos os grimórios →</a></p>`],
     ['linhagens', 'Linhagens', `
-      <p>A linhagem é o sangue do seu mago. Você descobre a sua com <code>/linhagem</code> (precisa da ficha), <b>uma única vez</b>;
+      <p>A linhagem é o sangue do seu mago. Ela é sorteada na criação da ficha, <b>uma única vez</b> (quem criou a ficha antes disso usa <code>/linhagem</code>);
          depois disso, só com um spin de linhagem (<code>/spinlinhagem</code>). Ela dá três coisas:</p>
       <ul>
         <li><b>Atributos</b>: uma % a mais em dois atributos, calculada sobre os pontos que você colocou neles. Vale com qualquer grimório, contam para aprender magias e passam do limite.</li>
@@ -221,8 +221,8 @@ async function pageGuide(current) {
       <h3 style="margin-top:1.4em">Todas as linhagens</h3>
       ${lineageList(lineageTiers)}`],
     ['tracos', 'Traços', `
-      <p>O traço é uma qualidade do seu mago, que soma com a linhagem. Você descobre o seu com <code>/traco</code> (precisa da ficha),
-         <b>uma única vez</b>; depois disso, só com um spin de traço (<code>/spintraco</code>). Os bônus de atributo são em % sobre os pontos que você colocou: atributo
+      <p>O traço é uma qualidade do seu mago, que soma com a linhagem. Ele é sorteado na criação da ficha,
+         <b>uma única vez</b> (quem criou a ficha antes disso usa <code>/traco</code>); depois disso, só com um spin de traço (<code>/spintraco</code>). Os bônus de atributo são em % sobre os pontos que você colocou: atributo
          com 0 pontos continua em 0.</p>
       ${traitList(traitTiers)}`],
     ['mundo', 'Mundo aberto', (() => { const w = g.world; const drops = loc => loc.drops.map(d => `${emojiImg(d.emoji)} ${esc(d.name)} <small class="muted">(${d.chance}%)</small>`).join(', ');

@@ -42,6 +42,10 @@ module.exports = {
           avatarUrl: profile.portraitUrl ?? u.displayAvatarURL({ extension: 'png', size: 256 }), // portraitUrl é o caminho do arquivo salvo
         };
       };
+      // Todos os que vão lutar precisam da ficha aprovada (quem chamou já foi conferido)
+      const semFicha = [opponent.id, ...(foeParty?.members ?? []), ...(myParty?.members ?? [])].find(id => !getProfile(id).name);
+      if (semFicha) return fail(interaction, `<@${semFicha}> ainda não tem a ficha aprovada.`);
+
       // Cada lado luta com a party inteira (o líder primeiro); sem party, luta sozinho
       const sideOf = async (user, party) => {
         const ids = party ? [user.id, ...party.members.filter(id => id !== user.id)] : [user.id];

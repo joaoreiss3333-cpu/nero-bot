@@ -74,6 +74,7 @@ function joinBlocker(dungeon, interaction) {
   const userId = interaction.user.id;
   if (!allowed(interaction)) return 'As masmorras ainda estão em teste: só a staff pode explorar por enquanto.';
   const profile = getProfile(userId);
+  if (!profile.name) return 'Só quem tem a ficha aprovada explora masmorras. Use `/ficha`.';
   if (profile.level < dungeon.minLevel) return `**${dungeon.name}** exige o nível **${dungeon.minLevel}** (você está no ${profile.level}).`;
   if (R.usedToday(profile)) return 'Você já explorou uma masmorra hoje. Volte amanhã (o dia vira à meia-noite, horário de Brasília).';
   if (runOf(userId)) return 'Você já está numa expedição.';

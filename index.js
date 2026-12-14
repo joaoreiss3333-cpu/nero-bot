@@ -7,6 +7,7 @@ const { registerEffectIcons } = require('./src/combat/effectIcons');
 const { registerAbilityIcons } = require('./src/combat/abilityIcons');
 const { installEmojiSkin, registerEmojis } = require('./src/combat/emojiSkin');
 const { trackRpMessage } = require('./src/rpActivity');
+const { fichaBlocker } = require('./src/fichaGate');
 
 const client = new Client({ intents: [GatewayIntentBits.Guilds, GatewayIntentBits.GuildMessages] });
 client.commands = new Collection();
@@ -40,8 +41,11 @@ client.on(Events.InteractionCreate, async interaction => {
   const isComponent = interaction.isButton() || interaction.isModalSubmit() || interaction.isStringSelectMenu();
   if (!command && !isComponent) return;
   try {
-    if (command) await command.execute(interaction);
-    else await handleComponent(interaction);
+    if (command) {
+      const blocked = fichaBlocker(command, interaction); // sem ficha aprovada, só /ficha
+      if (blocked) await interaction.reply({ content: blocked, ephemeral: true });
+      else await command.execute(interaction);
+    } else await handleComponent(interaction);
   } catch (err) {
     console.error(err);
     const msg = { content: 'Ocorreu um erro ao executar o comando.', ephemeral: true };

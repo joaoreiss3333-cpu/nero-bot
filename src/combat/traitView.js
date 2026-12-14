@@ -49,4 +49,4 @@ async function revealTrait(interaction, t, { intro, headline, extra = [] }) {
   }
 }
 
-module.exports = { showTrait, revealTrait };
+module.exports = { traitText, showTrait, revealTrait };
