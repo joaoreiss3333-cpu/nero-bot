@@ -2,7 +2,7 @@
 const {
   SlashCommandBuilder, AttachmentBuilder, MessageFlags, MediaGalleryBuilder, MediaGalleryItemBuilder,
 } = require('discord.js');
-const { box, view, say, fail } = require('../src/combat/ui');
+const { box, view, fail } = require('../src/combat/ui');
 const { getProfile, save } = require('../src/combat/profiles');
 const { getItem, addItem, hasItem, RARITIES } = require('../src/combat/items');
 const { OUTFITS } = require('../src/combat/outfits');
@@ -21,25 +21,25 @@ module.exports = {
   data: new SlashCommandBuilder()
     .setName('abrir')
     .setDescription('Abre uma Caixa de Roupas do seu inventário')
-    .addStringOption(o => o.setName('caixa').setDescription('Qual caixa (o rank)')
-      .addChoices(...Object.keys(BOXES).map(key => ({ name: boxName(key), value: key })))),
+    .addStringOption(o => o.setName('caixa').setDescription('Qual caixa (o rank)').setRequired(true).setAutocomplete(true)),
+
+  // Os cinco ranks, com quantas caixas de cada o jogador tem
+  async autocomplete(interaction) {
+    const inventory = getProfile(interaction.user.id).inventory ?? {};
+    const typed = interaction.options.getFocused().toLowerCase();
+    return interaction.respond(Object.keys(BOXES)
+      .map(key => ({ name: `🎁 ${boxName(key)} (você tem ${inventory[BOXES[key].id] ?? 0})`, value: key }))
+      .filter(c => c.name.toLowerCase().includes(typed)));
+  },
 
   async execute(interaction) {
     const userId = interaction.user.id;
     if (opening.has(userId)) return interaction.reply(fail('⏳ Espere o baú anterior terminar de abrir.'));
     const profile = getProfile(userId);
-    const owned = Object.keys(BOXES).filter(key => hasItem(profile, BOXES[key].id));
-    const key = interaction.options.getString('caixa') ?? (owned.length === 1 ? owned[0] : null);
-
-    if (!owned.length) return interaction.reply(fail('Você não tem nenhuma 🎁 **Caixa de Roupas**. Fabrique uma com `/criar`.'));
-    if (!key) {
-      return interaction.reply(say([
-        '## 🎁 Qual caixa você quer abrir?\nUse `/abrir` escolhendo a caixa.',
-        owned.map(k => `🎁 **${boxName(k)}** ×${profile.inventory[BOXES[k].id]}\n-# ${chancesText(k)}`).join('\n'),
-      ], { ephemeral: true }));
-    }
+    const key = interaction.options.getString('caixa');
     const caixa = BOXES[key];
-    if (!hasItem(profile, caixa.id)) return interaction.reply(fail(`Você não tem nenhuma 🎁 **${boxName(key)}**.`));
+    if (!caixa) return interaction.reply(fail('Escolha uma caixa da lista.'));
+    if (!hasItem(profile, caixa.id)) return interaction.reply(fail(`Você não tem nenhuma 🎁 **${boxName(key)}**. Fabrique com \`/criar\`.\n-# ${chancesText(key)}`));
 
     // Sorteia, entrega e salva antes da animação (um segundo clique já encontra o inventário atualizado)
     const pieces = rollBox(key).map(getItem);
