@@ -97,8 +97,8 @@ const ITEMS = {
   frasco: { name: 'Frasco', emoji: '🫗', category: 'material', rarity: 'comum', value: 4, description: 'Frasco de barro para poções.' },
   // Só das masmorras: nas Ruínas Esquecidas, o Osso Antigo sai dos baús e cada chefe solta o seu material
   osso_antigo: { name: 'Osso Antigo', emoji: '🦴', category: 'material', rarity: 'incomum', value: 10, description: 'Ossos carregados de magia velha. Sai dos baús das Ruínas Esquecidas.' },
-  seda_aranha: { name: 'Seda da Aranha Rainha', emoji: '🕸️', category: 'material', rarity: 'raro', value: 60, description: 'Fio resistente como aço. Só a Aranha Rainha, chefe das Ruínas, solta.' },
-  tinta_sombria: { name: 'Tinta Sombria', emoji: '🖋️', category: 'material', rarity: 'raro', value: 60, description: 'Tinta de um grimório sem trevo. Só o Necromante, chefe das Ruínas, solta.' },
+  seda_aranha: { name: 'Seda da Aranha Rainha', emoji: '🕸️', category: 'material', rarity: 'raro', value: 60, description: 'Fio resistente como aço. Só a Aranha Rainha e os chefes de Diamond, nas Ruínas, soltam.' },
+  tinta_sombria: { name: 'Tinta Sombria', emoji: '🖋️', category: 'material', rarity: 'raro', value: 60, description: 'Tinta negra de um grimório tocado por um demônio. Só os chefes de Spade, nas Ruínas, soltam.' },
   coracao_colosso: { name: 'Coração do Colosso', emoji: '🫀', category: 'material', rarity: 'raro', value: 60, description: 'A pedra que movia o gigante. Só o Colosso, chefe das Ruínas, solta.' },
   // Componentes: fabricados com os materiais de cima
   cristal_lapidado: { name: 'Cristal Lapidado', emoji: '💠', category: 'material', rarity: 'raro', value: 110, description: 'Cristais Arcanos refinados com poeira de mana.' },

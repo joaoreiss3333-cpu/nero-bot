@@ -283,13 +283,24 @@ function drawMirrorClone(ctx, L, summon, owner, index) {
 
 // Barra de vida embaixo da invocação (verde, amarela ou vermelha conforme o que sobrou), da largura das casas dela,
 // com a vida atual escrita por cima
-function drawSummonHp(ctx, L, summon) {
+// Barrinha azul fina no pé da casa: a mana dos humanos da masmorra
+function drawNpcMana(ctx, L, p) {
+  const w = L.cellW * 0.86, h = Math.max(5, L.cellH * 0.09);
+  const x = p.pos.col * L.cellW + (L.cellW - w) / 2, y = (p.pos.row + 1) * L.cellH - h - 1;
+  ctx.fillStyle = 'rgba(0,0,0,0.75)';
+  ctx.fillRect(x - 1, y - 1, w + 2, h + 2);
+  ctx.fillStyle = '#3f8cff';
+  ctx.fillRect(x, y, w * Math.max(0, p.mana / p.maxMana), h);
+}
+
+// `lift`: sobe a barra para caber a de mana embaixo
+function drawSummonHp(ctx, L, summon, lift = 0) {
   if (!summon.maxHp) return;
   const n = summon.size ?? 1;
   const w = L.cellW * n * (n > 1 ? 0.6 : 0.86);
   const h = Math.max(11, L.cellH * 0.2);
   const x = summon.pos.col * L.cellW + (L.cellW * n - w) / 2;
-  const y = (summon.pos.row + n) * L.cellH - h - 2;
+  const y = (summon.pos.row + n) * L.cellH - h - 2 - lift;
   const frac = Math.max(0, summon.hp / summon.maxHp);
   ctx.save();
   ctx.fillStyle = 'rgba(0,0,0,0.7)';
@@ -719,6 +730,50 @@ function drawNumber(ctx, L, p) {
   inkText(ctx, number, x, y + 1, { size: Math.round(r * 1.5), width: 0, align: 'center' });
 }
 
+// Símbolo de uma armadilha mágica que já disparou (dungeon/traps.js): o círculo mágico do anime (anel duplo com runas,
+// um quadrado inscrito e selos pequenos entre os dois), em branco, com o brilho na cor do elemento
+function drawTrap(ctx, L, trap) {
+  const { color } = require('../dungeon/traps').TRAPS[trap.type];
+  const { x, y } = cellCenter(L, trap);
+  const r = Math.min(L.cellW, L.cellH) * 0.56; // passa um pouco da casa, para os detalhes aparecerem
+  const TAU = Math.PI * 2;
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+
+  const glow = ctx.createRadialGradient(0, 0, 0, 0, 0, r * 1.25);
+  glow.addColorStop(0, color + '55'); glow.addColorStop(0.75, color + 'aa'); glow.addColorStop(1, color + '00');
+  ctx.fillStyle = glow;
+  ctx.beginPath(); ctx.arc(0, 0, r * 1.25, 0, TAU); ctx.fill();
+
+  const at = (angle, d) => [Math.cos(angle) * d, Math.sin(angle) * d];
+  const circle = (cx, cy, radius) => { ctx.moveTo(cx + radius, cy); ctx.arc(cx, cy, radius, 0, TAU); };
+  const shape = () => {
+    ctx.beginPath();
+    circle(0, 0, r);
+    circle(0, 0, r * 0.76);
+    // runas na faixa entre os anéis: cada uma é um risquinho diferente
+    for (let i = 0; i < 20; i++) {
+      const angle = (i / 20) * TAU, step = TAU / 70;
+      ctx.moveTo(...at(angle - step, r * 0.83)); ctx.lineTo(...at(angle, r * 0.93));
+      if (i % 3) ctx.lineTo(...at(angle + step, r * (i % 2 ? 0.83 : 0.9)));
+      if (i % 4 === 0) { ctx.moveTo(...at(angle - step, r * 0.9)); ctx.lineTo(...at(angle + step, r * 0.9)); }
+    }
+    // quadrado inscrito, um pouco inclinado
+    const corners = [0, 1, 2, 3].map(i => -1.35 + (i * TAU) / 4);
+    corners.forEach((c, i) => ctx[i ? 'lineTo' : 'moveTo'](...at(c, r * 0.76)));
+    ctx.closePath();
+    // um selo em cada meia-lua entre o quadrado e o anel, e o círculo do meio
+    for (const c of corners) circle(...at(c + TAU / 8, r * 0.645), r * 0.085);
+    circle(0, 0, r * 0.3);
+  };
+  ctx.shadowColor = color; ctx.shadowBlur = 10;
+  ctx.strokeStyle = color; ctx.lineWidth = 3.6; shape(); ctx.stroke();
+  ctx.shadowBlur = 4;
+  ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.3; shape(); ctx.stroke();
+  ctx.restore();
+}
+
 // Imagem 1: o mapa com os jogadores. Retorna um Buffer JPEG.
 // Magia que muda o cenário (`mapArt`: Mundo do Glamour, Unopening Red Room): vale enquanto alguém vivo estiver com ela ativa
 const SCENERIES = ['mundo_do_glamour', 'unopening_red_room'];
@@ -829,6 +884,7 @@ async function renderMapImage(battle, { aim = null } = {}) {
       ctx.lineWidth = 4;
       ctx.strokeRect(o.x + 3, o.y + 3, L.cellW - 5, L.cellH - 5);
     }
+    for (const trap of battle.traps ?? []) if (trap.sprung) drawTrap(ctx, L, trap); // por baixo das peças
     for (const s of battle.summons ?? []) {
       const owner = battle.players.find(p => p.id === s.ownerId);
       drawSummon(ctx, L, s, owner, owner?.team ?? 0, s.icon ? await loadSummonIcon(s.icon) : null);
@@ -837,7 +893,11 @@ async function renderMapImage(battle, { aim = null } = {}) {
     // A cor do anel é a do time (azul/vermelho); quem caiu sai do mapa
     for (const p of battle.players.filter(q => q.hp > 0)) {
       drawToken(ctx, L, p, p.team, !battle.over && p === cur);
-      if (p.npc) { drawSummonHp(ctx, L, p); drawNumber(ctx, L, p); }
+      if (p.npc) {
+        drawSummonHp(ctx, L, p, p.maxMana > 0 ? Math.max(5, L.cellH * 0.09) + 2 : 0);
+        if (p.maxMana > 0) drawNpcMana(ctx, L, p);
+        drawNumber(ctx, L, p);
+      }
     }
   }
 

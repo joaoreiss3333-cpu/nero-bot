@@ -254,9 +254,9 @@ async function pageGuide(current) {
          <b>materiais de masmorra</b>, que viram <b>componentes</b> (Cristal Lapidado, Núcleo Arcano); e só então o item final.</p>
       <p><b>Caixas de Roupas:</b> fabrique uma caixa (rank D, C, B, A ou S) com <code>/criar</code> e abra com <code>/abrir</code>: saem 3 peças de roupa avulsas.
          Quanto maior o rank, maior a chance de peça rara; a S só solta peças épicas, lendárias e míticas.</p>
-      <p><b>Chefes:</b> nas Ruínas Esquecidas, cada chefe solta um material só dele, um para cada explorador: a Aranha Rainha a
-         <b>Seda</b>, o Necromante a <b>Tinta Sombria</b> e o Colosso o <b>Coração do Colosso</b>. Quem caiu na expedição tem só
-         metade da chance.</p>
+      <p><b>Chefes:</b> nas Ruínas Esquecidas, cada chefe solta um material só dele, um para cada explorador: a Aranha Rainha e os chefes de Diamond
+         soltam <b>Seda</b>, os chefes de Spade a <b>Tinta Sombria</b> e o Colosso o <b>Coração do Colosso</b>. Quem caiu na expedição tem só
+         metade da chance. Nas lutas há magias de armadilha escondidas no chão, e alguns baús são monstros.</p>
       <p><b>Linha da magia:</b> Varinha → Varinha com Broche → Cajado Mágico → Cajado Arcano → Cajado Celestial. Cada um é
          ingrediente do próximo, e o novo já entra equipado. Os materiais marcados como <b>masmorras futuras</b> ainda não caem em lugar nenhum.</p>
       <table><tr><th>Raridade</th><th>Inteligência mínima</th></tr>

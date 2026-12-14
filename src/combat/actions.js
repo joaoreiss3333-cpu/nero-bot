@@ -54,7 +54,8 @@ async function announceAction(channel, userName, ability) {
 //         false -> retorna na hora e o aviso some sozinho depois.
 async function playAction(channel, userName, ability, { block = true } = {}) {
   const { message } = await announceAction(channel, userName, ability);
-  const wait = ability.gifDurationMs ?? config.ACTION_GIF_WAIT_MS;
+  // sem GIF não há o que assistir: só o tempo de ler
+  const wait = ability.gifDurationMs ?? (gifFor(ability) ? config.ACTION_GIF_WAIT_MS : config.ACTION_TEXT_WAIT_MS);
   if (!message || wait <= 0) return;
 
   const remove = () => message.delete().catch(() => {});

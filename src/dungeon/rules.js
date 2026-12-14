@@ -3,6 +3,9 @@ const C = require('../combat/config');
 const { getItem, addItem, RARITIES } = require('../combat/items');
 const { addXp, xpToNext, maxHp } = require('../combat/progression');
 const { chanceRound } = require('../combat/effects');
+const { getGrimoire } = require('../combat/grimoires');
+const { maxMana } = require('../combat/progression');
+const { spellsFor } = require('./spells');
 
 const D = C.DUNGEON;
 
@@ -32,7 +35,8 @@ function doorsFor(dungeon, stage) {
   const hints = {};
   return chosen.map(type => {
     hints[type] ??= shuffle(dungeon.hints[type]);
-    return { type, hint: hints[type].pop() };
+    const hint = hints[type].pop();
+    return { type, hint, art: dungeon.hints[type].indexOf(hint) };
   });
 }
 
@@ -40,7 +44,7 @@ function doorsFor(dungeon, stage) {
 const normalCount = group => (group <= 2 ? group + 1 : group); // 1 -> 2, 2 -> 3, 3 -> 3, 4 -> 4
 
 // Uma criatura pronta para o motor de batalha. `level`: nível da masmorra; `group`: quantos exploram.
-function buildEnemy(dungeon, enemyId, { level, group, suffix = '', index = 0 }) {
+function buildEnemy(dungeon, enemyId, { level, group, suffix = '', index = 0, grimoire }) {
   const def = dungeon.enemies[enemyId];
   const base = D.ENEMY[def.kind];
   const H = maxHp(level);
@@ -60,6 +64,13 @@ function buildEnemy(dungeon, enemyId, { level, group, suffix = '', index = 0 }) 
       applies: applies?.map(e => (e.effect === 'envenenado' || e.effect === 'sangramento' ? { ...e, power: dot } : e)),
     };
   });
+  // Humanos: magias de um grimório do servidor, com o custo de mana dos jogadores e o dano da criatura
+  const book = def.grimoires ? grimoire ?? pick(def.grimoires) : null;
+  if (book) {
+    spellsFor(book, def.kind).forEach((spell, i) => {
+      custom[spell.id] = { ...spell, damage: range((1 + 0.15 * i) * (spell.splash ? 0.85 : 1)) };
+    });
+  }
   if (def.summons) {
     const s = def.summons;
     const id = `dg_${enemyId}_reforco`;
@@ -76,12 +87,13 @@ function buildEnemy(dungeon, enemyId, { level, group, suffix = '', index = 0 }) 
   const attrs = { destreza: Math.round(level * (def.speed ?? 0.5)) };
   return {
     id: `npc:${enemyId}:${index}`,
-    name: suffix ? `${def.name} ${suffix}` : def.name,
+    name: [def.name, book && `(${getGrimoire(book).name})`, suffix].filter(Boolean).join(' '),
+    grimoireId: book,
     npc: true,
     avatarUrl: require('path').join(__dirname, '..', '..', 'assets', 'dungeons', dungeon.id, `${enemyId}.png`),
     abilities: Object.keys(custom),
     custom,
-    stats: { level, attrs, maxHp: hp, maxMana: 0, maxEnergy: 0, speed: C.BASE_SPEED + attrs.destreza, lineage: null, grimoire: null, clovers: undefined },
+    stats: { level, attrs, maxHp: hp, maxMana: book ? Math.round(maxMana(level) * D.NPC_MANA[def.kind]) : 0, maxEnergy: 0, speed: C.BASE_SPEED + attrs.destreza, lineage: null, grimoire: null, clovers: undefined },
   };
 }
 
@@ -89,22 +101,32 @@ function buildEnemy(dungeon, enemyId, { level, group, suffix = '', index = 0 }) 
 function buildEnemies(dungeon, ids, opts) {
   const total = ids.reduce((m, id) => ({ ...m, [id]: (m[id] ?? 0) + 1 }), {});
   const seen = {};
+  const books = {}; // os do mesmo tipo numa luta usam o mesmo grimório
   return ids.map((id, index) => {
+    if (dungeon.enemies[id].grimoires) books[id] ??= pick(dungeon.enemies[id].grimoires);
     seen[id] = (seen[id] ?? 0) + 1;
-    return buildEnemy(dungeon, id, { ...opts, index, suffix: total[id] > 1 ? String(seen[id]) : '' });
+    return buildEnemy(dungeon, id, { ...opts, index, grimoire: books[id], suffix: total[id] > 1 ? String(seen[id]) : '' });
   });
+}
+
+// Todos os inimigos comuns de um lado; sem nenhum (guardiões), valem os comuns de qualquer lado
+function commonsOf(dungeon, side) {
+  const all = Object.keys(dungeon.enemies).filter(id => dungeon.enemies[id].kind === 'combate');
+  const same = all.filter(id => dungeon.enemies[id].side === side);
+  return same.length ? same : all;
 }
 
 // Os inimigos de uma luta. `type`: 'combate' (fight = um item de dungeon.fights), 'elite', 'mimico' ou 'boss' (enemyId)
 function encounter(dungeon, type, { fight, enemyId, level, group }) {
   let ids;
   if (type === 'combate') {
-    ids = Array.from({ length: normalCount(group) }, (_, i) => fight.enemies[i % fight.enemies.length]);
+    const list = fight.side ? shuffle(commonsOf(dungeon, fight.side)) : fight.enemies;
+    ids = Array.from({ length: normalCount(group) }, (_, i) => list[i % list.length]);
   } else if (type === 'mimico') {
     ids = ['mimico'];
   } else {
-    // elite e chefe: em grupo, vêm acompanhados
-    const helpers = shuffle(dungeon.fights.flatMap(f => f.enemies));
+    // elite e chefe: em grupo, vêm acompanhados de gente do mesmo lado (`side`)
+    const helpers = shuffle(commonsOf(dungeon, dungeon.enemies[enemyId].side));
     ids = [enemyId, ...helpers.slice(0, Math.max(0, group - 1))];
   }
   return buildEnemies(dungeon, ids, { level, group });
@@ -116,6 +138,14 @@ const fleeChance = (points, level, boss) => {
   const chance = Math.min(F.max, F.base + (F.max - F.base) * (points / (points + 3 * level)));
   return boss ? chance * F.boss : chance;
 };
+
+// Leitura de intenção (baú, pessoa suspeita): a chance de acertar vai de 50% (puro palpite) a 95% e sobe a cada ponto
+const readChance = (points, level) => 0.5 + 0.45 * (points / (points + 3 * level));
+// O que o explorador ACHA que é verdade (pode errar)
+const reading = (truth, points, level) => (Math.random() < readChance(points, level) ? truth : !truth);
+
+// Chance de saltar para fora de uma armadilha a tempo: sobe a cada ponto de Destreza
+const trapDodge = (points, level) => D.TRAP_DODGE.base + D.TRAP_DODGE.dexterity * (points / (points + 3 * level));
 
 // Chance de um teste de atributo: sobe a cada ponto, rendendo cada vez menos
 const testChance = (points, level) => Math.min(0.95, 0.35 + 0.6 * (points / (points + 3 * level)));
@@ -159,5 +189,5 @@ function giveRewards(profile, { weight, bag, fell }) {
 }
 
 module.exports = {
-  rand, pick, shuffle, today, usedToday, levelFor, doorsFor, buildEnemy, encounter, testChance, fleeChance, rollLoot, lootText, levelShare, giveRewards,
+  rand, pick, shuffle, today, usedToday, levelFor, doorsFor, buildEnemy, encounter, testChance, readChance, reading, trapDodge, fleeChance, rollLoot, lootText, levelShare, giveRewards,
 };

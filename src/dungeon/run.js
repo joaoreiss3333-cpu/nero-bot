@@ -14,12 +14,14 @@ const { getMods } = require('../combat/effects');
 const { panelPayload, asEdit } = require('../combat/render');
 const { loadAvatar } = require('../combat/image');
 const { effectiveAttrs } = require('../combat/lineages');
+const { getGrimoire } = require('../combat/grimoires');
 const { ATTRIBUTES, xpToNext } = require('../combat/progression');
 const { passTurn } = require('../combat/panel');
 const { text, say, fail } = require('../combat/ui');
 const { getDungeon } = require('./dungeons');
 const scene = require('./scene');
 const R = require('./rules');
+const { TRAPS, placeTraps, strike } = require('./traps');
 
 const D = C.DUNGEON;
 const MAX_PLAYERS = C.PARTY_MAX_SIZE;
@@ -37,6 +39,9 @@ const dungeonAt = channelId => getDungeon(getSetting('dungeonChannels')?.[channe
 const isStaff = interaction => !!interaction.memberPermissions?.has(PermissionFlagsBits.ManageGuild);
 // Enquanto a staff não liberar (/masmorra acesso), só a staff explora
 const allowed = interaction => getSetting('dungeonOpen') === true || isStaff(interaction);
+
+// Respiro entre as mensagens, para dar tempo de ver a imagem antes da próxima
+const pause = () => new Promise(resolve => setTimeout(resolve, D.PAUSE_MS));
 
 function art(dungeon, name) {
   const file = path.join(ASSETS, dungeon.id, name);
@@ -213,10 +218,11 @@ async function explore(run) {
   const { dungeon, channel } = run;
   await channel.send(card([
     `## ${dungeon.emoji} ${dungeon.name}\n${mentions(run)}\nO grupo desceu as escadas. As criaturas aqui têm nível **${run.level}**.`,
-    '-# Vida, mana e energia continuam de uma sala para outra. Os itens e o XP só são entregues se o chefe cair.',
+    '-# Vida, mana e energia continuam de uma sala para outra. Os itens e o XP só são entregues se o chefe cair.\n-# ⚠️ Há magias de armadilha escondidas no chão: cuidado onde pisa.',
   ].join('\n\n'), { image: art(dungeon, 'capa.jpg') }));
 
   for (let stage = 0; stage < dungeon.stages.length && !run.over; stage++) {
+    await pause();
     const doors = R.doorsFor(dungeon, stage);
     const image = await scene.doorsImage(dungeon, doors).catch(() => null);
     const hints = image ? '' : `\n${doors.map((d, i) => `**Porta ${i + 1}:** ${d.hint}`).join('\n')}`; // sem a imagem, as pistas vão no texto
@@ -229,6 +235,7 @@ async function explore(run) {
     await ROOMS[doors[Number(choice)].type](run);
   }
   if (run.over) return;
+  await pause();
 
   const bossId = R.pick(dungeon.bosses);
   const boss = dungeon.enemies[bossId];
@@ -239,6 +246,7 @@ async function explore(run) {
   });
   if (run.over) return;
   await run.channel.send(card(`## 👑 ${boss.name}\n${boss.intro}`, { image: art(dungeon, `${bossId}.png`) }));
+  await pause();
   if (!(await fight(run, 'boss', { enemyId: bossId, intro: `👑 **${boss.name}** se ergue diante do grupo!` }))) return;
   // O material do chefe: um para cada um, além do baú
   let trophy = '';
@@ -247,6 +255,7 @@ async function explore(run) {
     trophy = `\nDe **${boss.name}**, cada um tirou: ${R.lootText({ [boss.drop]: 1 })}`;
   }
   await reveal(run, 'raro', { title: '🏆 O tesouro da masmorra', text: `Atrás do chefe, o baú que todos queriam.${trophy}`, image: 'bau_chefe.jpg' });
+  await pause();
   return finish(run, 'vitoria');
 }
 
@@ -361,9 +370,9 @@ function best(run, attr) {
 }
 
 // Dano de armadilha/evento: nunca derruba (sobra pelo menos 1 de vida)
-function hurt(run, fraction) {
+function hurt(run, fraction, members = run.members) {
   ensureState(run);
-  return run.members.map(m => {
+  return members.map(m => {
     const s = run.state[m.id];
     const damage = Math.min(s.hp - 1, Math.max(1, Math.round(s.maxHp * fraction)));
     s.hp -= damage;
@@ -403,39 +412,51 @@ const ROOMS = {
   },
 
   async bau(run) {
-    const trapped = Math.random() < 0.3;
+    const trapped = Math.random() < 0.35;
     const fancy = Math.random() < 0.2;
     const image = art(run.dungeon, fancy ? 'bau_enfeitado.jpg' : 'bau_velho.jpg');
     const open = { id: 'abrir', label: 'Abrir o baú', style: ButtonStyle.Success };
     const leave = { id: 'deixar', label: 'Deixar para lá', style: ButtonStyle.Secondary };
-    const intro = `## 🎁 Um baú\n${fancy ? 'Um baú enfeitado, com fechos de prata. Parece valioso.' : 'Um baú velho, coberto de poeira e teias.'}`;
+    const intro = `## 🎁 Um baú\n${fancy ? 'Um baú de ouro pálido, trabalhado. Parece valioso.' : 'Um baú velho, coberto de poeira.'}`;
     let choice = await ask(run, { body: intro + status(run), options: [open, { id: 'examinar', label: 'Examinar (Inteligência)' }, leave], image });
     if (choice === 'examinar') {
       const who = best(run, 'inteligencia');
-      const seen = Math.random() < R.testChance(who.points, run.level);
-      const finding = !seen ? `${who.member.name} não conseguiu descobrir nada.`
-        : trapped ? `${who.member.name} percebeu: **é uma armadilha!**` : `${who.member.name} conferiu tudo: **é seguro.**`;
-      choice = await ask(run, { body: `${intro}\n\n🔮 ${finding}`, options: [open, leave], image });
+      const thinksTrapped = R.reading(trapped, who.points, run.level);
+      const finding = thinksTrapped
+        ? `${who.member.name} acha que **tem algo errado** com esse baú.`
+        : `${who.member.name} acha que o baú **parece seguro**.`;
+      choice = await ask(run, { body: `${intro}\n\n🔮 ${finding}\n-# É só um palpite: quanto mais Inteligência, mais ele acerta.`, options: [open, leave], image });
     }
     if (run.over) return;
     if (choice !== 'abrir') return void (await run.channel.send(say('O grupo deixou o baú para trás.')));
     if (!trapped) return void (await reveal(run, fancy ? 'raro' : 'comum', { title: '🎁 O baú se abriu!', text: 'Dentro, havia isto:', image: 'bau_aberto.jpg' }));
-    if (Math.random() < 0.5) {
-      await run.channel.send(card('## 🦷 É um Mímico!\nO baú abriu uma boca cheia de dentes.', { image: art(run.dungeon, 'mimico.png') }));
-      if (await fight(run, 'mimico', { intro: '🦷 O **Mímico** ataca!' })) {
-        await reveal(run, fancy ? 'raro' : 'comum', { title: '🎁 O que o Mímico guardava', text: 'Dentro dele havia coisas de outros exploradores.', image: 'bau_aberto.jpg' });
+    if (Math.random() < 0.7) {
+      await run.channel.send(card('## 🫀 O baú está vivo!\nA tampa se abre e lá dentro há tripas pulsando e uma fileira de dentes.', { image: art(run.dungeon, 'mimico.png') }));
+      await pause();
+      if (await fight(run, 'mimico', { intro: '🫀 O **Baú Devorador** ataca!' })) {
+        await reveal(run, fancy ? 'raro' : 'comum', { title: '🎁 O que o Devorador guardava', text: 'No meio das tripas havia coisas de outros exploradores.', image: 'bau_aberto.jpg' });
       }
       return;
     }
-    await run.channel.send(card(`## 💥 Armadilha!\nDardos saíram da tampa.\n${hurt(run, 0.2)}`, { image: art(run.dungeon, 'armadilha.jpg') }));
+    // magia de armadilha na tampa: pega o grupo inteiro (só o dano; efeito de turno é coisa de luta)
+    ensureState(run);
+    const type = R.pick(Object.keys(TRAPS));
+    const jumped = run.members.filter(m => Math.random() < R.trapDodge(effectiveAttrs(getProfile(m.id)).destreza ?? 0, run.level));
+    const hit = run.members.filter(m => !jumped.includes(m));
+    const lines = [
+      hit.length && hurt(run, TRAPS[type].damage + 0.02, hit),
+      jumped.length && `🍃 ${jumped.map(m => m.name).join(' e ')} ${jumped.length > 1 ? 'saltaram' : 'saltou'} para fora a tempo.`,
+    ].filter(Boolean).join('\n');
+    await run.channel.send(card(`## ${TRAPS[type].emoji} ${TRAPS[type].name}!\nUm círculo mágico se acende na tampa.\n${lines}`, { image: art(run.dungeon, 'armadilha.jpg') }));
   },
 
   async evento(run) {
     let options = run.dungeon.events.filter(e => !run.usedEvents.has(e.id));
     if (!options.length) options = run.dungeon.events;
-    const event = R.pick(options);
+    const event = R.pick(options.flatMap(e => Array(e.weight ?? 1).fill(e)));
     run.usedEvents.add(event.id);
-    const image = art(run.dungeon, `ev_${event.id}.jpg`);
+    const image = art(run.dungeon, `ev_${event.image ?? event.id}.jpg`);
+    if (event.stranger) return stranger(run, event, image);
     const choice = await ask(run, {
       body: `## 📜 ${event.title}\n${event.text}${status(run)}`,
       options: event.options.map(o => ({ id: o.id, label: o.label })),
@@ -468,6 +489,33 @@ const ROOMS = {
     });
   },
 };
+
+// Alguém no caminho que pode ser um cavaleiro aliado ou um inimigo disfarçado. Dá para desconfiar antes
+// (Inteligência), mas o palpite pode errar.
+async function stranger(run, event, image) {
+  const s = event.stranger;
+  const hostile = Math.random() < s.hostile;
+  const help = { id: 'ajudar', label: s.help, style: ButtonStyle.Success };
+  const leave = { id: 'deixar', label: s.leave, style: ButtonStyle.Secondary };
+  const intro = `## 📜 ${event.title}\n${event.text}`;
+  let choice = await ask(run, { body: intro + status(run), options: [help, { id: 'desconfiar', label: 'Observar (Inteligência)' }, leave], image });
+  if (choice === 'desconfiar') {
+    const who = best(run, 'inteligencia');
+    const thinks = R.reading(hostile, who.points, run.level) ? '**é um inimigo** disfarçado' : '**é um aliado**';
+    choice = await ask(run, { body: `${intro}\n\n🔮 ${who.member.name} acha que ${thinks}.\n-# É só um palpite: quanto mais Inteligência, mais ele acerta.`, options: [help, leave], image });
+  }
+  if (run.over) return;
+  if (choice !== 'ajudar') return void (await run.channel.send(say(s.left)));
+  if (!hostile) {
+    const outcome = R.pick(s.friend);
+    return void (await run.channel.send(card(applyOutcome(run, outcome), { image: art(run.dungeon, 'aliado.png') })));
+  }
+  const foe = R.pick(s.foe);
+  await run.channel.send(say(foe.text));
+  await pause();
+  const won = await fight(run, 'combate', { fight: foe, intro: `⚔️ ${foe.intro}` });
+  if (won && foe.loot) await reveal(run, foe.loot, { title: '🎒 A bolsa do impostor', text: 'O que ele carregava agora é de vocês.', image: 'bau_aberto.jpg' });
+}
 
 // ---------- Lutas ----------
 
@@ -502,6 +550,7 @@ async function fight(run, type, { fight: def, enemyId, intro }) {
     p.hpHistory = [p.hp];
   }
   placeSides(battle);
+  placeTraps(battle, D.TRAPS);
   battle.phase = 'combat';
   battle.dungeon = {
     runId: run.id, leaderId: run.members[0].id, mapArt: art(run.dungeon, 'chao.jpg'),
@@ -511,8 +560,10 @@ async function fight(run, type, { fight: def, enemyId, intro }) {
   run.fightType = type;
   // Luta comum ou de elite: antes do mapa, aparecem as criaturas
   if (type === 'combate' || type === 'elite') {
-    const image = await scene.foesImage(run.dungeon, foes.map(f => f.id.split(':')[1])).catch(() => null);
+    const books = Object.fromEntries(foes.filter(f => f.grimoireId).map(f => [f.id.split(':')[1], getGrimoire(f.grimoireId).name]));
+    const image = await scene.foesImage(run.dungeon, foes.map(f => f.id.split(':')[1]), books).catch(() => null);
     await run.channel.send(card(`## ${intro}`, { image }));
+    await pause();
     intro = 'A batalha começou!';
   }
   battle.message = await run.channel.send(await panelPayload(battle, intro));
@@ -555,7 +606,7 @@ function onBattleEnd(battle, team) {
   const resolve = battle.dungeon.resolve;
   if (team === 0) {
     run.weight += D.XP_WEIGHT[run.fightType];
-    battle.dungeon.after = () => resolve(true);
+    battle.dungeon.after = () => setTimeout(() => resolve(true), D.PAUSE_MS); // dá tempo de ver o fim da luta
     return run.fightType === 'boss' ? '🏆 O chefe caiu!' : '✅ Caminho livre. Quem caiu levanta, e o grupo recupera um pouco de mana e energia.';
   }
   battle.dungeon.after = async () => {

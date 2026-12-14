@@ -134,7 +134,8 @@ async function runNpcTurn(battle) {
       battle.turn.queuedTargetId = target.id;
       if (attack.cooldown) boar.cooldowns[attack.id] = attack.cooldown;
       spend(boar, attack);
-      await playAction(battle.message.channel, boar.name, attack, { block: false });
+      await playAction(battle.message.channel, boar.name, attack);
+      if (battle.over || battle.pending || currentPlayer(battle) !== boar) return;
     }
   }
   // Encerra o turno do javali pelo mesmo caminho do jogador: o golpe é resolvido e o jogador escolhe a reação

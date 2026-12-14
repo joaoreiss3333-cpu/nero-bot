@@ -281,10 +281,12 @@ async function handleButton(interaction) {
   if (currentPlayer(battle).id !== me.id) return ephemeral(interaction, 'Não é o seu turno.');
 
   if (kind === 'mv') {
+    if (battle.ending) return interaction.deferUpdate(); // o GIF de uma ação ainda está rodando
     const result = movePlayer(battle, me, arg);
     if (result.error) return ephemeral(interaction, result.error);
     const unlocked = battle.turn.phase === 'action' ? ' Movimento esgotado.' : '';
-    return interaction.update(asEdit(await panelPayload(battle, `🏃 ${me.name} foi para **${formatCoord(me.pos)}**.${unlocked}`)));
+    const trap = result.log ? `\n${result.log}` : ''; // pisou numa armadilha da masmorra
+    return interaction.update(asEdit(await panelPayload(battle, `🏃 ${me.name} foi para **${formatCoord(me.pos)}**.${unlocked}${trap}`)));
   }
 
   // Recuperar mana e energia no lugar do turno inteiro

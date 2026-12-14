@@ -104,7 +104,7 @@ async function panelPayload(battle, text = '', { frozen = false, mention = true 
   const creatures = battle.dungeon ? battle.players.filter(p => p.npc && p.hp > 0) : [];
   if (creatures.length) {
     container.addTextDisplayComponents(new TextDisplayBuilder().setContent(
-      `**Inimigos:** ${creatures.map(p => `${p.name} (❤️ ${p.hp}/${p.maxHp})`).join(' • ')}`,
+      `**Inimigos:** ${creatures.map(p => `${p.name} (❤️ ${p.hp}/${p.maxHp}${p.maxMana > 0 ? ` · 🔷 ${p.mana}/${p.maxMana}` : ''})`).join(' • ')}`,
     ));
   }
   if (footer) container.addTextDisplayComponents(new TextDisplayBuilder().setContent(`-# ${footer}`));

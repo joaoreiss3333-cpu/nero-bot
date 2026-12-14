@@ -1,6 +1,7 @@
-// O turno de uma criatura da masmorra: chama reforços (chefes), anda até alcançar alguém e ataca.
+// O turno de uma criatura da masmorra: chama reforços (chefes), anda até uma boa posição e ataca.
+// Humanos gastam mana nas magias do grimório e, sem mana, usam o turno para recuperar.
 // O golpe é resolvido pelo mesmo caminho dos jogadores, então o alvo escolhe a reação.
-const { currentPlayer, enemiesOf, abilitiesOf, checkStep, movePlayer, startActions, applyBonus } = require('../combat/battle');
+const { currentPlayer, enemiesOf, abilitiesOf, checkStep, movePlayer, startActions, applyBonus, canAfford, spend, recoverResources } = require('../combat/battle');
 const { getMods } = require('../combat/effects');
 const { distance, samePos, DIRECTIONS } = require('../combat/grid');
 const { say } = require('../combat/ui');
@@ -31,6 +32,36 @@ function pathTo(battle, me, target, range) {
   return null;
 }
 
+// Todas as casas a que dá para chegar com o movimento do turno: [{ pos, path }]
+function reachable(battle, me) {
+  const key = p => `${p.col},${p.row}`;
+  const out = [{ pos: me.pos, path: [] }];
+  const seen = new Set([key(me.pos)]);
+  const start = me.pos;
+  for (const spot of out) { // a lista cresce enquanto é percorrida (busca em largura)
+    if (spot.path.length >= battle.turn.movesLeft) continue;
+    for (const [dir, { dc, dr }] of Object.entries(DIRECTIONS)) {
+      me.pos = spot.pos;
+      const { dest, error } = checkStep(battle, me, dir);
+      me.pos = start;
+      if (error || seen.has(key(dest))) continue;
+      seen.add(key(dest));
+      out.push({ pos: dest, path: [...spot.path, dir] });
+    }
+  }
+  return out;
+}
+
+// Para onde andar com o golpe escolhido: onde ele alcança, na distância que convém (colado se for corpo a corpo,
+// longe se for de longe) e, empatando, o mais longe que der de onde está. Sem alcance, segue o caminho até o alvo.
+function chooseRoute(battle, me, target, range) {
+  const ideal = range <= 2 ? 1 : range;
+  const options = reachable(battle, me).filter(o => distance(o.pos, target.pos) <= range);
+  if (!options.length) return pathTo(battle, me, target, range) ?? [];
+  const score = o => -Math.abs(distance(o.pos, target.pos) - ideal) * 10 + o.path.length + Math.random();
+  return options.map(o => [score(o), o]).sort((a, b) => b[0] - a[0])[0][1].path;
+}
+
 // Joga a parte de movimento e ações do turno da criatura. Deixa o golpe preparado em battle.turn.
 // Retorna as linhas do que aconteceu antes do golpe.
 function planTurn(battle) {
@@ -41,21 +72,33 @@ function planTurn(battle) {
   if (mods.noAct || !foes.length) return lines;
 
   const ready = a => !(me.cooldowns[a.id] > 0);
-  const attacks = abilitiesOf(me, 'attack').filter(a => ready(a) && !(mods.noMagic && a.magic));
+  const all = abilitiesOf(me, 'attack').filter(ready);
+  const spells = all.filter(a => a.grimoire);
   // Alvo: o mais perto; empatando, o mais machucado
   const target = [...foes].sort((a, b) => distance(me.pos, a.pos) - distance(me.pos, b.pos) || a.hp - b.hp)[0];
   const reach = a => Math.min(a.range, mods.visionCap);
 
-  // O golpe especial (com recarga) tem prioridade; depois, o mais forte
-  const preferred = [...attacks].sort((a, b) => (b.cooldown ? 1 : 0) - (a.cooldown ? 1 : 0) || average(b.damage) - average(a.damage));
-
-  if (preferred.length) {
-    // Anda até onde o golpe preferido alcança (quem prefere um golpe de longe nem precisa chegar perto)
-    const path = pathTo(battle, me, target, reach(preferred[0])) ?? [];
-    for (const dir of path) {
-      if (battle.turn.phase !== 'move' || battle.turn.movesLeft < 1 || checkStep(battle, me, dir).error) break;
-      movePlayer(battle, me, dir);
+  // Humano (tem magias): escolhe uma que dê para pagar; sem mana para nenhuma, para e recupera o fôlego.
+  // Selado, sobra o golpe de arma. Criaturas usam o golpe especial quando está pronto, ou o mais forte.
+  let preferred;
+  if (me.maxMana > 0 && !mods.noMagic) {
+    const paid = spells.filter(a => canAfford(me, a));
+    if (!paid.length && me.mana < me.maxMana) {
+      const got = recoverResources(me);
+      lines.push(`🔷 ${me.name} parou para recuperar o fôlego: **+${got.mana}** de mana.`);
+      return lines;
     }
+    preferred = paid.sort(() => Math.random() - 0.5);
+    if (!preferred.length) preferred = all.filter(a => !a.grimoire);
+  } else {
+    preferred = all.filter(a => !a.grimoire && !(mods.noMagic && a.magic))
+      .sort((a, b) => (b.cooldown ? 1 : 0) - (a.cooldown ? 1 : 0) || average(b.damage) - average(a.damage));
+  }
+
+  const route = chooseRoute(battle, me, target, preferred.length ? reach(preferred[0]) : 1);
+  for (const dir of route) {
+    if (battle.turn.phase !== 'move' || battle.turn.movesLeft < 1 || checkStep(battle, me, dir).error) break;
+    movePlayer(battle, me, dir);
   }
   if (battle.turn.phase === 'move') startActions(battle);
 
@@ -74,6 +117,7 @@ function planTurn(battle) {
     battle.turn.queuedAttack = attack;
     battle.turn.queuedTargetId = target.id;
     if (attack.cooldown) me.cooldowns[attack.id] = attack.cooldown;
+    spend(me, attack); // magia custa mana (golpes de criatura custam zero)
   }
   return lines;
 }
@@ -85,14 +129,19 @@ async function runEnemyTurn(battle, delayMs) {
   if (battle.over || battle.pending || currentPlayer(battle) !== me || getMods(me).skipTurn) return;
   const lines = planTurn(battle);
   if (!battle.turn.queuedAttack) {
-    return passTurn(battle, [...lines, `⏭️ ${me.name} avançou, mas não alcançou ninguém.`].join('\n'));
+    const recovered = lines.some(l => l.startsWith('🔷'));
+    return passTurn(battle, (recovered ? lines : [...lines, `⏭️ ${me.name} avançou, mas não alcançou ninguém.`]).join('\n'));
   }
   const shim = {
     deferUpdate: async () => {},
     update: async payload => { await battle.message.edit(payload); },
   };
   if (lines.length) await battle.message.channel.send(say(lines.join('\n'))).catch(() => {}); // reforços chegando
+  // magia do grimório aparece como a de um jogador (com o GIF), antes do resultado
+  const attack = battle.turn.queuedAttack;
+  if (attack.grimoire) await require('../combat/actions').playAction(battle.message.channel, me.name, attack);
+  if (battle.over || currentPlayer(battle) !== me) return;
   return endTurn(battle, me, shim);
 }
 
-module.exports = { pathTo, planTurn, runEnemyTurn };
+module.exports = { pathTo, reachable, planTurn, runEnemyTurn };

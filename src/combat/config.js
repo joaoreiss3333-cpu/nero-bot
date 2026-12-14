@@ -17,6 +17,7 @@ function gridSizeFor(playerCount) {
 
 module.exports = {
   EMBED_COLOR: 0xb3141c,
+  ACTION_TEXT_WAIT_MS: 3_000,      // o mesmo, para ações sem GIF
   ACTION_GIF_WAIT_MS: 10_000,     // quanto tempo o embed de uma ação fica na tela (o GIF roda) antes de sumir e o jogo seguir (0 = desliga)
   COLUMN_LETTERS,
   gridSizeFor,
@@ -134,7 +135,7 @@ module.exports = {
     VOTE_MS: 90_000,               // tempo para o grupo escolher uma porta ou opção
     TURN_MS: 3 * 60_000,           // turno de batalha sem agir é pulado
     MAX_IDLE: 3,                   // tantas vezes seguidas sem ninguém responder: a expedição é abandonada
-    NPC_DELAY_MS: 2_000,           // pausa antes de cada criatura agir
+    NPC_DELAY_MS: 3_500,           // pausa antes de cada criatura agir
     CLOSE_MS: 30_000,              // depois do resumo final, o tópico da expedição se fecha
     FALLEN_SHARE: 0.5,             // quem caiu em alguma luta leva essa fração das recompensas
     REVIVE_HP: 0.25,               // quem caiu levanta com essa fração da vida quando o grupo vence
@@ -142,6 +143,10 @@ module.exports = {
     REST: { hp: 0.4, mana: 0.4, energy: 0.6 }, // sala de descanso
     // XP: cada luta vale um peso (inimigo mais forte, peso maior). Uma expedição de peso 1 dá, de cada jogador, essa
     // fração do XP que falta para o nível seguinte: [a partir do nível, fração]. Com 1 por dia, o nível 50 sai em ~3 meses.
+    TRAPS: [2, 3],                 // magias de armadilha escondidas no chão de cada luta (dungeon/traps.js)
+    TRAP_DODGE: { base: 0.25, dexterity: 0.5 }, // chance de esquivar da armadilha: a base + o que a Destreza rende
+    NPC_MANA: { combate: 0.8, elite: 1, boss: 1.5 }, // mana dos humanos, em fração da mana de um jogador do nível
+    PAUSE_MS: 4_000,               // respiro entre uma mensagem com imagem e a próxima, para dar tempo de ver
     XP_WEIGHT: { combate: 0.15, elite: 0.3, mimico: 0.15, boss: 0.45 },
     XP_LEVEL_SHARE: [[1, 1.5], [6, 0.8], [11, 0.45]],
     // Força das criaturas, em fração da vida de um jogador do nível da masmorra

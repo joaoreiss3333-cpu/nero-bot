@@ -646,6 +646,14 @@ function movePlayer(battle, player, dir) {
   battle.turn.moved = (battle.turn.moved ?? 0) + 1; // casas andadas no turno (embalo do `momentum`)
   player.pos = step.dest;
   if (battle.turn.movesLeft < 1) battle.turn.phase = 'action'; // gastou todo o movimento: libera as ações
+  // Armadilhas escondidas da masmorra (dungeon/traps.js): o efeito pode tirar o movimento que sobrou
+  if (battle.traps && !player.npc) {
+    step.log = require('../dungeon/traps').spring(battle, player);
+    if (step.log) {
+      clampMoves(battle, player);
+      if (battle.turn.movesLeft < 1) battle.turn.phase = 'action';
+    }
+  }
   return step;
 }
 

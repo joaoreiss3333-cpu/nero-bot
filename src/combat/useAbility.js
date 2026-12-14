@@ -136,9 +136,11 @@ async function use(interaction, battle, me, ability, foe) {
     const names = [...hits.foes, ...hits.summons].map(t => t.name).join(', ');
     battle.ending = true; // ninguém clica em mais nada até o golpe ser resolvido
     await answer(interaction, `✅ **${ability.name}** em ${names} (-${cost} ${resourceLabel(ability)}${lifeText}). Seu turno acabou.${ability.hpCostText ? `\n${ability.hpCostText(me)}` : ''}`);
-    // O GIF do golpe aparece na hora; em seguida o turno se encerra e quem foi atingido reage
-    await playAction(channel, me.name, ability, { block: false });
-    return closeTurn(battle, () => endTurn(battle, me, { deferUpdate: async () => {} }));
+    // O GIF do golpe roda até o fim; só depois o turno se encerra e quem foi atingido reage
+    return closeTurn(battle, async () => {
+      await playAction(channel, me.name, ability);
+      if (!battle.over) await endTurn(battle, me, { deferUpdate: async () => {} });
+    });
   }
 
   // bonus (as ofensivas, com `usesAttack`, agem na hora igual, mas gastam a ação de ataque no lugar da bônus)
@@ -195,10 +197,13 @@ async function use(interaction, battle, me, ability, foe) {
   const text = lines.join('\n') || `${me.name} usou **${ability.name}**.`;
   if (onEnemy) battle.ending = true;
   await answer(interaction, `✅ Você usou **${ability.name}**.${onEnemy ? ' Seu turno acabou.' : ''}`);
-  // A ação bônus acontece na hora: o GIF roda e some sozinho, sem travar o turno
-  await playAction(channel, me.name, ability, { block: false });
-  if (onEnemy) return closeTurn(battle, () => passTurn(battle, [text, ...collectFallen(battle)].join('\n')));
-  return battle.message.edit(asEdit(await panelPayload(battle, text)));
+  // O GIF roda até o fim antes do resultado aparecer; enquanto isso os botões ficam travados
+  return closeTurn(battle, async () => {
+    await playAction(channel, me.name, ability);
+    if (battle.over) return;
+    if (onEnemy) return passTurn(battle, [text, ...collectFallen(battle)].join('\n'));
+    return battle.message.edit(asEdit(await panelPayload(battle, text)));
+  });
 }
 
 // Botões da janela da mira (`am:<escolha>:<seta, ok ou no>`)

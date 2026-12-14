@@ -1,6 +1,7 @@
 // Imagens montadas na hora para as salas da masmorra: as portas lado a lado (com número e pista) e as criaturas que surgem.
 // A arte de cada porta e criatura fica em assets/dungeons/<id>/. Sem a arte, o quadro sai num fundo liso (nada quebra).
 const path = require('path');
+const fs = require('fs');
 const { createCanvas, loadImage } = require('@napi-rs/canvas');
 const { TITLE, BODY, drawCover } = require('../combat/art');
 
@@ -73,16 +74,20 @@ async function strip(name, items, { width = 1200, height = 640, captionSize = 30
 }
 
 // As portas de uma etapa. doors: [{ type, hint }]
+const doorFile = (dungeon, { type, art }) => {
+  const own = path.join(ASSETS, dungeon.id, `porta_${type}_${art}.jpg`);
+  return fs.existsSync(own) ? own : path.join(ASSETS, dungeon.id, `porta_${type}.jpg`);
+};
 const doorsImage = (dungeon, doors) => strip('portas.jpg', doors.map((d, i) => ({
-  file: path.join(ASSETS, dungeon.id, `porta_${d.type}.jpg`), number: i + 1, caption: d.hint,
+  file: doorFile(dungeon, d), number: i + 1, caption: d.hint,
 })));
 
 // As criaturas de uma luta (uma de cada tipo, até 4). ids: ids de dungeon.enemies
-function foesImage(dungeon, ids) {
+// `books`: id -> nome do grimório que os daquele tipo estão usando
+function foesImage(dungeon, ids, books = {}) {
   const unique = [...new Set(ids)].slice(0, 4);
   return strip('criaturas.jpg', unique.map(id => ({
-    file: path.join(ASSETS, dungeon.id, `${id}.png`), zoom: id === 'arqueiro' ? 1.22 : 1,
-    caption: `${dungeon.enemies[id].name}${ids.filter(x => x === id).length > 1 ? ` ×${ids.filter(x => x === id).length}` : ''}`,
+    file: path.join(ASSETS, dungeon.id, `${id}.png`), caption: `${dungeon.enemies[id].name}${books[id] ? ` · ${books[id]}` : ''}${ids.filter(x => x === id).length > 1 ? ` ×${ids.filter(x => x === id).length}` : ''}`,
   })), { height: unique.length > 2 ? 360 : 440, captionSize: 28 });
 }
 
