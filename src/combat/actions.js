@@ -50,7 +50,7 @@ async function announceAction(channel, userName, ability) {
 
 // Mostra o aviso da ação: ele fica na tela pelo tempo da animação (o GIF roda, se a habilidade
 // tiver um) e então é apagado. Vale para qualquer ação, com ou sem GIF.
-//   block: true  -> espera o aviso sumir antes de retornar, para o próximo embed só aparecer depois;
+//   block: true  -> espera o GIF rodar (ACTION_GIF_CONTINUE_MS) antes de retornar, para o próximo embed só aparecer depois;
 //         false -> retorna na hora e o aviso some sozinho depois.
 async function playAction(channel, userName, ability, { block = true } = {}) {
   const { message } = await announceAction(channel, userName, ability);
@@ -63,8 +63,10 @@ async function playAction(channel, userName, ability, { block = true } = {}) {
     setTimeout(remove, wait);
     return;
   }
-  await sleep(wait);
-  await remove();
+  // o jogo segue um pouco antes; o GIF continua na tela até completar o tempo dele
+  const next = Math.min(wait, config.ACTION_GIF_CONTINUE_MS);
+  await sleep(next);
+  setTimeout(remove, wait - next);
 }
 
 module.exports = { announceAction, playAction, gifFor };

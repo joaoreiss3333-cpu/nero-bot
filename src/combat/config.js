@@ -18,7 +18,8 @@ function gridSizeFor(playerCount) {
 module.exports = {
   EMBED_COLOR: 0xb3141c,
   ACTION_TEXT_WAIT_MS: 3_000,      // o mesmo, para ações sem GIF
-  ACTION_GIF_WAIT_MS: 10_000,     // quanto tempo o embed de uma ação fica na tela (o GIF roda) antes de sumir e o jogo seguir (0 = desliga)
+  ACTION_GIF_WAIT_MS: 12_000,     // quanto tempo o embed de uma ação fica na tela (o GIF roda) antes de sumir (0 = desliga)
+  ACTION_GIF_CONTINUE_MS: 7_500,  // o jogo segue antes disso: a próxima mensagem sai com o GIF ainda rodando em cima
   COLUMN_LETTERS,
   gridSizeFor,
   MOVES_PER_TURN: 3,              // casas por turno (sem diagonal)
