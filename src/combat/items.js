@@ -44,7 +44,7 @@ const ITEMS = {
   cristal_arcano: { name: 'Cristal Arcano', emoji: '🔮', category: 'material', rarity: 'raro', value: 40, description: 'Guarda mana dentro de si.' },
   // Só de dungeons e missões (não dá para coletar). Ainda sem uso em receitas.
   // Itens especiais de Black Clover. Os efeitos (slot, bonus, grants, uses) são explicados em equipment.js.
-  // Fabricáveis: varinha (com ou sem broche), katana, bola de fumaça e broche. Os outros só saem de dungeons/missões ou da loja.
+  // Quais têm receita: ver RECIPES em crafting.js. Os sem receita saem de dungeons/missões.
   varinha: { name: 'Varinha', emoji: '🪄', category: 'equipamento', rarity: 'incomum', value: 60, slot: 'arma', bonus: { magicPct: 0.08, healPct: 0.08 }, description: 'Auxilia o uso da magia: +8% no dano e na cura das magias.' },
   katana: { name: 'Katana', emoji: '🥷', category: 'equipamento', rarity: 'raro', value: 150, slot: 'arma', grants: ['corte_katana', 'bloqueio_katana'], description: 'Lâmina para quem luta com armas brancas: dá o golpe Corte de Katana e um bloqueio que segura 30% do dano.' },
   bola_fumaca: { name: 'Bola de Fumaça', emoji: '🎱', category: 'consumivel', rarity: 'incomum', value: 20, uses: 1, grants: ['usar_bola_fumaca'], description: 'Cega os adversários a até 2 casas por 2 turnos (25% de chance de errar). 1 uso.' },

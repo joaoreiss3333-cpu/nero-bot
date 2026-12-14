@@ -122,6 +122,11 @@ const RECIPES = {
   bracelete_mana: { ingredients: { couro_curtido: 1, barra_ferro: 1, poeira_mana: 5 } },
   amuleto_vida: { ingredients: { cristal_lapidado: 1, osso_antigo: 3, corda: 2 } },
   capa_seda: { ingredients: { seda_aranha: 2, tecido: 6, cristal_lapidado: 2 } },
+  cabine_eilia: { ingredients: { cristal_lapidado: 2, coracao_colosso: 2, seda_aranha: 1, barra_ferro: 6, tabua: 8 } },
+  sifao_magico: { ingredients: { nucleo_arcano: 1, perola_rio: 3, barra_ferro: 4, frasco: 2 } },
+  urna_sugadora: { ingredients: { cristal_lapidado: 2, tinta_sombria: 2, osso_antigo: 8, argila: 10, presa_javali: 1 } },
+  // Lendário: pede a Propriedade +α pronta e um Núcleo Arcano
+  escorpiao_magico: { ingredients: { propriedades_especiais: 1, nucleo_arcano: 1, presa_javali: 2, seda_aranha: 1 } },
   // Consumíveis
   bola_fumaca: { ingredients: { carvao: 2, folha: 3 } },
   antidoto: { ingredients: { frasco: 1, erva_medicinal: 2, cogumelo: 2 } },
