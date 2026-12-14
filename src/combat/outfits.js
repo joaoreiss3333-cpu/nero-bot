@@ -2,16 +2,12 @@
 // A raridade da roupa decide a força: cada peça dá PIECE_PCT da raridade no bônus da peça, e quem veste as 3 peças da
 // mesma roupa (o kit completo) ganha KIT_PCT % a mais nos atributos do kit (sobre os pontos da ficha, como a linhagem).
 // Arte: uma imagem por peça em assets/roupas/<id da peça>.png, com a moldura da cor da raridade já desenhada.
-// Como conseguir: Caixa de Roupas (`/abrir`). A compra com a moeda paga e a criação com itens ainda vão existir.
+// Como conseguir: Caixas de Roupas por rank (boxes.js), fabricadas com /criar e abertas com /abrir.
 // Números provisórios: ficam para a revisão geral de balanceamento.
 
 // Bônus de cada peça (fração: 0.02 = +2%) e do kit completo (% nos atributos), por raridade
 const PIECE_PCT = { comum: 0.01, raro: 0.02, epico: 0.03, lendario: 0.04, mitico: 0.05 };
 const KIT_PCT = { comum: 2, raro: 3, epico: 5, lendario: 7, mitico: 10 };
-
-// Chance de cada raridade na Caixa de Roupas (%). Raridade sem nenhuma roupa ainda fica de fora do sorteio.
-const BOX_CHANCES = { comum: 50, raro: 30, epico: 13, lendario: 5, mitico: 2 };
-const BOX_ID = 'caixa_roupas';
 
 const PIECES = { camisa: { label: 'Camisa', emoji: '👕' }, calca: { label: 'Calça', emoji: '👖' }, calcado: { label: 'Botas', emoji: '👢' } };
 
@@ -349,10 +345,6 @@ function outfitItems() {
       };
     }
   }
-  out[BOX_ID] = {
-    name: 'Caixa de Roupas', emoji: '🎁', category: 'outro', rarity: 'raro',
-    description: 'Abra com /abrir: sai uma peça de roupa de personagem, de Comum a Mítica.',
-  };
   return out;
 }
 
@@ -375,14 +367,4 @@ function outfitAttrs(profile) {
   return out;
 }
 
-// Sorteia a peça de uma Caixa de Roupas: primeiro a raridade, depois uma peça qualquer dela. Retorna o id do item.
-function rollBox(random = Math.random) {
-  const all = Object.entries(OUTFITS).flatMap(([id, o]) => Object.keys(o.pieces).map(slot => ({ id: pieceId(id, slot), rarity: o.rarity })));
-  const rarities = Object.keys(BOX_CHANCES).filter(r => all.some(p => p.rarity === r));
-  let roll = random() * rarities.reduce((sum, r) => sum + BOX_CHANCES[r], 0);
-  const rarity = rarities.find(r => (roll -= BOX_CHANCES[r]) < 0) ?? rarities[rarities.length - 1];
-  const options = all.filter(p => p.rarity === rarity);
-  return options[Math.floor(random() * options.length)].id;
-}
-
-module.exports = { PIECE_PCT, KIT_PCT, BOX_CHANCES, BOX_ID, OUTFITS, pieceId, outfitItems, fullOutfits, outfitAttrs, rollBox };
+module.exports = { PIECE_PCT, KIT_PCT, OUTFITS, pieceId, outfitItems, fullOutfits, outfitAttrs };

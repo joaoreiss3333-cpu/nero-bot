@@ -120,8 +120,9 @@ const ITEMS = {
   corda: { name: 'Corda', emoji: '➰', category: 'material', value: 8, description: 'Fibras trançadas.' },
   barra_ferro: { name: 'Barra de Ferro', emoji: '🔩', category: 'material', rarity: 'incomum', value: 25, description: 'Ferro fundido, pronto para forjar.' },
 
-  // Roupas de personagens (uma peça por espaço) e a Caixa de Roupas: geradas a partir de outfits.js
+  // Roupas de personagens (uma peça por espaço, outfits.js) e as Caixas de Roupas por rank (boxes.js)
   ...require('./outfits').outfitItems(),
+  ...require('./boxes').boxItems(),
 };
 
 const DEFAULT_MAX_STACK = 99;

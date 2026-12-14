@@ -258,11 +258,11 @@ async function renderCeremony(grimoire, clovers) {
 }
 
 // GIF que roda uma vez. `sample`: quadros de onde sai a paleta única (inclui o final, com as cores do resultado)
-function encodeGif(frames, sample) {
+function encodeGif(frames, sample, width = W, height = H) {
   const gif = GIFEncoder();
   // Paleta única tirada de quadros espalhados pelo giro (para o trevo vermelho de 5 folhas que passa na roleta não sair amarelo) e do final
-  const all = new Uint8ClampedArray(sample.length * W * H * 4);
-  sample.forEach((s, i) => all.set(s.data, i * W * H * 4));
+  const all = new Uint8ClampedArray(sample.length * width * height * 4);
+  sample.forEach((s, i) => all.set(s.data, i * width * height * 4));
   const palette = quantize(all, 255);
   const SAME = palette.length; // cor extra, transparente: "este pixel não mudou" (a arte parada ao fundo quase não pesa)
   palette.push([0, 0, 0]);
@@ -270,7 +270,7 @@ function encodeGif(frames, sample) {
   for (const s of frames) {
     const index = applyPalette(s.data, palette.slice(0, SAME));
     const out = previous ? index.map((v, p) => (v === previous[p] ? SAME : v)) : index;
-    gif.writeFrame(out, W, H, previous
+    gif.writeFrame(out, width, height, previous
       ? { delay: s.delay, transparent: true, transparentIndex: SAME, dispose: 1 }
       : { palette, delay: s.delay, repeat: -1, dispose: 1 });
     previous = index;
@@ -340,5 +340,5 @@ const releaseAnimation = userId => animating.delete(userId);
 const BUSY_TEXT = '⏳ Espere a animação da Torre dos Grimórios terminar antes de usar outro comando de lá.';
 
 module.exports = {
-  rollGrimoire, rollClovers, renderCeremony, renderLineage, renderTrait, rarityHex, RARITY_COLORS, CLOVER_LINES, isAnimating, lockAnimation, releaseAnimation, BUSY_TEXT,
+  rollGrimoire, rollClovers, encodeGif, renderCeremony, renderLineage, renderTrait, rarityHex, RARITY_COLORS, CLOVER_LINES, isAnimating, lockAnimation, releaseAnimation, BUSY_TEXT,
 };

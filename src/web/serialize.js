@@ -327,9 +327,12 @@ function hungerView(profile) {
   return { value, max: C.HUNGER_MAX, state: state.name, penalty: state.text };
 }
 
-// Desenho próprio do item, quando existe (por enquanto, as peças de roupa em assets/roupas)
-const ROUPAS_DIR = path.join(__dirname, '..', '..', 'assets', 'roupas');
-const itemImage = item => (item.outfit && fs.existsSync(path.join(ROUPAS_DIR, `${item.id}.png`)) ? `/img/roupas/${item.id}.png` : null);
+// Desenho próprio do item, quando existe: as peças de roupa (assets/roupas) e as Caixas de Roupas (assets/caixas)
+const ASSETS_DIR = path.join(__dirname, '..', '..', 'assets');
+function itemImage(item) {
+  const file = item.outfit ? `roupas/${item.id}.png` : item.box ? `caixas/${item.box}.png` : null;
+  return file && fs.existsSync(path.join(ASSETS_DIR, file)) ? `/img/${file}` : null;
+}
 
 // Um item como o site mostra (loja, receitas, coleta)
 const publicItem = item => ({

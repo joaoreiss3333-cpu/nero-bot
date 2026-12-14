@@ -3,7 +3,7 @@
 // bot manda (texto, embeds e emojis de botões), então o código continua escrevendo o emoji comum, e ele vale sempre que
 // o desenho não existir ou não tiver sido enviado.
 // As peças de roupa têm ícone próprio (assets/emojis/<id da peça>.png, a arte de assets/roupas em 128x128): ele entra no
-// lugar do emoji comum quando o nome da peça vem logo depois ("👖 **Calça do Yami**").
+// lugar do emoji comum quando o nome da peça vem logo depois ("👖 **Calça do Yami**"). As Caixas de Roupas, idem.
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
@@ -19,6 +19,7 @@ const keyOf = emoji => [...emoji].map(c => c.codePointAt(0).toString(16)).filter
 let pieces = null;
 function pieceIcon(emoji, after) {
   pieces ??= Object.entries(require('./outfits').outfitItems()).filter(([, i]) => i.outfit)
+    .concat(Object.entries(require('./boxes').boxItems()))
     .map(([id, i]) => ({ id, name: i.name, emoji: i.emoji })).sort((a, b) => b.name.length - a.name.length);
   const rest = after.slice(0, 100).replace(/^ \**/, '');
   const piece = pieces.find(p => p.emoji === emoji && rest.startsWith(p.name));
