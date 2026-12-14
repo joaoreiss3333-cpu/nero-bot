@@ -246,6 +246,22 @@ const OUTFITS = {
       calcado: { name: 'Polainas do Licht', bonus: 'physicalPct' },
     },
   },
+  dante: {
+    name: 'Roupa do Dante Zogratis', rarity: 'mitico', kit: ['forca', 'magiaRestricao'], // corpo que se fortalece e gravidade que prende
+    pieces: {
+      camisa: { name: 'Manto e Coroa do Dante', bonus: 'damageResist' },
+      calca: { name: 'Calça do Dante', bonus: 'maxHpPct' },
+      calcado: { name: 'Botas do Dante', bonus: 'physicalPct' },
+    },
+  },
+  vanica: {
+    name: 'Roupa da Vanica Zogratis', rarity: 'mitico', kit: ['magiaAtaque', 'magiaMaldicao'], // sangue e as maldições de Megicula
+    pieces: {
+      camisa: { name: 'Casaco e Coroa da Vanica', bonus: 'magicPct' },
+      calca: { name: 'Saia da Vanica', bonus: 'maxManaPct' },
+      calcado: { name: 'Botas da Vanica', bonus: 'maxHpPct' },
+    },
+  },
   dorothy: {
     name: 'Roupa da Dorothy', rarity: 'lendario', kit: ['magiaCriacao', 'magiaRestricao'], // mundo dos sonhos: cria o que quer e prende quem dorme
     pieces: {
