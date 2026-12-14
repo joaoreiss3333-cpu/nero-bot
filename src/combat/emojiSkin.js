@@ -100,6 +100,9 @@ function skinRequest(options) {
   return { ...options, body: skinMessage(body) };
 }
 
+// O desenho próprio de um item, para botões e menus (que não têm o nome ao lado para a troca automática)
+const itemIcon = (id, fallback) => custom.get(id) ?? { name: fallback };
+
 // Passa a trocar os emojis de tudo que o client enviar. Chamar antes do login.
 function installEmojiSkin(client) {
   const request = client.rest.request.bind(client.rest);
@@ -137,4 +140,4 @@ async function registerEmojis(client) {
   console.log(`Emojis desenhados prontos: ${custom.size} (${sent} enviados agora).`);
 }
 
-module.exports = { installEmojiSkin, registerEmojis, skinRequest, keyOf, custom };
+module.exports = { itemIcon, installEmojiSkin, registerEmojis, skinRequest, keyOf, custom };

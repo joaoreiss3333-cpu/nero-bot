@@ -1,6 +1,9 @@
 // Abre uma Caixa de Roupas (rank D, C, B, A ou S): saem 3 peças de roupa avulsas, com a animação do baú.
+// O comando mostra um botão por rank (com o ícone do baú); o clique abre na própria mensagem.
+// customId dos botões: bx:<rank>:<jogador>
 const {
   SlashCommandBuilder, AttachmentBuilder, MessageFlags, MediaGalleryBuilder, MediaGalleryItemBuilder,
+  ActionRowBuilder, ButtonBuilder, ButtonStyle,
 } = require('discord.js');
 const { box, view, fail } = require('../src/combat/ui');
 const { getProfile, save } = require('../src/combat/profiles');
@@ -8,6 +11,7 @@ const { getItem, addItem, hasItem, RARITIES } = require('../src/combat/items');
 const { OUTFITS } = require('../src/combat/outfits');
 const { BOXES, boxName, chancesText, rollBox } = require('../src/combat/boxes');
 const { renderBoxOpening } = require('../src/combat/boxAnimation');
+const { itemIcon } = require('../src/combat/emojiSkin');
 
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 const opening = new Set(); // quem está com um baú abrindo (uma animação por vez)
@@ -17,29 +21,43 @@ const withImage = (container, buffer, name) => {
   return { components: [container], flags: MessageFlags.IsComponentsV2, files: [new AttachmentBuilder(buffer, { name })] };
 };
 
+// A escolha do baú: o que o jogador tem e um botão por rank (apagado se não tiver nenhuma)
+function chooser(profile, userId) {
+  const count = key => profile.inventory?.[BOXES[key].id] ?? 0;
+  const container = box([
+    '## 🎁 Qual caixa você quer abrir?',
+    Object.keys(BOXES).map(key => `🎁 **${boxName(key)}** ×${count(key)}\n-# ${chancesText(key)}`).join('\n'),
+  ]);
+  container.addActionRowComponents(new ActionRowBuilder().addComponents(Object.keys(BOXES).map(key => new ButtonBuilder()
+    .setCustomId(`bx:${key}:${userId}`)
+    .setLabel(`${BOXES[key].rank} ×${count(key)}`)
+    .setEmoji(itemIcon(BOXES[key].id, '🎁'))
+    .setStyle(count(key) ? ButtonStyle.Primary : ButtonStyle.Secondary)
+    .setDisabled(!count(key)))));
+  return view(container);
+}
+
 module.exports = {
   data: new SlashCommandBuilder()
     .setName('abrir')
-    .setDescription('Abre uma Caixa de Roupas do seu inventário')
-    .addStringOption(o => o.setName('caixa').setDescription('Qual caixa (o rank)').setRequired(true).setAutocomplete(true)),
-
-  // Os cinco ranks, com quantas caixas de cada o jogador tem
-  async autocomplete(interaction) {
-    const inventory = getProfile(interaction.user.id).inventory ?? {};
-    const typed = interaction.options.getFocused().toLowerCase();
-    return interaction.respond(Object.keys(BOXES)
-      .map(key => ({ name: `🎁 ${boxName(key)} (você tem ${inventory[BOXES[key].id] ?? 0})`, value: key }))
-      .filter(c => c.name.toLowerCase().includes(typed)));
-  },
+    .setDescription('Abre uma Caixa de Roupas do seu inventário'),
 
   async execute(interaction) {
+    const profile = getProfile(interaction.user.id);
+    if (!Object.values(BOXES).some(b => hasItem(profile, b.id))) {
+      return interaction.reply(fail('Você não tem nenhuma 🎁 **Caixa de Roupas**. Fabrique uma com `/criar`.'));
+    }
+    return interaction.reply(chooser(profile, interaction.user.id));
+  },
+
+  async handleBoxButton(interaction) {
+    const [, key, ownerId] = interaction.customId.split(':');
     const userId = interaction.user.id;
+    if (userId !== ownerId) return interaction.reply(fail('Esses baús são de outra pessoa. Use `/abrir` para abrir os seus.'));
     if (opening.has(userId)) return interaction.reply(fail('⏳ Espere o baú anterior terminar de abrir.'));
     const profile = getProfile(userId);
-    const key = interaction.options.getString('caixa');
     const caixa = BOXES[key];
-    if (!caixa) return interaction.reply(fail('Escolha uma caixa da lista.'));
-    if (!hasItem(profile, caixa.id)) return interaction.reply(fail(`Você não tem nenhuma 🎁 **${boxName(key)}**. Fabrique com \`/criar\`.\n-# ${chancesText(key)}`));
+    if (!caixa || !hasItem(profile, caixa.id)) return interaction.reply(fail('Você não tem mais essa caixa.'));
 
     // Sorteia, entrega e salva antes da animação (um segundo clique já encontra o inventário atualizado)
     const pieces = rollBox(key).map(getItem);
@@ -59,7 +77,7 @@ module.exports = {
 
     opening.add(userId);
     try {
-      await interaction.deferReply();
+      await interaction.deferUpdate(); // a mensagem dos botões vira a animação
       let anim;
       try {
         anim = await renderBoxOpening(key, pieces.map(p => p.id));
