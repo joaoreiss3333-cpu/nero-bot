@@ -138,6 +138,198 @@ const OUTFITS = {
       calcado: { name: 'Botas do Fuegoleon', bonus: 'damageResist' },
     },
   },
+  william: {
+    name: 'Roupa do William', rarity: 'lendario', kit: ['magiaCriacao', 'magiaCura'], // árvore do mundo
+    pieces: {
+      camisa: { name: 'Capa e Máscara do William', bonus: 'healPct' },
+      calca: { name: 'Calça do William', bonus: 'maxManaPct' },
+      calcado: { name: 'Botas do William', bonus: 'damageResist' },
+    },
+  },
+  yuno: {
+    name: 'Roupa do Yuno', rarity: 'epico', kit: ['magiaAtaque', 'magiaCriacao'], // vento e o espírito Sylph
+    pieces: {
+      camisa: { name: 'Casaco e Capa do Yuno', bonus: 'magicPct' },
+      calca: { name: 'Calça do Yuno', bonus: 'maxHpPct' },
+      calcado: { name: 'Botas do Yuno', bonus: 'maxManaPct' },
+    },
+  },
+  langris: {
+    name: 'Roupa do Langris', rarity: 'raro', kit: ['magiaAtaque', 'magiaReforco'], // espaço que apaga e teleporte
+    pieces: {
+      camisa: { name: 'Casaco e Capa do Langris', bonus: 'magicPct' },
+      calca: { name: 'Calça do Langris', bonus: 'blockPct' },
+      calcado: { name: 'Botas do Langris', bonus: 'maxManaPct' },
+    },
+  },
+  mimosa2: {
+    name: 'Roupa da Mimosa Vermillion', rarity: 'raro', kit: ['magiaCura', 'magiaDefesa'], // segunda roupa da Mimosa: cura e proteção
+    pieces: {
+      camisa: { name: 'Blusa e Capa da Mimosa Vermillion', bonus: 'healPct' },
+      calca: { name: 'Short da Mimosa Vermillion', bonus: 'maxHpPct' },
+      calcado: { name: 'Botas da Mimosa Vermillion', bonus: 'maxManaPct' },
+    },
+  },
+  charlotte: {
+    name: 'Roupa da Charlotte', rarity: 'lendario', kit: ['magiaRestricao', 'magiaDefesa'], // roseiras que prendem e protegem
+    pieces: {
+      camisa: { name: 'Armadura e Capa da Charlotte', bonus: 'damageResist' },
+      calca: { name: 'Short da Charlotte', bonus: 'maxHpPct' },
+      calcado: { name: 'Sapatos da Charlotte', bonus: 'magicPct' },
+    },
+  },
+  princia2: {
+    name: 'Armadura da Princia', rarity: 'epico', kit: ['armasBrancas', 'resistencia'], // cavaleira de armadura
+    pieces: {
+      camisa: { name: 'Peitoral e Elmo da Princia', bonus: 'damageResist' },
+      calca: { name: 'Perneiras da Princia', bonus: 'maxHpPct' },
+      calcado: { name: 'Botas de Armadura da Princia', bonus: 'physicalPct' },
+    },
+  },
+  princia: {
+    name: 'Roupa da Princia', rarity: 'raro', kit: ['armasBrancas', 'magiaAtaque'], // sem armadura: espada e magia
+    pieces: {
+      camisa: { name: 'Casaco e Quepe da Princia', bonus: 'physicalPct' },
+      calca: { name: 'Calça da Princia', bonus: 'maxHpPct' },
+      calcado: { name: 'Botas da Princia', bonus: 'magicPct' },
+    },
+  },
+  gueldre: {
+    name: 'Roupa do Gueldre', rarity: 'lendario', kit: ['magiaReforco', 'destreza'], // transparência: some e foge
+    pieces: {
+      camisa: { name: 'Túnica e Capa do Gueldre', bonus: 'maxHpPct' },
+      calca: { name: 'Calça do Gueldre', bonus: 'maxManaPct' },
+      calcado: { name: 'Botas do Gueldre', bonus: 'damageResist' },
+    },
+  },
+  xerx: {
+    name: 'Roupa do Xerx', rarity: 'epico', kit: ['magiaAtaque', 'magiaRestricao'], // gelo que fere e prende
+    pieces: {
+      camisa: { name: 'Túnica e Capa do Xerx', bonus: 'magicPct' },
+      calca: { name: 'Calça do Xerx', bonus: 'maxManaPct' },
+      calcado: { name: 'Botas do Xerx', bonus: 'blockPct' },
+    },
+  },
+  rill: {
+    name: 'Roupa do Rill', rarity: 'lendario', kit: ['magiaCriacao', 'magiaAtaque'], // pintura que ganha vida
+    pieces: {
+      camisa: { name: 'Gibão e Capinha do Rill', bonus: 'magicPct' },
+      calca: { name: 'Calção do Rill', bonus: 'maxManaPct' },
+      calcado: { name: 'Sapatos do Rill', bonus: 'healPct' },
+    },
+  },
+  walter: {
+    name: 'Roupa do Walter', rarity: 'comum', kit: ['resistencia', 'inteligencia'], // mordomo firme e atento
+    pieces: {
+      camisa: { name: 'Paletó do Walter', bonus: 'maxHpPct' },
+      calca: { name: 'Calça Social do Walter', bonus: 'damageResist' },
+      calcado: { name: 'Sapatos Sociais do Walter', bonus: 'maxManaPct' },
+    },
+  },
+  julius: {
+    name: 'Roupa do Julius', rarity: 'mitico', kit: ['magiaRestricao', 'magiaReforco'], // tempo: para o inimigo e acelera a si mesmo
+    pieces: {
+      camisa: { name: 'Manto do Julius', bonus: 'magicPct' },
+      calca: { name: 'Calça do Julius', bonus: 'maxManaPct' },
+      calcado: { name: 'Botas do Julius', bonus: 'damageResist' },
+    },
+  },
+  lemiel: {
+    name: 'Roupa do Lemiel', rarity: 'mitico', kit: ['magiaAtaque', 'magiaDefesa'], // luz do primeiro Rei Mago
+    pieces: {
+      camisa: { name: 'Capa e Coroa do Lemiel', bonus: 'blockPct' },
+      calca: { name: 'Calça do Lemiel', bonus: 'maxHpPct' },
+      calcado: { name: 'Sapatos do Lemiel', bonus: 'magicPct' },
+    },
+  },
+  licht: {
+    name: 'Roupa do Licht', rarity: 'mitico', kit: ['magiaAtaque', 'armasBrancas'], // magia de espadas
+    pieces: {
+      camisa: { name: 'Túnica do Licht', bonus: 'magicPct' },
+      calca: { name: 'Calça do Licht', bonus: 'maxManaPct' },
+      calcado: { name: 'Polainas do Licht', bonus: 'physicalPct' },
+    },
+  },
+  dorothy: {
+    name: 'Roupa da Dorothy', rarity: 'lendario', kit: ['magiaCriacao', 'magiaRestricao'], // mundo dos sonhos: cria o que quer e prende quem dorme
+    pieces: {
+      camisa: { name: 'Chapéu e Capa da Dorothy', bonus: 'magicPct' },
+      calca: { name: 'Short da Dorothy', bonus: 'maxManaPct' },
+      calcado: { name: 'Botinhas da Dorothy', bonus: 'blockPct' },
+    },
+  },
+  lily: {
+    name: 'Roupa da Lily', rarity: 'comum', kit: ['magiaCura', 'resistencia'], // freira da igreja de Hage
+    pieces: {
+      camisa: { name: 'Véu e Hábito da Lily', bonus: 'healPct' },
+      calca: { name: 'Saia da Lily', bonus: 'maxManaPct' },
+      calcado: { name: 'Botas da Lily', bonus: 'maxHpPct' },
+    },
+  },
+  fanzell: {
+    name: 'Roupa do Fanzell', rarity: 'comum', kit: ['armasBrancas', 'destreza'], // mestre de espada
+    pieces: {
+      camisa: { name: 'Casaco do Fanzell', bonus: 'physicalPct' },
+      calca: { name: 'Calça do Fanzell', bonus: 'maxHpPct' },
+      calcado: { name: 'Botas do Fanzell', bonus: 'damageResist' },
+    },
+  },
+  heath: {
+    name: 'Roupa do Heath', rarity: 'raro', kit: ['magiaAtaque', 'magiaRestricao'], // gelo que fere e prende
+    pieces: {
+      camisa: { name: 'Túnica do Heath', bonus: 'magicPct' },
+      calca: { name: 'Calça do Heath', bonus: 'maxManaPct' },
+      calcado: { name: 'Botas do Heath', bonus: 'damageResist' },
+    },
+  },
+  komari: {
+    name: 'Roupa da Komari', rarity: 'raro', kit: ['destreza', 'magiaAtaque'], // raio e velocidade
+    pieces: {
+      camisa: { name: 'Quimono da Komari', bonus: 'magicPct' },
+      calca: { name: 'Saia da Komari', bonus: 'maxHpPct' },
+      calcado: { name: 'Sapatilhas da Komari', bonus: 'physicalPct' },
+    },
+  },
+  licita: {
+    name: 'Roupa da Licita', rarity: 'comum', kit: ['magiaCriacao', 'inteligencia'], // artesã de itens mágicos
+    pieces: {
+      camisa: { name: 'Colete e Camisa da Licita', bonus: 'maxManaPct' },
+      calca: { name: 'Jeans da Licita', bonus: 'maxHpPct' },
+      calcado: { name: 'Botinhas da Licita', bonus: 'damageResist' },
+    },
+  },
+  lotus: {
+    name: 'Roupa do Lotus', rarity: 'epico', kit: ['magiaRestricao', 'magiaMaldicao'], // fumaça que enfraquece e prende
+    pieces: {
+      camisa: { name: 'Casaco do Lotus', bonus: 'magicPct' },
+      calca: { name: 'Calça do Lotus', bonus: 'maxHpPct' },
+      calcado: { name: 'Botas do Lotus', bonus: 'maxManaPct' },
+    },
+  },
+  morgen: {
+    name: 'Roupa do Morgen', rarity: 'epico', kit: ['magiaAtaque', 'magiaDefesa'], // luz que ataca e protege
+    pieces: {
+      camisa: { name: 'Túnica e Capa do Morgen', bonus: 'blockPct' },
+      calca: { name: 'Calça do Morgen', bonus: 'maxManaPct' },
+      calcado: { name: 'Sapatos do Morgen', bonus: 'healPct' },
+    },
+  },
+  rebecca: {
+    name: 'Roupa da Rebecca', rarity: 'comum', kit: ['resistencia', 'magiaCura'], // cuida dos irmãos
+    pieces: {
+      camisa: { name: 'Blusa da Rebecca', bonus: 'maxHpPct' },
+      calca: { name: 'Saia e Avental da Rebecca', bonus: 'healPct' },
+      calcado: { name: 'Botinhas da Rebecca', bonus: 'damageResist' },
+    },
+  },
+  seihi: {
+    name: 'Roupa do Seihi', rarity: 'comum', kit: ['forca', 'resistencia'], // aldeão que luta no braço
+    pieces: {
+      camisa: { name: 'Colete e Camisa do Seihi', bonus: 'physicalPct' },
+      calca: { name: 'Calça do Seihi', bonus: 'maxHpPct' },
+      calcado: { name: 'Botas do Seihi', bonus: 'damageResist' },
+    },
+  },
 };
 
 const pieceId = (outfitId, slot) => `roupa_${outfitId}_${slot}`;
