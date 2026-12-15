@@ -88,7 +88,7 @@ function foesImage(dungeon, ids, books = {}) {
   const unique = [...new Set(ids)].slice(0, 4);
   return strip('criaturas.jpg', unique.map(id => ({
     file: path.join(ASSETS, dungeon.id, `${id}.png`), caption: `${dungeon.enemies[id].name}${books[id] ? ` · ${books[id]}` : ''}${ids.filter(x => x === id).length > 1 ? ` ×${ids.filter(x => x === id).length}` : ''}`,
-  })), { height: unique.length > 2 ? 360 : 440, captionSize: 28 });
+  })), { width: Math.min(1200, unique.length * 480), height: unique.length > 2 ? 360 : 440, captionSize: 28 }); // cada retrato é quadrado: a faixa acompanha o número deles para não cortar o rosto
 }
 
 module.exports = { doorsImage, foesImage, strip };
