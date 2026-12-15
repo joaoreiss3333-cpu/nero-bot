@@ -269,8 +269,8 @@ async function reveal(interaction, { title, render, result, still }) {
 
 // ---------- Avaliação da staff ----------
 
-// O canal da staff, achado pelo nome (pode ter emoji ou outro enfeite em volta)
-const reviewChannel = guild => guild?.channels.cache.find(c => c.type === ChannelType.GuildText && /avaliar[-_ ・|]*fichas?/i.test(c.name));
+// O canal da staff, achado pelo nome (pode ter emoji em volta e letras enfeitadas, como 𝒜valiar-𝔉icha: o NFKC as torna comuns)
+const reviewChannel = guild => guild?.channels.cache.find(c => c.type === ChannelType.GuildText && /avaliar[-_ ・|]*fichas?/i.test(c.name.normalize('NFKC')));
 
 // A mensagem que a staff vê. Sem `status`, vai com os botões; com ele, mostra o que foi decidido.
 async function reviewPayload(client, userId, pending, status) {
@@ -374,7 +374,7 @@ async function handleReview(interaction) {
       '### Próximos passos',
       '📊 `/distribuir`: gaste os seus pontos de atributo',
       `🏛️ \`/cerimonia\`: no nível ${C.CEREMONY_MIN_LEVEL}, receba o seu grimório e o seu trevo`,
-      `🌳 Depois, compre magias com pontos de habilidade ${treeHint()}`,
+      `📖 Depois, compre magias com pontos de habilidade ${treeHint()}`,
     ].join('\n'),
   }));
 }
