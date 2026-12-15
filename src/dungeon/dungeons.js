@@ -11,7 +11,10 @@
 //   stages   o que pode aparecer atrás das portas em cada etapa antes do chefe
 //   events   salas de escolha. Uma opção com `attr` é um teste: dá certo mais vezes quanto mais pontos o melhor do grupo tem.
 //            `stranger`: alguém que pode ser aliado ou inimigo (`hostile` é a chance de ser inimigo); `weight` faz sair mais vezes
+//            Resultados aceitam: text, damage, heal, drain/restore ({ mana, energy }), loot e `ambush` (uma luta, como `fights`, com `intro` e `loot` opcional)
 //   loot     o que os baús dão: cada jogador sorteia o seu
+//   power    ({ hp, hit }) deixa todas as criaturas mais fortes; bossLoot: qual tabela de loot é o baú do chefe (padrão 'raro')
+//   drop     de um chefe: `dropChance` (padrão 1) é a chance de cada explorador receber o item
 
 const venom = { effect: 'envenenado', turns: 2, chance: 0.4 };
 const bleed = { effect: 'sangramento', turns: 2, chance: 0.25 };
@@ -259,7 +262,310 @@ const RUINAS = {
   },
 };
 
-const DUNGEONS = { ruinas: RUINAS };
+// Gruta dos Cristais: nível 8, 5 salas antes do chefe, criaturas mais fortes (`power`) e tesouros mais raros.
+// Mesmo molde das Ruínas, mas com cavaleiros, feras, escolhas e chefes próprios.
+const CRISTAIS = {
+  id: 'cristais',
+  name: 'Gruta dos Cristais',
+  emoji: '💠',
+  minLevel: 8,
+  power: { hp: 1.15, hit: 1.15 },
+  bossLoot: 'tesouro',
+  description: 'Uma caverna imensa onde a mana virou cristal. Mineradores, ladrões e cavaleiros de outros reinos disputam o veio, e algo bem maior dorme no fundo.',
+
+  enemies: {
+    // ---- Cavaleiros mágicos de Diamond ----
+    diamante_minerador: { name: 'Minerador de Diamond', kind: 'combate', side: 'diamante', hp: 1.3, dmg: 1, speed: 0.2,
+      grimoires: ['pedra', 'terra', 'aco'],
+      attacks: [{ name: 'Picaretada', range: 1, power: 0.7 }] },
+    diamante_lapidaria: { name: 'Lapidária de Diamond', kind: 'combate', side: 'diamante', hp: 0.7, dmg: 1, speed: 0.5,
+      grimoires: ['luz', 'espelho', 'gelo'],
+      attacks: [{ name: 'Golpe de Cinzel', range: 1, power: 0.7 }] },
+    diamante_exploradora: { name: 'Exploradora de Diamond', kind: 'combate', side: 'diamante', hp: 0.8, dmg: 1, speed: 0.9,
+      grimoires: ['corrente', 'vento', 'agua'],
+      attacks: [{ name: 'Chicote de Corda', range: 1, power: 0.7 }] },
+    diamante_sentinela: { name: 'Sentinela de Diamond', kind: 'combate', side: 'diamante', hp: 1.25, dmg: 0.95, speed: 0.3,
+      grimoires: ['aco', 'mercurio', 'relampago'],
+      attacks: [{ name: 'Lançada', range: 1, power: 0.7 }] },
+    diamante_geomante: { name: 'Geomante de Diamond', kind: 'combate', side: 'diamante', hp: 0.9, dmg: 1, speed: 0.4,
+      grimoires: ['areia', 'plantas', 'pedra'],
+      attacks: [{ name: 'Cajadada de Geodo', range: 1, power: 0.7 }] },
+    // ---- Cavaleiros mágicos de Spade ----
+    spade_saqueador: { name: 'Saqueador de Spade', kind: 'combate', side: 'spade', hp: 0.85, dmg: 1.05, speed: 0.9,
+      grimoires: ['corte', 'sangue', 'fumaca'],
+      attacks: [{ name: 'Facada Rápida', range: 1, power: 0.7 }] },
+    spade_ritualista: { name: 'Ritualista de Spade', kind: 'combate', side: 'spade', hp: 0.7, dmg: 1, speed: 0.4,
+      grimoires: ['escuridao', 'veneno', 'sangue'],
+      attacks: [{ name: 'Golpe de Osso', range: 1, power: 0.7 }] },
+    spade_cacador: { name: 'Caçador de Tesouros de Spade', kind: 'combate', side: 'spade', hp: 0.8, dmg: 1.1, speed: 0.8,
+      grimoires: ['fera', 'relampago', 'corte'],
+      attacks: [{ name: 'Coronhada de Besta', range: 1, power: 0.7 }] },
+    spade_bruxo: { name: 'Bruxo da Poeira de Spade', kind: 'combate', side: 'spade', hp: 0.75, dmg: 0.95, speed: 0.5,
+      grimoires: ['nevoa', 'espaco', 'fumaca'],
+      attacks: [{ name: 'Tapa de Cinzas', range: 1, power: 0.7 }] },
+    spade_cultista: { name: 'Cultista de Spade', kind: 'combate', side: 'spade', hp: 1, dmg: 1.05, speed: 0.5,
+      grimoires: ['sangue', 'escuridao', 'roseira'],
+      attacks: [{ name: 'Punhal Ritual', range: 1, power: 0.7 }] },
+
+    // ---- Elites humanos ----
+    diamante_prisma: { name: 'Cavaleiro Prisma de Diamond', kind: 'elite', side: 'diamante', speed: 0.7,
+      grimoires: ['luz', 'espelho', 'gelo'],
+      attacks: [{ name: 'Estocada de Cristal', range: 1, power: 0.7 }] },
+    diamante_forjador: { name: 'Forjador de Diamond', kind: 'elite', side: 'diamante', speed: 0.2,
+      grimoires: ['aco', 'fogo', 'mercurio'],
+      attacks: [{ name: 'Marretada Rubra', range: 1, power: 0.7 }] },
+    diamante_arcanista: { name: 'Arcanista da Tempestade de Diamond', kind: 'elite', side: 'diamante', speed: 0.8,
+      grimoires: ['relampago', 'vento', 'agua'],
+      attacks: [{ name: 'Descarga de Mão', range: 1, power: 0.7 }] },
+    spade_carniceiro: { name: 'Carniceiro de Spade', kind: 'elite', side: 'spade', speed: 0.3,
+      grimoires: ['sangue', 'corte', 'fera'],
+      attacks: [{ name: 'Cutelada', range: 1, power: 0.7 }] },
+    spade_ilusionista: { name: 'Ilusionista de Spade', kind: 'elite', side: 'spade', speed: 0.8,
+      grimoires: ['espelho', 'escuridao', 'espaco'],
+      attacks: [{ name: 'Carta Afiada', range: 1, power: 0.7 }] },
+    spade_envenenadora: { name: 'Envenenadora de Spade', kind: 'elite', side: 'spade', speed: 0.7,
+      grimoires: ['veneno', 'nevoa', 'roseira'],
+      attacks: [{ name: 'Seringa Negra', range: 1, power: 0.7 }] },
+
+    // ---- Chefes humanos ----
+    diamante_duquesa: { name: 'Duquesa dos Cristais de Diamond', kind: 'boss', side: 'diamante', drop: 'mithril', dropChance: 0.6, speed: 0.7,
+      intro: 'Cacos de cristal flutuam ao redor de uma mulher de coroa azul-gelo. Ela estava ali havia dias, dando ordens a mineradores que já nem respiram.',
+      grimoires: ['gelo', 'luz', 'espelho', 'pedra'],
+      attacks: [{ name: 'Leque de Cristal', range: 1, power: 0.7 }],
+      summons: { name: 'Cristais Vivos', label: 'Cristal', icon: 'diamante_lapidaria', count: 2, cooldown: 6, hp: 0.22, dmg: 0.4, text: 'estalou o leque e os cristais ganharam corpo' } },
+    diamante_capitao_mor: { name: 'Capitão-Mor das Minas de Diamond', kind: 'boss', side: 'diamante', drop: 'mithril', dropChance: 0.6, speed: 0.3,
+      intro: 'A picareta-alabarda arrasta uma fileira de faíscas pela pedra. O veterano cheio de cicatrizes sorri: aquele veio é dele há trinta anos.',
+      grimoires: ['aco', 'terra', 'relampago', 'pedra'],
+      attacks: [{ name: 'Golpe de Alabarda', range: 1, power: 0.7 }],
+      summons: { name: 'Turma da Mina', label: 'Minerador', icon: 'diamante_minerador', count: 2, cooldown: 6, hp: 0.25, dmg: 0.4, text: 'soprou o apito e a turma da mina chegou' } },
+    spade_sacerdote: { name: 'Sumo-Sacerdote de Spade', kind: 'boss', side: 'spade', drop: 'mithril', dropChance: 0.6, speed: 0.5,
+      intro: 'Velas de chama roxa surgem em volta de cada cristal. Um velho de chifres bem altos lê em voz baixa um grimório que flutua sozinho.',
+      grimoires: ['escuridao', 'sangue', 'veneno', 'roseira'],
+      attacks: [{ name: 'Cajado de Ossos', range: 1, power: 0.7 }],
+      summons: { name: 'Fiéis do Culto', label: 'Fiel', icon: 'spade_cultista', count: 2, cooldown: 6, hp: 0.22, dmg: 0.4, text: 'ergueu o grimório e os fiéis saíram da sombra' } },
+    spade_rei_ladroes: { name: 'Rei dos Ladrões de Spade', kind: 'boss', side: 'spade', drop: 'mithril', dropChance: 0.6, speed: 1,
+      intro: 'Uma risada ecoa por toda a gruta. De cima de uma pilha de joias roubadas, um homem de chapéu de pena roxa faz uma reverência exagerada.',
+      grimoires: ['corte', 'fumaca', 'espaco', 'relampago'],
+      attacks: [{ name: 'Adagas Gêmeas', range: 1, power: 0.7 }],
+      summons: { name: 'Bando do Rei', label: 'Ladrão', icon: 'spade_saqueador', count: 2, cooldown: 6, hp: 0.2, dmg: 0.4, text: 'assobiou e o bando saiu dos buracos' } },
+
+    // ---- Feras e guardiões da gruta ----
+    escaravelho: { name: 'Escaravelho de Cristal', kind: 'combate', side: 'fera', hp: 1.3, dmg: 0.85, speed: 0.2,
+      attacks: [
+        { name: 'Mandíbulas', range: 1, power: 1 },
+        { name: 'Investida Cristalina', range: 3, power: 0.9, cooldown: 3, push: 1 },
+      ] },
+    lagarto: { name: 'Lagarto Prismático', kind: 'combate', side: 'fera', hp: 0.8, dmg: 1, speed: 0.8,
+      attacks: [
+        { name: 'Mordida', range: 1, power: 1 },
+        { name: 'Raio Prismático', range: 4, power: 0.8, magic: true, cooldown: 3, applies: [{ effect: 'cegueira', turns: 1, chance: 0.5 }] },
+      ] },
+    mariposa: { name: 'Mariposa Lunar', kind: 'combate', side: 'fera', hp: 0.6, dmg: 0.9, speed: 1,
+      attacks: [
+        { name: 'Asas Cortantes', range: 1, power: 1 },
+        { name: 'Pó Lunar', range: 3, power: 0.6, magic: true, cooldown: 3, applies: [{ effect: 'sonolento', turns: 1, chance: 0.4 }] },
+      ] },
+    fungo: { name: 'Fungo Cantante', kind: 'combate', side: 'fera', hp: 1.1, dmg: 0.8, speed: 0.1,
+      attacks: [
+        { name: 'Chicote de Micélio', range: 2, power: 1 },
+        { name: 'Esporos Cantantes', range: 3, power: 0.5, magic: true, cooldown: 2, applies: [venom] },
+      ] },
+    verme: { name: 'Verme das Profundezas', kind: 'combate', side: 'fera', hp: 1.2, dmg: 1, speed: 0.3,
+      attacks: [
+        { name: 'Mordida Ácida', range: 1, power: 1, applies: [bleed] },
+        { name: 'Cuspe de Ácido', range: 3, power: 0.8, cooldown: 3, applies: [{ effect: 'lentidao', turns: 1, chance: 0.5 }] },
+      ] },
+    sentinela_ametista: { name: 'Sentinela de Ametista', kind: 'elite', side: 'guardiao', speed: 0.4,
+      attacks: [
+        { name: 'Espadão de Cristal', range: 1, power: 1.1, push: 1 },
+        { name: 'Raio de Ametista', range: 4, power: 0.9, magic: true, cooldown: 3, splash: { radius: 1, share: 0.5 } },
+      ] },
+    basilisco: { name: 'Basilisco de Quartzo', kind: 'elite', side: 'fera', speed: 0.7,
+      attacks: [
+        { name: 'Olhar de Pedra', range: 4, power: 0.6, magic: true, cooldown: 4, applies: [{ effect: 'preso', turns: 1 }] },
+        { name: 'Presas', range: 1, power: 1, applies: [{ effect: 'envenenado', turns: 2, chance: 0.5 }] },
+        { name: 'Chicote de Cauda', range: 2, power: 0.9, push: 1 },
+      ] },
+
+    // ---- Chefes monstros ----
+    serpente_prismatica: { name: 'Serpente Prismática', kind: 'boss', side: 'fera', drop: 'mithril', dropChance: 0.6, speed: 0.7,
+      intro: 'Cada escama reflete o grupo inteiro, mil vezes. Do meio dos cristais, uma serpente do tamanho de um corredor ergue a cabeça e abre as mandíbulas, já brilhando.',
+      attacks: [
+        { name: 'Feixe Prismático', range: 5, power: 1, magic: true, cooldown: 3, splash: { radius: 1, share: 0.6 }, applies: [{ effect: 'cegueira', turns: 1, chance: 0.5 }] },
+        { name: 'Abraço de Cristal', range: 2, power: 0.9, cooldown: 4, applies: [{ effect: 'preso', turns: 1 }] },
+        { name: 'Presas Vítreas', range: 1, power: 1.1, applies: [bleed] },
+      ] },
+    golem_geodo: { name: 'Golem de Geodo', kind: 'boss', side: 'guardiao', drop: 'nucleo_arcano', dropChance: 0.4, speed: 0.2,
+      intro: 'O que parecia uma parede se fende ao meio. Lá dentro, um coração de ametista bate no ritmo de passos enormes.',
+      attacks: [
+        { name: 'Marreta de Geodo', range: 1, power: 1.2, push: 1 },
+        { name: 'Chuva de Cacos', range: 4, power: 0.9, cooldown: 3, splash: { radius: 2, share: 0.6 } },
+        { name: 'Pulso de Ametista', range: 3, power: 0.9, magic: true, cooldown: 4, applies: [{ effect: 'lentidao', turns: 2 }] },
+      ],
+      summons: { name: 'Fragmentos do Geodo', label: 'Fragmento', icon: 'escaravelho', count: 2, cooldown: 6, hp: 0.22, dmg: 0.4, text: 'rachou o próprio corpo e os fragmentos andaram' } },
+    dragao_cristal: { name: 'Dragão de Cristal', kind: 'boss', side: 'fera', drop: 'nucleo_arcano', dropChance: 0.7, speed: 0.6, hp: 1.15, dmg: 1.1,
+      intro: 'O ar fica gelado. No fundo da gruta, o que parecia um monte de cristais respira e se desdobra em asas. O dragão abre um olho, e a gruta inteira treme.',
+      attacks: [
+        { name: 'Sopro Glacial', range: 5, power: 1.1, magic: true, cooldown: 3, splash: { radius: 2, share: 0.6 }, applies: [{ effect: 'congelado', turns: 1, chance: 0.4 }] },
+        { name: 'Cauda de Cristal', range: 2, power: 1, push: 2 },
+        { name: 'Garras', range: 1, power: 1.2, applies: [bleed] },
+      ] },
+
+    // O baú que é um monstro (o id continua `mimico`: é a força e o XP dele em config.DUNGEON)
+    mimico: { name: 'Baú Cristalino Devorador', kind: 'mimico', side: 'fera', speed: 0.5,
+      attacks: [
+        { name: 'Língua de Ametista', range: 3, power: 0.7, cooldown: 3, applies: [{ effect: 'preso', turns: 1 }] },
+        { name: 'Cuspe de Cacos', range: 2, power: 0.9, cooldown: 4, splash: { radius: 1, share: 0.5 } },
+        { name: 'Mordida do Baú', range: 1, power: 1.2 },
+      ] },
+  },
+
+  fights: [
+    { id: 'minerio', text: 'Marretas ecoam: mineradores de Diamond cavam o veio e não gostam de ser interrompidos.', side: 'diamante' },
+    { id: 'acampamento_diamante', text: 'Uma fogueira e armaduras brancas: um esquadrão de Diamond descansava ali.', side: 'diamante' },
+    { id: 'lapidacao', text: 'Uma disputa de feitiços ilumina a sala: magos de Diamond brigam por um geodo.', side: 'diamante' },
+    { id: 'contrabando', text: 'Sacos cheios de cristal e olhares tortos: saqueadores de Spade.', side: 'spade' },
+    { id: 'ritual_cristal', text: 'Um círculo de sangue envolve um cristal: Spade, no meio de um ritual.', side: 'spade' },
+    { id: 'tocaia_spade', text: 'Passos leves demais. Uma tocaia de Spade fecha a saída.', side: 'spade' },
+    { id: 'colonia', text: 'O chão vibra com patas de pedra.', enemies: ['escaravelho', 'escaravelho', 'lagarto'] },
+    { id: 'lago', text: 'A água azul se acende, e algo se mexe dentro dela.', enemies: ['lagarto', 'mariposa', 'mariposa'] },
+    { id: 'esporos', text: 'Esporos flutuam no ar e uma melodia estranha começa.', enemies: ['fungo', 'fungo', 'verme'] },
+    { id: 'tuneis', text: 'O teto do túnel racha: tem algo cavando.', enemies: ['verme', 'escaravelho', 'verme'] },
+    { id: 'disputa', text: 'Diamond e Spade se atracavam por um veio, e uma fera já tinha se metido. Agora todos olham para o grupo.', enemies: ['diamante_minerador', 'spade_saqueador', 'escaravelho'] },
+    { id: 'tres_lados', text: 'Um cavaleiro de cada reino e um monstro no meio: a mesa estava servida para três.', enemies: ['diamante_exploradora', 'spade_cultista', 'lagarto'] },
+  ],
+  elites: ['diamante_prisma', 'diamante_forjador', 'diamante_arcanista', 'spade_carniceiro', 'spade_ilusionista', 'spade_envenenadora', 'sentinela_ametista', 'basilisco'],
+  bosses: [
+    'diamante_duquesa', 'diamante_capitao_mor', 'spade_sacerdote', 'spade_rei_ladroes',
+    'serpente_prismatica', 'serpente_prismatica', 'golem_geodo', 'golem_geodo', 'dragao_cristal',
+  ],
+
+  // 5 salas, com menos descansos e mais elites do que nas Ruínas
+  stages: [
+    ['combate', 'combate'],
+    ['combate', 'evento', 'bau'],
+    ['combate', 'elite', 'evento'],
+    ['elite', 'bau', 'evento'],
+    ['combate', 'elite', 'descanso'],
+  ],
+
+  hints: {
+    combate: ['Marteladas ecoam ao longe.', 'Pegadas de bota na poeira de cristal.', 'Clarões de feitiço atrás da curva.', 'Cascas vazias e rastros de gosma no chão.'],
+    elite: ['O cristal da entrada está rachado de dentro para fora.', 'Uma mana pesada faz tudo tremer.', 'Armaduras amassadas empilhadas na porta.'],
+    bau: ['Um brilho dourado entre os cristais.', 'Uma velha oficina de mineiros.', 'Moedas e picaretas espalhadas.'],
+    evento: ['Água pingando e um cântico distante.', 'Trilhos antigos descem para o escuro.', 'Uma névoa azul escapa pela fresta.'],
+    descanso: ['Cogumelos luminosos e um riacho calmo.', 'Uma fonte quente e silêncio.'],
+  },
+
+  events: [
+    { id: 'eco', title: 'A estalactite do eco', text: 'Cada passo ecoa pela galeria, e uma estalactite enorme de cristal pende sobre o caminho, trincada.', options: [
+      { id: 'silencio', label: 'Atravessar em silêncio (Destreza)', attr: 'destreza',
+        success: { text: 'Pé ante pé, o grupo passou. Do outro lado, uma bolsa de mineiro esquecida.', loot: 'comum' },
+        fail: { text: 'Um passo em falso, um eco enorme e a gruta inteira acordou.', ambush: { id: 'eco_colonia', intro: 'A colônia acordou com o barulho!', enemies: ['escaravelho', 'lagarto', 'escaravelho'], loot: 'comum' } } },
+      { id: 'quebrar', label: 'Derrubar a estalactite (Força)', attr: 'forca',
+        success: { text: 'O cristal despencou e abriu um veio brilhante no chão.', loot: 'cristais' },
+        fail: { text: 'Um pedaço caiu torto, em cima do grupo.', damage: 0.15 } },
+      { id: 'volta', label: 'Dar a volta', success: { text: 'O desvio foi longo e cansou todo mundo.', drain: { energy: 0.12 } } },
+    ] },
+    { id: 'lago', title: 'O lago de mana', text: 'Um lago de água leitosa brilha em azul, e o ar em volta é doce de tanta mana solta.', options: [
+      { id: 'beber', label: 'Beber a água', chance: 0.55,
+        success: { text: 'A mana desceu pela garganta como mel. O grupo se sentiu renovado.', restore: { mana: 0.4 }, heal: 0.1 },
+        fail: { text: 'A água estava pesada demais: o grupo passou mal.', damage: 0.1, drain: { mana: 0.15 } } },
+      { id: 'mergulhar', label: 'Mergulhar no fundo (Resistência)', attr: 'resistencia',
+        success: { text: 'No fundo gelado, entre os ossos de alguém, havia um nicho cheio de coisas.', loot: 'raro' },
+        fail: { text: 'A água gelada travou os músculos. O grupo voltou à tona sem nada.', damage: 0.15 } },
+      { id: 'seguir', label: 'Contornar o lago', success: { text: 'Nem toda água brilhante é amiga.' } },
+    ] },
+    { id: 'geodo', title: 'O geodo gigante', text: 'Um geodo do tamanho de uma carroça pulsa no meio da sala, rachado, soltando faíscas de mana.', options: [
+      { id: 'abrir', label: 'Abrir à força (Força)', attr: 'forca',
+        success: { text: 'O geodo se abriu inteiro. Dentro, um jardim de ametistas.', loot: 'raro' },
+        fail: { text: 'O geodo explodiu na cara do grupo.', damage: 0.18 } },
+      { id: 'absorver', label: 'Absorver a mana dele (Inteligência)', attr: 'inteligencia',
+        success: { text: 'A mana fluiu em silêncio para o grupo, e o geodo apagou.', restore: { mana: 0.5 } },
+        fail: { text: 'O fluxo virou do avesso e puxou mana de quem tentou.', drain: { mana: 0.2 } } },
+      { id: 'ignorar', label: 'Deixar quieto', success: { text: 'Geodo pulsando nunca é boa notícia.' } },
+    ] },
+    { id: 'trilhos', title: 'O vagonete da mina', text: 'Um vagonete velho espera nos trilhos, no topo de uma ladeira que desce para o escuro.', options: [
+      { id: 'embarcar', label: 'Embarcar e descer (Destreza)', attr: 'destreza',
+        success: { text: 'O vagonete voou, fez uma curva impossível e parou num depósito cheio de cristais.', loot: 'cristais' },
+        fail: { text: 'O vagonete descarrilou no meio da descida.', damage: 0.2 } },
+      { id: 'revistar', label: 'Revistar o vagonete (Inteligência)', attr: 'inteligencia',
+        success: { text: 'Num fundo falso, as economias de um mineiro.', loot: 'comum' },
+        fail: { text: 'Só ferrugem e uma gaita sem som.' } },
+      { id: 'andar', label: 'Descer a pé', success: { text: 'Mais devagar, mas inteiro.', drain: { energy: 0.08 } } },
+    ] },
+    { id: 'cogumelos', title: 'O jardim cantante', text: 'Cogumelos enormes brilham em verde e rosa e murmuram uma melodia suave que dá sono.', options: [
+      { id: 'comer', label: 'Provar um cogumelo', chance: 0.5,
+        success: { text: 'Doce, quente, e as feridas fecharam sozinhas.', heal: 0.25 },
+        fail: { text: 'O gosto era de ferro, e o chão começou a girar.', damage: 0.1 } },
+      { id: 'colher', label: 'Colher com cuidado (Inteligência)', attr: 'inteligencia',
+        success: { text: 'O grupo escolheu só os bons e saiu com a bolsa cheia de ervas.', loot: 'comum' },
+        fail: { text: 'Uma nuvem de esporos explodiu na cara do grupo.', damage: 0.1 } },
+      { id: 'passar', label: 'Passar tampando os ouvidos', success: { text: 'A melodia ficou para trás.' } },
+    ] },
+    { id: 'sobrevivente', title: 'O sobrevivente da lanterna', weight: 2,
+      text: 'Alguém encolhido contra a parede levanta uma lanterna fraca e pede ajuda. O capuz esconde o rosto e o emblema.',
+      stranger: {
+        hostile: 0.5,
+        help: 'Ajudar', leave: 'Seguir viagem',
+        left: 'O grupo não quis arriscar e passou direto.',
+        friend: [
+          { text: '🍀 Era um cavaleiro do **Reino de Clover** que se perdeu da missão! Em agradecimento, abriu a mochila e dividiu o que achou na gruta.', loot: 'raro' },
+          { text: '🍀 Era um cavaleiro do **Reino de Clover** com magia de cura. Ele devolveu o fôlego ao grupo antes de seguir caminho.', heal: 0.25, restore: { mana: 0.25 } },
+        ],
+        foe: [
+          { id: 'iscas_diamante', text: '💎 A lanterna caiu e o capuz também: era uma **isca de Diamond**, e o esquadrão estava escondido atrás dos cristais!', intro: 'Era uma emboscada de Diamond!', side: 'diamante', loot: 'raro' },
+          { id: 'iscas_spade', text: '♠️ O capuz caiu e mostrou uma máscara de Spade. **Era uma isca!**', intro: 'Era uma emboscada de Spade!', side: 'spade', loot: 'raro' },
+        ],
+      } },
+    { id: 'ressonante', title: 'O cristal que grita', text: 'Um cristal gigante vibra em uma nota que dói nos dentes. Os cristais em volta tremem junto, e dá para sentir a mana vazando.', options: [
+      { id: 'quebrar', label: 'Quebrar o núcleo (Armas Brancas)', attr: 'armasBrancas',
+        success: { text: 'O golpe foi limpo, o grito parou e o núcleo caiu inteiro.', loot: 'raro' },
+        fail: { text: 'O golpe estilhaçou o cristal, e os cacos acordaram quem dormia por perto.', damage: 0.08, ambush: { id: 'ressonante_estilhacos', intro: 'O grito acordou a gruta!', enemies: ['mariposa', 'lagarto', 'verme'], loot: 'comum' } } },
+      { id: 'afinar', label: 'Afinar o cristal (Inteligência)', attr: 'inteligencia',
+        success: { text: 'A nota subiu, suavizou e virou uma canção. O cristal cedeu mana ao grupo.', restore: { mana: 0.35, energy: 0.25 } },
+        fail: { text: 'A nota desafinou de vez e o grupo ficou zonzo.', drain: { energy: 0.2 } } },
+      { id: 'seguir', label: 'Tampar os ouvidos e seguir', success: { text: 'O zumbido acompanhou o grupo por um bom tempo.' } },
+    ] },
+    { id: 'tres_cristais', title: 'Os três cristais', text: 'Num altar, três cristais brotam lado a lado: um vermelho, um azul e um verde. Uma inscrição gasta diz que só um deles é verdadeiro.', options: [
+      { id: 'vermelho', label: 'Tocar o vermelho', chance: 0.34,
+        success: { text: 'O cristal vermelho se partiu em luz. O altar se abriu e entregou o tesouro.', loot: 'raro' },
+        fail: { text: 'O vermelho era falso. Uma onda de calor varreu o altar.', damage: 0.15 } },
+      { id: 'azul', label: 'Tocar o azul', chance: 0.34,
+        success: { text: 'O cristal azul se partiu em luz. O altar se abriu e entregou o tesouro.', loot: 'raro' },
+        fail: { text: 'O azul era falso. Uma rajada de gelo cortou o ar.', damage: 0.15 } },
+      { id: 'verde', label: 'Tocar o verde', chance: 0.34,
+        success: { text: 'O cristal verde se partiu em luz. O altar se abriu e entregou o tesouro.', loot: 'raro' },
+        fail: { text: 'O verde era falso. Um gás doce e pesado saiu do altar.', damage: 0.1, drain: { mana: 0.15 } } },
+      { id: 'nenhum', label: 'Não tocar em nada', success: { text: 'Quem desconfia de altar costuma viver mais.' } },
+    ] },
+  ],
+
+  // [item, peso, mínimo, máximo]. Mais material e equipamento do que nas Ruínas, e uma chance de peça épica.
+  loot: {
+    comum: { rolls: 2, table: [
+      ['poeira_mana', 22, 2, 4], ['cristal_arcano', 18, 1, 2], ['minerio_ferro', 16, 1, 3], ['barra_ferro', 10, 1, 2],
+      ['osso_antigo', 9, 1, 2], ['cogumelo', 8, 2, 4], ['erva_medicinal', 8, 1, 3], ['carvao', 8, 1, 3],
+      ['cristal_lapidado', 5, 1, 1], ['pocao_vida', 3, 1, 1], ['pocao_mana', 3, 1, 1],
+    ] },
+    raro: { rolls: 3, table: [
+      ['cristal_arcano', 16, 2, 3], ['poeira_mana', 14, 2, 5], ['cristal_lapidado', 13, 1, 2], ['barra_ferro', 10, 1, 2],
+      ['seiva_dourada', 8, 1, 1], ['perola_rio', 8, 1, 1], ['broche_magico', 6, 1, 1], ['amuleto_vida', 4, 1, 1],
+      ['cajado_magico', 3, 1, 1], ['pedras_de_mago', 3, 1, 1], ['colar_reforco_magico', 3, 1, 1], ['aneis_aumento_magia', 3, 1, 1],
+      ['faca_paralisadora', 3, 1, 1], ['mithril', 4, 1, 1], ['nucleo_arcano', 2, 1, 1],
+    ] },
+    cristais: { rolls: 2, table: [['poeira_mana', 40, 3, 5], ['cristal_arcano', 40, 2, 3], ['cristal_lapidado', 20, 1, 2]] },
+    // O baú do chefe: raro de verdade
+    tesouro: { rolls: 4, table: [
+      ['cristal_lapidado', 20, 2, 3], ['mithril', 16, 1, 2], ['nucleo_arcano', 10, 1, 1], ['amuleto_vida', 8, 1, 1],
+      ['cajado_magico', 8, 1, 1], ['pedras_de_mago', 6, 1, 1], ['propriedades_especiais', 3, 1, 1], ['cajado_arcano', 4, 1, 1],
+      ['capa_seda', 4, 1, 1], ['sifao_magico', 2, 1, 1], ['urna_sugadora', 2, 1, 1], ['cabine_eilia', 2, 1, 1],
+      ['essencia_estelar', 1, 1, 1],
+    ] },
+  },
+};
+
+const DUNGEONS = { ruinas: RUINAS, cristais: CRISTAIS };
 
 const getDungeon = id => DUNGEONS[id] ?? null;
 

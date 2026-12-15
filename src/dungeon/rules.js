@@ -50,8 +50,10 @@ function buildEnemy(dungeon, enemyId, { level, group, suffix = '', index = 0, gr
   const H = maxHp(level);
   const ease = Math.max(D.EASE.min, 1 - D.EASE.perLevel * Math.max(0, level - 3));
   const solo = group === 1 ? D.SOLO : { hp: 1 + D.PER_EXTRA.hp * (group - 1), hit: 1 + D.PER_EXTRA.hit * (group - 1) };
-  const hp = Math.max(8, Math.round(H * (base.hp + base.hpPerExtra * (group - 1)) * (def.hp ?? 1) * solo.hp * ease));
-  const hit = Math.max(2, H * base.hit * (def.dmg ?? 1) * solo.hit * ease);
+  // `dungeon.power`: masmorras mais difíceis deixam todas as criaturas mais fortes (padrão 1)
+  const power = dungeon.power ?? { hp: 1, hit: 1 };
+  const hp = Math.max(8, Math.round(H * (base.hp + base.hpPerExtra * (group - 1)) * (def.hp ?? 1) * solo.hp * ease * power.hp));
+  const hit = Math.max(2, H * base.hit * (def.dmg ?? 1) * solo.hit * ease * power.hit);
   const range = power => [Math.max(1, Math.round(hit * power * 0.85)), Math.max(2, Math.round(hit * power * 1.15))];
   const dot = Math.max(1, Math.round(H * 0.02)); // veneno e sangramento acompanham o nível
 

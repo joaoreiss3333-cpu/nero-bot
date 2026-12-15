@@ -252,10 +252,12 @@ async function explore(run) {
   // O material do chefe: um para cada um, além do baú
   let trophy = '';
   if (boss.drop) {
-    for (const m of run.members) run.bag[m.id][boss.drop] = (run.bag[m.id][boss.drop] ?? 0) + 1;
-    trophy = `\nDe **${boss.name}**, cada um tirou: ${R.lootText({ [boss.drop]: 1 })}`;
+    // `dropChance` (padrão 1): cada um sorteia o seu
+    const got = run.members.filter(() => Math.random() < (boss.dropChance ?? 1));
+    for (const m of got) run.bag[m.id][boss.drop] = (run.bag[m.id][boss.drop] ?? 0) + 1;
+    if (got.length) trophy = `\nDe **${boss.name}**, ${got.map(m => `**${m.name}**`).join(', ')} tirou: ${R.lootText({ [boss.drop]: 1 })}`;
   }
-  await reveal(run, 'raro', { title: '🏆 O tesouro da masmorra', text: `Atrás do chefe, o baú que todos queriam.${trophy}`, image: 'bau_chefe.jpg' });
+  await reveal(run, dungeon.bossLoot ?? 'raro', { title: '🏆 O tesouro da masmorra', text: `Atrás do chefe, o baú que todos queriam.${trophy}`, image: 'bau_chefe.jpg' });
   await pause();
   return finish(run, 'vitoria');
 }
@@ -389,6 +391,11 @@ function applyOutcome(run, outcome) {
     for (const m of run.members) recover(run.state[m.id], 'hp', 'maxHp', outcome.heal);
     lines.push(`❤️ O grupo recuperou ${Math.round(outcome.heal * 100)}% da vida.`);
   }
+  for (const [key, fraction] of Object.entries(outcome.restore ?? {})) {
+    const max = key === 'mana' ? 'maxMana' : 'maxEnergy';
+    for (const m of run.members) recover(run.state[m.id], key, max, fraction);
+    lines.push(`${key === 'mana' ? '🔷' : '⚡'} O grupo recuperou ${Math.round(fraction * 100)}% de ${key === 'mana' ? 'mana' : 'energia'}.`);
+  }
   for (const [key, fraction] of Object.entries(outcome.drain ?? {})) {
     const max = key === 'mana' ? 'maxMana' : 'maxEnergy';
     for (const m of run.members) run.state[m.id][key] = Math.max(0, run.state[m.id][key] - Math.round(run.state[m.id][max] * fraction));
@@ -472,7 +479,14 @@ const ROOMS = {
       success = Math.random() < R.testChance(hero.points, run.level);
       who = `-# ${hero.member.name} tentou com ${hero.points} de ${ATTRIBUTES[option.attr]}: ${success ? 'deu certo!' : 'não deu.'}\n`;
     } else if (option.chance !== undefined) success = Math.random() < option.chance;
-    await run.channel.send(card(who + applyOutcome(run, success ? option.success : option.fail), { image: success && option.success.loot ? art(run.dungeon, 'bau_aberto.jpg') : image }));
+    const outcome = success ? option.success : option.fail;
+    await run.channel.send(card(who + applyOutcome(run, outcome), { image: success && outcome.loot ? art(run.dungeon, 'bau_aberto.jpg') : image }));
+    // `ambush`: o resultado desperta uma luta (como os impostores do viajante). `ambush.loot`: bolsa de quem vence
+    if (outcome.ambush && !run.over) {
+      await pause();
+      const won = await fight(run, 'combate', { fight: outcome.ambush, intro: `⚔️ ${outcome.ambush.intro}` });
+      if (won && outcome.ambush.loot) await reveal(run, outcome.ambush.loot, { title: '🎒 O que sobrou da briga', text: 'Entre os destroços, havia isto:', image: 'bau_aberto.jpg' });
+    }
   },
 
   async descanso(run) {
