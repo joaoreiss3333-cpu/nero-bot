@@ -99,11 +99,12 @@ function boostActive(spec, caster) {
 const getEffect = id => EFFECTS[id];
 // Emoji do efeito nas mensagens do Discord: o ícone desenhado, se registrado. O site usa o `emoji` comum.
 const emojiOf = id => customEmoji(id) ?? EFFECTS[id].emoji;
-// Mesma ideia para uma magia ativa (o ícone é o do `id` dela)
-const activeEmoji = a => customEmoji(a.id) ?? a.emoji ?? '✨';
+// Mesma ideia para uma magia ativa (o ícone é o do `id` dela, ou o do `icon`, quando várias magias acendem a mesma ativa)
+const iconIdOf = (id, a) => a.icon ?? id;
+const activeEmoji = a => customEmoji(iconIdOf(a.id, a)) ?? a.emoji ?? '✨';
 // Magias ativas (as que têm ícone) e efeitos que estão em `player`, para desenhar no painel
 const listStatus = player => [
-  ...Object.entries(activesOf(player)).filter(([id]) => hasIcon(id)).map(([id, a]) => ({ id, name: a.name, stacks: 1, turns: a.turns })),
+  ...Object.entries(activesOf(player)).filter(([id, a]) => hasIcon(iconIdOf(id, a))).map(([id, a]) => ({ id: iconIdOf(id, a), name: a.name, stacks: 1, turns: a.turns })),
   ...Object.entries(effectsOf(player)).map(([id, s]) => ({ id, name: EFFECTS[id].name, stacks: s.stacks, turns: s.turns })),
 ];
 

@@ -77,8 +77,9 @@ function hitSummonsInArea(ability, battle, user, radius) {
 }
 
 // Instinto Selvagem (Fera): os golpes e a investida acendem a mesma ativa, que só renova (+dano, +1 casa; mais dano com pouca vida)
-const instintoSelvagem = turns => ({
-  id: 'instinto_selvagem', name: 'Instinto Selvagem', emoji: '🐺', turns,
+// `icon`: o ícone que aparece na lista de efeitos (o da magia que acendeu; sem ele, o do próprio Instinto Selvagem)
+const instintoSelvagem = (turns, icon) => ({
+  id: 'instinto_selvagem', name: 'Instinto Selvagem', emoji: '🐺', turns, ...(icon && { icon }),
   mods: { damageBonus: 3, moveDelta: 1 }, lowHpMods: { damageBonus: 3 },
 });
 
@@ -487,7 +488,7 @@ const abilities = {
   manipulacao_do_mundo_dos_sonhos: {
     id: 'manipulacao_do_mundo_dos_sonhos', name: 'Manipulação do Mundo dos Sonhos', description: 'Com um gesto, o cenário do sonho muda por completo: montanhas e construções surgem e desaparecem. Leva você até outro ponto do mapa e ergue o Cenário Onírico, que reduz o dano recebido.', actionText: 'Manipulação do Mundo dos Sonhos', gif: 'sonhos_manipulacao_do_mundo_dos_sonhos.gif', grimoire: 'sonhos', magic: true,
     type: 'bonus', attribute: 'magiaReforco', manaCost: 40, cooldown: 4, teleport: 'self', destRange: 6,
-    active: { id: 'cenario_onirico', name: 'Cenário Onírico', emoji: '🏔️', turns: 2, mods: { damageResist: 0.25 } },
+    active: { id: 'cenario_onirico', icon: 'manipulacao_do_mundo_dos_sonhos', name: 'Cenário Onírico', emoji: '🏔️', turns: 2, mods: { damageResist: 0.25 } },
     teleportText: me => `🏔️ O cenário do sonho se moveu e levou ${me.name} para outro ponto do mapa.`,
     requiresActive: 'mundo_do_glamour',
     minLevel: 22, after: 'materializacao_dos_sonhos',
@@ -525,7 +526,7 @@ const abilities = {
   garra_de_urso: {
     id: 'garra_de_urso', name: 'Garra de Urso', description: 'Envolve os braços numa aura alaranjada em forma de garras de urso, aumentando muito a força dos golpes. Ataque corpo a corpo que acende o Instinto Selvagem em você; no rank II, a aura se estende e alcança mais longe.', actionText: 'Garra de Urso', gif: 'fera_garra_de_urso.gif', grimoire: 'fera', magic: true,
     type: 'attack', range: 1, damage: [9, 13], attribute: 'magiaAtaque', manaCost: 20,
-    active: instintoSelvagem(2),
+    active: instintoSelvagem(2, 'garra_de_urso'),
     minLevel: 6, // raiz da árvore da Fera
     // Rank II: mais dano e a aura alcança 2 casas
     ranks: [
@@ -550,21 +551,21 @@ const abilities = {
   beast_magic_whale: {
     id: 'beast_magic_whale', name: 'Beast Magic: Whale', description: 'Uma enorme baleia feita de mana avança contra os adversários e os esmaga com seu tamanho e força. Atinge também quem está perto do alvo e acende o Instinto Selvagem.', actionText: 'Beast Magic: Whale', gif: 'fera_beast_magic_whale.gif', grimoire: 'fera', magic: true,
     type: 'attack', range: 4, damage: [19, 26], attribute: 'magiaAtaque', manaCost: 50, cooldown: 3,
-    splash: { radius: 1, share: 0.55 }, active: instintoSelvagem(2),
+    splash: { radius: 1, share: 0.55 }, active: instintoSelvagem(2, 'beast_magic_whale'),
     minLevel: 20, after: 'investida_de_guepardo',
   },
   // Rajada saída da boca da aura de leão com chifres: a magia mais forte da Fera (topo da árvore), de longa distância
   rugido_da_quimera: {
     id: 'rugido_da_quimera', name: 'Rugido da Quimera', description: 'Cria um par de círculos mágicos às costas, formando uma aura em forma de cabeça de leão com chifres, de cuja boca sai uma poderosa rajada de magia. Ataque de longa distância que acende o Instinto Selvagem em você.', actionText: 'Rugido da Quimera', gif: 'fera_rugido_da_quimera.gif', grimoire: 'fera',
     type: 'attack', range: 5, damage: [20, 27], attribute: 'magiaAtaque', manaCost: 52, cooldown: 3,
-    active: instintoSelvagem(2),
+    active: instintoSelvagem(2, 'rugido_da_quimera'),
     minLevel: 32, after: 'beast_magic_whale',
   },
   // Espinhos da aura de porco-espinho disparados em todas as direções: área sem reação, pega todos ao redor (mesmo caídos)
   ferroes_do_porco_espinho_demoniaco: {
     id: 'ferroes_do_porco_espinho_demoniaco', name: 'Ferrões do Porco-Espinho Demoníaco', description: 'Forma às costas uma aura gigante de porco-espinho e dispara os espinhos como lanças que perfuram tudo ao redor, em todas as direções. Ataque em área que não dá chance de reação e atinge todos os inimigos próximos, até os que não conseguem se mover.', actionText: 'Ferrões do Porco-Espinho Demoníaco', gif: 'fera_ferroes_do_porco_espinho_demoniaco.gif', grimoire: 'fera',
     type: 'bonus', usesAttack: true, manaCost: 48, cooldown: 4, area: { radius: 3 }, damage: [12, 17], attribute: 'magiaAtaque',
-    active: instintoSelvagem(2),
+    active: instintoSelvagem(2, 'ferroes_do_porco_espinho_demoniaco'),
     minLevel: 28, after: 'garra_de_urso',
     use(battle, user) {
       const lines = [`🦔 Os espinhos da fera de ${user.name} dispararam como lanças em todas as direções.`];
