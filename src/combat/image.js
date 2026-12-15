@@ -919,4 +919,10 @@ async function renderPanelImage(battle) {
   return canvas.encode('jpeg', JPEG_QUALITY);
 }
 
-module.exports = { renderMapImage, renderPanelImage, loadAvatar };
+// Prévia da ficha: a imagem escolhida já como peça, num pedaço do mapa de batalha
+async function renderTokenPreview(portrait, name) {
+  const player = { id: 'previa', name, avatar: await loadAvatar(portrait), pos: { col: 3, row: 1 }, team: 0, hp: 1 };
+  return renderMapImage({ cols: 7, rows: 3, phase: 'combat', over: true, players: [player], current: 0 });
+}
+
+module.exports = { renderMapImage, renderPanelImage, loadAvatar, renderTokenPreview };

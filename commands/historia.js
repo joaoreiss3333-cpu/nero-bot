@@ -16,8 +16,9 @@ module.exports = {
     const user = interaction.options.getUser('jogador') ?? interaction.user;
     const profile = getProfile(user.id);
     if (!profile.name || !profile.story) {
-      const who = user.id === interaction.user.id ? 'Você ainda não tem' : `${user.displayName} ainda não tem`;
-      return interaction.reply({ content: `${who} uma história. Crie a ficha com \`/ficha\`.`, ephemeral: true });
+      const who = user.id === interaction.user.id ? 'Você' : user.displayName;
+      const what = profile.name ? 'não escreveu uma história na ficha.' : 'ainda não tem ficha.';
+      return interaction.reply({ content: `${who} ${what}`, ephemeral: true });
     }
 
     // Retrato da ficha (arquivo salvo) ou, sem ele, o avatar do Discord

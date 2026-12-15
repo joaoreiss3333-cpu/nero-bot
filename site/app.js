@@ -139,7 +139,7 @@ async function pageGuide(current) {
   const sections = [
     ['comecar', 'Começando', `
       <ol>
-        <li>Crie sua ficha com <code>/ficha</code> no canal de criação de fichas. No fim, a sua linhagem e o seu traço são sorteados e a ficha vai para a staff. Os outros comandos liberam quando ela for aprovada.</li>
+        <li>Crie sua ficha com <code>/ficha</code> no canal de criação de fichas. Depois do nome e da idade, a sua linhagem e o seu traço são sorteados; no fim você escolhe a aparência, escreve a história (se quiser) e a ficha vai para a staff. Os outros comandos liberam quando ela for aprovada.</li>
         <li>Veja seu personagem com <code>/perfil</code> (ou aqui no site, em <a href="#/perfil">Perfil</a>).</li>
         <li>Distribua seus pontos de atributo com <code>/distribuir</code>.</li>
         <li>No nível 3, vá à <b>Torre dos Grimórios</b> e use <code>/cerimonia</code> para receber o seu grimório e o seu trevo (só uma vez).</li>
