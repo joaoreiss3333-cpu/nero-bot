@@ -99,27 +99,27 @@ const abilities = {
   bloqueio_katana: { id: 'bloqueio_katana', item: 'katana', name: 'Bloqueio de Katana', description: 'Reação: apara o golpe com a lâmina e segura 30% do dano.', type: 'reaction', kind: 'block', share: 0.3, energyCost: 12, emoji: '🗡️' },
   golpe_faca: { id: 'golpe_faca', item: 'faca_paralisadora', name: 'Golpe Paralisador', description: 'Uma facada fraca, com 15% de chance de paralisar e envenenar.', actionText: 'um Golpe Paralisador', type: 'attack', range: 1, damage: [1, 3], attribute: 'armasBrancas', energyCost: 12, cooldown: 2,
     applyChance: 0.15, applies: [{ effect: 'paralisado', turns: 1 }, { effect: 'envenenado', turns: 3 }] },
-  usar_bola_fumaca: { id: 'usar_bola_fumaca', item: 'bola_fumaca', consumes: true, once: true, name: 'Bola de Fumaça', description: 'Cega os inimigos a até 2 casas por 2 turnos.', type: 'bonus', usesAttack: true, energyCost: 0, area: { radius: 2 },
+  usar_bola_fumaca: { id: 'usar_bola_fumaca', noAnnounce: true, item: 'bola_fumaca', consumes: true, once: true, name: 'Bola de Fumaça', description: 'Cega os inimigos a até 2 casas por 2 turnos.', type: 'bonus', usesAttack: true, energyCost: 0, area: { radius: 2 },
     applies: [{ effect: 'cegueira', turns: 2, power: 0.25, to: 'enemy' }] },
   usar_propriedades: { id: 'usar_propriedades', item: 'propriedades_especiais', consumes: true, once: true, name: 'Propriedades Especiais +α', description: '+20% no dano das magias por 3 turnos.', type: 'bonus', energyCost: 0,
     active: { turns: 3, mods: { magicPct: 0.2 }, emoji: '🪡' } },
   usar_escorpiao: { id: 'usar_escorpiao', item: 'escorpiao_magico', consumes: true, once: true, name: 'Escorpião Mágico', description: '+35% no dano das magias por 3 turnos; depois -15% por 2 turnos.', type: 'bonus', energyCost: 0,
     active: { turns: 3, mods: { magicPct: 0.35 }, emoji: '🦂', then: { id: 'ressaca_escorpiao', name: 'Ressaca do Escorpião', emoji: '🦂', turns: 2, mods: { magicPct: -0.15 } } } },
-  usar_pocao_vida: { id: 'usar_pocao_vida', item: 'pocao_vida', consumes: true, once: true, name: 'Poção de Vida', description: 'Recupera 25% da sua vida.', type: 'bonus', energyCost: 0,
+  usar_pocao_vida: { id: 'usar_pocao_vida', noAnnounce: true, item: 'pocao_vida', consumes: true, once: true, name: 'Poção de Vida', description: 'Recupera 25% da sua vida.', type: 'bonus', energyCost: 0,
     canUse: (battle, user) => (user.hp < user.maxHp ? null : 'Sua vida já está cheia.'),
     use(battle, user) {
       const healed = Math.min(user.maxHp - user.hp, Math.round(user.maxHp * 0.25));
       user.hp += healed;
       return `🍷 ${user.name} bebeu a poção: ❤️ +${healed} de vida.`;
     } },
-  usar_pocao_mana: { id: 'usar_pocao_mana', item: 'pocao_mana', consumes: true, once: true, name: 'Poção de Mana', description: 'Recupera 25% da sua mana.', type: 'bonus', energyCost: 0,
+  usar_pocao_mana: { id: 'usar_pocao_mana', noAnnounce: true, item: 'pocao_mana', consumes: true, once: true, name: 'Poção de Mana', description: 'Recupera 25% da sua mana.', type: 'bonus', energyCost: 0,
     canUse: (battle, user) => (user.mana < user.maxMana ? null : 'Sua mana já está cheia.'),
     use(battle, user) {
       const gained = Math.min(user.maxMana - user.mana, Math.round(user.maxMana * 0.25));
       user.mana += gained;
       return `🍶 ${user.name} bebeu a poção: 🔷 +${gained} de mana.`;
     } },
-  usar_antidoto: { id: 'usar_antidoto', item: 'antidoto', consumes: true, once: true, name: 'Antídoto', description: 'Tira o veneno do corpo.', type: 'bonus', energyCost: 0,
+  usar_antidoto: { id: 'usar_antidoto', noAnnounce: true, item: 'antidoto', consumes: true, once: true, name: 'Antídoto', description: 'Tira o veneno do corpo.', type: 'bonus', energyCost: 0,
     canUse: (battle, user) => (user.effects?.envenenado ? null : 'Você não está envenenado.'),
     use(battle, user) {
       delete user.effects.envenenado;

@@ -48,11 +48,12 @@ async function announceAction(channel, userName, ability) {
   }
 }
 
-// Mostra o aviso da ação: ele fica na tela pelo tempo da animação (o GIF roda, se a habilidade
+// Mostra o aviso da ação (`noAnnounce` na habilidade: não mostra nada): ele fica na tela pelo tempo da animação (o GIF roda, se a habilidade
 // tiver um) e então é apagado. Vale para qualquer ação, com ou sem GIF.
 //   block: true  -> espera o GIF rodar (ACTION_GIF_CONTINUE_MS) antes de retornar, para o próximo embed só aparecer depois;
 //         false -> retorna na hora e o aviso some sozinho depois.
 async function playAction(channel, userName, ability, { block = true } = {}) {
+  if (ability.noAnnounce) return; // itens de uso simples (poções, antídoto, bola de fumaça): sem aviso com nome e GIF
   const { message } = await announceAction(channel, userName, ability);
   // sem GIF não há o que assistir: só o tempo de ler
   const wait = ability.gifDurationMs ?? (gifFor(ability) ? config.ACTION_GIF_WAIT_MS : config.ACTION_TEXT_WAIT_MS);
