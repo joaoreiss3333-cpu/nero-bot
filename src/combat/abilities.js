@@ -97,7 +97,7 @@ const abilities = {
 
   // ---- Itens (equipment.js). `item`: de qual item vem; `consumes`: gasta um uso dele; `once`: uma vez por batalha ----
   corte_katana: { id: 'corte_katana', item: 'katana', name: 'Corte de Katana', description: 'Um corte de katana, corpo a corpo. Usa Armas Brancas.', actionText: 'um Corte de Katana', type: 'attack', range: 1, damage: [4, 6], attribute: 'armasBrancas', energyCost: 16 },
-  bloqueio_katana: { id: 'bloqueio_katana', item: 'katana', name: 'Bloqueio de Katana', description: 'Reação: apara o golpe com a lâmina e segura 30% do dano.', type: 'reaction', kind: 'block', share: 0.3, energyCost: 12, emoji: '🗡️' },
+  bloqueio_katana: { id: 'bloqueio_katana', item: 'katana', name: 'Bloqueio de Katana', description: 'Reação: apara o golpe com a lâmina e segura 30% do dano.', actionText: 'Bloqueio de Katana', gif: 'bloqueio_katana.gif', type: 'reaction', kind: 'block', share: 0.3, energyCost: 12, emoji: '🗡️' },
   golpe_faca: { id: 'golpe_faca', item: 'faca_paralisadora', name: 'Golpe Paralisador', description: 'Uma facada fraca, com 15% de chance de paralisar e envenenar.', actionText: 'um Golpe Paralisador', type: 'attack', range: 1, damage: [1, 3], attribute: 'armasBrancas', energyCost: 12, cooldown: 2,
     applyChance: 0.15, applies: [{ effect: 'paralisado', turns: 1 }, { effect: 'envenenado', turns: 3 }] },
   usar_bola_fumaca: { id: 'usar_bola_fumaca', noAnnounce: true, item: 'bola_fumaca', consumes: true, once: true, name: 'Bola de Fumaça', description: 'Cega os inimigos a até 2 casas por 2 turnos.', type: 'bonus', usesAttack: true, energyCost: 0, area: { radius: 2 },
