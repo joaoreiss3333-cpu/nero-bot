@@ -144,7 +144,7 @@ const abilities = {
   // ---- Grimório do Tempo ----
   // Grimório MÍTICO. Começa com magias mais fracas (Esferas, Raio Refletor, Deslocamento) antes das três fortes.
   // Árvore: Esferas do Tempo -> { Deslocamento Atemporal }, { Raio Refletor do Tempo -> Chrono Stasis -> Chrono Stasis Grigora
-  //         -> Chrono Anastasis }.
+  //         -> Chrono Anastasis }, { Cura Temporal } (sai do Chrono Stasis, no meio da árvore).
   // Muitas esferas pequenas de longe: atravessam paredes e algumas defesas (ignora o Bloqueio), dano baixo e barato
   esferas_do_tempo: {
     id: 'esferas_do_tempo', name: 'Esferas do Tempo', description: 'Lança pequenas esferas em grande quantidade, capazes de atravessar estruturas, paredes e alguns poderes. Ataque de longo alcance, barato e que ignora o Bloqueio.', actionText: 'Esferas do Tempo', gif: 'tempo_esferas_do_tempo.gif', grimoire: 'tempo', magic: true,
@@ -190,6 +190,27 @@ const abilities = {
     id: 'chrono_stasis_grigora', name: 'Chrono Stasis Grigora', description: 'Toma o controle da mana ao redor e captura com Chrono Stasis qualquer feitiço inimigo, até os mais rápidos. Reação que anula por completo uma magia lançada contra você.', actionText: 'Chrono Stasis Grigora', gif: 'chrono_stasis_grigora.gif', grimoire: 'tempo',
     type: 'reaction', kind: 'capture', attribute: 'magiaDefesa', onlyVsMagic: true, manaCost: 35, emoji: '🕰️',
     minLevel: 12, after: 'chrono_stasis',
+  },
+  // Desfaz um ferimento voltando o tempo dele: só devolve o dano recente (nada de vida nova), até o limite do tempo guardado.
+  // O custo alto e a recarga longa fazem o papel da reserva de tempo roubado (o sistema de roubar tempo ainda não existe).
+  cura_temporal: {
+    id: 'cura_temporal', name: 'Cura Temporal', description: 'Gasta parte do tempo que roubou dos inimigos para voltar o tempo de um ferimento até antes de ele existir: o sangue recua e a pele se fecha, como se o golpe nunca tivesse acontecido. Ação bônus que desfaz o dano que você ou um aliado a até 3 casas levou desde o turno anterior, até um limite, e estanca o Sangramento; custa muito e demora a recarregar.', actionText: 'Cura Temporal', gif: 'tempo_cura_temporal.gif', grimoire: 'tempo', magic: true,
+    type: 'bonus', attribute: 'magiaCura', manaCost: 55, cooldown: 5, allyRange: 3, heal: [20, 28],
+    use(battle, user, target) {
+      const lost = Math.max(0, (target.hpHistory?.[0] ?? target.hp) - target.hp); // o dano desde o início do turno anterior
+      const healed = Math.max(0, Math.min(lost, target.maxHp - target.hp, rollPower(user, this, this.heal)));
+      target.hp += healed;
+      const who = target === user ? 'do próprio ferimento' : `do ferimento de ${target.name}`;
+      const lines = [healed > 0
+        ? `⏪ ${user.name} voltou o tempo ${who}: ❤️ +${healed} de vida, como se o golpe nunca tivesse acontecido.`
+        : `⏪ ${user.name} tentou voltar o tempo ${who}, mas não havia dano recente para desfazer.`];
+      if (fx.hasEffect(target, 'sangramento')) {
+        fx.removeEffect(target, 'sangramento');
+        lines.push(`🩹 O Sangramento de ${target.name} recuou junto.`);
+      }
+      return lines.join(NL);
+    },
+    minLevel: 10, after: 'chrono_stasis',
   },
   // Volta no tempo em área: a vida de quem usa e dos aliados a até `radius` casas volta ao que era no início do turno anterior
   // (limitada a `healCap` da vida máxima, para não desfazer um golpe enorme de uma vez) e os debuffs somem. É o feitiço mais forte
