@@ -2235,11 +2235,11 @@ const abilities = {
 
   // ---- Grimório da Água (COMUM) ----
   // Lanças, punhos e martelos de água, o Dragão e a Serpente do Mar, prisões de água, três defesas (o Escudo segura até
-  // relâmpago), cura com águas-vivas. Escala de atributo da raridade (1x). Com 15 magias, sem ranks.
+  // relâmpago), o Vestido da Valquíria (modo ativo de velocidade e dano), cura com águas-vivas. Escala de atributo da raridade (1x). Com 16 magias, sem ranks.
   // Árvore: Lança de Água -> { Punho Sagrado do Amor -> Martelo do Deus do Mar -> Rugido do Dragão do Mar },
   //         { Esferas de Água -> Cascata Destruidora -> Projétil de Água Benta },
   //         { Serpente Marinha -> Bobina Leviatã -> Cilindro de Água }, { Cortina de Água -> Operação Meduza },
-  //         { Escudo do Deus do Mar -> Berço do Dragão do Mar -> Ninho do Dragão do Mar }.
+  //         { Escudo do Deus do Mar -> Berço do Dragão do Mar -> Ninho do Dragão do Mar -> Vestido da Valquíria (modo ativo) }.
   // Lança de água com uma fita: golpe barato, a raiz da árvore
   lanca_de_agua: {
     id: 'lanca_de_agua', name: 'Lança de Água', description: 'Cria uma lança feita de água, com uma fita de água presa a ela, que pode ser lançada no alvo. Ataque de curto alcance, barato.', actionText: 'Lança de Água', gif: 'agua_lanca_de_agua.gif', grimoire: 'agua', magic: true, element: 'agua',
@@ -2368,6 +2368,13 @@ const abilities = {
     cutsThrough: true, ignoresPierce: true,
     active: { emoji: '🌀', turns: 1, mods: { damageBonus: 4 } },
     minLevel: 28, after: 'berco_do_dragao_do_mar',
+  },
+  // Armadura de água com asas e jato e uma lança em espiral: modo ativo de velocidade, esquiva e dano, o mais forte da Água
+  vestido_da_valquiria: {
+    id: 'vestido_da_valquiria', name: 'Vestido da Valquíria', description: 'Com o grimório aberto, veste uma armadura de água com asas e um jato que o faz deslizar pelo ar, e empunha uma lança de água em espiral que fura outros feitiços. Ação bônus que liga um modo ativo por 3 turnos, contando com o atual: você anda 3 casas a mais, esquiva mais, causa mais dano e sofre menos.', actionText: 'Vestido da Valquíria', gif: 'agua_vestido_da_valquiria.gif', grimoire: 'agua', magic: true, element: 'agua',
+    type: 'bonus', attribute: 'magiaReforco', manaCost: 50, cooldown: 5,
+    active: { name: 'Vestido da Valquíria', emoji: '🌊', turns: 3, mods: { moveDelta: 3, dodgeDelta: 0.12, damageBonus: 5, damageResist: 0.12 } },
+    minLevel: 36, after: 'ninho_do_dragao_do_mar',
   },
 
   // ---- Grimório das Plantas (COMUM) ----
