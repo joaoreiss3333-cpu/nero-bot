@@ -309,7 +309,7 @@ function playerInventory(profile) {
       .map(([id, c]) => ({
         id, name: c.name, emoji: c.emoji,
         items: entries.filter(e => e.item.category === id)
-          .map(({ item, qty }) => ({ id: item.id, name: item.name, emoji: item.emoji ?? null, description: item.description ?? '', rarity: item.rarity, rarityName: ITEM_RARITIES[item.rarity].name, rarityEmoji: ITEM_RARITIES[item.rarity].emoji, qty,
+          .map(({ item, qty }) => ({ id: item.id, name: item.name, emoji: item.emoji ?? null, image: itemImage(item), description: item.description ?? '', rarity: item.rarity, rarityName: ITEM_RARITIES[item.rarity].name, rarityEmoji: ITEM_RARITIES[item.rarity].emoji, qty,
             equipped: Object.values(equipped).some(e => e.id === item.id), uses: item.uses ? usesLeft(profile, item.id) : null })),
       }))
       .filter(c => c.items.length),
@@ -330,7 +330,7 @@ function hungerView(profile) {
 // Desenho próprio do item, quando existe: as peças de roupa (assets/roupas) e as Caixas de Roupas (assets/caixas)
 const ASSETS_DIR = path.join(__dirname, '..', '..', 'assets');
 function itemImage(item) {
-  const file = item.outfit ? `roupas/${item.id}.png` : item.box ? `caixas/${item.box}.png` : null;
+  const file = item.outfit ? `roupas/${item.id}.png` : item.box ? `caixas/${item.box}.png` : `itens/${item.id}.png`;
   return file && fs.existsSync(path.join(ASSETS_DIR, file)) ? `/img/${file}` : null;
 }
 
