@@ -1,4 +1,4 @@
-// Mensagens do Discord sobre linhagens (usadas pelo /linhagem e pelo /spinlinhagem)
+// Mensagens do Discord sobre linhagens (usadas pela ficha e pelo /spinlinhagem)
 const { AttachmentBuilder, MessageFlags, ContainerBuilder, TextDisplayBuilder, MediaGalleryBuilder, MediaGalleryItemBuilder, SeparatorBuilder } = require('discord.js');
 const C = require('./config');
 const lineage = require('./lineages');

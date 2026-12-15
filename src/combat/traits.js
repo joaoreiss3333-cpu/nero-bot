@@ -1,4 +1,4 @@
-// Traços: qualidades do personagem, sorteadas uma vez (/traco) e trocadas só com spin (/spintraco). Valem com qualquer
+// Traços: qualidades do personagem, sorteadas na ficha e trocadas só com spin (/spintraco). Valem com qualquer
 // grimório e linhagem. Um traço pode aumentar atributos (`attrs`: % sobre os pontos que o jogador colocou) e/ou dar as
 // mesmas vantagens (`perks`) das linhagens (tabela PERKS em lineages.js, mais `hpMax` e `energyMax`). Tudo soma com a
 // linhagem. Os números são um primeiro chute: entram no balanceamento geral.
@@ -42,7 +42,6 @@ const LIST = [
   T('casca_grossa', 'Casca Grossa', 'comum', 'Já apanhou tanto que aprendeu a aguentar.', { resistencia: 8 }),
   T('rato_biblioteca', 'Rato de Biblioteca', 'comum', 'Leu mais grimórios do que viu batalhas.', { inteligencia: 8 }),
   T('mao_espadachim', 'Mão de Espadachim', 'comum', 'A lâmina parece uma extensão do braço.', { armasBrancas: 8 }),
-  T('faz_tudo', 'Faz de Tudo', 'comum', 'Não é o melhor em nada, mas se vira em tudo.', ALL(3)),
   // ---- Raras ----
   T('explosao_mana', 'Explosão de Mana', 'raro', 'Solta a mana toda de uma vez.', { magiaAtaque: 10 }),
   T('guardiao', 'Espírito de Guardião', 'raro', 'Um cavaleiro mágico protege quem está atrás.', { magiaDefesa: 10 }),
@@ -63,8 +62,6 @@ const LIST = [
   T('prodigio', 'Prodígio', 'epico', 'Aprende num dia o que os outros levam um ano.', { inteligencia: 12 }, { spellPower: 0.05 }, ['Magias 5% mais fortes (dano, cura e defesa)']),
   T('sede_batalha', 'Sede de Batalha', 'epico', 'Quanto mais forte a luta, mais vivo se sente.', { forca: 6, magiaAtaque: 6 }, { lifesteal: 0.08 },
     ['Recupera como vida 8% do dano das magias']),
-  T('guerreiro_completo', 'Guerreiro Completo', 'epico', 'Corpo afiado em todos os sentidos.', PHYSICAL(7)),
-  T('arcano_versatil', 'Arcano Versátil', 'epico', 'Nenhum tipo de magia é estranho para ele.', MAGIC(7)),
   // ---- Lendárias ----
   T('corta_magia', 'Corta-Magias', 'lendario', 'Uma vontade que atravessa qualquer feitiço.', { armasBrancas: 15 }, { pierceMagic: 0.15, magicResist: 0.06 },
     ['Ataques mágicos furam 15% do bloqueio', 'Recebe 6% menos dano de magia']),
@@ -84,7 +81,7 @@ const LIST = [
     ['Recebe 5% menos dano', '+1 casa de movimento']),
   T('abencoado_espiritos', 'Abençoado pelos Espíritos', 'mitico', 'Um espírito elemental escolheu ficar ao seu lado.', { magiaAtaque: 12, magiaDefesa: 12, magiaCura: 12 },
     { spellPower: 0.08, manaRegen: 0.03 }, ['Magias 8% mais fortes (dano, cura e defesa)', 'Recupera 3% da mana a cada turno']),
-  T('filho_destino', 'Filho do Destino', 'mitico', 'A sorte do trevo parece andar sempre com ele.', { destreza: 15, resistencia: 15 }, { fate: 0.1, dodge: 0.06, hpMax: 0.1 },
+  T('filho_destino', 'Filho do Destino', 'mitico', 'A sorte do trevo parece andar sempre com ele.', MAGIC(10), { fate: 0.1, dodge: 0.06, hpMax: 0.1 },
     ['10% de chance de um golpe errar você', '+6% de chance de esquiva', '+10% de vida máxima']),
 ];
 

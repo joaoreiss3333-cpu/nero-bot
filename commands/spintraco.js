@@ -14,9 +14,10 @@ function check(id) {
   if (isAnimating(id)) return { error: BUSY_TEXT };
   const profile = getProfile(id);
   const old = getTrait(profile.trait);
-  if (!old) return { error: 'Você ainda não descobriu o seu traço. Use `/traco` primeiro.' };
+  if (!profile.name) return { error: 'Crie a sua ficha com `/ficha` primeiro.' };
+  // Ficha antiga sem traço: o primeiro sorteio é de graça
   const spins = profile.spins?.trait ?? 0;
-  if (spins < 1) return { error: 'Você não tem nenhum **spin de traço**.' };
+  if (old && spins < 1) return { error: 'Você não tem nenhum **spin de traço**.' };
   if (inAnyBattle(id)) return { error: 'Você não pode trocar de traço no meio de uma batalha.' };
   return { profile, old, spins };
 }
@@ -24,17 +25,17 @@ function check(id) {
 async function spin(interaction, { profile, old, spins }) {
   const id = interaction.user.id;
   // Sorteia e salva antes da animação (e antes de qualquer espera: um segundo clique já encontra o traço trocado)
-  const t = rollTrait(old.id);
-  profile.spins = { ...profile.spins, trait: spins - 1 };
+  const t = rollTrait(old?.id);
+  if (old) profile.spins = { ...profile.spins, trait: spins - 1 };
   profile.trait = t.id;
   save();
   const name = profile.name ?? interaction.user.displayName;
   lockAnimation(id);
   try {
     await revealTrait(interaction, t, {
-      intro: `# 🔄 Spin de Traço\nO traço **${old.name}** se apaga em **${name}**... e outro desperta.`,
-      headline: `# ✨ Traço ${t.name}\n**${name}** trocou o traço **${old.name}** por **${t.name}**!`,
-      extra: [`🔄 Spins de traço restantes: **${spins - 1}**`],
+      intro: old ? `# 🔄 Spin de Traço\nO traço **${old.name}** se apaga em **${name}**... e outro desperta.` : `## ✨ A essência de ${name}\nA mana se agita e revela o que há de especial nesse mago...`,
+      headline: old ? `# ✨ Traço ${t.name}\n**${name}** trocou o traço **${old.name}** por **${t.name}**!` : `# ✨ Traço ${t.name}\n**${name}** despertou o traço **${t.name}**!`,
+      extra: [old ? `🔄 Spins de traço restantes: **${spins - 1}**` : '-# Esse primeiro sorteio não gastou spin.'],
     });
   } finally {
     releaseAnimation(id);
@@ -49,7 +50,7 @@ module.exports = {
   async execute(interaction) {
     const c = check(interaction.user.id);
     if (c.error) return fail(interaction, c.error);
-    if (!needsConfirm(c.old.rarity)) return spin(interaction, c);
+    if (!c.old || !needsConfirm(c.old.rarity)) return spin(interaction, c);
     return askConfirm(interaction, 'traco', c.old, [
       `## ⚠️ Você já tem um traço de raridade ${RARITIES[c.old.rarity].name}`,
       `O seu traço é **${c.old.name}**. Se rodar, você **vai perder esse traço**, e o que vier pode ser pior.`,
@@ -62,7 +63,7 @@ module.exports = {
   async confirm(interaction, currentId) {
     const c = check(interaction.user.id);
     if (c.error) return fail(interaction, c.error);
-    if (c.old.id !== currentId) return closeConfirm(interaction, 'Este aviso não vale mais: o seu traço já mudou. Use `/spintraco` de novo.');
+    if (c.old?.id !== currentId) return closeConfirm(interaction, 'Este aviso não vale mais: o seu traço já mudou. Use `/spintraco` de novo.');
     return spin(interaction, c);
   },
 };

@@ -205,7 +205,7 @@ async function pageGuide(current) {
         ${g.rarities.map(r => `<tr><td><span class="tag rar-${r.id}">${esc(r.name)}</span></td><td>${esc(r.chance)}</td><td>${g.raritiesScale[r.id]}×</td></tr>`).join('')}</table>
       <p style="margin-top:1em"><a href="#/grimorios">Ver todos os grimórios →</a></p>`],
     ['linhagens', 'Linhagens', `
-      <p>A linhagem é o sangue do seu mago. Ela é sorteada na criação da ficha, <b>uma única vez</b> (quem criou a ficha antes disso usa <code>/linhagem</code>);
+      <p>A linhagem é o sangue do seu mago. Ela é sorteada na criação da ficha, <b>uma única vez</b>;
          depois disso, só com um spin de linhagem (<code>/spinlinhagem</code>). Ela dá três coisas:</p>
       <ul>
         <li><b>Atributos</b>: uma % a mais em dois atributos, calculada sobre os pontos que você colocou neles. Vale com qualquer grimório, contam para aprender magias e passam do limite.</li>
@@ -222,7 +222,7 @@ async function pageGuide(current) {
       ${lineageList(lineageTiers)}`],
     ['tracos', 'Traços', `
       <p>O traço é uma qualidade do seu mago, que soma com a linhagem. Ele é sorteado na criação da ficha,
-         <b>uma única vez</b> (quem criou a ficha antes disso usa <code>/traco</code>); depois disso, só com um spin de traço (<code>/spintraco</code>). Os bônus de atributo são em % sobre os pontos que você colocou: atributo
+         <b>uma única vez</b>; depois disso, só com um spin de traço (<code>/spintraco</code>). Os bônus de atributo são em % sobre os pontos que você colocou: atributo
          com 0 pontos continua em 0.</p>
       ${traitList(traitTiers)}`],
     ['mundo', 'Mundo aberto', (() => { const w = g.world; const drops = loc => loc.drops.map(d => `${emojiImg(d.emoji)} ${esc(d.name)} <small class="muted">(${d.chance}%)</small>`).join(', ');
@@ -535,7 +535,7 @@ async function pagePerfil() {
               <ul class="lin-traits">${p.lineage.traits.map(t => `<li>${esc(t)}</li>`).join('')}</ul>
             </div>`
           : `${emptyArt('linhagem')}
-             <div class="bond-text"><small>Linhagem</small><div class="gname">Desconhecida</div><p>Descubra com <code>/linhagem</code> no Discord.</p></div>`}
+             <div class="bond-text"><small>Linhagem</small><div class="gname">Desconhecida</div><p>Use <code>/spinlinhagem</code> no Discord para sortear.</p></div>`}
         </div>
         <div class="bond ${p.trait ? `rar-${p.trait.rarity}` : ''}">
           ${p.trait ? `
@@ -547,7 +547,7 @@ async function pagePerfil() {
               <ul class="lin-traits">${p.trait.effects.map(e => `<li>${esc(e)}</li>`).join('')}</ul>
             </div>`
           : `${emptyArt('traco')}
-             <div class="bond-text"><small>Traço</small><div class="gname">Desconhecido</div><p>Descubra com <code>/traco</code> no Discord.</p></div>`}
+             <div class="bond-text"><small>Traço</small><div class="gname">Desconhecido</div><p>Use <code>/spintraco</code> no Discord para sortear.</p></div>`}
         </div>
         <div class="bond">
           ${p.squad?.emblem ? `<img class="lin-mini" src="${esc(p.squad.emblem)}" alt="">` : emptyArt('esquadrao')}

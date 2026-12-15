@@ -14,9 +14,10 @@ function check(id) {
   if (isAnimating(id)) return { error: BUSY_TEXT };
   const profile = getProfile(id);
   const old = getLineage(profile.lineage);
-  if (!old) return { error: 'Você ainda não descobriu a sua linhagem. Use `/linhagem` primeiro.' };
+  if (!profile.name) return { error: 'Crie a sua ficha com `/ficha` primeiro.' };
+  // Ficha antiga sem linhagem: o primeiro sorteio é de graça
   const spins = profile.spins?.lineage ?? 0;
-  if (spins < 1) return { error: 'Você não tem nenhum **spin de linhagem**.' };
+  if (old && spins < 1) return { error: 'Você não tem nenhum **spin de linhagem**.' };
   if (inAnyBattle(id)) return { error: 'Você não pode trocar de linhagem no meio de uma batalha.' };
   return { profile, old, spins };
 }
@@ -24,17 +25,17 @@ function check(id) {
 async function spin(interaction, { profile, old, spins }) {
   const id = interaction.user.id;
   // Sorteia e salva antes da animação (e antes de qualquer espera: um segundo clique já encontra a linhagem trocada)
-  const l = rollLineage(old.id);
-  profile.spins = { ...profile.spins, lineage: spins - 1 };
+  const l = rollLineage(old?.id);
+  if (old) profile.spins = { ...profile.spins, lineage: spins - 1 };
   profile.lineage = l.id;
   save();
   const name = profile.name ?? interaction.user.displayName;
   lockAnimation(id);
   try {
     await revealLineage(interaction, l, profile, name, {
-      intro: `# 🔄 Spin de Linhagem\nO sangue **${old.name}** adormece em **${name}**... e outro desperta.`,
-      headline: `# 🧬 Linhagem ${l.name}\n**${name}** trocou o sangue **${old.name}** pelo **${l.name}**!`,
-      extra: [`🔄 Spins de linhagem restantes: **${spins - 1}**`],
+      intro: old ? `# 🔄 Spin de Linhagem\nO sangue **${old.name}** adormece em **${name}**... e outro desperta.` : `## 🧬 O sangue de ${name}\nA árvore genealógica se acende e começa a revelar de onde vem a sua magia...`,
+      headline: old ? `# 🧬 Linhagem ${l.name}\n**${name}** trocou o sangue **${old.name}** pelo **${l.name}**!` : `# 🧬 Linhagem ${l.name}\n**${name}** descobriu que carrega o sangue **${l.name}**!`,
+      extra: [old ? `🔄 Spins de linhagem restantes: **${spins - 1}**` : '-# Esse primeiro sorteio não gastou spin.'],
     });
   } finally {
     releaseAnimation(id);
@@ -49,7 +50,7 @@ module.exports = {
   async execute(interaction) {
     const c = check(interaction.user.id);
     if (c.error) return fail(interaction, c.error);
-    if (!needsConfirm(c.old.rarity)) return spin(interaction, c);
+    if (!c.old || !needsConfirm(c.old.rarity)) return spin(interaction, c);
     return askConfirm(interaction, 'linhagem', c.old, [
       `## ⚠️ Você já tem uma linhagem ${RARITIES[c.old.rarity].name}`,
       `A sua linhagem é a **${c.old.name}**. Se rodar, você **vai perder essa linhagem**, e a que vier pode ser pior.`,
@@ -62,7 +63,7 @@ module.exports = {
   async confirm(interaction, currentId) {
     const c = check(interaction.user.id);
     if (c.error) return fail(interaction, c.error);
-    if (c.old.id !== currentId) return closeConfirm(interaction, 'Este aviso não vale mais: a sua linhagem já mudou. Use `/spinlinhagem` de novo.');
+    if (c.old?.id !== currentId) return closeConfirm(interaction, 'Este aviso não vale mais: a sua linhagem já mudou. Use `/spinlinhagem` de novo.');
     return spin(interaction, c);
   },
 };

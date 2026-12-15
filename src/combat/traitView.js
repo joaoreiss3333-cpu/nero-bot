@@ -1,4 +1,4 @@
-// Mensagens do Discord sobre traços (usadas pelo /traco e pelo /spintraco)
+// Mensagens do Discord sobre traços (usadas pela ficha e pelo /spintraco)
 const { AttachmentBuilder, MessageFlags, ContainerBuilder, TextDisplayBuilder, MediaGalleryBuilder, MediaGalleryItemBuilder, SeparatorBuilder } = require('discord.js');
 const C = require('./config');
 const T = require('./traits');

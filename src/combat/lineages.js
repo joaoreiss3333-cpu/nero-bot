@@ -1,4 +1,4 @@
-// Linhagens: o sangue do personagem, sorteado uma vez (/linhagem). Vale com QUALQUER grimório:
+// Linhagens: o sangue do personagem, sorteado na ficha (e trocado com /spinlinhagem). Vale com QUALQUER grimório:
 //   1) atributos: cada linhagem aumenta em % dois atributos (`attrs`: o principal e o segundo, % em RARITIES.bonus).
 //      A % é sobre os pontos que o jogador colocou (0 pontos = nada). O bônus conta em tudo, inclusive nos requisitos para aprender magias, e passam do limite de atributo.
 //   2) vantagens (`perks`): poderes próprios (tabela PERKS abaixo).
