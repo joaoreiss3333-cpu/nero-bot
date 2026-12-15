@@ -89,7 +89,6 @@ function start(client) {
 
   // ---- Arquivos ----
   app.use('/img/emojis', express.static(path.join(ROOT, 'assets', 'emojis'), { maxAge: '7d' })); // os emojis desenhados do bot (o site usa no lugar dos emojis comuns)
-  app.use('/img/itens', express.static(path.join(ROOT, 'assets', 'itens'), { maxAge: '7d' })); // os demais itens, com moldura
   app.use('/img/roupas', express.static(path.join(ROOT, 'assets', 'roupas'), { maxAge: '7d' })); // as peças de roupa (outfits.js)
   app.use('/img/caixas', express.static(path.join(ROOT, 'assets', 'caixas'), { maxAge: '7d' })); // as Caixas de Roupas (boxes.js)
   app.use('/gifs', express.static(path.join(ROOT, 'assets', 'gifs'), { maxAge: '7d' }));

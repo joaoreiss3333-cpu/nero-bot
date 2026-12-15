@@ -225,7 +225,7 @@ async function pageGuide(current) {
          <b>uma única vez</b>; depois disso, só com um spin de traço (<code>/spintraco</code>). Os bônus de atributo são em % sobre os pontos que você colocou: atributo
          com 0 pontos continua em 0.</p>
       ${traitList(traitTiers)}`],
-    ['mundo', 'Mundo aberto', (() => { const w = g.world; const drops = loc => loc.drops.map(d => `${itemImg(d)} ${esc(d.name)} <small class="muted">(${d.chance}%)</small>`).join(', ');
+    ['mundo', 'Mundo aberto', (() => { const w = g.world; const drops = loc => loc.drops.map(d => `${emojiImg(d.emoji)} ${esc(d.name)} <small class="muted">(${d.chance}%)</small>`).join(', ');
       const kindName = { coleta: 'Coleta', caca: 'Caça', pesca: 'Pesca' };
       return `
       <p>Cada canal da categoria <b>Mundo Aberto</b> é um lugar: use o comando no canal certo. Não há exigência de nível. Cada lugar tem a sua própria espera de
@@ -244,7 +244,7 @@ async function pageGuide(current) {
       <table><tr><th>Estado</th><th>Saciedade</th><th>Nas batalhas</th></tr>
         ${h.states.map(s => `<tr><td><b>${esc(s.name)}</b></td><td>${s.from === 0 ? '0' : s.from + '+'}</td><td>${esc(s.penalty)}</td></tr>`).join('')}</table>
       <p style="margin-top:1em">Veja a sua com <code>/fome</code> e coma com <code>/comer</code> (só come o necessário para encher). Comida se compra na <b>Feira</b>, se coleta
-         (maçã) ou se cozinha com <code>/criar</code>: ${foods.map(f => `${itemImg(f)} ${esc(f.name)}`).join(', ')}.</p>`; })()],
+         (maçã) ou se cozinha com <code>/criar</code>: ${foods.map(f => `${emojiImg(f.emoji)} ${esc(f.name)}`).join(', ')}.</p>`; })()],
     ['itens', 'Itens e fabricação', (() => { const w = g.world; const mi = w.craftMinInt;
       return `
       <p>Itens vêm de três lugares: <b>coleta</b> no mundo aberto, <b>masmorras</b> (<code>/explorar masmorra</code>) e <b>fabricação</b> com <code>/criar</code>. Equipe 1 arma e 1 acessório com <code>/equipar</code>; consumíveis são usados na batalha pelos menus de ação.
@@ -262,8 +262,8 @@ async function pageGuide(current) {
       <table><tr><th>Raridade</th><th>Inteligência mínima</th></tr>
         ${g.rarities.length ? Object.entries(mi).map(([id, n]) => `<tr><td>${esc({ comum: 'Comum', incomum: 'Incomum', raro: 'Raro', epico: 'Épico', lendario: 'Lendário' }[id])}</td><td>${n}</td></tr>`).join('') : ''}</table>
       ${fold(`Receitas (${w.recipes.length})`, `<table><tr><th>Item</th><th>Ingredientes</th><th>Inteligência</th></tr>
-        ${w.recipes.map(r => `<tr><td>${itemImg(r.item)} <b>${esc(r.item.name)}</b>${r.qty > 1 ? ` ×${r.qty}` : ''} <small class="muted">· ${esc(r.item.rarityName)}</small></td>
-          <td>${r.ingredients.map(i => `${itemImg(i)} ${esc(i.name)} ×${i.qty}${i.future ? ' <small class="muted">(masmorras futuras)</small>' : ''}`).join(', ')}</td><td>${r.minInt}+</td></tr>`).join('')}</table>`)}
+        ${w.recipes.map(r => `<tr><td>${emojiImg(r.item.emoji)} <b>${esc(r.item.name)}</b>${r.qty > 1 ? ` ×${r.qty}` : ''} <small class="muted">· ${esc(r.item.rarityName)}</small></td>
+          <td>${r.ingredients.map(i => `${emojiImg(i.emoji)} ${esc(i.name)} ×${i.qty}${i.future ? ' <small class="muted">(masmorras futuras)</small>' : ''}`).join(', ')}</td><td>${r.minInt}+</td></tr>`).join('')}</table>`)}
       <h3 style="margin-top:1.2em">Lojas e moedas</h3>
       <p>A moeda do jogo é a <b>${esc(w.currency.name)}</b> ${emojiImg(w.currency.emoji)}. Venda qualquer item com <code>/vender</code> (as lojas pagam ${Math.round(w.sellRate * 100)}% do valor)
          e compre no Discord, com <code>/loja</code> e <code>/feira</code>, no canal de cada uma.</p>`; })()],
@@ -428,7 +428,7 @@ const perfilIcon = (id, cls = '') => `<img class="${cls}" src="/img/perfil/${id}
 const ROUPAS = ['camisa', 'calca', 'calcado'];
 const gearSlot = ({ slot, label, item }) => `
   <div class="doll-slot${item ? ` rar-${item.rarity}` : ' empty'}" tabindex="0">
-    <span class="rune${item?.image ? ' art' : ''}">${item ? itemImg(item, '') : perfilIcon(`slot_${slot}`)}</span>
+    <span class="rune${item?.image ? ' art' : ''}">${item ? (item.image ? `<img src="${esc(item.image)}" alt="">` : emojiImg(item.emoji)) : perfilIcon(`slot_${slot}`)}</span>
     <small>${esc(label)}</small>
     <b>${item ? esc(item.name) : 'Vazio'}</b>
     <span class="tip" role="tooltip"><strong>${esc(item ? item.name : label)}</strong>${item
@@ -821,8 +821,6 @@ async function pageArvore() {
 
 // Emoji desenhado do bot (assets/emojis); sem o desenho, cai no emoji comum
 const emojiKey = e => [...e].map(c => c.codePointAt(0).toString(16)).filter(h => h !== 'fe0f').join('-');
-// Item: o desenho com a moldura da raridade (quando existe) ou o emoji
-const itemImg = (item, cls = 'emoji-img') => (item?.image ? `<img${cls ? ` class="${cls}"` : ''} src="${esc(item.image)}" alt="">` : emojiImg(item?.emoji));
 const emojiImg = e => (e ? `<img class="emoji-img" src="/img/emojis/${emojiKey(e)}.png" alt="${esc(e)}" onerror="this.replaceWith(document.createTextNode(this.alt))">` : '');
 
 // ================= Loja =================
