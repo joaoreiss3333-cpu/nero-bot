@@ -126,7 +126,7 @@ const abilities = {
       delete user.effects.envenenado;
       return `💊 ${user.name} tomou o antídoto e o veneno passou.`;
     } },
-  usar_cabine_eilia: { id: 'usar_cabine_eilia', item: 'cabine_eilia', once: true, name: 'Cabine de Eilia', description: 'Cura 25% da vida sua ou de um aliado a até 2 casas.', type: 'bonus', energyCost: 0, allyRange: 2,
+  usar_cabine_eilia: { id: 'usar_cabine_eilia', item: 'cabine_eilia', once: true, name: 'Cabine de Eilia', description: 'Cura 25% da vida sua ou de um aliado a até 2 casas.', actionText: 'Cabine de Eilia', gif: 'cabine_eilia.gif', type: 'bonus', energyCost: 0, allyRange: 2,
     use(battle, user, target) {
       const healed = Math.min(target.maxHp - target.hp, Math.round(target.maxHp * 0.25));
       target.hp += healed;
