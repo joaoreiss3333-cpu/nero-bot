@@ -77,7 +77,7 @@ const LIST = [
   // ---- Épicas ----
   L('kira', 'Kira', 'epico', [D, Rs], ['luz'], 'Augustus e Damnatio',
     { vsStronger: 0.12 }, ['+12% de dano contra quem tem mais vida que você']),
-  L('agrippa', 'Agrippa', 'epico', [M, Rs], ['veneno'], 'Gordon e a sua família',
+  L('agrippa', 'Agrippa', 'raro', [M, Rs], ['veneno'], 'Gordon e a sua família',
     { immune: ['envenenado'], envenom: 0.25 }, ['Imune a Envenenado; ao ferir com magia, 25% de chance de envenenar']),
   L('anao', 'Anão', 'epico', [Cu, Cr], ['algodao'], 'Charmy',
     { healPower: 0.15, hpRegen: 0.015 }, ['Banquete: curas 15% mais fortes e 1,5% da vida recuperada a cada turno']),
@@ -90,7 +90,7 @@ const LIST = [
   // ---- Raras ----
   L('roselei', 'Roselei', 'raro', [Rs, D], ['roseira'], 'Charlotte',
     { thornBleed: true }, ['Quem te ataca colado em você sangra nos espinhos']),
-  L('vaude', 'Vaude', 'raro', [A, D], ['espaco'], 'Langris e Ledior',
+  L('vaude', 'Vaude', 'epico', [A, D], ['espaco'], 'Langris e Ledior',
     { pierceMagic: 0.15 }, ['Ataques mágicos furam 15% do bloqueio']),
   L('adlai', 'Adlai', 'raro', [A, Cr], ['espelho'], 'Gauche e Marie',
     { longRange: 1 }, ['+1 de alcance nos ataques de longa distância (alcance 3 ou mais)']),
