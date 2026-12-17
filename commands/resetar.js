@@ -3,6 +3,7 @@ const { getProfile, resetProfile } = require('../src/combat/profiles');
 const { getGrimoire } = require('../src/combat/grimoires');
 const { inAnyBattle } = require('../src/combat/battle');
 const { treeHint } = require('../src/web/links');
+const { refreshMember } = require('../src/registro');
 
 const MODES = {
   progresso: 'volta ao **nível 1** e zera XP, atributos, pontos e magias aprendidas. A ficha (nome, idade, história, retrato), o grimório, a linhagem e o traço continuam',
@@ -21,6 +22,7 @@ async function handleReset(interaction) {
   const [targetId, mode] = rest;
   if (inAnyBattle(targetId)) return interaction.update({ content: 'Não dá para resetar um personagem que está numa batalha.', components: [] });
   resetProfile(targetId, mode);
+  refreshMember(interaction.guild, targetId); // sem ficha, volta para "Sem Registro" (src/registro.js)
   const who = targetId === requesterId ? 'Seu personagem' : `O personagem de <@${targetId}>`;
   const next = mode === 'tudo'
     ? 'Faça uma ficha nova para começar de novo.'

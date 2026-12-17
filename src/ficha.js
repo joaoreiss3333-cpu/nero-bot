@@ -23,6 +23,7 @@ const { rollLineage, getLineage, crestPath } = require('./combat/lineages');
 const { rollTrait, getTrait, iconPath } = require('./combat/traits');
 const { lineageText } = require('./combat/lineageView');
 const { traitText } = require('./combat/traitView');
+const { refreshMember } = require('./registro');
 const { renderLineage, renderTrait, rarityHex, isAnimating, lockAnimation, releaseAnimation, BUSY_TEXT } = require('./combat/ceremony');
 
 const PORTRAIT_DIR = path.join(__dirname, '..', 'data', 'portraits');
@@ -363,6 +364,7 @@ async function handleReview(interaction) {
   save();
   await interaction.deferUpdate();
   await interaction.editReply(await reviewPayload(interaction.client, userId, approved, `✅ **Aprovada** por <@${interaction.user.id}>`));
+  refreshMember(interaction.guild, userId); // tira o "Sem Registro" e põe o "Registrado" (src/registro.js)
 
   const user = await interaction.client.users.fetch(userId);
   const member = await interaction.guild.members.fetch(userId).catch(() => null);

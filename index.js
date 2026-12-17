@@ -8,10 +8,12 @@ const { registerAbilityIcons } = require('./src/combat/abilityIcons');
 const { installEmojiSkin, registerEmojis } = require('./src/combat/emojiSkin');
 const { trackRpMessage } = require('./src/rpActivity');
 const { fichaBlocker } = require('./src/fichaGate');
+const { installRegistro, enableMembersIntent } = require('./src/registro');
 
 const client = new Client({ intents: [GatewayIntentBits.Guilds, GatewayIntentBits.GuildMessages] });
 client.commands = new Collection();
 installEmojiSkin(client);
+installRegistro(client); // cargos Sem Registro / Registrado (src/registro.js)
 
 for (const file of fs.readdirSync(path.join(__dirname, 'commands')).filter(f => f.endsWith('.js'))) {
   const command = require(`./commands/${file}`);
@@ -64,7 +66,8 @@ client.on(Events.MessageCreate, trackRpMessage);
 client.on(Events.Error, err => console.error('Erro do client:', err));
 process.on('unhandledRejection', err => console.error('Promise rejeitada:', err));
 
-client.login(process.env.DISCORD_TOKEN);
+// Antes de entrar: liga a lista de membros só se o portal do Discord permitir (senão o bot nem conectaria)
+enableMembersIntent(client, process.env.DISCORD_TOKEN).then(() => client.login(process.env.DISCORD_TOKEN));
 
 // O site roda junto com o bot (mesmas fichas em memória). SITE=off no .env desliga.
 if (process.env.SITE !== 'off') require('./src/web/server').start(client);
