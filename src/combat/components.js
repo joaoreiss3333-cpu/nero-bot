@@ -21,6 +21,7 @@ async function handleComponent(interaction) {
   if (id.startsWith('sh:')) return require('./shopView').handleShopButton(interaction); // vitrines das lojas
   if (id.startsWith('mr:')) return require('../merits/view').handleMeritButton(interaction); // telas do /esquadrao
   if (id.startsWith('mc:')) return require('../../commands/estrelas').handleMeritConfirm(interaction); // confirmações da staff
+  if (id.startsWith('ex:')) return require('../exame/vassouraRun').handleExamButton(interaction); // botões do Exame de Admissão
   if (id.startsWith('dg:')) return require('../dungeon/run').handleDungeonButton(interaction); // sala de espera e escolhas da masmorra
   if (id.startsWith('ab:') || id.startsWith('bt:') || id.startsWith('am:')) return require('./useAbility').handleActionMenu(interaction); // menus de ação da batalha
   if (interaction.isButton()) return handleButton(interaction);
