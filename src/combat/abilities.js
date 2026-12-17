@@ -2123,22 +2123,22 @@ const abilities = {
   // Magias do espírito do vento (spirits.js): só aparecem na aba do espírito, para quem absorveu o pergaminho da Silph.
   // Contam como magias do Vento (`grimoire: 'vento'`: trevos, linhagem e o bônus do espírito valem). Sem ranks (7 magias).
   // Quem usa "depois de absorver o espírito" precisa do Mergulho Espiritual ligado; "com o grimório aberto" não precisa.
-  // Árvore: Mergulho Espiritual -> { Tempestade Espiritual -> { Tempestade de Contenção, Espírito de Zéfiro } },
-  //         { Dança Silenciosa }, { Sopro da Sylph -> Arco Branco Veloz }.
+  // Árvore: Sopro da Sylph -> Arco Branco Veloz -> Mergulho Espiritual -> { Tempestade Espiritual -> { Tempestade de Contenção, Espírito de Zéfiro } },
+  //         { Dança Silenciosa }. As duas primeiras ("com o grimório aberto") não precisam do Mergulho; o resto pede.
   // Números provisórios: bem acima das magias do Vento comum, que é o ponto dos espíritos.
   // O usuário assimila Silph: dura 4 turnos, anda mais, esquiva mais e as magias saem mais fortes
   silph_mergulho_espiritual_de_vento: {
     id: 'silph_mergulho_espiritual_de_vento', name: 'Mergulho Espiritual de Vento', description: 'Com o grimório aberto, assimila o espírito elementar Silph no corpo e passa a conter e controlar o poder dele, aumentando dramaticamente o próprio poder mágico. Ação bônus que liga a Silph por 4 turnos: magias mais fortes, mais casas de movimento e mais chance de esquivar. As outras magias do espírito pedem esta ligada (exceto o Sopro da Sylph e o Arco Branco Veloz).', actionText: 'Mergulho Espiritual de Vento', gif: 'silph_mergulho_espiritual_de_vento.gif', gifDurationMs: 12_000, grimoire: 'vento', spirit: 'silph', magic: true,
     type: 'bonus', attribute: 'magiaReforco', manaCost: 40, cooldown: 6,
     active: { emoji: '🍃', turns: 4, mods: { magicPct: 0.25, moveDelta: 1, dodgeDelta: 0.1 } },
-    minLevel: 8, // raiz da aba da Silph
+    minLevel: 14, after: 'silph_arco_branco_veloz',
   },
   // Feixe denso de vento em espiral saído da palma: médio alcance, forte e sem prender
   silph_tempestade_espiritual: {
     id: 'silph_tempestade_espiritual', name: 'Tempestade Espiritual', description: 'Depois de absorver o espírito, concentra mana na palma da mão e a libera num feixe denso de vento em espiral; com a Zona de Mana, pode dobrar os feixes. Ataque de médio alcance e dano alto, difícil de esquivar.', actionText: 'Tempestade Espiritual', gif: 'silph_tempestade_espiritual.gif', gifDurationMs: 12_000, grimoire: 'vento', spirit: 'silph', magic: true, element: 'vento',
     type: 'attack', range: 3, damage: [13, 18], attribute: 'magiaAtaque', manaCost: 30, cooldown: 1, dodgePenalty: 0.2,
     requiresActive: 'silph_mergulho_espiritual_de_vento',
-    minLevel: 12, after: 'silph_mergulho_espiritual_de_vento',
+    minLevel: 16, after: 'silph_mergulho_espiritual_de_vento',
   },
   // Vórtice comprimido num casulo e amarrado com correntes de vento: prende o alvo (Imobilizado)
   silph_tempestade_de_contencao: {
@@ -2146,14 +2146,14 @@ const abilities = {
     type: 'attack', range: 3, damage: [10, 14], attribute: 'magiaRestricao', manaCost: 38, cooldown: 3, dodgePenalty: 0.25,
     applies: [{ effect: 'imobilizado', turns: 2 }],
     requiresActive: 'silph_mergulho_espiritual_de_vento',
-    minLevel: 18, after: 'silph_tempestade_espiritual',
+    minLevel: 22, after: 'silph_tempestade_espiritual',
   },
   // Dança no vento: esquiva alta que acompanha golpes velozes, até de magia de Luz
   silph_danca_silenciosa_do_espirito: {
     id: 'silph_danca_silenciosa_do_espirito', name: 'Dança Silenciosa do Espírito', description: 'Depois de absorver o espírito, assume o controle da mana ao redor e passa a prever e desviar dos ataques, até de Magia de Luz, como se dançasse numa corrente de vento. Reação de esquiva de alta chance que não perde para golpes velozes.', actionText: 'Dança Silenciosa do Espírito', gif: 'silph_danca_silenciosa_do_espirito.gif', gifDurationMs: 12_000, grimoire: 'vento', spirit: 'silph', magic: true,
     type: 'reaction', kind: 'dodge', requiresAttribute: 'destreza', chance: 0.72, ignoresSpeed: true, manaCost: 24, cooldown: 2, emoji: '🌬️',
     requiresActive: 'silph_mergulho_espiritual_de_vento',
-    minLevel: 14, after: 'silph_mergulho_espiritual_de_vento',
+    minLevel: 18, after: 'silph_mergulho_espiritual_de_vento',
   },
   // Espada de duas mãos feita de mana externa: corpo a corpo, o golpe forte do espírito
   silph_espirito_de_zefiro: {
@@ -2161,20 +2161,19 @@ const abilities = {
     type: 'attack', range: 1, damage: [18, 24], attribute: 'magiaCriacao', manaCost: 34, cooldown: 2,
     applies: [{ effect: 'sangramento', turns: 3, stacks: 1, to: 'enemy' }],
     requiresActive: 'silph_mergulho_espiritual_de_vento',
-    minLevel: 20, after: 'silph_tempestade_espiritual',
+    minLevel: 24, after: 'silph_tempestade_espiritual',
   },
   // Bala enorme de correntes de vento lançada com a ajuda da Silph: longo alcance, empurra o alvo
   silph_sopro_da_sylph: {
     id: 'silph_sopro_da_sylph', name: 'Sopro da Sylph', description: 'Com o grimório aberto, convoca Sylph, o espírito do vento, e lança com a ajuda dela uma enorme bala de correntes de vento concentradas. Ataque de longo alcance e dano alto que empurra o alvo 2 casas.', actionText: 'Sopro da Sylph', gif: 'silph_sopro_da_sylph.gif', gifDurationMs: 12_000, grimoire: 'vento', spirit: 'silph', magic: true, element: 'vento',
     type: 'attack', range: 5, damage: [16, 22], attribute: 'magiaAtaque', manaCost: 44, cooldown: 3, push: 2,
-    minLevel: 16, after: 'silph_mergulho_espiritual_de_vento',
+    minLevel: 8, // raiz da aba da Silph
   },
   // Arco de vento com seis flechas grandes que se dividem em menores (a versão do espírito: bem mais forte que a do Vento comum)
   silph_arco_branco_veloz: {
     id: 'silph_arco_branco_veloz', name: 'Arco Branco Veloz', description: 'Com o grimório aberto, puxa o braço direito com a palma aberta, gera um grande arco de vento e dispara seis flechas grandes contra o alvo; elas podem barrar o ataque do oponente e se dividir em flechas menores. O poder das flechas pode ser amplificado com a ajuda de outra pessoa. Ataque de longo alcance muito forte que também atinge quem está perto do alvo.', actionText: 'Arco Branco Veloz', gif: 'silph_arco_branco_veloz.gif', gifDurationMs: 12_000, grimoire: 'vento', spirit: 'silph', magic: true, element: 'vento',
     type: 'attack', range: 5, damage: [22, 30], attribute: 'magiaAtaque', manaCost: 60, cooldown: 4, splash: { radius: 1, share: 0.5 },
-    cost: 6, // a magia mais forte da aba da Silph
-    minLevel: 26, after: 'silph_sopro_da_sylph',
+    minLevel: 12, after: 'silph_sopro_da_sylph',
   },
 
   // ---- Grimório Estelar (MÍTICO) ----
