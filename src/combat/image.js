@@ -729,7 +729,7 @@ function drawPanel(ctx, battle, art, icons) {
   if (t.phase === 'move') {
     chipRow(ctx, footY, [
       { label: 'Fase', value: 'MOVIMENTO', valueFill: '#8fd3ff' },
-      { label: 'Casas', value: `${t.movesLeft}/${MOVES_PER_TURN}` },
+      { label: 'Casas', value: `${t.movesLeft}/${t.movesMax ?? MOVES_PER_TURN}` },
     ]);
   } else {
     const attack = t.queuedAttack ? 'PREPARADO' : t.attacked ? 'USADO' : 'LIVRE';

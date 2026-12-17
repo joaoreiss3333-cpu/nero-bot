@@ -14,11 +14,11 @@ const battles = new Map(); // channelId -> batalha
 // queuedAttack: ataque preparado, resolvido só quando o atacante encerra o turno
 const movesFor = player => {
   const mods = fx.getMods(player);
-  return mods.noMove ? 0 : Math.max(0, MOVES_PER_TURN + mods.moveDelta);
+  return mods.noMove ? 0 : Math.max(0, MOVES_PER_TURN + mods.moveDelta + require('./spirits').moveBonus(player)); // o espírito (Salamandra grande) dá casas a mais
 };
 
 const newTurn = player => ({
-  phase: 'move', movesLeft: movesFor(player), attacked: false, bonusUsed: false, queuedAttack: null,
+  phase: 'move', movesLeft: movesFor(player), movesMax: movesFor(player), attacked: false, bonusUsed: false, queuedAttack: null,
 });
 
 // Os números do personagem (vida, mana, energia, atributos) vêm da ficha no momento em que a batalha começa

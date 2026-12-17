@@ -30,8 +30,8 @@ const SPIRITS = {
     scale: 0.5, // pequena: o Fogo (1) vai a 1,5. Cada estágio que ela cresce soma mais, até 0,8 / 0,08 (igual à Silph)
     power: 0.04,
     stages: [
-      { ability: 'salamandra_estagio_medio', scale: 0.15, power: 0.02 },
-      { ability: 'salamandra_estagio_grande', scale: 0.15, power: 0.02 },
+      { ability: 'salamandra_estagio_medio', scale: 0.15, power: 0.02, move: 1 }, // voa nela: +1 casa por turno
+      { ability: 'salamandra_estagio_grande', scale: 0.15, power: 0.02, move: 1 }, // +1 de novo: 2 a mais no total (5 casas)
     ],
     story: 'Um espírito de fogo com corpo de lagarto-dragão, asas e uma juba de chamas. Começa pequena e cresce junto com quem a carrega, até virar uma fera gigante.',
   },
@@ -48,6 +48,12 @@ function stageOf(holder) {
 }
 // Bônus total do espírito no estágio dado: { scale, power }
 const strengthAt = (s, stage = 1) => stagesOf(s).slice(0, Math.max(0, stage - 1)).reduce((sum, st) => ({ scale: sum.scale + st.scale, power: sum.power + st.power }), { scale: s.scale, power: s.power });
+
+// Casas a mais por turno que o espírito dá no estágio dele (a Salamandra média/grande carrega o dono voando)
+const moveBonus = holder => {
+  const s = SPIRITS[holder?.spirit];
+  return s ? stagesOf(s).slice(0, Math.max(0, stageOf(holder) - 1)).reduce((sum, st) => sum + (st.move ?? 0), 0) : 0;
+};
 
 // Tamanho (fração da casa) do ícone do espírito na batalha, no estágio dele. Os ícones são só visuais: o espírito não age, as magias são do jogador.
 const iconSize = (s, stage = 1) => s.icon[Math.min(stage, s.icon.length) - 1];
@@ -105,4 +111,4 @@ function dropMismatchedSpirit(profile) {
 // O pergaminho só entra no inventário de quem pode usá-lo (um pergaminho de Vento não cai para quem não tem Vento)
 const scrollAllowed = (profile, item) => !item.spirit || claimBlocker(profile, item.spirit) === null;
 
-module.exports = { dropMismatchedSpirit, iconSize, SPIRITS, getSpirit, spiritOf, stageOf, stagesOf, strengthAt, bonusOf, claimBlocker, claim, scrollAllowed };
+module.exports = { moveBonus, dropMismatchedSpirit, iconSize, SPIRITS, getSpirit, spiritOf, stageOf, stagesOf, strengthAt, bonusOf, claimBlocker, claim, scrollAllowed };

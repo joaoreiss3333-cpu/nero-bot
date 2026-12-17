@@ -2207,7 +2207,7 @@ const abilities = {
   },
   // Estágio 2: a Salamandra deixa de ser filhote (passiva: não se usa, só fortalece o espírito)
   salamandra_estagio_medio: {
-    id: 'salamandra_estagio_medio', name: 'Salamandra: Estágio Médio', description: 'A Salamandra cresce e passa a ter tamanho médio. Passiva: deixa o espírito mais forte, e todas as magias do Fogo ganham mais poder. O ícone dela ao lado de você também cresce.', grimoire: 'fogo', spirit: 'salamandra', magic: true,
+    id: 'salamandra_estagio_medio', name: 'Salamandra: Estágio Médio', description: 'A Salamandra cresce e passa a ter tamanho médio. Passiva: deixa o espírito mais forte, e todas as magias do Fogo ganham mais poder. Você voa nela e anda 1 casa a mais por turno (4 no total). O ícone dela ao lado de você também cresce.', grimoire: 'fogo', spirit: 'salamandra', magic: true,
     type: 'passive', stage: 2, requiresAttribute: 'magiaReforco',
     minLevel: 12, after: 'salamandra_garra_da_salamandra',
   },
@@ -2227,7 +2227,7 @@ const abilities = {
   },
   // Estágio 3: a Salamandra vira uma fera gigante
   salamandra_estagio_grande: {
-    id: 'salamandra_estagio_grande', name: 'Salamandra: Estágio Grande', description: 'A Salamandra chega ao tamanho máximo, uma fera gigante. Passiva: o espírito fica no auge da força, e todas as magias do Fogo ganham ainda mais poder. O ícone dela ao lado de você cresce de novo.', grimoire: 'fogo', spirit: 'salamandra', magic: true,
+    id: 'salamandra_estagio_grande', name: 'Salamandra: Estágio Grande', description: 'A Salamandra chega ao tamanho máximo, uma fera gigante. Passiva: o espírito fica no auge da força, e todas as magias do Fogo ganham ainda mais poder. Você anda mais 1 casa por turno (5 no total). O ícone dela ao lado de você cresce de novo.', grimoire: 'fogo', spirit: 'salamandra', magic: true,
     type: 'passive', stage: 3, requiresAttribute: 'magiaReforco',
     minLevel: 22, after: 'salamandra_estagio_medio',
   },
