@@ -57,6 +57,9 @@ const ITEMS = {
   cabine_eilia: { name: 'Cabine de Eilia', emoji: '🏥', category: 'equipamento', rarity: 'epico', value: 600, slot: 'acessorio', grants: ['usar_cabine_eilia'], description: 'Cura os usuários: uma vez por batalha, recupera 25% da vida sua ou de um aliado.' },
   sifao_magico: { name: 'Sifão Mágico', emoji: '🌐', category: 'equipamento', rarity: 'epico', value: 700, slot: 'acessorio', bonus: { siphon: 0.1 }, description: 'Redireciona a magia dos adversários: 10% do dano mágico que você sofre vira mana.' },
   urna_sugadora: { name: 'Urna Sugadora de Magia', emoji: '🏺', category: 'equipamento', rarity: 'epico', value: 700, slot: 'acessorio', grants: ['usar_urna_sugadora'], description: 'Absorve a magia dos adversários: uma vez por batalha, suga até 25% da mana de um inimigo.' },
+  // Pergaminhos de espíritos (spirits.js): únicos, só para quem tem o grimório do elemento. Absorvem-se com /espirito.
+  pergaminho_silph: { name: 'Pergaminho da Silph', emoji: '📜', category: 'outro', rarity: 'mitico', unique: true, maxStack: 1, spirit: 'silph', description: 'Selado com o espírito do vento, Silph. Só atende quem tem o Grimório do Vento. Use /espirito para absorvê-la.' },
+
   // As 11 Pedras Mágicas: lendárias e únicas (só um jogador do servidor pode ter cada uma; não vendem, não fabricam). Só de dungeons. `color` é a cor da pedra.
   pedra_rubra: { name: 'Pedra Rubra', emoji: '🔴', category: 'equipamento', rarity: 'lendario', unique: true, maxStack: 1, color: '#c0392b', slot: 'acessorio', bonus: { magicPct: 0.15 }, description: 'Uma das 11 Pedras Mágicas, de cor vermelha. Só existe uma no servidor. Equipada: +15% no dano das magias.' },
   pedra_ambar: { name: 'Pedra Âmbar', emoji: '🟠', category: 'equipamento', rarity: 'lendario', unique: true, maxStack: 1, color: '#e67e22', slot: 'acessorio', bonus: { physicalPct: 0.15 }, description: 'Uma das 11 Pedras Mágicas, de cor alaranjada. Só existe uma no servidor. Equipada: +15% no dano físico.' },
@@ -103,9 +106,9 @@ const ITEMS = {
   // Componentes: fabricados com os materiais de cima
   cristal_lapidado: { name: 'Cristal Lapidado', emoji: '💠', category: 'material', rarity: 'raro', value: 110, description: 'Cristais Arcanos refinados com poeira de mana.' },
   nucleo_arcano: { name: 'Núcleo Arcano', emoji: '🔯', category: 'material', rarity: 'epico', value: 300, description: 'Mana condensada, o centro dos itens mais poderosos.' },
-  // De masmorras mais pesadas, que ainda não existem (`future`: ainda não cai em lugar nenhum)
-  mithril: { name: 'Mithril', emoji: '🥈', category: 'material', rarity: 'epico', value: 150, future: true, description: 'Metal raríssimo. Vem de masmorras que ainda vão abrir.' },
-  essencia_estelar: { name: 'Essência Estelar', emoji: '🌠', category: 'material', rarity: 'lendario', value: 600, future: true, description: 'Um fragmento de magia vindo do céu. Vem de masmorras que ainda vão abrir.' },
+  // Das masmorras mais pesadas (um item com `future: true` ainda não cai em lugar nenhum)
+  mithril: { name: 'Mithril', emoji: '🥈', category: 'material', rarity: 'epico', value: 150, description: 'Metal raríssimo. Vem das masmorras mais perigosas.' },
+  essencia_estelar: { name: 'Essência Estelar', emoji: '🌠', category: 'material', rarity: 'lendario', value: 600, description: 'Um fragmento de magia vindo do céu. Vem das masmorras mais perigosas.' },
   liga_mithril: { name: 'Liga de Mithril', emoji: '🥉', category: 'material', rarity: 'epico', value: 500, description: 'Mithril forjado com ferro.' },
   cajado_magico: { name: 'Cajado Mágico', emoji: '🦯', category: 'equipamento', rarity: 'raro', value: 450, slot: 'arma', bonus: { magicPct: 0.14, healPct: 0.14 }, description: 'Um cajado feito a partir da Varinha com Broche: +14% no dano e na cura das magias.' },
   cajado_arcano: { name: 'Cajado Arcano', emoji: '🔱', category: 'equipamento', rarity: 'epico', value: 900, slot: 'arma', bonus: { magicPct: 0.17, healPct: 0.17 }, description: 'O cajado com um Núcleo Arcano: +17% no dano e na cura das magias.' },
@@ -146,6 +149,8 @@ function addItem(profile, id, qty) {
   const item = getItem(id);
   if (!item) return null;
   profile.inventory ??= {};
+  // Pergaminho de espírito: só entra em quem tem o grimório do elemento dele (spirits.js)
+  if (item.spirit && qty > 0 && !require('./spirits').scrollAllowed(profile, item)) return profile.inventory[id] ?? 0;
   // Item único que já é de outro jogador: não entra (devolve a quantidade que a ficha já tinha)
   if (item.unique && qty > 0) {
     const owner = ownerOf(id);

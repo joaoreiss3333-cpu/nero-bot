@@ -38,6 +38,7 @@ function newPlayer(user, team) {
     mana: stats.maxMana,
     energy: stats.maxEnergy,
     pos: null, // definida na fase de posicionamento
+    spirit: stats.spirit, // espírito elemental (spirits.js): fortalece as magias do grimório do elemento
     grimoire: stats.grimoire, // as folhas (trevos) só fortalecem as magias deste grimório (clovers.js)
     lineage: stats.lineage, // vantagens e afinidade (lineages.js); os atributos dela já vêm somados em `attrs`
     trait: stats.trait, // vantagens do traço (traits.js)

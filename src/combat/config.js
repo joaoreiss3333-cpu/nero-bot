@@ -139,7 +139,6 @@ module.exports = {
     NPC_DELAY_MS: 3_500,           // pausa antes de cada criatura agir
     CLOSE_MS: 30_000,              // depois do resumo final, o tópico da expedição se fecha
     FALLEN_SHARE: 0.5,             // quem caiu em alguma luta leva essa fração das recompensas
-    REVIVE_HP: 0.25,               // quem caiu levanta com essa fração da vida quando o grupo vence
     AFTER_FIGHT: { mana: 0.25, energy: 0.5 },  // fôlego depois de cada luta (a vida não volta)
     REST: { hp: 0.4, mana: 0.4, energy: 0.6 }, // sala de descanso
     // XP: cada luta vale um peso (inimigo mais forte, peso maior). Uma expedição de peso 1 dá, de cada jogador, essa

@@ -21,7 +21,8 @@ const { text, say, fail } = require('../combat/ui');
 const { getDungeon } = require('./dungeons');
 const scene = require('./scene');
 const R = require('./rules');
-const { TRAPS, placeTraps, strike } = require('./traps');
+const { helpRequest, askWary, stealFinds } = require('./pedidos');
+const { TRAPS, COMMON, placeTraps } = require('./traps');
 
 const D = C.DUNGEON;
 const MAX_PLAYERS = C.PARTY_MAX_SIZE;
@@ -220,35 +221,53 @@ async function explore(run) {
   await channel.send(card([
     `## ${dungeon.emoji} ${dungeon.name}\n${mentions(run)}\nO grupo desceu as escadas. As criaturas aqui têm nível **${run.level}**.`,
     '-# Vida, mana e energia continuam de uma sala para outra. Os itens e o XP só são entregues se o chefe cair.\n-# ⚠️ Há magias de armadilha escondidas no chão: cuidado onde pisa.',
-  ].join('\n\n'), { image: art(dungeon, 'capa.jpg') }));
+    dungeon.heat && '-# 🔥 O calor castiga a cada sala nova: quanto mais Resistência, menos dói.',
+  ].filter(Boolean).join('\n\n'), { image: art(dungeon, 'capa.jpg') }));
+
+  // masmorras com um jeito próprio de andar (mapa.js, raizes.js) cuidam do caminho até o chefe
+  if (dungeon.map || dungeon.engine) {
+    await require(`./${dungeon.engine ?? 'mapa'}`).explore(run, mapApi);
+    return finale(run);
+  }
 
   for (let stage = 0; stage < dungeon.stages.length && !run.over; stage++) {
     await pause();
+    const scorched = stage && dungeon.heat ? `\n🔥 **O calor cobra o preço:** ${swelter(run)}` : '';
     const doors = R.doorsFor(dungeon, stage);
     const image = await scene.doorsImage(dungeon, doors).catch(() => null);
     const hints = image ? '' : `\n${doors.map((d, i) => `**Porta ${i + 1}:** ${d.hint}`).join('\n')}`; // sem a imagem, as pistas vão no texto
     const choice = await ask(run, {
-      body: `## 🚪 Sala ${stage + 1} de ${dungeon.stages.length}\n${progress(run, stage)}\nPara onde o grupo vai?${hints}${status(run)}`,
+      body: `## 🚪 Sala ${stage + 1} de ${dungeon.stages.length}\n${progress(run, stage)}\nPara onde o grupo vai?${hints}${scorched}${status(run)}`,
       options: doors.map((d, i) => ({ id: String(i), label: `Porta ${i + 1}` })),
       image,
     });
     if (run.over) return;
     await ROOMS[doors[Number(choice)].type](run);
   }
+  return finale(run);
+}
+
+async function finale(run) {
+  const { dungeon } = run;
   if (run.over) return;
   await pause();
 
-  const bossId = R.pick(dungeon.bosses);
+  const ending = run.expedition?.finale; // o motor da masmorra pode escolher o final
+  const bossId = ending?.bossId ?? R.pick(dungeon.bosses);
   const boss = dungeon.enemies[bossId];
+  const intro = ending?.title ?? `## 👑 O coração da masmorra\n${dungeon.stages ? progress(run, dungeon.stages.length) : '👑 Os três selos se encaixam na pedra.'}\nUm portão enorme bloqueia o fim do caminho.`;
   await ask(run, {
-    body: `## 👑 O coração da masmorra\n${progress(run, dungeon.stages.length)}\nUm portão enorme bloqueia o fim do caminho.${status(run)}`,
+    body: intro + status(run),
     options: [{ id: 'ir', label: 'Abrir o portão', style: ButtonStyle.Danger }],
-    image: art(dungeon, 'portal_chefe.jpg'),
+    image: art(dungeon, ending?.art ?? 'portal_chefe.jpg'),
   });
   if (run.over) return;
   await run.channel.send(card(`## 👑 ${boss.name}\n${boss.intro}`, { image: art(dungeon, `${bossId}.png`) }));
   await pause();
-  if (!(await fight(run, 'boss', { enemyId: bossId, intro: `👑 **${boss.name}** se ergue diante do grupo!` }))) return;
+  // a maré das catacumbas e o ânimo da floresta também valem no chefe
+  const base = dungeon.map || dungeon.engine ? require(`./${dungeon.engine ?? 'mapa'}`).setup(run) : undefined;
+  const prepare = base && (battle => { base(battle); ending?.prepare?.(battle); });
+  if (!(await fight(run, 'boss', { enemyId: bossId, intro: `👑 **${boss.name}** se ergue diante do grupo!`, setup: prepare }))) return;
   // O material do chefe: um para cada um, além do baú
   let trophy = '';
   if (boss.drop) {
@@ -258,6 +277,7 @@ async function explore(run) {
     if (got.length) trophy = `\nDe **${boss.name}**, ${got.map(m => `**${m.name}**`).join(', ')} tirou: ${R.lootText({ [boss.drop]: 1 })}`;
   }
   await reveal(run, dungeon.bossLoot ?? 'raro', { title: '🏆 O tesouro da masmorra', text: `Atrás do chefe, o baú que todos queriam.${trophy}`, image: 'bau_chefe.jpg' });
+  if (ending?.extra) await reveal(run, ending.extra, { title: '🔥 O que a fúria escondia', text: 'Vencer a floresta furiosa rende um achado a mais.', image: 'bau_aberto.jpg' });
   await pause();
   return finish(run, 'vitoria');
 }
@@ -267,7 +287,8 @@ function status(run) {
   const lines = run.members.map(m => {
     const s = run.state[m.id];
     if (s.hp === undefined) return null;
-    return `**${m.name}** · ❤️ ${s.hp}/${s.maxHp} · 🔷 ${s.mana}/${s.maxMana} · ⚡ ${s.energy}/${s.maxEnergy}${s.fell ? ' · ☠️ já caiu' : ''}`;
+    if (s.fell) return `**${m.name}** · ☠️ caiu, fora da expedição`;
+    return `**${m.name}** · ❤️ ${s.hp}/${s.maxHp} · 🔷 ${s.mana}/${s.maxMana} · ⚡ ${s.energy}/${s.maxEnergy}`;
   }).filter(Boolean);
   return lines.length ? `\n\n${lines.join('\n')}` : '';
 }
@@ -276,17 +297,23 @@ function status(run) {
 
 // Pergunta ao grupo e espera os votos. Resolve com o id da opção (null se a expedição acabou).
 // Todos votaram: vence a maioria; empatou, o voto de quem lidera decide. Acabou o tempo: vale o que já foi votado.
-async function ask(run, { body, options, image }) {
+// `clues` ({ idDoJogador: [linhas] }): cada um lê só o seu pedaço, num aviso que só ele vê
+// Botões com ordem que faz sentido (esquerda/direita, cores, maior/menor) não são embaralhados
+const KEEP_ORDER = /⬅️|➡️|⬆️|⬇️|Porta|Alavanca|Maior|Menor|Vermelho|Azul|Dourado|^\d/;
+
+async function ask(run, { body, options, image, secret, clues }) {
   if (run.over) return null;
+  // a ordem dos botões muda a cada vez: ninguém decora "sempre o segundo"
+  if (options.length > 1 && !options.some(o => KEEP_ORDER.test(o.label))) options = R.shuffle(options);
   return new Promise((resolve, reject) => {
-    const q = { run, body, options, image, votes: new Map(), message: null, timer: null };
+    const q = { run, body, options, image, secret, clues, votes: new Map(), message: null, timer: null };
     q.resolve = choice => {
       if (run.question !== q) return;
       clearTimeout(q.timer);
       run.question = null;
-      const done = choice !== null ? `\n\n➡️ **${options.find(o => o.id === choice).label}**` : '';
+      const done = choice !== null && !secret ? `\n\n➡️ **${options.find(o => o.id === choice).label}**` : '';
       q.message?.edit({ components: card(body + done, { image }).components, flags: MessageFlags.IsComponentsV2 }).catch(() => {});
-      resolve(choice);
+      resolve(choice !== null && secret ? new Map(q.votes) : choice);
     };
     run.question = q;
     q.timer = setTimeout(() => {
@@ -310,13 +337,16 @@ function tally(q) {
 function questionPayload(q) {
   const { run, body, options, image, votes } = q;
   const group = run.members.length > 1;
-  const footer = group ? `\n\n-# ${votes.size}/${run.members.length} votaram. Empate: decide ${run.members[0].name}.` : '';
+  const footer = group ? `\n\n-# ${votes.size}/${run.members.length} votaram. ${q.secret ? 'Os votos são secretos.' : `Empate: decide ${run.members[0].name}.`}` : '';
   return card(body + footer, {
     image,
-    buttons: options.map(o => {
-      const n = [...votes.values()].filter(v => v === o.id).length;
-      return button(`dg:vote:${run.id}:${o.id}`, group && n ? `${o.label} (${n})` : o.label, o.style ?? ButtonStyle.Primary);
-    }),
+    buttons: [
+      ...options.map(o => {
+        const n = [...votes.values()].filter(v => v === o.id).length;
+        return button(`dg:vote:${run.id}:${o.id}`, group && n && !q.secret ? `${o.label} (${n})` : o.label, o.style ?? ButtonStyle.Primary);
+      }),
+      ...(q.clues ? [button(`dg:clue:${run.id}`, '🔮 Ver meu fragmento', ButtonStyle.Secondary)] : []),
+    ],
   });
 }
 
@@ -333,6 +363,14 @@ async function handleVote(interaction, runId, choice) {
   return q.resolve(tally(q));
 }
 
+function handleClue(interaction, runId) {
+  const q = runs.get(Number(runId))?.question;
+  if (!q?.clues || q.message?.id !== interaction.message.id) return interaction.reply(fail('Essa escolha já passou.'));
+  const mine = q.clues[interaction.user.id];
+  if (!mine) return interaction.reply(fail('Você não faz parte dessa expedição.'));
+  return interaction.reply(say(`## 🔮 Seu fragmento\n${mine.join('\n') || 'Sua lembrança veio em branco.'}`, { ephemeral: true }));
+}
+
 // ---------- Salas ----------
 
 // Os números de cada explorador fora da batalha (antes da primeira luta, a ficha cheia)
@@ -347,6 +385,9 @@ function ensureState(run) {
     s.energy = Math.min(s.energy ?? stats.maxEnergy, stats.maxEnergy);
   }
 }
+
+// Quem caiu numa luta fica fora do resto da expedição (só volta a explorar amanhã)
+const alive = run => run.members.filter(m => !run.state[m.id].fell);
 
 const recover = (s, key, max, fraction) => { s[key] = Math.min(s[max], s[key] + Math.round(s[max] * fraction)); };
 
@@ -367,15 +408,15 @@ const reveal = (run, kind, { title, text: story, image }) => run.channel.send(ca
 
 // Quem do grupo é melhor num atributo
 function best(run, attr) {
-  return run.members
+  return (alive(run).length ? alive(run) : run.members)
     .map(m => ({ member: m, points: effectiveAttrs(getProfile(m.id))[attr] ?? 0 }))
     .sort((a, b) => b.points - a.points)[0];
 }
 
 // Dano de armadilha/evento: nunca derruba (sobra pelo menos 1 de vida)
-function hurt(run, fraction, members = run.members) {
+function hurt(run, fraction, members = alive(run)) {
   ensureState(run);
-  return members.map(m => {
+  return members.filter(m => !run.state[m.id].fell).map(m => {
     const s = run.state[m.id];
     const damage = Math.min(s.hp - 1, Math.max(1, Math.round(s.maxHp * fraction)));
     s.hp -= damage;
@@ -383,22 +424,103 @@ function hurt(run, fraction, members = run.members) {
   }).join(' · ');
 }
 
+// O calor das masmorras de lava (`dungeon.heat`): cada um perde um pouco de vida, menos quanto mais Resistência
+function swelter(run) {
+  ensureState(run);
+  return alive(run).map(m => hurt(run, R.heatDamage(run.dungeon.heat, effectiveAttrs(getProfile(m.id)).resistencia ?? 0, run.level), [m])).join(' · ');
+}
+
+// Teste em que cada um tenta por si (`option.each`): quem passa leva o prêmio de `success`, quem falha leva o `fail`
+function eachTest(run, option) {
+  ensureState(run);
+  const results = alive(run).map(m => {
+    const points = effectiveAttrs(getProfile(m.id))[option.attr] ?? 0;
+    const chance = Math.min(0.95, R.testChance(points, run.level) * (option.mult ?? 1));
+    const who = `**${m.name}** (${points} de ${ATTRIBUTES[option.attr]})`;
+    if (Math.random() >= chance) return `❌ ${who} não conseguiu: ${hurt(run, option.fail.damage, [m])}`;
+    if (!option.success.loot) return `✅ ${who} passou.`;
+    const loot = R.rollLoot(run.dungeon, option.success.loot);
+    for (const [id, qty] of Object.entries(loot)) run.bag[m.id][id] = (run.bag[m.id][id] ?? 0) + qty;
+    return `✅ ${who} passou e pegou: ${R.lootText(loot)}`;
+  });
+  return [option.text, ...results].join('\n');
+}
+
+// Uma escolha do grupo. `next` no resultado abre outra escolha em seguida; `forfeit` devolve a mochila ao que era
+// antes do evento (`before`).
+// Cada vez que o evento aparece, a sorte de cada opção muda: não existe um caminho que seja sempre o melhor
+const luck = () => 0.6 + Math.random() * 0.65;
+
+async function playEvent(run, event, image, before) {
+  event = { ...event, options: event.options.map(o => (o.chance !== undefined
+    ? { ...o, chance: Math.min(0.95, Math.max(0.1, o.chance * luck())) }
+    : o.attr ? { ...o, mult: (o.mult ?? 1) * luck() } : o)) };
+  // às vezes uma opção esconde uma surpresa: uma armadilha ou um achado a mais (ninguém sabe qual)
+  const hidden = event.options.filter(o => !o.each && !o.betray && !o.next && (o.attr || o.chance !== undefined || o.success?.loot));
+  const twist = hidden.length && Math.random() < 0.4 ? { id: R.pick(hidden).id, kind: R.pick(['trap', 'bonus']) } : null;
+  const options = event.options.map(o => ({ id: o.id, label: o.label }));
+  const trick = Math.max(0, ...event.options.map(o => o.betray?.chance ?? 0));
+  const traitor = Math.random() < trick;
+  const choice = trick
+    ? await askWary(run, mapApi, { body: `## 📜 ${event.title}\n${event.text}`, options, image, traitor })
+    : await ask(run, { body: `## 📜 ${event.title}\n${event.text}${status(run)}`, options, image });
+  if (run.over) return;
+  const option = event.options.find(o => o.id === choice);
+  if (option.each) return void (await run.channel.send(card(eachTest(run, option), { image })));
+
+  let success = true;
+  let who = '';
+  if (option.attr) {
+    const hero = best(run, option.attr);
+    success = Math.random() < Math.min(0.95, R.testChance(hero.points, run.level) * (option.mult ?? 1));
+    who = `-# ${hero.member.name} tentou com ${hero.points} de ${ATTRIBUTES[option.attr]}: ${success ? 'deu certo!' : 'não deu.'}\n`;
+  } else if (option.chance !== undefined) success = Math.random() < option.chance;
+  const outcome = success ? option.success : option.fail;
+  if (outcome.forfeit) for (const m of run.members) run.bag[m.id] = { ...before[m.id] };
+  await run.channel.send(card(who + applyOutcome(run, outcome), { image: success && outcome.loot ? art(run.dungeon, 'bau_aberto.jpg') : image }));
+  // `ambush`: o resultado desperta uma luta (como os impostores do viajante). `ambush.loot`: bolsa de quem vence
+  if (twist?.id === option.id && success && !outcome.ambush && !run.over && alive(run).length) {
+    await pause();
+    if (twist.kind === 'trap') await run.channel.send(card(`## ⚠️ Havia uma armadilha escondida\nNinguém viu o mecanismo até ele estalar.\n${hurt(run, 0.12)}`, { image }));
+    else await reveal(run, 'raro', { title: '✨ Havia mais escondido', text: 'Atrás do que o grupo pegou, tinha isto:', image: 'bau_aberto.jpg' });
+  }
+  if (outcome.ambush && !run.over) {
+    await pause();
+    const won = await fight(run, 'combate', { fight: outcome.ambush, intro: `⚔️ ${outcome.ambush.intro}` });
+    if (won && outcome.ambush.loot) await reveal(run, outcome.ambush.loot, { title: '🎒 O que sobrou da briga', text: 'Entre os destroços, havia isto:', image: 'bau_aberto.jpg' });
+  }
+  if (success && traitor && option.betray && !run.over && alive(run).length) {
+    await pause();
+    const b = option.betray;
+    const lines = [b.text, b.steal && stealFinds(run, mapApi).join('\n'), b.damage && hurt(run, b.damage)].filter(Boolean);
+    await run.channel.send(card(`## 🗡️ Passaram a perna em vocês\n${lines.join('\n')}`, { image }));
+    if (b.ambush && !run.over) {
+      await pause();
+      await fight(run, 'combate', { fight: b.ambush, intro: `⚔️ ${b.ambush.intro}` });
+    }
+  }
+  if (outcome.next && !run.over) {
+    await pause();
+    await playEvent(run, outcome.next, image, before);
+  }
+}
+
 function applyOutcome(run, outcome) {
   ensureState(run);
   const lines = [outcome.text];
   if (outcome.damage) lines.push(hurt(run, outcome.damage));
   if (outcome.heal) {
-    for (const m of run.members) recover(run.state[m.id], 'hp', 'maxHp', outcome.heal);
+    for (const m of alive(run)) recover(run.state[m.id], 'hp', 'maxHp', outcome.heal);
     lines.push(`❤️ O grupo recuperou ${Math.round(outcome.heal * 100)}% da vida.`);
   }
   for (const [key, fraction] of Object.entries(outcome.restore ?? {})) {
     const max = key === 'mana' ? 'maxMana' : 'maxEnergy';
-    for (const m of run.members) recover(run.state[m.id], key, max, fraction);
+    for (const m of alive(run)) recover(run.state[m.id], key, max, fraction);
     lines.push(`${key === 'mana' ? '🔷' : '⚡'} O grupo recuperou ${Math.round(fraction * 100)}% de ${key === 'mana' ? 'mana' : 'energia'}.`);
   }
   for (const [key, fraction] of Object.entries(outcome.drain ?? {})) {
     const max = key === 'mana' ? 'maxMana' : 'maxEnergy';
-    for (const m of run.members) run.state[m.id][key] = Math.max(0, run.state[m.id][key] - Math.round(run.state[m.id][max] * fraction));
+    for (const m of alive(run)) run.state[m.id][key] = Math.max(0, run.state[m.id][key] - Math.round(run.state[m.id][max] * fraction));
     lines.push(`-# Cada um gastou ${Math.round(fraction * 100)}% de ${key === 'mana' ? 'mana' : 'energia'}.`);
   }
   if (outcome.loot) lines.push(`🎁 **O que vocês acharam:**\n${fillBags(run, outcome.loot)}`);
@@ -430,9 +552,10 @@ const ROOMS = {
     if (choice === 'examinar') {
       const who = best(run, 'inteligencia');
       const thinksTrapped = R.reading(trapped, who.points, run.level);
+      const sure = Math.round(R.readChance(who.points, run.level) * 100);
       const finding = thinksTrapped
-        ? `${who.member.name} acha que **tem algo errado** com esse baú.`
-        : `${who.member.name} acha que o baú **parece seguro**.`;
+        ? `${who.member.name} acha que **tem algo errado** com esse baú. **${sure}%** de chance de estar certo.`
+        : `${who.member.name} acha que o baú **parece seguro**. **${sure}%** de chance de estar certo.`;
       choice = await ask(run, { body: `${intro}\n\n🔮 ${finding}\n-# É só um palpite: quanto mais Inteligência, mais ele acerta.`, options: [open, leave], image });
     }
     if (run.over) return;
@@ -448,9 +571,9 @@ const ROOMS = {
     }
     // magia de armadilha na tampa: pega o grupo inteiro (só o dano; efeito de turno é coisa de luta)
     ensureState(run);
-    const type = R.pick(Object.keys(TRAPS));
-    const jumped = run.members.filter(m => Math.random() < R.trapDodge(effectiveAttrs(getProfile(m.id)).destreza ?? 0, run.level));
-    const hit = run.members.filter(m => !jumped.includes(m));
+    const type = R.pick(run.dungeon.traps?.types ?? COMMON);
+    const jumped = alive(run).filter(m => Math.random() < R.trapDodge(effectiveAttrs(getProfile(m.id)).destreza ?? 0, run.level));
+    const hit = alive(run).filter(m => !jumped.includes(m));
     const lines = [
       hit.length && hurt(run, TRAPS[type].damage + 0.02, hit),
       jumped.length && `🍃 ${jumped.map(m => m.name).join(' e ')} ${jumped.length > 1 ? 'saltaram' : 'saltou'} para fora a tempo.`,
@@ -459,39 +582,23 @@ const ROOMS = {
   },
 
   async evento(run) {
+    // às vezes, no lugar do evento, alguém pede ajuda (até duas vezes por expedição)
+    if ((run.helps ?? 0) < 2 && Math.random() < 0.35) {
+      run.helps = (run.helps ?? 0) + 1;
+      return helpRequest(run, mapApi);
+    }
     let options = run.dungeon.events.filter(e => !run.usedEvents.has(e.id));
     if (!options.length) options = run.dungeon.events;
     const event = R.pick(options.flatMap(e => Array(e.weight ?? 1).fill(e)));
     run.usedEvents.add(event.id);
     const image = art(run.dungeon, `ev_${event.image ?? event.id}.jpg`);
     if (event.stranger) return stranger(run, event, image);
-    const choice = await ask(run, {
-      body: `## 📜 ${event.title}\n${event.text}${status(run)}`,
-      options: event.options.map(o => ({ id: o.id, label: o.label })),
-      image,
-    });
-    if (run.over) return;
-    const option = event.options.find(o => o.id === choice);
-    let success = true;
-    let who = '';
-    if (option.attr) {
-      const hero = best(run, option.attr);
-      success = Math.random() < R.testChance(hero.points, run.level);
-      who = `-# ${hero.member.name} tentou com ${hero.points} de ${ATTRIBUTES[option.attr]}: ${success ? 'deu certo!' : 'não deu.'}\n`;
-    } else if (option.chance !== undefined) success = Math.random() < option.chance;
-    const outcome = success ? option.success : option.fail;
-    await run.channel.send(card(who + applyOutcome(run, outcome), { image: success && outcome.loot ? art(run.dungeon, 'bau_aberto.jpg') : image }));
-    // `ambush`: o resultado desperta uma luta (como os impostores do viajante). `ambush.loot`: bolsa de quem vence
-    if (outcome.ambush && !run.over) {
-      await pause();
-      const won = await fight(run, 'combate', { fight: outcome.ambush, intro: `⚔️ ${outcome.ambush.intro}` });
-      if (won && outcome.ambush.loot) await reveal(run, outcome.ambush.loot, { title: '🎒 O que sobrou da briga', text: 'Entre os destroços, havia isto:', image: 'bau_aberto.jpg' });
-    }
+    await playEvent(run, event, image, Object.fromEntries(run.members.map(m => [m.id, { ...run.bag[m.id] }])));
   },
 
   async descanso(run) {
     ensureState(run);
-    for (const m of run.members) {
+    for (const m of alive(run)) {
       const s = run.state[m.id];
       recover(s, 'hp', 'maxHp', D.REST.hp);
       recover(s, 'mana', 'maxMana', D.REST.mana);
@@ -517,7 +624,8 @@ async function stranger(run, event, image) {
   if (choice === 'desconfiar') {
     const who = best(run, 'inteligencia');
     const thinks = R.reading(hostile, who.points, run.level) ? '**é um inimigo** disfarçado' : '**é um aliado**';
-    choice = await ask(run, { body: `${intro}\n\n🔮 ${who.member.name} acha que ${thinks}.\n-# É só um palpite: quanto mais Inteligência, mais ele acerta.`, options: [help, leave], image });
+    const sure = Math.round(R.readChance(who.points, run.level) * 100);
+    choice = await ask(run, { body: `${intro}\n\n🔮 ${who.member.name} acha que ${thinks}. **${sure}%** de chance de estar certo.\n-# É só um palpite: quanto mais Inteligência, mais ele acerta.`, options: [help, leave], image });
   }
   if (run.over) return;
   if (choice !== 'ajudar') return void (await run.channel.send(say(s.left)));
@@ -531,6 +639,36 @@ async function stranger(run, event, image) {
   const won = await fight(run, 'combate', { fight: foe, intro: `⚔️ ${foe.intro}` });
   if (won && foe.loot) await reveal(run, foe.loot, { title: '🎒 A bolsa do impostor', text: 'O que ele carregava agora é de vocês.', image: 'bau_aberto.jpg' });
 }
+
+// O que as masmorras de mapa (mapa.js) usam daqui
+const percent = fraction => Math.round(fraction * 100);
+const mapApi = {
+  ask: (...a) => ask(...a), fight: (...a) => fight(...a), card, pause, status, art, alive, best, hurt, reveal, eachTest,
+  heal(run, fraction, members = alive(run)) {
+    ensureState(run);
+    for (const m of members) recover(run.state[m.id], 'hp', 'maxHp', fraction);
+    return '';
+  },
+  restore(run, fraction) {
+    ensureState(run);
+    for (const m of alive(run)) for (const [key, max] of [['mana', 'maxMana'], ['energy', 'maxEnergy']]) recover(run.state[m.id], key, max, fraction);
+  },
+  drain(run, key, fraction) {
+    applyOutcome(run, { text: '', drain: { [key]: fraction } });
+    return `-# Cada um gastou ${percent(fraction)}% de ${key === 'mana' ? 'mana' : 'energia'}.`;
+  },
+  spend(run, member, key, fraction) {
+    ensureState(run);
+    const s = run.state[member.id];
+    s[key] = Math.max(0, s[key] - Math.round(s[key === 'mana' ? 'maxMana' : 'maxEnergy'] * fraction));
+  },
+  // só alguns ganham (cada um sorteia o seu)
+  give: (run, members, kind) => members.map(m => {
+    const loot = R.rollLoot(run.dungeon, kind);
+    for (const [id, qty] of Object.entries(loot)) run.bag[m.id][id] = (run.bag[m.id][id] ?? 0) + qty;
+    return `**${m.name}:** ${R.lootText(loot)}`;
+  }).join('\n'),
+};
 
 // ---------- Lutas ----------
 
@@ -549,12 +687,12 @@ function placeSides(battle) {
 }
 
 // Uma luta da expedição. Resolve true se o grupo venceu.
-async function fight(run, type, { fight: def, enemyId, intro }) {
+async function fight(run, type, { fight: def, enemyId, intro, setup }) {
   if (run.over) return false;
   ensureState(run);
-  const foes = R.encounter(run.dungeon, type, { fight: def, enemyId, level: run.level, group: run.members.length });
+  const foes = R.encounter(run.dungeon, type, { fight: def, enemyId, level: run.level, group: alive(run).length });
   if (getBattle(run.channel.id)) endBattle(getBattle(run.channel.id));
-  const battle = createBattle(run.channel.id, run.members, foes);
+  const battle = createBattle(run.channel.id, alive(run), foes);
   run.battle = battle;
   await Promise.all(battle.players.map(async p => { p.avatar = await loadAvatar(p.avatarUrl, { square: p.npc }); }));
   for (const p of battle.players.filter(q => !q.npc)) {
@@ -565,12 +703,13 @@ async function fight(run, type, { fight: def, enemyId, intro }) {
     p.hpHistory = [p.hp];
   }
   placeSides(battle);
-  placeTraps(battle, D.TRAPS);
+  placeTraps(battle, run.dungeon.traps?.count ?? D.TRAPS, run.dungeon.traps?.types);
   battle.phase = 'combat';
   battle.dungeon = {
-    runId: run.id, leaderId: run.members[0].id, mapArt: art(run.dungeon, 'chao.jpg'),
+    runId: run.id, leaderId: alive(run)[0].id, mapArt: art(run.dungeon, 'chao.jpg'),
     totalHp: foes.reduce((sum, f) => sum + f.stats.maxHp, 0), // para repartir o XP da luta entre as criaturas
   };
+  setup?.(battle);
   const won = new Promise(resolve => { battle.dungeon.resolve = resolve; });
   run.fightType = type;
   // Luta comum ou de elite: antes do mapa, aparecem as criaturas
@@ -590,15 +729,16 @@ async function fight(run, type, { fight: def, enemyId, intro }) {
 // Uma criatura caiu: mostra na hora o XP que ela rendeu (a parte da luta proporcional à vida dela). O XP é entregue
 // só quando a masmorra for vencida. Retorna a linha do log.
 function killLine(battle, creature) {
+  const extra = battle.dungeon.objective ? require(`./${battle.dungeon.engine ?? 'mapa'}`).onFall(battle, creature) : '';
   const run = runs.get(battle.dungeon.runId);
-  if (!run || !battle.dungeon.totalHp) return '';
+  if (!run || !battle.dungeon.totalHp || creature.revived) return extra;
   const share = D.XP_WEIGHT[run.fightType] * creature.maxHp / battle.dungeon.totalHp;
   const parts = run.members.map(m => {
     const level = getProfile(m.id).level;
     const xp = level >= C.MAX_LEVEL ? 0 : Math.round(share * R.levelShare(level) * xpToNext(level));
     return run.members.length > 1 ? `${m.name} +${xp}` : `+${xp}`;
   });
-  return `✨ **${creature.name}** rendeu **${parts.join(' · ')} XP**. -# entregue quando a masmorra for vencida`;
+  return [`✨ **${creature.name}** rendeu **${parts.join(' · ')} XP**. -# entregue quando a masmorra for vencida`, extra].filter(Boolean).join('\n');
 }
 
 // Chamado pelo painel quando um lado inteiro caiu. Retorna o texto do painel final; o que vem depois fica em
@@ -610,7 +750,7 @@ function onBattleEnd(battle, team) {
   for (const p of battle.players.filter(q => !q.npc)) {
     const s = run.state[p.id];
     s.maxHp = p.maxHp;
-    if (p.hp <= 0) { s.fell = true; s.hp = Math.max(1, Math.round(p.maxHp * D.REVIVE_HP)); } else s.hp = p.hp;
+    if (p.hp <= 0) { s.fell = true; s.hp = 0; } else s.hp = p.hp;
     s.mana = p.mana;
     s.energy = p.energy;
     if (team === 0) {
@@ -622,7 +762,7 @@ function onBattleEnd(battle, team) {
   if (team === 0) {
     run.weight += D.XP_WEIGHT[run.fightType];
     battle.dungeon.after = () => setTimeout(() => resolve(true), D.PAUSE_MS); // dá tempo de ver o fim da luta
-    return run.fightType === 'boss' ? '🏆 O chefe caiu!' : '✅ Caminho livre. Quem caiu levanta, e o grupo recupera um pouco de mana e energia.';
+    return run.fightType === 'boss' ? '🏆 O chefe caiu!' : '✅ Caminho livre. O grupo recupera um pouco de mana e energia. Quem caiu fica fora do resto da expedição.';
   }
   battle.dungeon.after = async () => {
     await finish(run, 'derrota').catch(err => console.error(err));
@@ -637,6 +777,8 @@ function onTurn(battle) {
   const me = currentPlayer(battle);
   const run = runs.get(battle.dungeon.runId);
   if (!run) return;
+  const event = battle.dungeon.objective ? require(`./${battle.dungeon.engine ?? 'mapa'}`).onTurn(battle) : '';
+  if (event) battle.message?.channel.send(say(event)).catch(() => {});
   if (me.npc) {
     return require('./ai').runEnemyTurn(battle, D.NPC_DELAY_MS).catch(err => console.error('Turno da criatura:', err));
   }
@@ -728,6 +870,7 @@ async function handleDungeonButton(interaction) {
   const [, kind, a, b] = interaction.customId.split(':');
   if (kind === 'lobby') return handleLobby(interaction, a);
   if (kind === 'vote') return handleVote(interaction, a, b);
+  if (kind === 'clue') return handleClue(interaction, a);
 }
 
 module.exports = {

@@ -18,7 +18,11 @@ const kits = {
 
 // Magias do grimório do jogador (a árvore dele), na ordem do catálogo
 const grimoireTree = profile =>
-  profile.grimoire ? Object.values(abilities).filter(a => a.grimoire === profile.grimoire) : [];
+  profile.grimoire ? Object.values(abilities).filter(a => a.grimoire === profile.grimoire && (!a.spirit || a.spirit === profile.spirit)) : [];
+
+// Magias do espírito do jogador (a aba do espírito na árvore do grimório)
+const spiritTree = profile =>
+  profile.spirit ? Object.values(abilities).filter(a => a.spirit === profile.spirit && a.grimoire === profile.grimoire) : [];
 
 const rankOf = (profile, id) => (profile.learned.includes(id) ? profile.ranks[id] ?? 1 : 0);
 
@@ -79,6 +83,7 @@ const missingAttributes = (profile, req) => Object.entries(req)
 // Por que o jogador ainda não pode aprender/evoluir a magia (texto), ou null se pode
 function learnBlocker(profile, ability) {
   if (ability.grimoire !== profile.grimoire) return 'não pertence ao seu grimório';
+  if (ability.spirit && ability.spirit !== profile.spirit) return 'você ainda não tem o espírito dela';
   const step = nextStep(profile, ability);
   if (!step) return 'ela já está no rank máximo';
   const { spec, rank } = step;
@@ -131,6 +136,7 @@ function getCombatStats(userId) {
     maxEnergy: Math.round(maxEnergy(profile.level) * (1 + (perksOf(profile).energyMax ?? 0)) * fed.energy),
     speed: speed({ attrs: effectiveAttrs(profile) }),
     grimoire: profile.grimoire ?? null,
+    spirit: profile.spirit ?? null, // espírito elemental (spirits.js)
     clovers: cloversOf(profile),
   };
 }
@@ -142,5 +148,5 @@ const getRanks = userId => {
 };
 
 module.exports = {
-  getKit, getCombatStats, getRanks, grimoireTree, learnBlocker, nextStep, rankOf, learnCost, spentSkillPoints, learn, attributeRequirements,
+  getKit, getCombatStats, getRanks, grimoireTree, spiritTree, learnBlocker, nextStep, rankOf, learnCost, spentSkillPoints, learn, attributeRequirements,
 };

@@ -4,6 +4,7 @@
 const C = require('./config');
 const { getGrimoire } = require('./grimoires');
 const lineage = require('./lineages');
+const spirits = require('./spirits');
 const { addPct, itemPct } = require('./effects');
 
 const CLOVER_COUNTS = [3, 4, 5];
@@ -23,10 +24,10 @@ const rarityScale = ability => ability.attributeScale ?? C.RARITY_SCALE[getGrimo
 // Bônus de atributo da habilidade: atributo × multiplicador do atributo (`perPoint`: DAMAGE_PER_POINT ou DEFENSE_PER_POINT)
 // × (escala da raridade + a da afinidade da linhagem com o grimório)
 const attributeBonus = (user, ability, perPoint = C.DAMAGE_PER_POINT) =>
-  Math.round((user.attrs[ability.attribute] ?? 0) * (perPoint[ability.attribute] ?? 0) * (rarityScale(ability) + (lineage.affinityOf(user, ability)?.scale ?? 0)));
+  Math.round((user.attrs[ability.attribute] ?? 0) * (perPoint[ability.attribute] ?? 0) * (rarityScale(ability) + (lineage.affinityOf(user, ability)?.scale ?? 0) + (spirits.bonusOf(user, ability)?.scale ?? 0)));
 
 // Multiplicador da força inteira de uma magia: folhas do trevo × linhagem. `kind`: 'damage', 'heal' ou 'block'
-const powerOf = (user, ability, kind) => cloverMult(user, ability) * lineage.powerMult(user, ability, kind);
+const powerOf = (user, ability, kind) => cloverMult(user, ability) * lineage.powerMult(user, ability, kind) * (1 + (spirits.bonusOf(user, ability)?.power ?? 0));
 
 const rollRange = ([min, max]) => min + Math.floor(Math.random() * (max - min + 1));
 

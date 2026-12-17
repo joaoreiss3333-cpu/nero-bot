@@ -12,6 +12,7 @@ const TRAPS = {
   gelo: { name: 'Armadilha de Gelo', emoji: '🧊', color: '#9fe8ff', element: 'gelo', damage: 0.04, applies: [{ effect: 'congelado', turns: 2 }] },
   relampago: { name: 'Armadilha de Relâmpago', emoji: '⚡', color: '#ffe14a', element: 'relampago', damage: 0.08 },
   vinhas: { name: 'Armadilha de Vinhas', emoji: '🌿', color: '#5fd46a', damage: 0.04, applies: [{ effect: 'preso', turns: 2 }] },
+  lava: { name: 'Armadilha de Lava', emoji: '🔥', color: '#ff2a12', element: 'fogo', damage: 0.1, applies: [{ effect: 'queimadura', turns: 2 }], special: true }, // só onde a masmorra pede
   veneno: { name: 'Armadilha de Veneno', emoji: '☠️', color: '#b46cff', damage: 0.03, applies: [{ effect: 'envenenado', turns: 2 }] },
 };
 
@@ -19,7 +20,9 @@ const rand = (min, max) => min + Math.floor(Math.random() * (max - min + 1));
 const pick = list => list[Math.floor(Math.random() * list.length)];
 
 // Sorteia as casas com armadilha no meio do mapa (nunca nas duas colunas de cada ponta, onde a luta começa)
-function placeTraps(battle, [min, max]) {
+// `types`: os tipos da masmorra (padrão: todos, menos os especiais)
+const COMMON = Object.keys(TRAPS).filter(id => !TRAPS[id].special);
+function placeTraps(battle, [min, max], types = COMMON) {
   const free = [];
   for (let col = 2; col < battle.cols - 2; col++) {
     for (let row = 0; row < battle.rows; row++) {
@@ -29,7 +32,7 @@ function placeTraps(battle, [min, max]) {
   const count = Math.min(rand(min, max), free.length);
   battle.traps = Array.from({ length: count }, () => {
     const [cell] = free.splice(rand(0, free.length - 1), 1);
-    return { ...cell, type: pick(Object.keys(TRAPS)), sprung: false };
+    return { ...cell, type: pick(types), sprung: false };
   });
 }
 
@@ -61,4 +64,4 @@ function spring(battle, player) {
   return strike(player, trap.type).join('\n');
 }
 
-module.exports = { TRAPS, placeTraps, spring, strike };
+module.exports = { TRAPS, COMMON, placeTraps, spring, strike };
