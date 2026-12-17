@@ -136,7 +136,7 @@ function pageHome() {
 const GUIDE_CHAPTERS = [
   ['Primeiros passos', [['comecar', 'Da ficha à primeira batalha'], ['progressao', 'Níveis, XP, vida e mana'], ['atributos', 'O que cada ponto faz']]],
   ['Batalha', [['combate', 'Turnos, ações e golpes básicos'], ['efeitos', 'Debuffs e magias ativas'], ['parties', 'Lutar em grupo']]],
-  ['Seu mago', [['grimorios', 'Cerimônia, raridades e trevos'], ['linhagens', 'Sangue, vantagens e afinidade'], ['tracos', 'Qualidades e a lista completa'], ['espiritos', 'Silph e os espíritos elementais']]],
+  ['Seu mago', [['grimorios', 'Cerimônia, raridades e trevos'], ['linhagens', 'Sangue, vantagens e afinidade'], ['tracos', 'Qualidades e a lista completa'], ['espiritos', 'Silph, Salamandra e Undine']]],
   ['Mundo', [['mundo', 'Coleta, pesca e caça'], ['fome', 'Saciedade e comida'], ['itens', 'Raridades, receitas e moedas']]],
 ];
 
