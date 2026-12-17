@@ -2176,6 +2176,69 @@ const abilities = {
     minLevel: 12, after: 'silph_sopro_da_sylph',
   },
 
+  // ---- Espírito Salamandra (do Grimório do Fogo) ----
+  // Magias do espírito do fogo (spirits.js): só aparecem na aba do espírito, para quem absorveu o pergaminho da Salamandra.
+  // Contam como magias do Fogo (`grimoire: 'fogo'`: trevos, linhagem e o bônus do espírito valem). Sem ranks (8 nós).
+  // A Salamandra começa pequena: as duas passivas "Estágio" (type 'passive', sem uso em batalha) a fazem crescer e somam força ao bônus dela.
+  // Árvore: Garra da Salamandra -> { Onda de Calor -> Barreira de Fogo },
+  //         { Estágio Médio -> { Fortalecimento Espiritual }, { Sopro da Salamandra }, { Estágio Grande -> Mergulho Espiritual: Fogo } }.
+  // Números provisórios.
+  // Cinco cortes de fogo com a garra: longo alcance, queima e corta
+  salamandra_garra_da_salamandra: {
+    id: 'salamandra_garra_da_salamandra', name: 'Garra da Salamandra', description: 'Com o grimório aberto, invoca a Salamandra, que cobre as garras em fogo e, com um golpe da perna, libera cinco grandes cortes capazes de queimar e cortar várias árvores. Ataque de longo alcance que queima e faz sangrar.', actionText: 'Garra da Salamandra', gif: 'salamandra_garra_da_salamandra.gif', gifDurationMs: 12_000, grimoire: 'fogo', spirit: 'salamandra', magic: true, element: 'fogo',
+    type: 'attack', range: 5, damage: [14, 19], attribute: 'magiaAtaque', manaCost: 36, cooldown: 2,
+    applies: [{ effect: 'queimadura', turns: 2, stacks: 1, to: 'enemy' }, { effect: 'sangramento', turns: 2, stacks: 1, to: 'enemy' }],
+    minLevel: 8, // raiz da aba da Salamandra
+  },
+  // Onda de calor em volta do usuário: queima quem está perto e empurra para trás
+  salamandra_onda_de_calor: {
+    id: 'salamandra_onda_de_calor', name: 'Onda de Calor', description: 'Libera uma intensa onda de calor ao redor, queimando os oponentes próximos e gerando uma forte pressão que os empurra para trás. Age na hora, gasta o ataque, atinge quem está a até 2 casas e empurra 2 casas.', actionText: 'Onda de Calor', gif: 'salamandra_onda_de_calor.gif', gifDurationMs: 12_000, grimoire: 'fogo', spirit: 'salamandra', magic: true, element: 'fogo',
+    type: 'bonus', usesAttack: true, area: { radius: 2 }, damage: [10, 14], attribute: 'magiaAtaque', manaCost: 34, cooldown: 3, push: 2,
+    applies: [{ effect: 'queimadura', turns: 2, stacks: 1, to: 'enemy' }],
+    minLevel: 10, after: 'salamandra_garra_da_salamandra',
+  },
+  // A Salamandra libera chamas que formam uma barreira: segura o golpe e queima quem ataca
+  salamandra_barreira_de_fogo: {
+    id: 'salamandra_barreira_de_fogo', name: 'Barreira de Fogo', description: 'A Salamandra libera uma enorme quantidade de chamas que formam uma grande barreira de fogo, impedindo a passagem dos oponentes e queimando quem tentar atravessar. Reação de bloqueio que absorve parte do golpe, fere e queima quem atacou.', actionText: 'Barreira de Fogo', gif: 'salamandra_barreira_de_fogo.gif', gifDurationMs: 12_000, grimoire: 'fogo', spirit: 'salamandra', magic: true,
+    type: 'reaction', kind: 'block', absorb: [10, 15], attribute: 'magiaDefesa', manaCost: 28, cooldown: 2, emoji: '🔥', thorns: [3, 5],
+    thornsText: (attacker, hurt) => `🔥 A barreira de fogo queimou ${attacker.name} (**${hurt}** de dano).`,
+    applies: [{ effect: 'queimadura', turns: 2, stacks: 1 }],
+    minLevel: 16, after: 'salamandra_onda_de_calor',
+  },
+  // Estágio 2: a Salamandra deixa de ser filhote (passiva: não se usa, só fortalece o espírito)
+  salamandra_estagio_medio: {
+    id: 'salamandra_estagio_medio', name: 'Salamandra: Estágio Médio', description: 'A Salamandra cresce e passa a ter tamanho médio. Passiva: deixa o espírito mais forte, e todas as magias do Fogo ganham mais poder. O ícone dela ao lado de você também cresce.', grimoire: 'fogo', spirit: 'salamandra', magic: true,
+    type: 'passive', stage: 2, requiresAttribute: 'magiaReforco',
+    minLevel: 12, after: 'salamandra_garra_da_salamandra',
+  },
+  // Buff: a Salamandra cresce por alguns turnos, mais resistente e com chamas mais intensas
+  salamandra_fortalecimento_espiritual: {
+    id: 'salamandra_fortalecimento_espiritual', name: 'Fortalecimento Espiritual', description: 'A Salamandra concentra a energia mágica e aumenta temporariamente de tamanho, resistência e intensidade das chamas, ficando mais difícil de conter. Ação bônus que liga o estado por 4 turnos: você recebe menos dano e suas magias saem mais fortes.', actionText: 'Fortalecimento Espiritual', gif: 'salamandra_fortalecimento_espiritual.gif', gifDurationMs: 12_000, grimoire: 'fogo', spirit: 'salamandra', magic: true,
+    type: 'bonus', attribute: 'magiaReforco', manaCost: 36, cooldown: 6,
+    active: { emoji: '🔥', turns: 4, mods: { damageResist: 0.2, magicPct: 0.2 } },
+    minLevel: 14, after: 'salamandra_estagio_medio',
+  },
+  // Fluxo contínuo de fogo que vira uma bola explosiva: longo alcance, atinge quem está perto e prende no fogo
+  salamandra_sopro_da_salamandra: {
+    id: 'salamandra_sopro_da_salamandra', name: 'Sopro da Salamandra', description: 'Com o grimório aberto, invoca a Salamandra, o espírito do fogo, e lança uma enorme labareda da boca dela. O fluxo contínuo de fogo imobiliza alvos e incendeia grandes áreas, e pode ser condensado numa grande bola de fogo que explode ao contato. Ataque de longo alcance e dano alto que queima, prende o alvo e atinge quem está perto dele.', actionText: 'Sopro da Salamandra', gif: 'salamandra_sopro_da_salamandra.gif', gifDurationMs: 12_000, grimoire: 'fogo', spirit: 'salamandra', magic: true, element: 'fogo',
+    type: 'attack', range: 5, damage: [17, 23], attribute: 'magiaAtaque', manaCost: 46, cooldown: 3, splash: { radius: 1, share: 0.5 },
+    applies: [{ effect: 'queimadura', turns: 3, stacks: 1, to: 'enemy' }, { effect: 'preso', turns: 1 }],
+    minLevel: 16, after: 'salamandra_estagio_medio',
+  },
+  // Estágio 3: a Salamandra vira uma fera gigante
+  salamandra_estagio_grande: {
+    id: 'salamandra_estagio_grande', name: 'Salamandra: Estágio Grande', description: 'A Salamandra chega ao tamanho máximo, uma fera gigante. Passiva: o espírito fica no auge da força, e todas as magias do Fogo ganham ainda mais poder. O ícone dela ao lado de você cresce de novo.', grimoire: 'fogo', spirit: 'salamandra', magic: true,
+    type: 'passive', stage: 3, requiresAttribute: 'magiaReforco',
+    minLevel: 22, after: 'salamandra_estagio_medio',
+  },
+  // Fusão com a Salamandra: aura de chamas, mais poder mágico e dano
+  salamandra_mergulho_espiritual_fogo: {
+    id: 'salamandra_mergulho_espiritual_fogo', name: 'Mergulho Espiritual: Fogo', description: 'Estabelece uma conexão profunda com a Salamandra e assimila a essência do espírito ao corpo, cercado por uma intensa aura de chamas. Aumenta bastante o poder mágico, a potência dos ataques e o controle sobre o fogo, e a aparência ganha traços do espírito. Ação bônus que liga o estado por 4 turnos: magias e dano bem mais fortes.', actionText: 'Mergulho Espiritual: Fogo', gif: 'salamandra_mergulho_espiritual_fogo.gif', gifDurationMs: 12_000, grimoire: 'fogo', spirit: 'salamandra', magic: true,
+    type: 'bonus', attribute: 'magiaReforco', manaCost: 44, cooldown: 6,
+    active: { emoji: '🌋', turns: 4, mods: { magicPct: 0.3, damageBonus: 3, damageResist: 0.1 } },
+    minLevel: 24, after: 'salamandra_estagio_grande',
+  },
+
   // ---- Grimório Estelar (MÍTICO) ----
   // Estrelas que o usuário gera e liga com feixes de luz: um disparo concentrado, um chicote de luz que corta tudo,
   // uma barreira retangular que segura até magia de demônio e o teletransporte até uma das estrelas.
@@ -2743,7 +2806,7 @@ const abilities = {
   },
 };
 
-const TYPE_LABEL = { attack: 'Ataque', bonus: 'Ação bônus', reaction: 'Reação' };
+const TYPE_LABEL = { attack: 'Ataque', bonus: 'Ação bônus', reaction: 'Reação', passive: 'Passiva' };
 // Rótulo de uma habilidade: magias ofensivas que agem na hora (`usesAttack`) aparecem como Ataque, pois gastam a ação de ataque
 const typeLabel = a => (a.usesAttack ? TYPE_LABEL.attack : TYPE_LABEL[a.type]);
 

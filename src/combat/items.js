@@ -59,6 +59,7 @@ const ITEMS = {
   urna_sugadora: { name: 'Urna Sugadora de Magia', emoji: '🏺', category: 'equipamento', rarity: 'epico', value: 700, slot: 'acessorio', grants: ['usar_urna_sugadora'], description: 'Absorve a magia dos adversários: uma vez por batalha, suga até 25% da mana de um inimigo.' },
   // Pergaminhos de espíritos (spirits.js): únicos, só para quem tem o grimório do elemento. Absorvem-se com /espirito.
   pergaminho_silph: { name: 'Pergaminho da Silph', emoji: '📜', category: 'outro', rarity: 'mitico', unique: true, maxStack: 1, spirit: 'silph', description: 'Selado com o espírito do vento, Silph. Só atende quem tem o Grimório do Vento. Use /espirito para absorvê-la.' },
+  pergaminho_salamandra: { name: 'Pergaminho da Salamandra', emoji: '📜', category: 'outro', rarity: 'mitico', unique: true, maxStack: 1, spirit: 'salamandra', description: 'Selado com o espírito do fogo, Salamandra. Só atende quem tem o Grimório do Fogo. Use /espirito para absorvê-lo.' },
 
   // As 11 Pedras Mágicas: lendárias e únicas (só um jogador do servidor pode ter cada uma; não vendem, não fabricam). Só de dungeons. `color` é a cor da pedra.
   pedra_rubra: { name: 'Pedra Rubra', emoji: '🔴', category: 'equipamento', rarity: 'lendario', unique: true, maxStack: 1, color: '#c0392b', slot: 'acessorio', bonus: { magicPct: 0.15 }, description: 'Uma das 11 Pedras Mágicas, de cor vermelha. Só existe uma no servidor. Equipada: +15% no dano das magias.' },

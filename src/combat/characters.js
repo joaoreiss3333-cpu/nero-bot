@@ -115,7 +115,7 @@ function learn(profile, ability) {
 const getKit = userId => {
   const profile = getProfile(userId);
   // Kit base + magias do grimório que o jogador já aprendeu
-  const grimoire = grimoireTree(profile).filter(a => profile.learned.includes(a.id)).map(a => a.id);
+  const grimoire = grimoireTree(profile).filter(a => profile.learned.includes(a.id) && a.type !== 'passive').map(a => a.id); // as passivas (estágios do espírito) não são golpes
   return [...(kits[userId] ?? DEFAULT_KIT), ...grimoire].filter(id => getAbility(id));
 };
 
@@ -137,6 +137,7 @@ function getCombatStats(userId) {
     speed: speed({ attrs: effectiveAttrs(profile) }),
     grimoire: profile.grimoire ?? null,
     spirit: profile.spirit ?? null, // espírito elemental (spirits.js)
+    spiritStage: profile.spirit ? require('./spirits').stageOf(profile) : 0, // estágio de crescimento (Salamandra)
     clovers: cloversOf(profile),
   };
 }

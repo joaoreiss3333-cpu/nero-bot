@@ -120,6 +120,36 @@ async function loadAvatar(url, { square = false } = {}) {
   }
 }
 
+// Ícone do espírito elemental ao lado do personagem: só visual, cresce com o estágio. Um desenho por estágio
+// (assets/espiritos/token_<id>_<estágio>.png, como a Salamandra pequena/média/grande) ou um só para todos (token_<id>.png)
+const SPIRIT_DIR = path.join(__dirname, '..', '..', 'assets', 'espiritos');
+const spiritIcons = new Map(); // id do espírito -> Promise<imagem | null>
+const loadSpiritIcon = (id, stage = 1) => {
+  const key = `${id}_${stage}`;
+  if (!spiritIcons.has(key)) {
+    spiritIcons.set(key, loadImage(path.join(SPIRIT_DIR, `token_${key}.png`)).catch(() => loadImage(path.join(SPIRIT_DIR, `token_${id}.png`)).catch(() => null)));
+  }
+  return spiritIcons.get(key);
+};
+function drawSpiritIcon(ctx, L, player, icon) {
+  const spirit = require('./spirits').getSpirit(player.spirit);
+  if (!icon || !spirit) return;
+  const { x, y } = cellCenter(L, player.pos);
+  const R = Math.min(L.cellH, L.cellW) * 0.43;
+  const aspect = icon.width / icon.height;
+  const h = Math.min(L.cellH, L.cellW) * require('./spirits').iconSize(spirit, player.spiritStage || 1) / Math.max(1, aspect); // o tamanho vale para o lado maior
+  const w = h * aspect;
+  // canto de cima, do lado de fora; se o personagem está na ponta direita do mapa, vai para a esquerda
+  const side = x + R + w * 0.35 > L.mapW ? -1 : 1;
+  const cx = x + side * (R * 0.8 + w * 0.15), cy = y - R * 0.55 - h * 0.1;
+  ctx.save();
+  ctx.shadowColor = 'rgba(0,0,0,0.55)';
+  ctx.shadowBlur = 6;
+  if (side < 0) { ctx.translate(cx, 0); ctx.scale(-1, 1); ctx.translate(-cx, 0); } // olhando para o personagem
+  ctx.drawImage(icon, cx - w / 2, cy - h / 2, w, h);
+  ctx.restore();
+}
+
 function drawToken(ctx, L, player, index, active) {
   const { x, y } = cellCenter(L, player.pos);
   const R = Math.min(L.cellH, L.cellW) * 0.43; // o token ocupa quase a casa toda e encolhe junto com ela
@@ -893,6 +923,7 @@ async function renderMapImage(battle, { aim = null } = {}) {
     // A cor do anel é a do time (azul/vermelho); quem caiu sai do mapa
     for (const p of battle.players.filter(q => q.hp > 0)) {
       drawToken(ctx, L, p, p.team, !battle.over && p === cur);
+      if (p.spirit) drawSpiritIcon(ctx, L, p, await loadSpiritIcon(p.spirit, p.spiritStage || 1)); // desde o começo da batalha, só visual
       if (p.npc) {
         drawSummonHp(ctx, L, p, p.maxMana > 0 ? Math.max(5, L.cellH * 0.09) + 2 : 0);
         if (p.maxMana > 0) drawNpcMana(ctx, L, p);

@@ -15,11 +15,42 @@ const SPIRITS = {
     title: 'Espírito do Vento',
     grimoire: 'vento',
     scroll: 'pergaminho_silph',
+    icon: [0.3], // tamanho do ícone ao lado do personagem na batalha (fração da casa), por estágio: a Silph é bem pequena, só decoração
     scale: 0.8, // escala de atributo +0,8: o Vento (1) vai a 1,8, entre o lendário (1,7) e o mítico (2)
     power: 0.08, // força final das magias do Vento +8% (junto com a escala, fica entre uma lendária e uma mítica)
     story: 'Uma das fadas do vento que vivem nas correntes de mana. Quem a absorve controla o vento ao redor como parte do próprio corpo.',
   },
+  salamandra: {
+    id: 'salamandra',
+    name: 'Salamandra',
+    title: 'Espírito do Fogo',
+    grimoire: 'fogo',
+    scroll: 'pergaminho_salamandra',
+    icon: [0.5, 0.74, 1.05], // cresce a cada estágio
+    scale: 0.5, // pequena: o Fogo (1) vai a 1,5. Cada estágio que ela cresce soma mais, até 0,8 / 0,08 (igual à Silph)
+    power: 0.04,
+    stages: [
+      { ability: 'salamandra_estagio_medio', scale: 0.15, power: 0.02 },
+      { ability: 'salamandra_estagio_grande', scale: 0.15, power: 0.02 },
+    ],
+    story: 'Um espírito de fogo com corpo de lagarto-dragão, asas e uma juba de chamas. Começa pequena e cresce junto com quem a carrega, até virar uma fera gigante.',
+  },
 };
+
+// Espíritos que crescem (Salamandra): `stages` são magias PASSIVAS da árvore do espírito (type: 'passive'). Cada uma comprada faz o
+// espírito crescer um estágio e soma o `scale`/`power` dela ao bônus base. Sem comprar nenhuma, ele fica no estágio 1 (o menor).
+const stagesOf = s => s.stages ?? [];
+// Estágio do espírito de `holder` (ficha ou jogador da batalha), de 1 até 1 + número de passivas: usa `spiritStage` se já calculado
+function stageOf(holder) {
+  if (holder?.spiritStage) return holder.spiritStage;
+  const s = SPIRITS[holder?.spirit];
+  return s ? 1 + stagesOf(s).filter(st => holder.learned?.includes(st.ability)).length : 1;
+}
+// Bônus total do espírito no estágio dado: { scale, power }
+const strengthAt = (s, stage = 1) => stagesOf(s).slice(0, Math.max(0, stage - 1)).reduce((sum, st) => ({ scale: sum.scale + st.scale, power: sum.power + st.power }), { scale: s.scale, power: s.power });
+
+// Tamanho (fração da casa) do ícone do espírito na batalha, no estágio dele. Os ícones são só visuais: o espírito não age, as magias são do jogador.
+const iconSize = (s, stage = 1) => s.icon[Math.min(stage, s.icon.length) - 1];
 
 const getSpirit = id => SPIRITS[id];
 const spiritOf = holder => SPIRITS[holder?.spirit] ?? null;
@@ -29,7 +60,7 @@ const spiritOf = holder => SPIRITS[holder?.spirit] ?? null;
 function bonusOf(user, ability) {
   const s = spiritOf(user);
   if (!s || !ability?.grimoire || ability.copied || ability.grimoire !== s.grimoire || ability.grimoire !== user.grimoire) return null;
-  return s;
+  return { ...s, ...strengthAt(s, stageOf(user)) };
 }
 
 // Por que `profile` não pode absorver o espírito (texto), ou null se pode
@@ -56,4 +87,4 @@ function claim(profile, id) {
 // O pergaminho só entra no inventário de quem pode usá-lo (um pergaminho de Vento não cai para quem não tem Vento)
 const scrollAllowed = (profile, item) => !item.spirit || claimBlocker(profile, item.spirit) === null;
 
-module.exports = { SPIRITS, getSpirit, spiritOf, bonusOf, claimBlocker, claim, scrollAllowed };
+module.exports = { iconSize, SPIRITS, getSpirit, spiritOf, stageOf, stagesOf, strengthAt, bonusOf, claimBlocker, claim, scrollAllowed };

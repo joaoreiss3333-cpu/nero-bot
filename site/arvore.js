@@ -10,6 +10,7 @@ const ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII'];
 let selectedId = null;
 let justBought = null;
 let fullTree = null;           // a árvore completa do jogador (grimório + aba do espírito, se ele tiver um)
+const num = n => String(n).replace('.', ',');
 let treeTab = 'grimorio';      // aba aberta: 'grimorio' ou 'espirito'
 
 // Mostra a aba escolhida da árvore completa (o espírito só existe para quem absorveu o pergaminho)
@@ -20,7 +21,7 @@ function showTree(full) {
 }
 
 // Espaço extra depois da 1ª coluna, para os nós não taparem o rosto do personagem do fundo
-const FIRST_COL_GAP = { estelar: 80 };
+const FIRST_COL_GAP = { estelar: 80, salamandra: 90 };
 
 const nodeKey = (id, r) => (r === 1 ? id : `${id}#${r}`);
 
@@ -135,7 +136,7 @@ function renderTree(tree) {
       <button type="button" class="spirit ${g.spirit ? 'on' : ''}" data-tab="espirito">${sp.grimoire.spirit.portrait ? `<img class="tab-img round" src="${esc(sp.grimoire.spirit.portrait)}" alt="">` : ''}<span>Espírito ${esc(sp.grimoire.name)}</span></button>
     </nav>` : '';
   const sg = g.spirit;
-  const spiritNote = sg ? `<div class="notice lineage-note spirit-note">${sg.portrait ? `<img class="crest" src="${esc(sg.portrait)}" alt="">` : ''}<span><b>${esc(sg.title)} ${esc(g.name)}:</b> todas as magias do Grimório ${esc(sg.grimoire.name)} ficam muito mais fortes (escala de atributo de <b>×${String(sg.scaleFrom).replace(".", ",")}</b> para <b>×${String(sg.scaleTo).replace(".", ",")}</b> e <b>+${sg.powerPct}%</b> de força). As magias abaixo só existem para quem tem o espírito, e a maioria pede o <b>Mergulho Espiritual</b> ligado na batalha.</span></div>` : '';
+  const spiritNote = sg ? `<div class="notice lineage-note spirit-note">${sg.portrait ? `<img class="crest" src="${esc(sg.portrait)}" alt="">` : ''}<span><b>${esc(sg.title)} ${esc(g.name)}:</b> todas as magias do Grimório ${esc(sg.grimoire.name)} ficam muito mais fortes (escala de atributo de <b>×${num(sg.scaleFrom)}</b> para <b>×${num(sg.growth ? sg.scaleStart : sg.scaleTo)}</b> e <b>+${sg.growth ? sg.powerStart : sg.powerPct}%</b> de força${sg.growth ? `; a cada estágio que ela cresce o bônus sobe, até <b>×${num(sg.scaleTo)}</b> e <b>+${sg.powerPct}%</b>. Estágio atual: <b>${sg.stage} de ${sg.stages}</b>` : ''}). As magias abaixo só existem para quem tem o espírito${sg.growth ? '' : ', e a maioria pede o <b>Mergulho Espiritual</b> ligado na batalha'}.</span></div>` : '';
   const learnedCount = tree.abilities.filter(a => a.rank > 0).length;
   const note = owned ? '' : !me?.user
     ? `<div class="notice">Prévia do grimório. ${loginButton()} <span class="muted">para comprar as magias do seu.</span></div>`
@@ -332,7 +333,7 @@ function renderDetail(n, tree) {
         </div>
         ${a.description ? `<p class="desc">${esc(a.description)}</p>` : '<p></p>'}
         <div class="stats">
-          ${statTile({ cls: cost.resource === 'mana' ? 'mana' : 'energy', label: cost.resource === 'mana' ? 'Mana' : 'Energia', value: cost.amount })}
+          ${a.type === 'passive' ? '' : statTile({ cls: cost.resource === 'mana' ? 'mana' : 'energy', label: cost.resource === 'mana' ? 'Mana' : 'Energia', value: cost.amount })}
           ${spec.cooldown ? statTile({ label: 'Recarga', value: spec.cooldown }) : ''}
           ${stats.map(statTile).join('')}
         </div>

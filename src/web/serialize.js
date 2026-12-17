@@ -243,15 +243,23 @@ function catalog() {
 }
 
 // Um espírito elemental para o site: o que ele dá e como se consegue
-function publicSpirit(s) {
+function publicSpirit(s, profile = null) {
   const g = getGrimoire(s.grimoire);
+  const max = spirits.strengthAt(s, spirits.stagesOf(s).length + 1);
   return {
     id: s.id, name: s.name, title: s.title, story: s.story,
     grimoire: { id: g.id, name: g.name, rarity: g.rarity },
     portrait: artUrl('espiritos', `${s.id}.jpg`),
     scroll: getItem(s.scroll)?.name ?? null,
-    scaleFrom: C.RARITY_SCALE[g.rarity], scaleTo: Math.round((C.RARITY_SCALE[g.rarity] + s.scale) * 100) / 100,
-    powerPct: Math.round(s.power * 100),
+    scaleFrom: C.RARITY_SCALE[g.rarity],
+    // bônus no auge (espíritos que crescem, como a Salamandra, começam mais fracos: scaleStart/powerStart)
+    scaleTo: Math.round((C.RARITY_SCALE[g.rarity] + max.scale) * 100) / 100,
+    powerPct: Math.round(max.power * 100),
+    growth: spirits.stagesOf(s).length > 0,
+    scaleStart: Math.round((C.RARITY_SCALE[g.rarity] + s.scale) * 100) / 100,
+    powerStart: Math.round(s.power * 100),
+    stage: spirits.stageOf(profile),
+    stages: spirits.stagesOf(s).length + 1,
     abilityCount: Object.values(abilities).filter(a => a.spirit === s.id).length,
   };
 }
@@ -261,7 +269,7 @@ function spiritTreeOf(profile, g) {
   const s = spirits.spiritOf(profile);
   if (!s || s.grimoire !== profile.grimoire) return null;
   return {
-    grimoire: { id: s.id, name: s.name, rarity: g.rarity, rarityName: s.title, treeArt: treeArt(s.id), spirit: publicSpirit(s) },
+    grimoire: { id: s.id, name: s.name, rarity: g.rarity, rarityName: s.title, treeArt: treeArt(s.id), spirit: publicSpirit(s, profile) },
     skillPoints: profile.skillPoints ?? 0,
     level: profile.level,
     abilities: spiritTree(profile).map(a => {
@@ -322,7 +330,7 @@ function playerProfile(profile, user) {
     trait: traits.traitOf(profile) ? publicTrait(traits.traitOf(profile)) : null,
     attributeCap: C.ATTRIBUTE_CAP,
     stats: { hp: Math.round(maxHp(profile.level) * (1 + (lineage.perksOf(profile).hpMax ?? 0))), mana: Math.round(maxMana(profile.level) * (1 + (lineage.perksOf(profile).manaMax ?? 0))), energy: Math.round(maxEnergy(profile.level) * (1 + (lineage.perksOf(profile).energyMax ?? 0))), speed: speed({ attrs: lineage.effectiveAttrs(profile) }) },
-    spirit: spirits.spiritOf(profile) ? publicSpirit(spirits.spiritOf(profile)) : null,
+    spirit: spirits.spiritOf(profile) ? publicSpirit(spirits.spiritOf(profile), profile) : null,
     grimoire: g ? { ...g, rarityName: RARITIES[g.rarity].name, clovers: cloversOf(profile), cover: grimoireImagePath(g.id) ? `/api/grimorios/${g.id}/capa` : null } : null,
     learned: profile.learned.map(id => abilities[id] && ({
       id, name: abilities[id].name, rank: rankOf(profile, id), ranks: (abilities[id].ranks?.length ?? 0) + 1,
