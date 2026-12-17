@@ -262,7 +262,7 @@ async function pageGuide(current) {
             <p><b>Grimório:</b> ${esc(s.grimoire.name)} · <b>Pergaminho:</b> ${esc(s.scroll ?? '—')}</p>
             <p><b>Bônus:</b> escala de atributo ×${String(s.scaleFrom).replace(".", ",")} → ×${String(s.growth ? s.scaleStart : s.scaleTo).replace(".", ",")}${s.growth ? ` (e até ×${String(s.scaleTo).replace(".", ",")} quando ela chega ao estágio grande)` : ''}, +${s.growth ? s.powerStart : s.powerPct}% de força${s.growth ? ` (até +${s.powerPct}%)` : ''} nas magias do grimório, e ${s.abilityCount} magias do espírito.</p></div>
         </article>`).join('')}</div>
-      ${callout('info', 'Em breve', 'A Undine (água) vem depois. Onde cada pergaminho pode ser encontrado ainda será definido.')}`],
+      ${callout('info', 'Onde achar', 'Onde cada pergaminho pode ser encontrado ainda será definido.')}`],
     ['mundo', 'Mundo aberto', (() => { const w = g.world; const drops = loc => loc.drops.map(d => `${emojiImg(d.emoji)} ${esc(d.name)} <small class="muted">(${d.chance}%)</small>`).join(', ');
       const kindName = { coleta: 'Coleta', caca: 'Caça', pesca: 'Pesca' };
       return `

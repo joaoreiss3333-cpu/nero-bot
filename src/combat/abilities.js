@@ -2239,6 +2239,100 @@ const abilities = {
     minLevel: 24, after: 'salamandra_estagio_grande',
   },
 
+  // ---- Espírito Undine (do Grimório da Água) ----
+  // Magias do espírito da água (spirits.js): só aparecem na aba do espírito, para quem absorveu o pergaminho da Undine.
+  // Contam como magias da Água (`grimoire: 'agua'`: trevos, linhagem e o bônus do espírito valem). Sem ranks (9 nós).
+  // O Vestido da Valquíria Sagrado exige já ter aprendido o Vestido da Valquíria comum (`requiresLearned`).
+  // Árvore: Projéteis Espirituais -> { Algemas de Água -> Redemoinho de Água },
+  //         { Barreira Espiritual -> Santuário Lúdico -> Mergulho Espiritual: Água -> Vestido da Valquíria Sagrado },
+  //         { Clone de Água -> Cavaleiros Blindados }.
+  // Números provisórios.
+  // Vários projéteis de água disparados de uma vez: médio alcance, molha o alvo
+  undine_projeteis_espirituais_de_agua: {
+    id: 'undine_projeteis_espirituais_de_agua', name: 'Projéteis Espirituais de Água', description: 'Manifesta vários projéteis de água ao redor e os dispara contra o oponente, um a um ou todos juntos, pressionando o adversário à distância. Ataque de médio alcance, difícil de esquivar, que deixa o alvo Encharcado.', actionText: 'Projéteis Espirituais de Água', gif: 'undine_projeteis_espirituais_de_agua.gif', gifDurationMs: 12_000, grimoire: 'agua', spirit: 'undine', magic: true, element: 'agua',
+    type: 'attack', range: 4, damage: [13, 18], attribute: 'magiaAtaque', manaCost: 30, cooldown: 1, dodgePenalty: 0.2,
+    applies: [{ effect: 'encharcado', turns: 2, to: 'enemy' }],
+    minLevel: 8, // raiz da aba da Undine
+  },
+  // Algemas de água nos pulsos: prende o alvo no lugar, curto alcance
+  undine_algemas_de_agua: {
+    id: 'undine_algemas_de_agua', name: 'Algemas de Água', description: 'Manifesta algemas feitas de água ao redor dos pulsos ou membros do oponente, prendendo-os e restringindo os movimentos; o alvo ainda pode tentar escapar com força ou magia. Ataque de curto alcance que deixa o alvo Imobilizado: não anda nem esquiva.', actionText: 'Algemas de Água', gif: 'undine_algemas_de_agua.gif', gifDurationMs: 12_000, grimoire: 'agua', spirit: 'undine', magic: true, element: 'agua',
+    type: 'attack', range: 2, damage: [8, 12], attribute: 'magiaRestricao', manaCost: 28, cooldown: 2, dodgePenalty: 0.15,
+    applies: [{ effect: 'imobilizado', turns: 2 }],
+    minLevel: 12, after: 'undine_projeteis_espirituais_de_agua',
+  },
+  // Turbilhão pequeno em volta do alvo: prende e deixa lento
+  undine_redemoinho_de_agua: {
+    id: 'undine_redemoinho_de_agua', name: 'Redemoinho de Água', description: 'Manifesta um pequeno redemoinho de água ao redor do oponente, envolvendo o corpo num turbilhão cuja pressão constante o mantém preso e dificulta a locomoção. Ataque de curto alcance que deixa o alvo Preso e com Lentidão.', actionText: 'Redemoinho de Água', gif: 'undine_redemoinho_de_agua.gif', gifDurationMs: 12_000, grimoire: 'agua', spirit: 'undine', magic: true, element: 'agua',
+    type: 'attack', range: 2, damage: [9, 13], attribute: 'magiaRestricao', manaCost: 30, cooldown: 2, dodgePenalty: 0.2,
+    applies: [{ effect: 'preso', turns: 2 }, { effect: 'lentidao', turns: 2 }],
+    minLevel: 16, after: 'undine_algemas_de_agua',
+  },
+  // Parede de água que intercepta golpes contra você e aliados próximos
+  undine_barreira_espiritual_de_agua: {
+    id: 'undine_barreira_espiritual_de_agua', name: 'Barreira Espiritual de Água', description: 'Manifesta uma grande parede de água à frente, formando uma barreira que intercepta ataques contra você ou seus aliados e resiste a ataques mágicos, conforme a intensidade deles. Reação de bloqueio que absorve muito dano e também protege aliados a até 3 casas.', actionText: 'Barreira Espiritual de Água', gif: 'undine_barreira_espiritual_de_agua.gif', gifDurationMs: 12_000, grimoire: 'agua', spirit: 'undine', magic: true,
+    type: 'reaction', kind: 'block', absorb: [12, 18], attribute: 'magiaDefesa', manaCost: 30, cooldown: 2, emoji: '🌊', guardsAllies: 3,
+    minLevel: 14, after: 'undine_projeteis_espirituais_de_agua',
+  },
+  // Cópia de água do usuário: serve de isca (parte dos golpes pode acertá-la) e ajuda a lutar
+  undine_clone_de_agua: {
+    id: 'undine_clone_de_agua', name: 'Clone de Água', description: 'Cria uma cópia de si inteiramente feita de água, com a mesma aparência e os mesmos movimentos, que ajuda no combate, distrai o oponente e dificulta saber qual deles é o verdadeiro. Ação bônus que invoca um clone no mapa: cada ataque contra você pode acertá-lo no lugar (25%), e ele ainda ataca.', actionText: 'Clone de Água', gif: 'undine_clone_de_agua.gif', gifDurationMs: 12_000, grimoire: 'agua', spirit: 'undine', magic: true,
+    type: 'bonus', manaCost: 36, cooldown: 5, attribute: 'magiaCriacao',
+    summon: {
+      count: 1, hp: 22, damage: [4, 7], share: 0.2, decoy: 0.25, label: 'Clone de Água', look: 'espelho', emoji: '💧', remains: 'água',
+      text: (owner, n, hp) => (n
+        ? `💧 ${owner.name} criou um **Clone de Água** idêntico a si, com ${hp} de vida. Quem atacar pode acabar acertando o clone.`
+        : `💧 A água de ${owner.name} não encontrou espaço livre para formar o clone.`),
+    },
+    minLevel: 14, after: 'undine_projeteis_espirituais_de_agua',
+  },
+  // Cavaleiros de água armados: dois sentinelas que perseguem e seguram os inimigos
+  undine_cavaleiros_blindados: {
+    id: 'undine_cavaleiros_blindados', name: 'Cavaleiros Blindados', description: 'Manifesta cavaleiros feitos inteiramente de água, com armaduras aquáticas, que auxiliam nos ataques, interceptam adversários e pressionam os oponentes; por serem construções mágicas, se desfazem se recebem ataques fortes o bastante. Ação bônus que invoca 2 cavaleiros no mapa, cujos golpes deixam o alvo Preso.', actionText: 'Cavaleiros Blindados', gif: 'undine_cavaleiros_blindados.gif', gifDurationMs: 12_000, grimoire: 'agua', spirit: 'undine', magic: true,
+    type: 'bonus', manaCost: 46, cooldown: 5, attribute: 'magiaCriacao',
+    summon: {
+      count: 2, hp: 24, damage: [4, 6], share: 0.2, label: 'Cavaleiro Blindado de Água', icon: 'cavaleiro_blindado_de_agua.png', emoji: '🛡️', remains: 'água',
+      applies: [{ effect: 'preso', turns: 1, to: 'enemy' }],
+      text: (owner, n, hp) => (n
+        ? `🛡️ ${owner.name} ergueu **${n} Cavaleiro(s) Blindado(s) de Água**, com ${hp} de vida cada. Eles vão atrás dos inimigos para contê-los.`
+        : `🛡️ A água de ${owner.name} não encontrou espaço livre para formar os cavaleiros.`),
+    },
+    minLevel: 20, after: 'undine_clone_de_agua',
+  },
+  // Domo de água em volta: aliados dentro ficam mais fortes, inimigos dentro ficam Enfraquecidos
+  undine_santuario_ludico: {
+    id: 'undine_santuario_ludico', name: 'Santuário Lúdico', description: 'Com o grimório aberto, invoca uma enorme quantidade de água e forma uma vasta estrutura aquática que envolve uma extensa área de combate. A água cria um ambiente mágico que reduz a eficácia das magias dos adversários e fortalece as magias dos aliados dentro do santuário. Ação bônus: por 3 turnos, você e os aliados a até 4 casas causam mais dano com magias, e os inimigos a até 4 casas ficam Enfraquecidos.', actionText: 'Santuário Lúdico', gif: 'undine_santuario_ludico.gif', gifDurationMs: 12_000, grimoire: 'agua', spirit: 'undine', magic: true,
+    type: 'bonus', attribute: 'magiaReforco', manaCost: 52, cooldown: 6, radius: 4,
+    active: { emoji: '🫧', turns: 3, mods: { magicPct: 0.2, magicResist: 0.1 } },
+    applies: [{ effect: 'enfraquecido', turns: 3, to: 'enemy' }], // aplicado pelo use() em cada inimigo da área
+    minLevel: 22, after: 'undine_barreira_espiritual_de_agua',
+    use(battle, user) {
+      const lines = [`🫧 ${user.name} ergueu o **Santuário Lúdico**: a água envolveu o campo de batalha.`];
+      for (const ally of alliesNear(battle, user, this.radius)) if (ally !== user) lines.push(fx.applyAbilityActive(this, ally, user)); // quem usou liga o seu pelo fluxo normal
+      for (const foe of foesInArea(battle, user, this.radius)) lines.push(...fx.applyAbilityEffects(this, user, foe, { defaultTo: 'enemy' }));
+      return lines.filter(Boolean).join(NL);
+    },
+  },
+  // Fusão com a Undine: aura de água e mana, mais poder mágico e resistência
+  undine_mergulho_espiritual_agua: {
+    id: 'undine_mergulho_espiritual_agua', name: 'Mergulho Espiritual: Água', description: 'Estabelece uma conexão profunda com a Undine e assimila a essência do espírito ao corpo, envolto por uma intensa aura de água e mana. Aumenta bastante o poder mágico, o controle sobre a água e a capacidade ofensiva e defensiva, e a aparência ganha traços do espírito. Ação bônus que liga o estado por 4 turnos: magias e dano mais fortes e menos dano recebido.', actionText: 'Mergulho Espiritual: Água', gif: 'undine_mergulho_espiritual_agua.gif', gifDurationMs: 12_000, grimoire: 'agua', spirit: 'undine', magic: true,
+    type: 'bonus', attribute: 'magiaReforco', manaCost: 44, cooldown: 6,
+    active: { emoji: '💧', turns: 4, mods: { magicPct: 0.3, damageBonus: 3, damageResist: 0.12 } },
+    minLevel: 26, after: 'undine_santuario_ludico',
+  },
+  // O Vestido da Valquíria no Estágio Sagrado: o modo mais forte da Água, purifica e destrói a malícia (e demônios)
+  undine_vestido_da_valquiria_sagrado: {
+    id: 'undine_vestido_da_valquiria_sagrado', name: 'Vestido da Valquíria Sagrado', description: 'Com o grimório aberto, assimila a Undine ao corpo e à armadura: a tiara vira uma pequena coroa com um halo, os ornamentos das costas ganham penas e a lança fica mais suave, com uma proteção arredondada junto ao cabo. Por ser um feitiço do Estágio Sagrado, purifica a malícia e destrói demônios. Exige já ter aprendido o Vestido da Valquíria. Ação bônus que limpa Queimadura, Sangramento e Veneno e liga um modo por 3 turnos: você anda 4 casas a mais, esquiva mais, causa bem mais dano e sofre menos.', actionText: 'Vestido da Valquíria Sagrado', gif: 'undine_vestido_da_valquiria_sagrado.gif', gifDurationMs: 12_000, grimoire: 'agua', spirit: 'undine', magic: true, element: 'agua',
+    type: 'bonus', attribute: 'magiaReforco', manaCost: 60, cooldown: 6, cleanses: ['queimadura', 'sangramento', 'envenenado'],
+    active: { name: 'Vestido da Valquíria Sagrado', emoji: '🌊', turns: 3, mods: { moveDelta: 4, dodgeDelta: 0.15, damageBonus: 7, damageResist: 0.18 } },
+    requiresLearned: 'vestido_da_valquiria',
+    minLevel: 38, after: 'undine_mergulho_espiritual_agua',
+    use(battle, user) {
+      for (const id of this.cleanses) fx.removeEffect(user, id);
+      return `✨ ${user.name} vestiu o **Vestido da Valquíria Sagrado**: a água purificou o corpo e a malícia se desfez.`;
+    },
+  },
+
   // ---- Grimório Estelar (MÍTICO) ----
   // Estrelas que o usuário gera e liga com feixes de luz: um disparo concentrado, um chicote de luz que corta tudo,
   // uma barreira retangular que segura até magia de demônio e o teletransporte até uma das estrelas.

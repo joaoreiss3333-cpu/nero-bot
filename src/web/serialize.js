@@ -159,6 +159,7 @@ function details(a) {
   if (a.healCap) out.push(`Volta até ${Math.round(a.healCap * 100)}% da vida`);
   if (a.manaRefund) out.push(`Recupera ${a.manaRefund} de mana`);
   if (a.requiresActive) out.push(`Exige ${activeName(a.requiresActive)} ativo${a.consumesActive ? ' (e o consome)' : ''}`);
+  if (a.requiresLearned) out.push(`Exige já ter aprendido ${abilities[a.requiresLearned]?.name ?? a.requiresLearned}`);
   if (a.keepsAsleep) out.push('Não acorda quem está dormindo');
   if (a.copy) {
     out.push(`Copia 1 magia à sua escolha que o inimigo aprendeu`);
@@ -260,6 +261,7 @@ function publicSpirit(s, profile = null) {
     powerStart: Math.round(s.power * 100),
     stage: spirits.stageOf(profile),
     stages: spirits.stagesOf(s).length + 1,
+    needsDive: Object.values(abilities).some(a => a.spirit === s.id && a.requiresActive),
     abilityCount: Object.values(abilities).filter(a => a.spirit === s.id).length,
   };
 }

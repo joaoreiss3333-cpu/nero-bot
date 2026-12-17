@@ -84,6 +84,8 @@ const missingAttributes = (profile, req) => Object.entries(req)
 function learnBlocker(profile, ability) {
   if (ability.grimoire !== profile.grimoire) return 'não pertence ao seu grimório';
   if (ability.spirit && ability.spirit !== profile.spirit) return 'você ainda não tem o espírito dela';
+  // magia de outra árvore que precisa estar aprendida antes (ex: o Vestido da Valquíria Sagrado pede o Vestido da Valquíria comum)
+  if (ability.requiresLearned && !profile.learned.includes(ability.requiresLearned)) return `aprenda antes **${getAbility(ability.requiresLearned).name}**, do seu grimório`;
   const step = nextStep(profile, ability);
   if (!step) return 'ela já está no rank máximo';
   const { spec, rank } = step;

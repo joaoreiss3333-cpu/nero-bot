@@ -56,6 +56,7 @@ const EFFECTS = {
   escuridao: { name: 'Escuridão', emoji: '🌑', mods: { visionCap: 2 }, desc: 'Só enxerga alvos a até 2 casas.' },
   sufocamento: { name: 'Sufocamento', emoji: '😮‍💨', drainEnergy: 5, mods: { energyCostMult: 1.5 }, desc: 'Perde energia a cada turno e os golpes custam mais.' },
   // Fraqueza
+  enfraquecido: { name: 'Enfraquecido', emoji: '🥀', mods: { magicPct: -0.2 }, desc: 'As magias dele causam menos dano.' },
   vulneravel: { name: 'Vulnerável', emoji: '🎯', vulnerable: s => s.elements ?? {}, desc: 'Leva mais dano de um elemento (definido pela magia).' },
 };
 

@@ -20,6 +20,17 @@ const SPIRITS = {
     power: 0.08, // força final das magias do Vento +8% (junto com a escala, fica entre uma lendária e uma mítica)
     story: 'Uma das fadas do vento que vivem nas correntes de mana. Quem a absorve controla o vento ao redor como parte do próprio corpo.',
   },
+  undine: {
+    id: 'undine',
+    name: 'Undine',
+    title: 'Espírito da Água',
+    grimoire: 'agua',
+    scroll: 'pergaminho_undine',
+    icon: [0.3], // pequena, só decoração (como a Silph)
+    scale: 0.8, // o Água (1) vai a 1,8, entre o lendário e o mítico
+    power: 0.08,
+    story: 'Uma dama das águas, serena, de cabelos e vestido feitos de ondas. Quem a absorve ganha o controle da água e a armadura sagrada da Valquíria.',
+  },
   salamandra: {
     id: 'salamandra',
     name: 'Salamandra',
