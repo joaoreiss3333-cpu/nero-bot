@@ -84,7 +84,25 @@ function claim(profile, id) {
   return { spirit: SPIRITS[id] };
 }
 
+// O espírito só vale enquanto o grimório for do elemento dele: quem troca de grimório (cerimônia, spin, staff) PERDE o espírito.
+// As magias dele saem da ficha e os pontos de habilidade gastos voltam. Retorna true se mudou algo (quem chama salva).
+function dropMismatchedSpirit(profile) {
+  const s = SPIRITS[profile.spirit];
+  if (!profile.spirit || (s && s.grimoire === profile.grimoire)) return false;
+  const { getAbility } = require('./abilities');
+  const { learnCost } = require('./characters');
+  for (const id of [...(profile.learned ?? [])]) {
+    const a = getAbility(id);
+    if (!a?.spirit) continue;
+    for (let r = 1; r <= (profile.ranks?.[id] ?? 1); r++) profile.skillPoints = (profile.skillPoints ?? 0) + learnCost(a, r);
+    profile.learned = profile.learned.filter(x => x !== id);
+    delete profile.ranks?.[id];
+  }
+  delete profile.spirit;
+  return true;
+}
+
 // O pergaminho só entra no inventário de quem pode usá-lo (um pergaminho de Vento não cai para quem não tem Vento)
 const scrollAllowed = (profile, item) => !item.spirit || claimBlocker(profile, item.spirit) === null;
 
-module.exports = { iconSize, SPIRITS, getSpirit, spiritOf, stageOf, stagesOf, strengthAt, bonusOf, claimBlocker, claim, scrollAllowed };
+module.exports = { dropMismatchedSpirit, iconSize, SPIRITS, getSpirit, spiritOf, stageOf, stagesOf, strengthAt, bonusOf, claimBlocker, claim, scrollAllowed };

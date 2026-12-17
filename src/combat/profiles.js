@@ -51,6 +51,8 @@ function getProfile(userId) {
   profiles[userId].learned ??= [];
   profiles[userId].inventory ??= {}; // fichas de antes do inventário
   profiles[userId].ranks ??= {}; // id da magia -> rank comprado (1 = a magia base)
+  // Quem trocou de grimório perde o espírito do elemento antigo (spirits.js)
+  if (profiles[userId].spirit && require('./spirits').dropMismatchedSpirit(profiles[userId])) save();
   // Fichas de antes dos pontos de habilidade: recebem os pontos do nível menos o que já foi comprado
   // (nunca negativo: quem já tinha mais magias do que os pontos pagariam fica com elas e 0 pontos)
   if (profiles[userId].skillPoints === undefined) {
