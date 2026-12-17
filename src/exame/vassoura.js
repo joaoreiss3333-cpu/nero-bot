@@ -2,7 +2,7 @@
 // Cada rodada tem uma rajada de vento. O candidato faz DUAS escolhas ao mesmo tempo:
 //   1) inclinar a vassoura (esquerda, firme ou direita) CONTRA o vento. Às vezes o vento VIRA no meio da rajada: vale a direção final;
 //   2) quanta mana despejar (5 níveis). O ideal depende da força do vento, do AR da rodada (às vezes pesado ou leve, e nem
-//      sempre o bot avisa) e do JEITO DA VASSOURA de cada candidato (pesada pede mais, leve pede menos; ninguém sabe de início:
+//      avisa quando não é normal) e do JEITO DA VASSOURA de cada candidato (pesada pede mais, leve pede menos; ninguém sabe de início:
 //      só dá para descobrir olhando como ela reage nas rodadas).
 // A mana vem do poder mágico do candidato (a mana máxima do nível dele, nova a cada exame, e rende mais com o poder mágico total:
 // a soma de todos os atributos mágicos dele) e
@@ -14,7 +14,7 @@ const START_ALTITUDE = 60;
 const FALL_ALTITUDE = 35; // depois de cair, o examinador segura e põe o candidato aqui
 const FALL_PENALTY = 15;
 const TURN_CHANCE = 0.3; // chance de o vento virar no meio da rajada
-const CUE_CHANCE = 0.7; // chance de o bot avisar que o ar está pesado/leve
+const CUE_CHANCE = 1; // o bot sempre avisa quando o ar está pesado ou leve (o que sobra de incerteza é só o jeito da vassoura)
 
 const LEANS = { e: { name: 'esquerda', emoji: '⬅️' }, f: { name: 'firme', emoji: '⏺️' }, d: { name: 'direita', emoji: '➡️' } };
 const POWERS = {
@@ -77,13 +77,18 @@ function scoreRound(round, pick, state) {
     altitude -= diff < 0 ? (miss === 1 ? 8 : miss === 2 ? 14 : 20) : (miss === 1 ? 3 : miss === 2 ? 6 : 10);
     notes.push(diff < 0 ? (miss > 1 ? 'a vassoura despencou' : 'a vassoura afundou') : (miss > 1 ? 'a vassoura chacoalhou toda' : 'a vassoura tremeu'));
   }
+  // Mana que faltou para o que o candidato escolheu: avisa, para não parecer erro dele
+  if (asked && power && power < asked) notes.unshift(`só deu mana para ${POWERS[power].short}`);
+  // Acertou a mana indicada para a maioria e mesmo assim errou: a culpa é do jeito da vassoura, e agora ele fica sabendo
+  const reveal = asked && asked === power && power === baseIdeal(round) && state.temper && miss > 0 ? state.temper : 0;
+  if (reveal) notes.push(reveal > 0 ? 'a sua vassoura é pesada: pede mais mana' : 'a sua vassoura é leve: pede menos mana');
   const perfect = leanOk && power && miss === 0;
   if (perfect) points += 5; // rodada perfeita
 
   let total = Math.min(100, state.altitude + altitude);
   let fell = false;
   if (total <= 0) { fell = true; total = FALL_ALTITUDE; points -= FALL_PENALTY; notes.push('caiu e foi amparado'); }
-  return { points, spent, power, leanOk, perfect, altitude: total, fell, notes };
+  return { points, spent, power, leanOk, perfect, altitude: total, fell, notes, reveal };
 }
 
 // Bônus de quem termina bem alto (até +20)
