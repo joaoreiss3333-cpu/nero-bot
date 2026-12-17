@@ -1,7 +1,8 @@
 // Cargos de registro no Discord. Cada membro do servidor fica com um separador (🍀═══•⊰♣⊱•═══🍀) em cima e um embaixo
 // e, entre eles, "Sem Registro" até a staff aprovar a ficha; depois, "Registrado" no lugar. Os outros separadores do
 // servidor ficam guardados para as próximas categorias e saem dos membros.
-// Só funciona no servidor que tem um cargo com "Sem Registro" no nome (o bot cria o "Registrado" se faltar).
+// Só funciona no servidor que tem um cargo com "Sem Registro" no nome (o bot cria o "Registrado" se faltar). Para criar
+// os cargos num servidor novo, a staff usa /cargosregistro uma vez (createRoles).
 // Separador é qualquer cargo no formato ═══•⊰ … ⊱•═══: o bot renomeia todos para SEPARATOR_NAME. Valem os que ficam logo
 // acima e logo abaixo do registro na lista de cargos. Outras categorias (administração, avisos...) ainda vão ser definidas.
 // Quem entra no servidor só recebe os cargos na hora se o "Server Members Intent" estiver ligado no portal do Discord
@@ -12,6 +13,9 @@ const { allProfiles } = require('./combat/profiles');
 const SEPARATOR_NAME = '🍀═══•⊰♣⊱•═══🍀';
 const REGISTERED_NAME = '-ˏˋ ✅ ⁺₊°「Registrado」';
 const REGISTERED_COLOR = 0x3ba55d;
+const UNREGISTERED_NAME = '-ˏˋ ❌ ⁺₊°「Sem Registro」';
+const UNREGISTERED_COLOR = 0x9b0000;
+const SEPARATOR_COLOR = 0xc4c9ce;
 const REASON = 'Cargos de registro (ficha)';
 
 const plain = text => text.normalize('NFKC').normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
@@ -120,6 +124,33 @@ async function syncGuild(guild, withMembers) {
   console.log(`[registro] ${guild.name}: cargos conferidos de ${members.length} membro(s), ${changed} ajustado(s).`);
 }
 
+// /cargosregistro: cria o que faltar (separador, Sem Registro, Registrado, separador) logo acima do @everyone, nessa
+// ordem, e confere os cargos de todos. Retorna os nomes criados, ou um texto de erro.
+async function createRoles(guild, withMembers) {
+  const me = guild.members.me ?? await guild.members.fetchMe();
+  if (!me.permissions.has(PermissionFlagsBits.ManageRoles)) return { error: 'O bot precisa da permissão **Gerenciar cargos** neste servidor.' };
+  const make = (name, color) => guild.roles.create({ name, color, permissions: [], hoist: false, mentionable: false, reason: REASON });
+  const created = [];
+  let unregistered = guild.roles.cache.find(isUnregistered);
+  let registered = guild.roles.cache.find(isRegistered);
+  if (!unregistered) created.push(unregistered = await make(UNREGISTERED_NAME, UNREGISTERED_COLOR));
+  if (!registered) created.push(registered = await make(REGISTERED_NAME, REGISTERED_COLOR));
+  const seps = [...guild.roles.cache.filter(isSeparator).values()];
+  const top = Math.max(unregistered.position, registered.position);
+  const bottom = Math.min(unregistered.position, registered.position);
+  let above = seps.find(r => r.position > top);
+  let below = seps.find(r => r.position < bottom);
+  if (!above) created.push(above = await make(SEPARATOR_NAME, SEPARATOR_COLOR));
+  if (!below) created.push(below = await make(SEPARATOR_NAME, SEPARATOR_COLOR));
+  // Algo novo: junta os 4 em bloco, embaixo de tudo (só os criados agora e os que já existiam do registro)
+  if (created.length) {
+    const block = [below, registered, unregistered, above];
+    await guild.roles.setPositions(block.map((role, i) => ({ role: role.id, position: i + 1 })));
+  }
+  await syncGuild(guild, withMembers);
+  return { created: created.map(r => r.name) };
+}
+
 function installRegistro(client) {
   client.once(Events.ClientReady, async c => {
     const withMembers = c.options.intents.has(GatewayIntentBits.GuildMembers);
@@ -131,5 +162,5 @@ function installRegistro(client) {
 }
 
 module.exports = {
-  SEPARATOR_NAME, REGISTERED_NAME, installRegistro, enableMembersIntent, membersIntentAllowed, refreshMember, syncMember, layout, syncGuild,
+  SEPARATOR_NAME, REGISTERED_NAME, UNREGISTERED_NAME, installRegistro, createRoles, enableMembersIntent, membersIntentAllowed, refreshMember, syncMember, layout, syncGuild,
 };
