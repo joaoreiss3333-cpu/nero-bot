@@ -50,6 +50,9 @@ async function enableMembersIntent(client, token) {
 // Os cargos do servidor: separadores, "Sem Registro" e "Registrado" (criado se faltar). Null se o servidor não usa registro.
 const creating = new Map();
 async function layout(guild) {
+  // Relê os cargos: a posição guardada na memória fica velha depois de criar ou reordenar, e um separador parecia
+  // estar acima do cargo do bot (e era pulado)
+  await guild.roles.fetch();
   const unregistered = guild.roles.cache.find(isUnregistered);
   if (!unregistered) return null;
   const me = guild.members.me ?? await guild.members.fetchMe();
@@ -61,7 +64,7 @@ async function layout(guild) {
   if (!registered) {
     if (!creating.has(guild.id)) {
       creating.set(guild.id, guild.roles.create({
-        name: REGISTERED_NAME, color: REGISTERED_COLOR, permissions: [], hoist: false, mentionable: false,
+        name: REGISTERED_NAME, colors: { primaryColor: REGISTERED_COLOR }, permissions: [], hoist: false, mentionable: false,
         position: unregistered.position, reason: REASON,
       }).finally(() => creating.delete(guild.id)));
     }
@@ -124,28 +127,36 @@ async function syncGuild(guild, withMembers) {
   console.log(`[registro] ${guild.name}: cargos conferidos de ${members.length} membro(s), ${changed} ajustado(s).`);
 }
 
-// /cargosregistro: cria o que faltar (separador, Sem Registro, Registrado, separador) logo acima do @everyone, nessa
-// ordem, e confere os cargos de todos. Retorna os nomes criados, ou um texto de erro.
+// /cargosregistro: cria o que faltar (separador, Sem Registro, Registrado, separador), deixa os 4 nessa ordem (se não
+// estiverem, junta em bloco logo acima do @everyone) e confere os cargos de todos. Retorna os nomes criados, ou um erro.
 async function createRoles(guild, withMembers) {
   const me = guild.members.me ?? await guild.members.fetchMe();
   if (!me.permissions.has(PermissionFlagsBits.ManageRoles)) return { error: 'O bot precisa da permissão **Gerenciar cargos** neste servidor.' };
-  const make = (name, color) => guild.roles.create({ name, color, permissions: [], hoist: false, mentionable: false, reason: REASON });
+  const make = (name, color) => guild.roles.create({ name, colors: { primaryColor: color }, permissions: [], hoist: false, mentionable: false, reason: REASON });
   const created = [];
+  await guild.roles.fetch();
   let unregistered = guild.roles.cache.find(isUnregistered);
   let registered = guild.roles.cache.find(isRegistered);
   if (!unregistered) created.push(unregistered = await make(UNREGISTERED_NAME, UNREGISTERED_COLOR));
   if (!registered) created.push(registered = await make(REGISTERED_NAME, REGISTERED_COLOR));
-  const seps = [...guild.roles.cache.filter(isSeparator).values()];
+  await guild.roles.fetch();
+  const seps = [...guild.roles.cache.filter(isSeparator).values()].sort((a, b) => a.position - b.position);
   const top = Math.max(unregistered.position, registered.position);
   const bottom = Math.min(unregistered.position, registered.position);
-  let above = seps.find(r => r.position > top);
-  let below = seps.find(r => r.position < bottom);
+  let above = seps.find(r => r.position > top) ?? seps.find(r => r.position < bottom && r !== seps.findLast(x => x.position < bottom));
+  let below = seps.findLast(r => r.position < bottom) ?? seps.find(r => r !== above && r.position > top);
   if (!above) created.push(above = await make(SEPARATOR_NAME, SEPARATOR_COLOR));
   if (!below) created.push(below = await make(SEPARATOR_NAME, SEPARATOR_COLOR));
-  // Algo novo: junta os 4 em bloco, embaixo de tudo (só os criados agora e os que já existiam do registro)
-  if (created.length) {
+  // Fora de ordem (ou cargo novo, que nasce embaixo de tudo): junta os 4 em bloco logo acima do @everyone
+  await guild.roles.fetch();
+  const pos = r => guild.roles.cache.get(r.id).position;
+  if (!(pos(above) > pos(unregistered) && pos(unregistered) > pos(registered) && pos(registered) > pos(below))) {
     const block = [below, registered, unregistered, above];
-    await guild.roles.setPositions(block.map((role, i) => ({ role: role.id, position: i + 1 })));
+    try {
+      await guild.roles.setPositions(block.map((role, i) => ({ role: role.id, position: i + 1 })));
+    } catch (err) {
+      return { error: `Não consegui pôr os cargos de registro em ordem (${err.message}). Suba o cargo do bot na lista de cargos e use o comando de novo.` };
+    }
   }
   await syncGuild(guild, withMembers);
   return { created: created.map(r => r.name) };
