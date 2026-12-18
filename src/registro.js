@@ -1,6 +1,6 @@
 // Cargos de registro no Discord. Cada membro do servidor fica com um separador (🍀═══•⊰♣⊱•═══🍀) em cima e um embaixo
 // e, entre eles, "Sem Registro" até a staff aprovar a ficha; depois, "Registrado" no lugar. Os outros separadores do
-// servidor ficam guardados para as próximas categorias e saem dos membros.
+// servidor ficam para as próximas categorias: o bot não dá nem tira esses.
 // Só funciona no servidor que tem um cargo com "Sem Registro" no nome (o bot cria o "Registrado" se faltar). Para criar
 // os cargos num servidor novo, a staff usa /cargosregistro uma vez (createRoles).
 // Separador é qualquer cargo no formato ═══•⊰ … ⊱•═══: o bot renomeia todos para SEPARATOR_NAME. Valem os que ficam logo
@@ -74,12 +74,11 @@ async function layout(guild) {
   const top = Math.max(unregistered.position, registered.position);
   const bottom = Math.min(unregistered.position, registered.position);
   const separators = [all.find(r => r.position > top), all.findLast(r => r.position < bottom)].filter(Boolean);
-  const spare = all.filter(r => !separators.includes(r));
   const high = [unregistered, registered, ...separators].filter(r => !r.editable);
   if (high.length) {
     warnOnce(`pos:${guild.id}`, `${high.length} cargo(s) de registro estão acima do cargo do bot em ${guild.name} (ex: "${high[0].name}"): suba o cargo do bot na lista de cargos.`);
   }
-  return { unregistered, registered, separators: separators.filter(r => r.editable), spare: spare.filter(r => r.editable) };
+  return { unregistered, registered, separators: separators.filter(r => r.editable) };
 }
 
 // Todo separador com o mesmo nome
@@ -89,13 +88,14 @@ async function renameSeparators(guild) {
   }
 }
 
-// Deixa os cargos de um membro certos. Retorna true se mudou alguma coisa.
+// Deixa os cargos de um membro certos: o separador logo acima e o logo abaixo do registro, e Sem Registro ou Registrado.
+// Os outros separadores não são tirados: eles vão separar as próximas categorias de cargos. Retorna true se mudou algo.
 async function syncMember(member, roles) {
   if (member.user.bot || !roles) return false;
   const ok = hasFicha(member.id);
   const [want, drop] = ok ? [roles.registered, roles.unregistered] : [roles.unregistered, roles.registered];
   const add = [...roles.separators, want].filter(r => r.editable && !member.roles.cache.has(r.id));
-  const remove = [drop, ...roles.spare].filter(r => r.editable && member.roles.cache.has(r.id));
+  const remove = [drop].filter(r => r.editable && member.roles.cache.has(r.id));
   if (add.length) await member.roles.add(add, REASON);
   if (remove.length) await member.roles.remove(remove, REASON);
   return !!(add.length || remove.length);
