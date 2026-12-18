@@ -14,6 +14,7 @@ const { MAGIC_ATTRIBUTES } = require('../combat/progression');
 const { loadAvatar } = require('../combat/image');
 const V = require('./vassoura');
 
+const HOWTO_GIF = path.join(__dirname, '..', '..', 'assets', 'exame', 'como-vassoura.gif');
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const events = new Map(); // id do evento -> evento (um por canal)
 const byChannel = new Map(); // id do canal -> id do evento
@@ -138,11 +139,11 @@ async function renderSky(players, label, opts = {}) {
 
 // ---------- mensagens (sempre containers) ----------
 const text = content => new TextDisplayBuilder().setContent(content);
-function box(parts, { image = true, rows = [] } = {}) {
+function box(parts, { image = true, rows = [] } = {}) { // `image`: true = o céu (ceu.png), ou o nome de outro arquivo anexado
   const c = new ContainerBuilder().setAccentColor(EMBED_COLOR);
   const [head, ...rest] = parts;
   c.addTextDisplayComponents(text(head));
-  if (image) c.addMediaGalleryComponents(new MediaGalleryBuilder().addItems(new MediaGalleryItemBuilder().setURL('attachment://ceu.png')));
+  if (image) c.addMediaGalleryComponents(new MediaGalleryBuilder().addItems(new MediaGalleryItemBuilder().setURL(`attachment://${image === true ? 'ceu.png' : image}`)));
   if (rest.length) c.addTextDisplayComponents(text(rest.join('\n')));
   if (rows.length) { c.addSeparatorComponents(new SeparatorBuilder().setSpacing(SeparatorSpacingSize.Small)); c.addActionRowComponents(...rows); }
   return c;
@@ -202,7 +203,7 @@ async function runBroomPhase(channel, candidates, { rng = Math.random } = {}) {
         'Quem chega a 0 de altitude cai (é amparado, mas perde pontos). A nota é a soma dos pontos das rodadas.',
         '-# A primeira rajada vem em cerca de 50 segundos. Leia com calma.',
       ].join('\n'),
-    ]), await renderSky(sorted(), 'Todos a postos!')));
+    ], { image: 'como-vassoura.gif' }), new AttachmentBuilder(HOWTO_GIF, { name: 'como-vassoura.gif' })));
     await sleep(50_000); // tempo para ler a explicação antes da 1ª rajada
 
     for (let round = 1; round <= V.ROUNDS; round++) {
@@ -254,4 +255,5 @@ async function runBroomPhase(channel, candidates, { rng = Math.random } = {}) {
   }
 }
 
-module.exports = { runBroomPhase, handleExamButton, running, cancel, renderSky };
+// `art`: as peças do desenho, que o GIF explicativo (ferramentas/gerar-gifs-exame.js) reaproveita
+module.exports = { runBroomPhase, handleExamButton, running, cancel, renderSky, art: { drawBackdrop, drawWind, drawBroom, W, H, TOP, BOTTOM, GROUND } };

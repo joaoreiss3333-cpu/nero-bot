@@ -1,11 +1,14 @@
-// Roda a 2ª fase do exame (o tiro ao alvo) logo depois da vassoura, no mesmo canal: explica, mostra o alvo andando numa trilha de emojis até a
-// mira (uma edição da mensagem por quadro), recebe o botão DISPARAR e soma os pontos. As regras ficam em tiro.js.
+// Roda a 2ª fase do exame (o tiro ao alvo) logo depois da vassoura, no mesmo canal: explica, mostra o alvo andando até a
+// mira (uma edição da mensagem por quadro, com a imagem de tiroArt.js), recebe o botão DISPARAR e soma os pontos. As regras ficam em tiro.js.
 const crypto = require('crypto');
+const path = require('path');
 const {
-  ActionRowBuilder, ButtonBuilder, ButtonStyle, MessageFlags, ContainerBuilder, TextDisplayBuilder, SeparatorBuilder, SeparatorSpacingSize,
+  ActionRowBuilder, ButtonBuilder, ButtonStyle, AttachmentBuilder, MessageFlags, ContainerBuilder, TextDisplayBuilder,
+  MediaGalleryBuilder, MediaGalleryItemBuilder, SeparatorBuilder, SeparatorSpacingSize,
 } = require('discord.js');
 const { EMBED_COLOR } = require('../combat/config');
 const T = require('./tiro');
+const { renderFrame } = require('./tiroArt');
 
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const events = new Map(); // id do evento -> evento (um por canal)
@@ -20,30 +23,21 @@ function cancel(channelId) {
   return !!ev;
 }
 
-// ---------- a trilha do alvo (só emojis: nada de imagem para recarregar a cada quadro) ----------
-// A trilha tem uma casa por quadro da volta (shot.n). A mira é a casa do meio, ⭕: quando o alvo entra nela vira 🎯.
-const EMPTY = '⬛', AIM = '⭕', TARGET = '🎯';
-function trackLine(shot, k) {
-  const n = shot.n, left = Math.floor(n / 2);
-  const j = (((k - shot.first) % n) + n) % n; // quantas casas o alvo está depois da mira (dando a volta)
-  const at = j >= n / 2 ? j - n : j; // de -n/2 a n/2-1, com 0 = na mira
-  const cells = [];
-  for (let o = -left; o < n - left; o++) cells.push(o === at ? TARGET : o === 0 ? AIM : EMPTY);
-  return cells.join('');
-}
-
 // ---------- mensagens (sempre containers) ----------
 const text = content => new TextDisplayBuilder().setContent(content);
-function box(parts, { rows = [] } = {}) {
+// `image`: nome do arquivo anexado que aparece no meio do container (alvo.jpg ao vivo, como-tiro.gif na explicação)
+function box(parts, { image = null, rows = [] } = {}) {
   const c = new ContainerBuilder().setAccentColor(EMBED_COLOR);
   const [head, ...rest] = parts;
   c.addTextDisplayComponents(text(head));
+  if (image) c.addMediaGalleryComponents(new MediaGalleryBuilder().addItems(new MediaGalleryItemBuilder().setURL(`attachment://${image}`)));
   if (rest.length) c.addTextDisplayComponents(text(rest.join('\n')));
   if (rows.length) { c.addSeparatorComponents(new SeparatorBuilder().setSpacing(SeparatorSpacingSize.Small)); c.addActionRowComponents(...rows); }
   return c;
 }
-const payload = container => ({ components: [container], flags: MessageFlags.IsComponentsV2, allowedMentions: { parse: [] } });
-const editPayload = payload;
+const payload = (container, file) => ({ components: [container], flags: MessageFlags.IsComponentsV2, files: file ? [file] : [], allowedMentions: { parse: [] } });
+const editPayload = (container, file) => ({ ...payload(container, file), attachments: [] }); // troca a imagem antiga pela nova
+const HOWTO_GIF = path.join(__dirname, '..', '..', 'assets', 'exame', 'como-tiro.gif');
 
 const fireButton = (eventId, shot) => [new ActionRowBuilder().addComponents(
   new ButtonBuilder().setCustomId(`ex2:${eventId}:${shot}`).setLabel('Disparar!').setEmoji('🎯').setStyle(ButtonStyle.Danger),
@@ -82,12 +76,12 @@ async function runTargetPhase(channel, candidates, { rng = Math.random, introMs 
     await channel.send(payload(box([
       '# 🎯 Exame de Admissão · 2ª fase: o Tiro ao Alvo',
       [
-        'Agora é a pontaria! Vão aparecer **5 alvos**, um de cada vez. Numa trilha de quadradinhos, a **mira (⭕) fica parada no meio** e o **alvo (🎯) anda pela trilha**, passando por ela. Quando ele sai por um lado, volta pelo outro.',
-        `Cada candidato tem **um disparo por alvo**: aperte o botão **🎯 Disparar!** **no instante em que o 🎯 estiver em cima do ⭕**. Vale o que estiver na tela quando você apertar. Quanto mais perto do centro, mais pontos (até **${T.MAX_POINTS}** por disparo). Quem não apertar fica com 0 naquele alvo.`,
+        'Agora é a pontaria! Vão aparecer **5 alvos**, um de cada vez. A **mira dourada fica parada no meio** e o **alvo anda pelo trilho**, pulando de casa em casa e passando por ela. Quando ele sai por um lado, volta pelo outro.',
+        `Cada candidato tem **um disparo por alvo**: aperte o botão **🎯 Disparar!** **no instante em que o alvo encaixar na mira** (ela fica verde e aparece "NA MIRA!"). Vale o que estiver na tela quando você apertar. Quanto mais perto do centro, mais pontos (até **${T.MAX_POINTS}** por disparo). Quem não apertar fica com 0 naquele alvo.`,
         '⚡ **A cada alvo, ele fica mais rápido** e a pontaria exigida fica mais apertada: no último, só acerta quem apertar na hora certa. Dica: o alvo passa sempre no mesmo ritmo, então dá para pegar o compasso e apertar um pouco antes de ele chegar.',
-        '-# A trilha muda a cada segundo mais ou menos. Os pontos entram na soma com os da vassoura. O primeiro alvo aparece em cerca de 45 segundos: leia com calma.',
+        '-# A imagem muda a cada segundo mais ou menos. Os pontos entram na soma com os da vassoura. O primeiro alvo aparece em cerca de 45 segundos: leia com calma.',
       ].join('\n'),
-    ])));
+    ], { image: 'como-tiro.gif' }), new AttachmentBuilder(HOWTO_GIF, { name: 'como-tiro.gif' })));
     await sleep(introMs);
 
     for (let index = 0; index < T.SHOTS.length; index++) {
@@ -95,14 +89,14 @@ async function runTargetPhase(channel, candidates, { rng = Math.random, introMs 
       const shot = T.rollShot(index, rng);
       ev.shotNo = index + 1; ev.fired = new Map(); ev.sentAt = [];
       const head = `## 🎯 Disparo ${index + 1}/${T.SHOTS.length}`;
-      const live = k => [head, `# ${trackLine(shot, k)}`, '-# Aperte **Disparar!** quando o alvo estiver em cima do ⭕. Só vale um disparo.'];
-      const msg = await channel.send(payload(box(live(0), { rows: fireButton(id, ev.shotNo) })));
+      const live = ['-# Aperte **Disparar!** quando o alvo encaixar na mira. Só vale um disparo.'];
+      const msg = await channel.send(payload(box([head, ...live], { image: 'alvo.jpg', rows: fireButton(id, ev.shotNo) }), await renderFrame(shot, 0, index)));
       ev.sentAt[0] = Date.now(); ev.open = true;
       const t0 = ev.sentAt[0];
       for (let k = 1; k < shot.frames; k++) {
         await sleep(Math.max(0, t0 + k * shot.ms - Date.now()));
         if (ev.cancelled) break;
-        await msg.edit(editPayload(box(live(k), { rows: fireButton(id, ev.shotNo) }))).catch(() => {});
+        await msg.edit(editPayload(box([head, ...live], { image: 'alvo.jpg', rows: fireButton(id, ev.shotNo) }), await renderFrame(shot, k, index))).catch(() => {});
         ev.sentAt[k] = Date.now();
       }
       await sleep(Math.max(0, ev.sentAt[ev.sentAt.length - 1] + shot.ms - Date.now())); // o último quadro também dura o seu tempo
