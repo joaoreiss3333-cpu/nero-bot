@@ -200,10 +200,10 @@ async function runBroomPhase(channel, candidates, { rng = Math.random } = {}) {
         '🔮 **Mana:** quanto mais forte o vento, mais mana a vassoura pede, mas o **ar** também pesa (ou alivia), e o bot avisa quando isso acontece. Além disso, **cada vassoura tem o seu jeito**: algumas são pesadas, outras leves. Se você acertar a mana indicada e a vassoura ainda reclamar, o bot conta como a sua é.',
         'Mana a menos faz a vassoura afundar, a mais faz ela tremer. A mana do exame é o seu poder mágico, e ela **não dá para gastar toda rodada**: quanto mais **poder mágico** você tem (todos os atributos mágicos somados), mais ela rende.',
         'Quem chega a 0 de altitude cai (é amparado, mas perde pontos). A nota é a soma dos pontos das rodadas.',
-        '-# A primeira rajada vem em instantes.',
+        '-# A primeira rajada vem em cerca de 50 segundos. Leia com calma.',
       ].join('\n'),
     ]), await renderSky(sorted(), 'Todos a postos!')));
-    await sleep(14_000);
+    await sleep(50_000); // tempo para ler a explicação antes da 1ª rajada
 
     for (let round = 1; round <= V.ROUNDS; round++) {
       if (ev.cancelled) { await channel.send(payload(box(['🛑 O exame foi cancelado pela staff.'], { image: false }))); return null; }

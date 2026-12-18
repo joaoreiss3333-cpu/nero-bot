@@ -1,9 +1,10 @@
 // /exame: o Exame de Admissão dos Cavaleiros Mágicos (staff). A staff inscreve os candidatos no canal e inicia;
-// a partir daí o exame corre sozinho. Por enquanto só existe a 1ª fase (a vassoura, em src/exame/vassouraRun.js).
+// a partir daí o exame corre sozinho. Fases: 1ª a vassoura (src/exame/vassouraRun.js) e 2ª o tiro ao alvo (src/exame/tiroRun.js), uma depois da outra.
 // As inscrições ficam na memória: se o bot reiniciar, é só inscrever de novo.
 const { SlashCommandBuilder, PermissionFlagsBits, MessageFlags } = require('discord.js');
 const { getProfile } = require('../src/combat/profiles');
 const broom = require('../src/exame/vassouraRun');
+const target = require('../src/exame/tiroRun');
 
 const MAX_CANDIDATES = 25;
 const signups = new Map(); // id do canal -> Set de ids dos candidatos
@@ -11,6 +12,7 @@ const signups = new Map(); // id do canal -> Set de ids dos candidatos
 // Menções e IDs colados no campo (sem repetir)
 const parseIds = raw => [...new Set([...(raw ?? '').matchAll(/<@!?(\d{17,20})>|\b(\d{17,20})\b/g)].map(m => m[1] ?? m[2]))];
 const reply = (interaction, content) => interaction.reply({ content, flags: MessageFlags.Ephemeral, allowedMentions: { parse: [] } });
+const running = channelId => broom.running(channelId) || target.running(channelId); // qualquer fase
 const mention = id => `<@${id}>`;
 
 module.exports = {
@@ -34,7 +36,7 @@ module.exports = {
     const set = signups.get(channelId) ?? new Set();
 
     if (sub === 'inscrever' || sub === 'remover') {
-      if (broom.running(channelId)) return reply(interaction, 'Já tem um exame rolando neste canal. Espere acabar.');
+      if (running(channelId)) return reply(interaction, 'Já tem um exame rolando neste canal. Espere acabar.');
       const ids = parseIds(interaction.options.getString('candidatos'));
       if (!ids.length) return reply(interaction, 'Não achei ninguém. Mencione os candidatos com @ ou cole os IDs.');
       if (sub === 'remover') {
@@ -57,13 +59,13 @@ module.exports = {
     }
 
     if (sub === 'cancelar') {
-      if (broom.cancel(channelId)) return reply(interaction, '🛑 Cancelando o exame: ele para no fim da rajada atual.');
+      if (broom.cancel(channelId) || target.cancel(channelId)) return reply(interaction, '🛑 Cancelando o exame: ele para no fim da rajada atual.');
       signups.delete(channelId);
       return reply(interaction, '🧹 A lista de inscritos deste canal foi limpa.');
     }
 
     // iniciar
-    if (broom.running(channelId)) return reply(interaction, 'Já tem um exame rolando neste canal.');
+    if (running(channelId)) return reply(interaction, 'Já tem um exame rolando neste canal.');
     if (!set.size) return reply(interaction, 'Ninguém inscrito neste canal. Use `/exame inscrever` antes.');
     const candidates = await Promise.all([...set].map(async id => {
       const member = await interaction.guild?.members.fetch(id).catch(() => null);
@@ -72,7 +74,10 @@ module.exports = {
     }));
     signups.delete(channelId);
     await reply(interaction, `▶️ Exame iniciado com ${candidates.length} candidato(s).`);
-    broom.runBroomPhase(interaction.channel, candidates).catch(err => {
+    (async () => {
+      const afterBroom = await broom.runBroomPhase(interaction.channel, candidates);
+      if (afterBroom) await target.runTargetPhase(interaction.channel, afterBroom); // as notas vão somadas de fase em fase: as próximas entram aqui
+    })().catch(err => {
       console.error('Erro no exame:', err);
       interaction.channel.send('⚠️ O exame parou por causa de um erro.').catch(() => {});
     });
