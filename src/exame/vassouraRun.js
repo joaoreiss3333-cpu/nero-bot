@@ -171,8 +171,7 @@ async function handleExamButton(interaction) {
   ev.picks.set(p.id, pick);
   const lean = pick.lean ? `${V.LEANS[pick.lean].emoji} ${V.LEANS[pick.lean].name}` : '— (falta escolher)';
   const power = pick.power ? `🔮 ${V.POWERS[pick.power].name} (custa ${V.costOf(pick.power, p.magic)})` : '— (falta escolher)';
-  const trait = p.known ? `\n💡 A sua vassoura é **${p.temper > 0 ? 'pesada: pede um nível a mais de mana' : 'leve: pede um nível a menos de mana'}** que o indicado.` : '';
-  return say(`**Rodada ${ev.round}** · Inclinação: ${lean} · Mana: ${power}\n🔮 Você tem **${p.mana}** de mana.${trait}\n-# Dá para mudar até o tempo acabar.`);
+  return say(`**Rodada ${ev.round}** · Inclinação: ${lean} · Mana: ${power}\n🔮 Você tem **${p.mana}** de mana.\n-# Dá para mudar até o tempo acabar.`);
 }
 
 // ---------- o exame ----------
@@ -184,7 +183,7 @@ async function runBroomPhase(channel, candidates, { rng = Math.random } = {}) {
     const stats = getCombatStats(c.id);
     ev.players.set(c.id, {
       id: c.id, name: c.name, avatar: c.avatarUrl ? await loadAvatar(c.avatarUrl) : null, mana: stats.maxMana,
-      magic: Object.keys(MAGIC_ATTRIBUTES).reduce((sum, k) => sum + (stats.attrs[k] ?? 0), 0), temper: V.rollTemper(rng), altitude: V.START_ALTITUDE, score: 0, falls: 0, perfect: 0,
+      magic: Object.keys(MAGIC_ATTRIBUTES).reduce((sum, k) => sum + (stats.attrs[k] ?? 0), 0), altitude: V.START_ALTITUDE, score: 0, falls: 0, perfect: 0,
     });
   }
   events.set(id, ev); byChannel.set(channel.id, id);
@@ -198,7 +197,7 @@ async function runBroomPhase(channel, candidates, { rng = Math.random } = {}) {
         '',
         `Serão **${V.ROUNDS} rajadas**. Em cada uma, escolha **duas coisas** nos botões, em até **${V.ROUND_MS / 1000}s**:`,
         '🧭 **Inclinação:** incline a vassoura **contra** o vento. Fique atento: às vezes o vento **vira no meio da rajada**, e vale o lado final.',
-        '🔮 **Mana:** quanto mais forte o vento, mais mana a vassoura pede, mas o **ar** também pesa (ou alivia), e o bot avisa quando isso acontece. Além disso, **cada vassoura tem o seu jeito**: algumas são pesadas, outras leves. Se você acertar a mana indicada e a vassoura ainda reclamar, o bot conta como a sua é.',
+        '🔮 **Mana:** quanto mais forte o vento, mais mana a vassoura pede, mas o **ar** também pesa (ou alivia), e o bot avisa quando isso acontece.',
         'Mana a menos faz a vassoura afundar, a mais faz ela tremer. A mana do exame é o seu poder mágico, e ela **não dá para gastar toda rodada**: quanto mais **poder mágico** você tem (todos os atributos mágicos somados), mais ela rende.',
         'Quem chega a 0 de altitude cai (é amparado, mas perde pontos). A nota é a soma dos pontos das rodadas.',
         '-# A primeira rajada vem em cerca de 50 segundos. Leia com calma.',
@@ -232,7 +231,6 @@ async function runBroomPhase(channel, candidates, { rng = Math.random } = {}) {
         p.score = Math.max(0, p.score + res.points);
         if (res.fell) p.falls++;
         if (res.perfect) p.perfect++;
-        if (res.reveal) p.known = true; // já descobriu o jeito da vassoura: o botão passa a lembrar
         const mark = res.perfect ? '✨' : res.leanOk ? '👍' : '💨';
         lines.push(`${mark} **${p.name}** ${res.points >= 0 ? '+' : ''}${res.points} · 🔮${p.mana}${res.notes.length ? ` · ${res.notes.join(', ')}` : ''}`);
       }
