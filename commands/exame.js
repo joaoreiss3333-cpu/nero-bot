@@ -25,7 +25,9 @@ module.exports = {
     .addSubcommand(s => s.setName('remover').setDescription('Staff: tira candidatos da lista deste canal')
       .addStringOption(o => o.setName('candidatos').setDescription('Mencione (@) ou cole os IDs').setRequired(true)))
     .addSubcommand(s => s.setName('lista').setDescription('Staff: mostra quem está inscrito neste canal'))
-    .addSubcommand(s => s.setName('iniciar').setDescription('Staff: começa o exame neste canal com os inscritos'))
+    .addSubcommand(s => s.setName('iniciar').setDescription('Staff: começa o exame neste canal com os inscritos')
+      .addStringOption(o => o.setName('fase').setDescription('Para testar: começar direto por uma fase (o normal é o exame completo)')
+        .addChoices({ name: 'Exame completo', value: 'completo' }, { name: 'Só o tiro ao alvo (teste)', value: 'tiro' })))
     .addSubcommand(s => s.setName('cancelar').setDescription('Staff: para o exame que está rolando neste canal ou limpa a lista')),
 
   async execute(interaction) {
@@ -73,9 +75,10 @@ module.exports = {
       return { id, name: profile.name || member?.displayName || 'Candidato', avatarUrl: profile.portraitUrl ?? member?.displayAvatarURL({ extension: 'png', size: 256 }) };
     }));
     signups.delete(channelId);
-    await reply(interaction, `▶️ Exame iniciado com ${candidates.length} candidato(s).`);
+    await reply(interaction, `▶️ ${interaction.options.getString('fase') === 'tiro' ? 'Teste do tiro ao alvo' : 'Exame'} iniciado com ${candidates.length} candidato(s).`);
     (async () => {
-      const afterBroom = await broom.runBroomPhase(interaction.channel, candidates);
+      const onlyTarget = interaction.options.getString('fase') === 'tiro'; // teste: pula a vassoura, todos com 0 ponto
+      const afterBroom = onlyTarget ? candidates.map(c => ({ id: c.id, name: c.name, score: 0 })) : await broom.runBroomPhase(interaction.channel, candidates);
       if (afterBroom) await target.runTargetPhase(interaction.channel, afterBroom); // as notas vão somadas de fase em fase: as próximas entram aqui
     })().catch(err => {
       console.error('Erro no exame:', err);
