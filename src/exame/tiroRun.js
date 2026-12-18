@@ -1,13 +1,9 @@
-// Roda a 2ª fase do exame (o tiro ao alvo) logo depois da vassoura, no mesmo canal: explica, mostra o alvo cruzando a
+// Roda a 2ª fase do exame (o tiro ao alvo) logo depois da vassoura, no mesmo canal: explica, mostra o alvo andando numa trilha de emojis até a
 // mira (uma edição da mensagem por quadro), recebe o botão DISPARAR e soma os pontos. As regras ficam em tiro.js.
 const crypto = require('crypto');
-const path = require('path');
 const {
-  ActionRowBuilder, ButtonBuilder, ButtonStyle, AttachmentBuilder, MessageFlags, ContainerBuilder, TextDisplayBuilder,
-  MediaGalleryBuilder, MediaGalleryItemBuilder, SeparatorBuilder, SeparatorSpacingSize,
+  ActionRowBuilder, ButtonBuilder, ButtonStyle, MessageFlags, ContainerBuilder, TextDisplayBuilder, SeparatorBuilder, SeparatorSpacingSize,
 } = require('discord.js');
-const { createCanvas, loadImage } = require('@napi-rs/canvas');
-const { TITLE, BODY, drawCover } = require('../combat/art');
 const { EMBED_COLOR } = require('../combat/config');
 const T = require('./tiro');
 
@@ -24,68 +20,30 @@ function cancel(channelId) {
   return !!ev;
 }
 
-// ---------- imagem do alvo ----------
-const W = 800, H = 340, LEFT = 70, RIGHT = W - 70, MID = H / 2 + 14;
-const xOf = pos => LEFT + (pos / 100) * (RIGHT - LEFT);
-
-let arenaImage;
-const loadArena = () => (arenaImage ??= loadImage(path.join(__dirname, '..', '..', 'assets', 'exame', 'arena.jpg')).catch(() => null));
-
-function drawTarget(x, cx, cy, r, alpha) {
-  x.globalAlpha = alpha;
-  const rings = ['#f5f0e6', '#c0392b', '#f5f0e6', '#c0392b', '#f2c94c'];
-  rings.forEach((col, i) => {
-    x.fillStyle = col; x.beginPath(); x.arc(cx, cy, r * (1 - i * 0.2), 0, 7); x.fill();
-    x.strokeStyle = 'rgba(30,15,10,.75)'; x.lineWidth = 2; x.stroke();
-  });
-  x.globalAlpha = 1;
-}
-
-function drawCrosshair(x, cx, cy) {
-  x.strokeStyle = 'rgba(255,255,255,.9)'; x.lineWidth = 3;
-  x.shadowColor = 'rgba(0,0,0,.8)'; x.shadowBlur = 6;
-  x.beginPath(); x.arc(cx, cy, 48, 0, 7); x.stroke();
-  for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { x.beginPath(); x.moveTo(cx + dx * 34, cy + dy * 34); x.lineTo(cx + dx * 72, cy + dy * 72); x.stroke(); }
-  x.shadowBlur = 0;
-  x.fillStyle = '#ff3b3b'; x.beginPath(); x.arc(cx, cy, 4, 0, 7); x.fill();
-}
-
-// Um quadro: o alvo na posição do quadro `k` (e um rastro do quadro anterior, para dar a ideia de velocidade)
-async function renderFrame(shot, k, index) {
-  const c = createCanvas(W, H), x = c.getContext('2d');
-  const img = await loadArena();
-  if (img) drawCover(x, img, 0, 0, W, H); else { x.fillStyle = '#3a2a6e'; x.fillRect(0, 0, W, H); }
-  x.fillStyle = 'rgba(12,8,24,.45)'; x.fillRect(0, 0, W, H);
-  // o trilho por onde o alvo passa
-  x.fillStyle = 'rgba(10,8,25,.55)'; x.beginPath(); x.roundRect(30, MID - 62, W - 60, 124, 18); x.fill();
-  x.strokeStyle = 'rgba(255,215,140,.35)'; x.lineWidth = 2; x.stroke();
-  const pos = T.position(shot, k);
-  if (k > 0) {
-    const prev = T.position(shot, k - 1);
-    if (Math.abs(pos - prev) < 60) { drawTarget(x, xOf(prev), MID, 30, 0.18); }
-  }
-  drawTarget(x, xOf(pos), MID, 36, 1);
-  drawCrosshair(x, xOf(50), MID);
-  x.fillStyle = '#fff'; x.textAlign = 'left'; x.font = `38px ${TITLE}`; x.shadowColor = 'rgba(0,0,0,.7)'; x.shadowBlur = 8;
-  x.fillText(`Disparo ${index + 1}/${T.SHOTS.length}`, 28, 50); x.shadowBlur = 0;
-  x.font = `bold 20px ${BODY}`; x.textAlign = 'right'; x.fillStyle = 'rgba(255,255,255,.85)';
-  x.fillText('Aperte quando o alvo estiver na mira', W - 28, H - 20);
-  return new AttachmentBuilder(c.toBuffer('image/jpeg', 82), { name: 'alvo.jpg' });
+// ---------- a trilha do alvo (só emojis: nada de imagem para recarregar a cada quadro) ----------
+// A trilha tem uma casa por quadro da volta (shot.n). A mira é a casa do meio, ⭕: quando o alvo entra nela vira 🎯.
+const EMPTY = '⬛', AIM = '⭕', TARGET = '🎯';
+function trackLine(shot, k) {
+  const n = shot.n, left = Math.floor(n / 2);
+  const j = (((k - shot.first) % n) + n) % n; // quantas casas o alvo está depois da mira (dando a volta)
+  const at = j >= n / 2 ? j - n : j; // de -n/2 a n/2-1, com 0 = na mira
+  const cells = [];
+  for (let o = -left; o < n - left; o++) cells.push(o === at ? TARGET : o === 0 ? AIM : EMPTY);
+  return cells.join('');
 }
 
 // ---------- mensagens (sempre containers) ----------
 const text = content => new TextDisplayBuilder().setContent(content);
-function box(parts, { image = false, rows = [] } = {}) {
+function box(parts, { rows = [] } = {}) {
   const c = new ContainerBuilder().setAccentColor(EMBED_COLOR);
   const [head, ...rest] = parts;
   c.addTextDisplayComponents(text(head));
-  if (image) c.addMediaGalleryComponents(new MediaGalleryBuilder().addItems(new MediaGalleryItemBuilder().setURL('attachment://alvo.jpg')));
   if (rest.length) c.addTextDisplayComponents(text(rest.join('\n')));
   if (rows.length) { c.addSeparatorComponents(new SeparatorBuilder().setSpacing(SeparatorSpacingSize.Small)); c.addActionRowComponents(...rows); }
   return c;
 }
-const payload = (container, file) => ({ components: [container], flags: MessageFlags.IsComponentsV2, files: file ? [file] : [], allowedMentions: { parse: [] } });
-const editPayload = (container, file) => ({ ...payload(container, file), attachments: [] }); // troca a imagem antiga pela nova
+const payload = container => ({ components: [container], flags: MessageFlags.IsComponentsV2, allowedMentions: { parse: [] } });
+const editPayload = payload;
 
 const fireButton = (eventId, shot) => [new ActionRowBuilder().addComponents(
   new ButtonBuilder().setCustomId(`ex2:${eventId}:${shot}`).setLabel('Disparar!').setEmoji('🎯').setStyle(ButtonStyle.Danger),
@@ -124,10 +82,10 @@ async function runTargetPhase(channel, candidates, { rng = Math.random, introMs 
     await channel.send(payload(box([
       '# 🎯 Exame de Admissão · 2ª fase: o Tiro ao Alvo',
       [
-        'Agora é a pontaria! Vão aparecer **5 alvos**, um de cada vez. A **mira fica parada no meio** da imagem e o **alvo cruza a tela** passando por ela.',
-        `Cada candidato tem **um disparo por alvo**: aperte o botão **🎯 Disparar!** **no instante em que o alvo estiver bem em cima da mira**. Vale o que estiver na tela quando você apertar. Quanto mais perto do centro, mais pontos (até **${T.MAX_POINTS}** por disparo). Quem não apertar fica com 0 naquele alvo.`,
+        'Agora é a pontaria! Vão aparecer **5 alvos**, um de cada vez. Numa trilha de quadradinhos, a **mira (⭕) fica parada no meio** e o **alvo (🎯) anda pela trilha**, passando por ela. Quando ele sai por um lado, volta pelo outro.',
+        `Cada candidato tem **um disparo por alvo**: aperte o botão **🎯 Disparar!** **no instante em que o 🎯 estiver em cima do ⭕**. Vale o que estiver na tela quando você apertar. Quanto mais perto do centro, mais pontos (até **${T.MAX_POINTS}** por disparo). Quem não apertar fica com 0 naquele alvo.`,
         '⚡ **A cada alvo, ele fica mais rápido** e a pontaria exigida fica mais apertada: no último, só acerta quem apertar na hora certa. Dica: o alvo passa sempre no mesmo ritmo, então dá para pegar o compasso e apertar um pouco antes de ele chegar.',
-        '-# A imagem muda a cada segundo mais ou menos. Os pontos entram na soma com os da vassoura. O primeiro alvo aparece em cerca de 45 segundos: leia com calma.',
+        '-# A trilha muda a cada segundo mais ou menos. Os pontos entram na soma com os da vassoura. O primeiro alvo aparece em cerca de 45 segundos: leia com calma.',
       ].join('\n'),
     ])));
     await sleep(introMs);
@@ -137,14 +95,14 @@ async function runTargetPhase(channel, candidates, { rng = Math.random, introMs 
       const shot = T.rollShot(index, rng);
       ev.shotNo = index + 1; ev.fired = new Map(); ev.sentAt = [];
       const head = `## 🎯 Disparo ${index + 1}/${T.SHOTS.length}`;
-      const live = [head, '-# Aperte **Disparar!** quando o alvo estiver na mira. Só vale um disparo.'];
-      const msg = await channel.send(payload(box(live, { image: true, rows: fireButton(id, ev.shotNo) }), await renderFrame(shot, 0, index)));
+      const live = k => [head, `# ${trackLine(shot, k)}`, '-# Aperte **Disparar!** quando o alvo estiver em cima do ⭕. Só vale um disparo.'];
+      const msg = await channel.send(payload(box(live(0), { rows: fireButton(id, ev.shotNo) })));
       ev.sentAt[0] = Date.now(); ev.open = true;
       const t0 = ev.sentAt[0];
       for (let k = 1; k < shot.frames; k++) {
         await sleep(Math.max(0, t0 + k * shot.ms - Date.now()));
         if (ev.cancelled) break;
-        await msg.edit(editPayload(box(live, { image: true, rows: fireButton(id, ev.shotNo) }), await renderFrame(shot, k, index))).catch(() => {});
+        await msg.edit(editPayload(box(live(k), { rows: fireButton(id, ev.shotNo) }))).catch(() => {});
         ev.sentAt[k] = Date.now();
       }
       await sleep(Math.max(0, ev.sentAt[ev.sentAt.length - 1] + shot.ms - Date.now())); // o último quadro também dura o seu tempo
