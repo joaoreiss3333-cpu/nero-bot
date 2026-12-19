@@ -93,7 +93,7 @@ const abilities = {
   javali_investida: { id: 'javali_investida', name: 'Investida', description: 'O javali dá uma cabeçada com todo o peso do corpo. Corpo a corpo.', actionText: 'uma Investida', type: 'attack', range: 1, damage: [3, 5], attribute: 'forca', energyCost: 0, cooldown: 3, gifDurationMs: 2500 },
 
   esquiva: { id: 'esquiva', name: 'Esquiva', description: 'Reação: tenta sair do caminho e evitar todo o dano do ataque. A Destreza aumenta a chance. Só dá para usar uma vez por rodada.', type: 'reaction', kind: 'dodge', chance: 0.5, energyCost: 15, cooldown: 1, emoji: '💨', gif: 'esquiva.gif' }, // 50% (+ Destreza) de evitar todo o dano
-  bloqueio: { id: 'bloqueio', name: 'Bloqueio', description: 'Reação: segura o golpe e absorve parte do dano. A Resistência aumenta o quanto você absorve.', type: 'reaction', kind: 'block', absorb: [1, 2], attribute: 'resistencia', energyCost: 10, emoji: '🛡️' }, // absorve um valor sorteado (1-2) + Resistência × 0,5
+  bloqueio: { id: 'bloqueio', name: 'Bloqueio', description: 'Reação: segura o golpe e absorve parte do dano. A Resistência aumenta o quanto você absorve.', type: 'reaction', kind: 'block', absorb: [1, 2], attribute: 'resistencia', energyCost: 10, emoji: '🛡️', gif: 'bloqueio.gif' }, // absorve um valor sorteado (1-2) + Resistência × 0,5
 
   // ---- Itens (equipment.js). `item`: de qual item vem; `consumes`: gasta um uso dele; `once`: uma vez por batalha ----
   corte_katana: { id: 'corte_katana', item: 'katana', name: 'Corte de Katana', description: 'Um corte de katana, corpo a corpo. Usa Armas Brancas.', actionText: 'um Corte de Katana', gif: 'corte_katana.gif', type: 'attack', range: 1, damage: [4, 6], attribute: 'armasBrancas', energyCost: 16 },
