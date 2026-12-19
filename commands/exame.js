@@ -1,10 +1,11 @@
 // /exame: o Exame de Admissão dos Cavaleiros Mágicos (staff). A staff inscreve os candidatos no canal e inicia;
-// a partir daí o exame corre sozinho. Fases: 1ª a vassoura (src/exame/vassouraRun.js) e 2ª o tiro ao alvo (src/exame/tiroRun.js), uma depois da outra.
+// a partir daí o exame corre sozinho. Fases: 1ª a vassoura (src/exame/vassouraRun.js), 2ª o tiro ao alvo (src/exame/tiroRun.js) e 3ª a parede (src/exame/paredeRun.js), uma depois da outra.
 // As inscrições ficam na memória: se o bot reiniciar, é só inscrever de novo.
 const { SlashCommandBuilder, PermissionFlagsBits, MessageFlags } = require('discord.js');
 const { getProfile } = require('../src/combat/profiles');
 const broom = require('../src/exame/vassouraRun');
 const target = require('../src/exame/tiroRun');
+const wall = require('../src/exame/paredeRun');
 
 const MAX_CANDIDATES = 25;
 const signups = new Map(); // id do canal -> Set de ids dos candidatos
@@ -12,7 +13,7 @@ const signups = new Map(); // id do canal -> Set de ids dos candidatos
 // Menções e IDs colados no campo (sem repetir)
 const parseIds = raw => [...new Set([...(raw ?? '').matchAll(/<@!?(\d{17,20})>|\b(\d{17,20})\b/g)].map(m => m[1] ?? m[2]))];
 const reply = (interaction, content) => interaction.reply({ content, flags: MessageFlags.Ephemeral, allowedMentions: { parse: [] } });
-const running = channelId => broom.running(channelId) || target.running(channelId); // qualquer fase
+const running = channelId => broom.running(channelId) || target.running(channelId) || wall.running(channelId); // qualquer fase
 const mention = id => `<@${id}>`;
 
 module.exports = {
@@ -27,7 +28,7 @@ module.exports = {
     .addSubcommand(s => s.setName('lista').setDescription('Staff: mostra quem está inscrito neste canal'))
     .addSubcommand(s => s.setName('iniciar').setDescription('Staff: começa o exame neste canal com os inscritos')
       .addStringOption(o => o.setName('fase').setDescription('Para testar: começar direto por uma fase (o normal é o exame completo)')
-        .addChoices({ name: 'Exame completo', value: 'completo' }, { name: 'Só o tiro ao alvo (teste)', value: 'tiro' })))
+        .addChoices({ name: 'Exame completo', value: 'completo' }, { name: 'Só o tiro ao alvo (teste)', value: 'tiro' }, { name: 'Só a parede (teste)', value: 'parede' })))
     .addSubcommand(s => s.setName('cancelar').setDescription('Staff: para o exame que está rolando neste canal ou limpa a lista')),
 
   async execute(interaction) {
@@ -61,7 +62,7 @@ module.exports = {
     }
 
     if (sub === 'cancelar') {
-      if (broom.cancel(channelId) || target.cancel(channelId)) return reply(interaction, '🛑 Cancelando o exame: ele para no fim da rajada atual.');
+      if (broom.cancel(channelId) || target.cancel(channelId) || wall.cancel(channelId)) return reply(interaction, '🛑 Cancelando o exame: ele para no fim da rajada atual.');
       signups.delete(channelId);
       return reply(interaction, '🧹 A lista de inscritos deste canal foi limpa.');
     }
@@ -75,11 +76,13 @@ module.exports = {
       return { id, name: profile.name || member?.displayName || 'Candidato', avatarUrl: profile.portraitUrl ?? member?.displayAvatarURL({ extension: 'png', size: 256 }) };
     }));
     signups.delete(channelId);
-    await reply(interaction, `▶️ ${interaction.options.getString('fase') === 'tiro' ? 'Teste do tiro ao alvo' : 'Exame'} iniciado com ${candidates.length} candidato(s).`);
+    await reply(interaction, `▶️ ${{ tiro: 'Teste do tiro ao alvo', parede: 'Teste da parede' }[interaction.options.getString('fase')] ?? 'Exame'} iniciado com ${candidates.length} candidato(s).`);
     (async () => {
-      const onlyTarget = interaction.options.getString('fase') === 'tiro'; // teste: pula a vassoura, todos com 0 ponto
-      const afterBroom = onlyTarget ? candidates.map(c => ({ id: c.id, name: c.name, score: 0 })) : await broom.runBroomPhase(interaction.channel, candidates);
-      if (afterBroom) await target.runTargetPhase(interaction.channel, afterBroom); // as notas vão somadas de fase em fase: as próximas entram aqui
+      const only = interaction.options.getString('fase'); // teste: pula as fases de antes, todos com 0 ponto
+      const zero = candidates.map(c => ({ id: c.id, name: c.name, score: 0 }));
+      const afterBroom = only ? zero : await broom.runBroomPhase(interaction.channel, candidates);
+      const afterTarget = !afterBroom ? null : only === 'parede' ? afterBroom : await target.runTargetPhase(interaction.channel, afterBroom);
+      if (afterTarget) await wall.runWallPhase(interaction.channel, afterTarget); // as notas vão somadas de fase em fase: as próximas entram aqui
     })().catch(err => {
       console.error('Erro no exame:', err);
       interaction.channel.send('⚠️ O exame parou por causa de um erro.').catch(() => {});

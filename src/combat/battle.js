@@ -966,5 +966,5 @@ function nextTurn(battle) {
 module.exports = {
   siphon, lineageHit, createBattle, getBattle, inAnyBattle, endBattle, currentPlayer, enemiesOf, alliesOf, isAlive, winnerTeam, victoryText, collectFallen, needsTarget, findPlayer, abilitiesOf, abilityOf, ownedIds, abilityCost, resourceOf, resourceLabel, canAfford, spend, reactionBlock, clampMoves,
   hpCostOf, pullTo, startDuel, planBonus, applyBonus, boostMovement, guardOptions, decoyFor, isOccupied, footprint, summonDistance, enemySummons, hitSummon, damageSummon, runSummons, placePlayer, allPlaced, checkStep, movePlayer, startActions, fleeLeader, resolveAttack, nextTurn,
-  recoverBlocker, recoverResources,
+  recoverBlocker, recoverResources, newPlayer, // newPlayer: o exame (src/exame/parede.js) monta o personagem igual ao da batalha
 };

@@ -23,6 +23,7 @@ async function handleComponent(interaction) {
   if (id.startsWith('mc:')) return require('../../commands/estrelas').handleMeritConfirm(interaction); // confirmações da staff
   if (id.startsWith('ex:')) return require('../exame/vassouraRun').handleExamButton(interaction); // botões do Exame de Admissão
   if (id.startsWith('ex2:')) return require('../exame/tiroRun').handleTargetButton(interaction); // disparo da 2ª fase do exame
+  if (id.startsWith('ex3:')) return require('../exame/paredeRun').handleWallButton(interaction); // botão e menu de magia da 3ª fase do exame
   if (id.startsWith('dg:')) return require('../dungeon/run').handleDungeonButton(interaction); // sala de espera e escolhas da masmorra
   if (id.startsWith('ab:') || id.startsWith('bt:') || id.startsWith('am:')) return require('./useAbility').handleActionMenu(interaction); // menus de ação da batalha
   if (interaction.isButton()) return handleButton(interaction);
