@@ -104,7 +104,7 @@ const abilities = {
     applies: [{ effect: 'cegueira', turns: 2, power: 0.25, to: 'enemy' }] },
   usar_propriedades: { id: 'usar_propriedades', item: 'propriedades_especiais', consumes: true, once: true, name: 'Propriedades Especiais +α', description: '+20% no dano das magias por 3 turnos.', gif: 'propriedades_especiais.gif', type: 'bonus', energyCost: 0,
     active: { turns: 3, mods: { magicPct: 0.2 }, emoji: '🪡' } },
-  usar_escorpiao: { id: 'usar_escorpiao', item: 'escorpiao_magico', consumes: true, once: true, name: 'Escorpião Mágico', description: '+35% no dano das magias por 3 turnos; depois -15% por 2 turnos.', type: 'bonus', energyCost: 0,
+  usar_escorpiao: { id: 'usar_escorpiao', item: 'escorpiao_magico', consumes: true, once: true, name: 'Escorpião Mágico', description: '+35% no dano das magias por 3 turnos; depois -15% por 2 turnos.', gif: 'escorpiao_magico.gif', type: 'bonus', energyCost: 0,
     active: { turns: 3, mods: { magicPct: 0.35 }, emoji: '🦂', then: { id: 'ressaca_escorpiao', name: 'Ressaca do Escorpião', emoji: '🦂', turns: 2, mods: { magicPct: -0.15 } } } },
   usar_pocao_vida: { id: 'usar_pocao_vida', noAnnounce: true, item: 'pocao_vida', consumes: true, once: true, name: 'Poção de Vida', description: 'Recupera 25% da sua vida.', type: 'bonus', energyCost: 0,
     canUse: (battle, user) => (user.hp < user.maxHp ? null : 'Sua vida já está cheia.'),
