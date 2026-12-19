@@ -102,7 +102,7 @@ const abilities = {
     applyChance: 0.15, applies: [{ effect: 'paralisado', turns: 1 }, { effect: 'envenenado', turns: 3 }] },
   usar_bola_fumaca: { id: 'usar_bola_fumaca', noAnnounce: true, item: 'bola_fumaca', consumes: true, once: true, name: 'Bola de Fumaça', description: 'Cega os inimigos a até 2 casas por 2 turnos.', type: 'bonus', usesAttack: true, energyCost: 0, area: { radius: 2 },
     applies: [{ effect: 'cegueira', turns: 2, power: 0.25, to: 'enemy' }] },
-  usar_propriedades: { id: 'usar_propriedades', item: 'propriedades_especiais', consumes: true, once: true, name: 'Propriedades Especiais +α', description: '+20% no dano das magias por 3 turnos.', type: 'bonus', energyCost: 0,
+  usar_propriedades: { id: 'usar_propriedades', item: 'propriedades_especiais', consumes: true, once: true, name: 'Propriedades Especiais +α', description: '+20% no dano das magias por 3 turnos.', gif: 'propriedades_especiais.gif', type: 'bonus', energyCost: 0,
     active: { turns: 3, mods: { magicPct: 0.2 }, emoji: '🪡' } },
   usar_escorpiao: { id: 'usar_escorpiao', item: 'escorpiao_magico', consumes: true, once: true, name: 'Escorpião Mágico', description: '+35% no dano das magias por 3 turnos; depois -15% por 2 turnos.', type: 'bonus', energyCost: 0,
     active: { turns: 3, mods: { magicPct: 0.35 }, emoji: '🦂', then: { id: 'ressaca_escorpiao', name: 'Ressaca do Escorpião', emoji: '🦂', turns: 2, mods: { magicPct: -0.15 } } } },
