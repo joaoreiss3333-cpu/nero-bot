@@ -132,7 +132,7 @@ const abilities = {
       target.hp += healed;
       return `🏥 A Cabine de Eilia cuidou de ${target.name}: ❤️ +${healed} de vida.`;
     } },
-  usar_urna_sugadora: { id: 'usar_urna_sugadora', item: 'urna_sugadora', once: true, name: 'Urna Sugadora de Magia', description: 'Suga até 25% da mana de um inimigo a até 3 casas.', type: 'bonus', usesAttack: true, energyCost: 0, targetRange: 3,
+  usar_urna_sugadora: { id: 'usar_urna_sugadora', item: 'urna_sugadora', once: true, name: 'Urna Sugadora de Magia', description: 'Suga até 25% da mana de um inimigo a até 3 casas.', gif: 'urna_sugadora.gif', type: 'bonus', usesAttack: true, energyCost: 0, targetRange: 3,
     canUse: (battle, user, foe) => (foe.mana > 0 ? null : `${foe.name} não tem mana para ser sugada.`),
     use(battle, user, foe) {
       const lost = Math.min(foe.mana, Math.round(foe.maxMana * 0.25));
