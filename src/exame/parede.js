@@ -8,6 +8,7 @@
 //   - Os blocos feridos se regeneram um pouco por rodada, a não ser que uma magia de Restrição prenda a parede.
 // Os números são provisórios (balanceamento fica para a revisão geral).
 const B = require('../combat/battle');
+const { ic } = require('./paredeIcons');
 const { rollPower, attributeBonus, powerOf } = require('../combat/clovers');
 
 const COLS = 5, ROWS = 3, ROUNDS = 5;
@@ -133,7 +134,7 @@ function playRound(c, choice, roundsLeft, opts = {}) {
   wall.burns = wall.burns.map(b => ({ ...b, turns: b.turns - 1 })).filter(b => b.turns > 0);
   if (passive > 0) {
     const r = hitWall(wall, passive);
-    lines.push(`🌀 invocações e rachaduras: **${r.removed}**${r.blocks ? ` (${r.blocks} bloco${r.blocks > 1 ? 's' : ''})` : ''}${r.markBroken ? ' · 🌟 ponto fraco quebrado!' : ''}`);
+    lines.push(`${ic('criacao')} invocações e rachaduras: **${r.removed}**${r.blocks ? ` (${r.blocks} bloco${r.blocks > 1 ? 's' : ''})` : ''}${r.markBroken ? ` · ${ic('fraco')} ponto fraco quebrado!` : ''}`);
   }
   const o = choice && choice !== 'respirar' ? optionsFor(c).find(x => x.id === choice) : null;
   if (o && usable(o) && !isBroken(wall)) {
@@ -151,28 +152,28 @@ function playRound(c, choice, roundsLeft, opts = {}) {
       const r = hitWall(wall, dmg, { ignoreBlock: !!a.ignoreBlock, spread, target });
       if (a.attribute === 'magiaMaldicao') wall.burns.push({ dmg: Math.max(1, Math.round(dmg * BURN_SHARE)), turns: BURN_TURNS });
       if (a.attribute === 'magiaRestricao') wall.hold = HOLD_TURNS + 1;
-      lines.push(`${o.emoji ?? '✨'} **${a.name}**: **${r.removed}** de dano${boosted ? ' (reforçado)' : ''}${target !== wall.mark ? ` · mirou na linha ${rowOf(target) + 1}, coluna ${colOf(target) + 1}` : ''}${r.blocks ? ` · ${r.blocks} bloco${r.blocks > 1 ? 's' : ''} caíram` : ''}${r.markBroken ? ' · 🌟 ponto fraco quebrado!' : ''}${a.attribute === 'magiaMaldicao' ? ' · a rachadura continua' : ''}${a.attribute === 'magiaRestricao' ? ' · a parede travou' : ''}`);
+      lines.push(`${o.emoji ?? ic('golpe')} **${a.name}**: **${r.removed}** de dano${boosted ? ' (reforçado)' : ''}${target !== wall.mark ? ` · mirou na linha ${rowOf(target) + 1}, coluna ${colOf(target) + 1}` : ''}${r.blocks ? ` · ${r.blocks} bloco${r.blocks > 1 ? 's' : ''} caíram` : ''}${r.markBroken ? ` · ${ic('fraco')} ponto fraco quebrado!` : ''}${a.attribute === 'magiaMaldicao' ? ' · a rachadura continua' : ''}${a.attribute === 'magiaRestricao' ? ' · a parede travou' : ''}`);
     } else if (o.kind === 'summon') {
       const per = (mid(a.summon.damage ?? [2, 4]) * (a.summon.count ?? 1) + attributeBonus(c.player, a) * 0.3) * SUMMON_MULT;
       c.summons.push(Math.max(1, Math.round(per)));
-      lines.push(`${o.emoji ?? '🐾'} **${a.name}**: invocou ${a.summon.count ?? 1}, que bate${(a.summon.count ?? 1) > 1 ? 'm' : ''} na parede todo turno`);
+      lines.push(`${o.emoji ?? ic('criacao')} **${a.name}**: invocou ${a.summon.count ?? 1}, que bate${(a.summon.count ?? 1) > 1 ? 'm' : ''} na parede todo turno`);
     } else if (o.kind === 'mana') {
       const got = Math.max(0, Math.min(c.player.maxMana - c.mana, rollPower(c.player, a, a.restoreMana)));
       c.mana += got;
-      lines.push(`${o.emoji ?? '💧'} **${a.name}**: recuperou **${got}** de mana`);
+      lines.push(`${o.emoji ?? ic('cura')} **${a.name}**: recuperou **${got}** de mana`);
     } else if (o.kind === 'boost') {
       c.boost = Math.max(c.boost, a.active.mods.magicPct);
-      lines.push(`${o.emoji ?? '⬆️'} **${a.name}**: o próximo golpe sai ${Math.round(c.boost * 100)}% mais forte`);
+      lines.push(`${o.emoji ?? ic('reforco')} **${a.name}**: o próximo golpe sai ${Math.round(c.boost * 100)}% mais forte`);
     } else {
       c.actives[a.id] = true;
-      lines.push(`${o.emoji ?? '✨'} **${a.name}**: pronto, libera outra magia`);
+      lines.push(`${o.emoji ?? ic('reforco')} **${a.name}**: pronto, libera outra magia`);
     }
   } else if (choice && choice !== 'respirar' && !isBroken(wall)) {
-    lines.push('💨 não conseguiu usar a magia escolhida (sem mana ou em recarga)');
+    lines.push('não conseguiu usar a magia escolhida (sem mana ou em recarga)');
   } else if (!isBroken(wall)) {
     const got = Math.min(c.player.maxMana - c.mana, Math.round(c.player.maxMana * BREATH));
     c.mana += got;
-    lines.push(got > 0 ? `😮‍💨 respirou: +**${got}** de mana` : '😮‍💨 descansou (a mana já estava cheia)');
+    lines.push(got > 0 ? `${ic('mana')} respirou: +**${got}** de mana` : `${ic('mana')} descansou (a mana já estava cheia)`);
   }
   // a parede se regenera (se não estiver travada)
   if (wall.hold > 0) wall.hold--;
@@ -189,15 +190,11 @@ function pointsFor(c) {
   return Math.round(frac * POINTS.wall) + (weak ? POINTS.weak : 0) + (isBroken(wall) ? (c.leftOver ?? 0) * POINTS.perRoundLeft : 0);
 }
 
-// A parede em emoji, uma linha de 15: 🌟 ponto fraco em pé, 🛡️ armadura, 🟫 inteiro, 🟧 ferido, ⬛ caiu
-function wallLine(wall) {
-  return wall.blocks.map((b, i) => (b.hp <= 0 ? '⬛' : i === wall.mark ? '🌟' : b.armored ? '🛡️' : b.hp < BLOCK_HP ? '🟧' : '🟫')).join('');
-}
 // Como está o bloco `i`: mark (ponto fraco em pé), armor (armadura em pé), whole, hurt ou gone (caiu)
 const blockState = (wall, i) => { const b = wall.blocks[i]; return b.hp <= 0 ? 'gone' : i === wall.mark ? 'mark' : b.armored ? 'armor' : b.hp < BLOCK_HP ? 'hurt' : 'whole'; };
 const wallPercent = wall => Math.round((1 - wallHp(wall) / (SIZE * BLOCK_HP)) * 100);
 
 module.exports = {
   COLS, ROWS, ROUNDS, BLOCK_HP, POINTS, BREATH,
-  newLayout, newWall, hitWall, wallHp, isBroken, newCandidate, optionsFor, usable, describe, playRound, pointsFor, wallLine, wallPercent, blockState,
+  newLayout, newWall, hitWall, wallHp, isBroken, newCandidate, optionsFor, usable, describe, playRound, pointsFor, wallPercent, blockState,
 };
