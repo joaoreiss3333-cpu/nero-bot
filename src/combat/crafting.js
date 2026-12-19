@@ -117,6 +117,9 @@ const RECIPES = {
   cajado_arcano: { ingredients: { cajado_magico: 1, nucleo_arcano: 1, seda_aranha: 1 } },
   cajado_celestial: { ingredients: { cajado_arcano: 1, liga_mithril: 2, essencia_estelar: 1 } },
   // Armas e acessórios
+  pedras_de_mago: { ingredients: { cristal_lapidado: 1, poeira_mana: 8, pedra: 4 } },
+  colar_reforco_magico: { ingredients: { cristal_lapidado: 2, perola_rio: 2, corda: 2, poeira_mana: 5 } },
+  aneis_aumento_magia: { ingredients: { cristal_lapidado: 2, barra_ferro: 3, seiva_dourada: 1, poeira_mana: 4 } },
   katana: { ingredients: { barra_ferro: 5, tabua: 2, couro_curtido: 2, osso_antigo: 3 } },
   faca_paralisadora: { ingredients: { barra_ferro: 3, couro_curtido: 1, cogumelo: 6, seiva_dourada: 1, osso_antigo: 2 } },
   bracelete_mana: { ingredients: { couro_curtido: 1, barra_ferro: 1, poeira_mana: 5 } },

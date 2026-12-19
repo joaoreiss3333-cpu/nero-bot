@@ -348,19 +348,18 @@ module.exports = {
     raro: { rolls: 3, table: [
       ['cristal_lapidado', 18, 1, 3], ['mithril', 14, 1, 2], ['nucleo_arcano', 9, 1, 1], ['seiva_dourada', 9, 1, 2], ['perola_rio', 8, 1, 2],
       ['seda_aranha', 6, 1, 1], ['tinta_sombria', 6, 1, 1], ['coracao_colosso', 6, 1, 1], ['amuleto_vida', 5, 1, 1], ['cajado_magico', 5, 1, 1],
-      ['cajado_arcano', 2, 1, 1], ['capa_seda', 2, 1, 1], ['essencia_estelar', 2, 1, 1], ['caixa_roupas', 3, 1, 1], ['caixa_a', 2, 1, 1],
+      ['cajado_arcano', 2, 1, 1], ['capa_seda', 2, 1, 1], ['essencia_estelar', 2, 1, 1],
     ] },
     // Achados especiais das escolhas arriscadas: poucas coisas, boas
     reliquia: { rolls: 2, table: [
       ['nucleo_arcano', 20, 1, 1], ['mithril', 20, 1, 2], ['essencia_estelar', 8, 1, 1], ['propriedades_especiais', 10, 1, 1],
       ['cajado_arcano', 8, 1, 1], ['capa_seda', 8, 1, 1], ['sifao_magico', 5, 1, 1], ['urna_sugadora', 5, 1, 1], ['cabine_eilia', 5, 1, 1],
-      ['caixa_a', 8, 1, 1], ['caixa_s', 2, 1, 1],
     ] },
     // O baú do chefe
     tesouro: { rolls: 4, table: [
       ['mithril', 18, 2, 3], ['nucleo_arcano', 15, 1, 2], ['essencia_estelar', 10, 1, 1], ['liga_mithril', 8, 1, 1],
       ['cajado_arcano', 8, 1, 1], ['capa_seda', 7, 1, 1], ['propriedades_especiais', 6, 1, 1], ['sifao_magico', 5, 1, 1],
-      ['urna_sugadora', 5, 1, 1], ['cabine_eilia', 5, 1, 1], ['caixa_a', 7, 1, 1], ['caixa_s', 3, 1, 1],
+      ['urna_sugadora', 5, 1, 1], ['cabine_eilia', 5, 1, 1],
       ['escorpiao_magico', 2, 1, 1], ['cajado_celestial', 1, 1, 1],
     ] },
   },
