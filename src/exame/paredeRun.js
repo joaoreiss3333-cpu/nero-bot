@@ -1,8 +1,9 @@
 // Roda a 3ª fase do exame (a Parede Rúnica) logo depois do tiro, no mesmo canal: explica, abre cada rodada com a parede de
 // todo mundo em emoji, recebe a escolha da magia (menu só para quem clicou) e conta os pontos. As regras ficam em parede.js.
 const crypto = require('crypto');
+const path = require('path');
 const {
-  ActionRowBuilder, ButtonBuilder, ButtonStyle, StringSelectMenuBuilder, MessageFlags, ContainerBuilder, TextDisplayBuilder,
+  ActionRowBuilder, ButtonBuilder, ButtonStyle, StringSelectMenuBuilder, AttachmentBuilder, MessageFlags, ContainerBuilder, TextDisplayBuilder,
   SeparatorBuilder, SeparatorSpacingSize, MediaGalleryBuilder, MediaGalleryItemBuilder,
 } = require('discord.js');
 const { EMBED_COLOR } = require('../combat/config');
@@ -13,6 +14,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 const events = new Map(); // id do evento -> evento (um por canal)
 const byChannel = new Map(); // id do canal -> id do evento
 const MEDALS = ['🥇', '🥈', '🥉'];
+const HOWTO_GIF = path.join(__dirname, '..', '..', 'assets', 'exame', 'como-parede.gif');
 const INTRO_MS = 50_000; // tempo para ler a explicação antes da 1ª rodada
 const ROUND_MS = 45_000; // tempo para escolher a magia (acaba antes se todos escolherem)
 
@@ -25,11 +27,11 @@ function cancel(channelId) {
 
 // ---------- mensagens (sempre containers) ----------
 const text = content => new TextDisplayBuilder().setContent(content.length > 3900 ? content.slice(0, 3890) + '…' : content);
-function box(parts, { rows = [], image = false } = {}) { // `image`: a imagem das paredes (parede.png) aparece depois do 1º texto
+function box(parts, { rows = [], image = false } = {}) { // `image`: true = a imagem das paredes (parede.png), ou o nome de outro arquivo anexado (como-parede.gif); aparece depois do 1º texto
   const c = new ContainerBuilder().setAccentColor(EMBED_COLOR);
   parts.forEach((p, i) => {
     c.addTextDisplayComponents(text(p));
-    if (i === 0 && image) c.addMediaGalleryComponents(new MediaGalleryBuilder().addItems(new MediaGalleryItemBuilder().setURL('attachment://parede.png')));
+    if (i === 0 && image) c.addMediaGalleryComponents(new MediaGalleryBuilder().addItems(new MediaGalleryItemBuilder().setURL(`attachment://${image === true ? 'parede.png' : image}`)));
   });
   if (rows.length) { c.addSeparatorComponents(new SeparatorBuilder().setSpacing(SeparatorSpacingSize.Small)); c.addActionRowComponents(...rows); }
   return c;
@@ -122,6 +124,7 @@ async function runWallPhase(channel, candidates, { rng = Math.random, introMs = 
       [
         `Agora é a hora de mostrar o seu grimório! Cada candidato tem a própria parede de **${W.COLS * W.ROWS} blocos** e **${W.ROUNDS} rodadas** para derrubar o máximo dela. Em cada rodada você escolhe **uma magia sua**: aperte **🧱 Escolher magia** e use o menu (só aparecem as magias que servem aqui; esquiva, defesa e reação ficam de fora).`,
         '**O que cada magia faz na parede:**',
+        '- 🧱 **Cada bloco tem vida (30).** O dano da magia tira vida do bloco: ele racha e, sem vida, cai. Se sobrar dano, ele passa para o bloco do lado.',
         '- 💥 **Dano** vem do seu atributo, como numa batalha. Magia de **área** derruba blocos em volta e magia que **fura bloqueio** atravessa a armadura.',
         '- 🌟 O bloco que brilha é o **ponto fraco**: o golpe cai nele primeiro. Quebrou, a parede **racha** e leva mais dano.',
         '- 🛡️ Blocos com **armadura rúnica** levam só metade do dano, a não ser que a magia fure o bloqueio.',
@@ -129,9 +132,9 @@ async function runWallPhase(channel, candidates, { rng = Math.random, introMs = 
         '- ⬆️ Magias de **Reforço** deixam o próximo golpe mais forte. 💧 Magias de **Cura** devolvem mana.',
         '- A parede **se regenera** um pouco a cada rodada, e **cada magia gasta mana** (e algumas têm recarga). Sem magia boa ou sem mana, dá para **😮‍💨 Respirar** e recuperar um pouco.',
         `Pontos: quanto mais da parede cair, mais pontos (até **${W.POINTS.wall}**), mais **${W.POINTS.weak}** pelo ponto fraco e **${W.POINTS.perRoundLeft}** por cada rodada que sobrar se você derrubar tudo.`,
-        '-# Legenda: 🌟 ponto fraco · 🛡️ armadura · 🟫 inteiro · 🟧 ferido · ⬛ caiu. A 1ª rodada começa em cerca de 50 segundos: leia com calma.',
+        '-# Na imagem: estrela = ponto fraco, azul = armadura, bloco rachado = ferido, poeira = caiu. A 1ª rodada começa em cerca de 50 segundos: leia com calma.',
       ].join('\n'),
-    ])));
+    ], { image: 'como-parede.gif' }), new AttachmentBuilder(HOWTO_GIF, { name: 'como-parede.gif' })));
     await sleep(introMs);
 
     for (let round = 1; round <= W.ROUNDS; round++) {

@@ -42,6 +42,23 @@ function rubble(x, px, py, s, seed) {
   }
 }
 
+// Desenha os blocos de UMA parede com o canto de cima à esquerda em (left, top). `sp`: as peças carregadas (loadSprites)
+function drawBlocks(x, wall, left, top, tile, sp) {
+  wall.blocks.forEach((b, k) => {
+    const px = left + (k % W.COLS) * tile, py = top + Math.floor(k / W.COLS) * tile;
+    if (b.hp <= 0) { rubble(x, px, py, tile, k); return; }
+    const kind = k === wall.mark ? 'fraco' : b.armored ? 'armadura' : 'bloco';
+    const img = { fraco: sp.fraco, armadura: sp.armadura, bloco: sp.bloco }[kind];
+    if (img) x.drawImage(img, px + 1, py + 1, tile - 2, tile - 2); else plainBlock(x, px, py, tile, kind);
+    const damage = 1 - b.hp / W.BLOCK_HP;
+    if (damage > 0) {
+      x.fillStyle = `rgba(20,8,8,${(damage * 0.45).toFixed(2)})`; x.fillRect(px + 2, py + 2, tile - 4, tile - 4);
+      cracks(x, px, py, tile, damage, k + 1);
+    }
+  });
+}
+const loadSprites = async () => { const [bloco, armadura, fraco] = await Promise.all([sprite('bloco'), sprite('bloco-armadura'), sprite('bloco-fraco')]); return { bloco, armadura, fraco }; };
+
 // `players`: [{ name, wall }], `label`: título no canto. Devolve um AttachmentBuilder (parede.png)
 async function renderBoard(players, label) {
   const n = players.length, cols = n <= 1 ? 1 : n <= 4 ? 2 : n <= 9 ? 3 : n <= 16 ? 4 : 5;
@@ -55,25 +72,14 @@ async function renderBoard(players, label) {
   else { x.fillStyle = '#2a2140'; x.fillRect(0, 0, WIDTH, height); }
   x.fillStyle = 'rgba(12,8,24,.72)'; x.fillRect(0, 0, WIDTH, height);
   x.fillStyle = '#fff'; x.textAlign = 'left'; x.font = `38px ${TITLE}`; x.shadowColor = 'rgba(0,0,0,.7)'; x.shadowBlur = 8; x.fillText(label, PAD, 54); x.shadowBlur = 0;
-  const [sBlock, sArmor, sWeak] = await Promise.all([sprite('bloco'), sprite('bloco-armadura'), sprite('bloco-fraco')]);
+  const sp = await loadSprites();
 
   players.forEach((p, i) => {
     const left = PAD + (i % cols) * cellW + (cellW - wallW) / 2, top = TOP + Math.floor(i / cols) * cellH;
     const color = COLORS[i % COLORS.length], wall = p.wall;
     // fundo da parede (o vão por onde se vê o que caiu)
     x.fillStyle = 'rgba(0,0,0,.45)'; x.beginPath(); x.roundRect(left - 6, top - 6, wallW + 12, wallH + 12, 8); x.fill();
-    wall.blocks.forEach((b, k) => {
-      const px = left + (k % W.COLS) * tile, py = top + Math.floor(k / W.COLS) * tile;
-      if (b.hp <= 0) { rubble(x, px, py, tile, k); return; }
-      const kind = k === wall.mark ? 'fraco' : b.armored ? 'armadura' : 'bloco';
-      const img = { fraco: sWeak, armadura: sArmor, bloco: sBlock }[kind];
-      if (img) x.drawImage(img, px + 1, py + 1, tile - 2, tile - 2); else plainBlock(x, px, py, tile, kind);
-      const damage = 1 - b.hp / W.BLOCK_HP;
-      if (damage > 0) {
-        x.fillStyle = `rgba(20,8,8,${(damage * 0.45).toFixed(2)})`; x.fillRect(px + 2, py + 2, tile - 4, tile - 4);
-        cracks(x, px, py, tile, damage, k + 1);
-      }
-    });
+    drawBlocks(x, wall, left, top, tile, sp);
     if (wall.hold > 0) { x.strokeStyle = 'rgba(150,200,255,.8)'; x.lineWidth = 3; x.setLineDash([8, 6]); x.strokeRect(left - 6, top - 6, wallW + 12, wallH + 12); x.setLineDash([]); }
     // nome e quanto da parede já caiu
     const pct = W.wallPercent(wall), name = p.name.length > 16 ? p.name.slice(0, 15) + '…' : p.name;
@@ -86,4 +92,4 @@ async function renderBoard(players, label) {
   return new AttachmentBuilder(c.toBuffer('image/png'), { name: 'parede.png' });
 }
 
-module.exports = { renderBoard };
+module.exports = { renderBoard, drawBlocks, loadSprites, loadArena };

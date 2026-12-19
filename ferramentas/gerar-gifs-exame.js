@@ -1,5 +1,5 @@
 // Gera os GIFs que ensinam a jogar as fases do Exame de Admissão (aparecem junto com a explicação de cada fase):
-//   assets/exame/como-vassoura.gif  e  assets/exame/como-tiro.gif
+//   assets/exame/como-vassoura.gif, assets/exame/como-tiro.gif e assets/exame/como-parede.gif
 // Uso: node ferramentas/gerar-gifs-exame.js   (precisa rodar de novo só se mudar o visual ou as regras das fases)
 const fs = require('fs');
 const path = require('path');
@@ -9,6 +9,8 @@ const { TITLE, BODY } = require('../src/combat/art');
 const tiroArt = require('../src/exame/tiroArt');
 const broom = require('../src/exame/vassouraRun').art;
 const V = require('../src/exame/vassoura');
+const P = require('../src/exame/parede');
+const paredeArt = require('../src/exame/paredeArt');
 
 const OUT = path.join(__dirname, '..', 'assets', 'exame');
 const GOLD = '#f2c94c';
@@ -169,9 +171,85 @@ async function vassouraGif() {
   return { gif: encodeLoop(frames, OUTW, OUTH), name: 'como-vassoura.gif' };
 }
 
+// ---------------------------------------------------------------- parede rúnica
+async function paredeGif() {
+  const W = 960, H = 520, OUTW = 720, OUTH = Math.round((720 * H) / W), TILE = 96;
+  const WX = 40, WY = 172; // canto da parede
+  const sp = await paredeArt.loadSprites(), bg = await paredeArt.loadArena();
+  const layout = { mark: 7, armored: [1, 13] };
+  const stage = amount => { const w = P.newWall(layout); if (amount) P.hitWall(w, amount); return w; };
+  const walls = [stage(0), stage(55), stage(170)];
+  const BTN = { x: 40, y: 470, w: 250, h: 44 }, btnC = { x: BTN.x + BTN.w / 2, y: BTN.y + BTN.h / 2 };
+  const OPTS = [['Corte Dimensional', '52 mana · dano 90 · fura armadura'], ['Corte Selvagem', '38 mana · dano 60 · área'], ['Respirar', 'devolve 20% da mana']];
+  const MENU = { x: 600, y: 150, w: 330, h: 270 }, optY = i => MENU.y + 78 + i * 62;
+  const frames = [], DT = 100, TOTAL = 10600;
+  for (let t = 0; t < TOTAL; t += DT) {
+    const c = createCanvas(W, H), x = c.getContext('2d');
+    if (bg) x.drawImage(bg, 0, 0, bg.width, bg.height, 0, 0, W, H); else { x.fillStyle = '#2a2140'; x.fillRect(0, 0, W, H); }
+    x.fillStyle = 'rgba(12,8,24,.72)'; x.fillRect(0, 0, W, H);
+    x.fillStyle = '#fff'; x.textAlign = 'left'; x.font = `38px ${TITLE}`; x.fillText('Como jogar: a parede', 40, 58);
+    const hit1 = t >= 6200, hit2 = t >= 7000;
+    const wall = hit2 ? walls[2] : hit1 ? walls[1] : walls[0];
+    x.fillStyle = 'rgba(0,0,0,.45)'; x.beginPath(); x.roundRect(WX - 8, WY - 8, TILE * 5 + 16, TILE * 3 + 16, 10); x.fill();
+    paredeArt.drawBlocks(x, wall, WX, WY, TILE, sp);
+    // etiquetas do passo 1
+    const step = t < 2400 ? 1 : t < 6200 ? 2 : 3;
+    if (step === 1) {
+      const tag = (label, bx, by, color) => { x.font = `bold 20px ${BODY}`; const w = x.measureText(label).width + 20; x.fillStyle = 'rgba(10,8,25,.85)'; x.beginPath(); x.roundRect(bx, by, w, 32, 10); x.fill(); x.strokeStyle = color; x.lineWidth = 2; x.stroke(); x.fillStyle = '#fff'; x.textAlign = 'left'; x.fillText(label, bx + 10, by + 22); };
+      tag('Estrela: ponto fraco', 560, 230, GOLD); x.font = `18px ${BODY}`; x.fillStyle = '#e8e8f4'; x.fillText('o golpe cai nele primeiro', 570, 284); x.fillText('quebrou: a parede racha e leva mais dano', 570, 308);
+      tag('Azul: armadura', 560, 340, '#7fb8ff'); x.font = `18px ${BODY}`; x.fillStyle = '#e8e8f4'; x.fillText('leva só metade do dano', 570, 394); x.fillText('(menos magia que fura bloqueio)', 570, 418);
+    }
+    // botões e menu
+    const clicked = t >= 2800 && t < 3000;
+    button(x, BTN.x, BTN.y, BTN.w, BTN.h, 'Escolher magia', { color: '#d83a3a', pressed: clicked, font: 22 });
+    button(x, BTN.x + BTN.w + 16, BTN.y, 170, BTN.h, 'Respirar', { color: '#555b6e', font: 20 });
+    const menuOpen = t >= 3000 && t < 6000, picked = t >= 4900;
+    if (menuOpen) {
+      x.fillStyle = 'rgba(14,12,32,.96)'; x.beginPath(); x.roundRect(MENU.x, MENU.y, MENU.w, MENU.h, 14); x.fill(); x.strokeStyle = 'rgba(242,201,76,.7)'; x.lineWidth = 2; x.stroke();
+      x.fillStyle = '#fff'; x.textAlign = 'left'; x.font = `bold 22px ${BODY}`; x.fillText('Rodada 1 · Mana: 200', MENU.x + 18, MENU.y + 36);
+      x.fillStyle = '#aab'; x.font = `16px ${BODY}`; x.fillText('Só aparecem as magias que servem na parede', MENU.x + 18, MENU.y + 58);
+      OPTS.forEach(([n, d], i) => {
+        const y = optY(i), on = picked && i === 0;
+        x.fillStyle = on ? 'rgba(122,130,255,.5)' : 'rgba(255,255,255,.07)'; x.beginPath(); x.roundRect(MENU.x + 12, y, MENU.w - 24, 54, 10); x.fill();
+        if (on) { x.strokeStyle = GOLD; x.lineWidth = 3; x.stroke(); }
+        x.fillStyle = '#fff'; x.font = `bold 20px ${BODY}`; x.fillText(n, MENU.x + 24, y + 24); x.fillStyle = '#c9cbe8'; x.font = `15px ${BODY}`; x.fillText(d, MENU.x + 24, y + 44);
+      });
+    }
+    // cursor: vem da direita, clica no botão, depois escolhe a 1ª magia
+    const target = { x: MENU.x + 150, y: optY(0) + 27 };
+    if (t >= 1600 && t < 5800) {
+      let cx, cy;
+      if (t < 3200) { const k = ease((t - 1600) / 1200); cx = lerp(900, btnC.x + 20, k); cy = lerp(300, btnC.y + 6, k); }
+      else { const k = ease((t - 3300) / 1300); cx = lerp(btnC.x + 20, target.x, k); cy = lerp(btnC.y + 6, target.y, k); }
+      cursor(x, cx, cy);
+      if (t >= 2800 && t < 3200) clickRing(x, btnC.x + 20, btnC.y + 6, (t - 2800) / 400);
+      if (t >= 4700 && t < 5100) clickRing(x, target.x, target.y, (t - 4700) / 400);
+    }
+    // golpe: brilho no ponto fraco e o resultado
+    const mark = { x: WX + (7 % 5) * TILE + TILE / 2, y: WY + Math.floor(7 / 5) * TILE + TILE / 2 };
+    if (t >= 6000 && t < 6600) sparkle(x, mark.x, mark.y, 60 * (1 - (t - 6000) / 900), 0.95);
+    if (step === 3) {
+      const k = Math.min(1, (t - 6200) / 500);
+      x.save(); x.textAlign = 'center'; x.font = `${56 + 12 * (1 - k)}px ${TITLE}`; x.lineWidth = 8; x.strokeStyle = 'rgba(40,20,0,.95)';
+      x.strokeText('-170', MENU.x + MENU.w / 2, 250); x.fillStyle = GOLD; x.fillText('-170', MENU.x + MENU.w / 2, 250);
+      if (hit2) { x.font = `bold 24px ${BODY}`; x.fillStyle = '#fff'; x.lineWidth = 5; x.strokeText('Ponto fraco quebrado!', MENU.x + MENU.w / 2, 296); x.fillText('Ponto fraco quebrado!', MENU.x + MENU.w / 2, 296); x.fillText('A parede racha e leva mais dano', MENU.x + MENU.w / 2, 328); }
+      x.restore();
+    }
+    const lines = ['Cada candidato tem a própria parede de blocos', 'Escolha UMA magia do seu grimório', 'O golpe cai no ponto fraco e derruba blocos!'];
+    caption(x, step, lines[step - 1], 40, 112, 30);
+    x.fillStyle = 'rgba(255,255,255,.9)'; x.font = `bold 22px ${BODY}`; x.textAlign = 'left'; x.shadowColor = 'rgba(0,0,0,.9)'; x.shadowBlur = 6;
+    const sub = ['5 rodadas: derrube o máximo que puder', 'Mana e recarga contam. Sem magia boa, é só Respirar', 'Invocação bate sozinha · Maldição racha depois · Restrição trava a parede'][step - 1];
+    x.fillText(sub, 48, 152); x.shadowBlur = 0;
+    if (process.env.QUADROS && [1000, 4000, 5000, 7600].includes(t)) fs.writeFileSync(path.join(process.env.QUADROS, `parede-${t}.png`), c.toBuffer('image/png')); // para conferir o visual
+    frames.push({ data: shrink(c, OUTW, OUTH), delay: t === 0 ? 500 : t >= TOTAL - DT ? 2000 : DT });
+  }
+  return { gif: encodeLoop(frames, OUTW, OUTH), name: 'como-parede.gif' };
+}
+
 (async () => {
   fs.mkdirSync(OUT, { recursive: true });
-  for (const make of [tiroGif, vassouraGif]) {
+  // só a da parede: as outras já estão prontas (volte a listar tiroGif e vassouraGif para refazê-las)
+  for (const make of [paredeGif]) {
     const { gif, name } = await make();
     fs.writeFileSync(path.join(OUT, name), gif);
     console.log(`${name}: ${(gif.length / 1024).toFixed(0)} KB`);
