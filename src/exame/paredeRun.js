@@ -90,10 +90,10 @@ const targetNote = (ev, c, pick, final = false) => {
   if (t === null) return `\n${ic('golpe')} Alvo: o ponto fraco já caiu; sem escolher, o golpe vai no bloco mais perto dele.`;
   return `\n${ic('golpe')} Alvo: **linha ${Math.floor(t / W.COLS) + 1}, coluna ${(t % W.COLS) + 1}**${t === c.wall.mark ? ` (o ponto fraco ${ic('fraco')})` : ''}.${final ? '' : ' **Clique no bloco que quer atacar** (na estrela, para mirar nela).'}`;
 };
-// A mensagem do menu só aparece para a pessoa e fica na tela com o aviso de "dispensar": depois da escolha final ela se apaga sozinha
-const VANISH_MS = 3500;
-const vanish = interaction => { setTimeout(() => interaction.deleteReply().catch(() => {}), VANISH_MS); };
-const FOOT = '\n-# Para mudar, aperte **Escolher magia** de novo (até o tempo acabar). Esta mensagem some sozinha.';
+// O menu só aparece para a pessoa e fica na tela com o aviso de "dispensar": na escolha final ele some na hora (sem mensagem de volta).
+const closeMenu = async interaction => { await interaction.deferUpdate().catch(() => {}); await interaction.deleteReply().catch(() => {}); };
+// Avisos curtos (erros) também somem sozinhos, mas dão um tempinho para ler
+const vanish = interaction => { setTimeout(() => interaction.deleteReply().catch(() => {}), 2500); };
 const pickName = (c, pick) => {
   if (!pick) return '— (ainda não escolheu: se não escolher, você respira)';
   if (pick === 'respirar') return `${ic('mana')} Respirar`;
@@ -110,28 +110,29 @@ async function handleWallButton(interaction) {
   if (!c) return say('Você não está na lista dos candidatos deste exame.');
   if (c.done) return say(`${ic('caido')} Sua parede já caiu! Descanse, você já fez o seu.`);
 
-  if (kind === 'rest') {
-    ev.picks.set(c.id, 'respirar');
-    return say(`${ic('mana')} Você vai **respirar** nesta rodada. Dá para mudar até o tempo acabar.`);
+  if (kind === 'rest') { // o botão é da mensagem pública: só confirma o clique, sem abrir mensagem nenhuma
+    ev.picks.set(c.id, 'respirar'); ev.ready.add(c.id);
+    return interaction.deferUpdate().catch(() => {});
   }
   if (kind === 'pick') { // escolheu no menu
     const value = interaction.values[0];
     if (value !== 'respirar' && !W.optionsFor(c).some(o => o.id === value && W.usable(o))) {
       await interaction.update({ content: 'Essa magia não dá para usar agora.', components: [] }); vanish(interaction); return;
     }
-    ev.picks.set(c.id, value);
-    if (isHit(c, value)) { // golpe: falta escolher o bloco, o menu continua aberto com a grade
+    ev.picks.set(c.id, value); ev.ready.delete(c.id);
+    if (isHit(c, value)) { // golpe: falta escolher o bloco (só então a escolha vale como pronta), o menu continua aberto com a grade
       return interaction.update({ content: `**Rodada ${ev.round}** · Escolhida: **${pickName(c, value)}**\n${ic('mana')} Mana: **${c.mana}**${targetNote(ev, c, value)}`, components: rowsFor(ev, c, value) });
     }
-    await interaction.update({ content: `**Rodada ${ev.round}** · Escolhida: **${pickName(c, value)}**${FOOT}`, components: [] }); vanish(interaction); return;
+    ev.ready.add(c.id); // as outras magias não precisam de alvo: a escolha já está pronta
+    return closeMenu(interaction);
   }
   if (kind === 'blk') { // escolheu o bloco: é a última escolha, a mensagem se apaga
     const i = Number(interaction.customId.split(':')[4]);
     const pick = ev.picks.get(c.id);
     if (!Number.isInteger(i) || i < 0 || i >= W.COLS * W.ROWS || c.wall.blocks[i].hp <= 0) return say('Esse bloco já caiu. Escolha outro.');
     if (!isHit(c, pick)) return interaction.update({ content: 'Escolha primeiro uma magia de golpe.', components: [menuFor(ev, c, pick).row] });
-    ev.targets.set(c.id, i);
-    await interaction.update({ content: `**Rodada ${ev.round}** · Escolhida: **${pickName(c, pick)}**${targetNote(ev, c, pick, true)}${FOOT}`, components: [] }); vanish(interaction); return;
+    ev.targets.set(c.id, i); ev.ready.add(c.id); // agora sim: a magia e o bloco estão escolhidos
+    return closeMenu(interaction);
   }
   const { hidden, count } = menuFor(ev, c, ev.picks.get(c.id));
   const extra = hidden > 0 ? `\n-# ${hidden} magia(s) sua(s) que servem aqui estão em recarga ou sem mana.` : '';
@@ -145,7 +146,7 @@ async function handleWallButton(interaction) {
 async function runWallPhase(channel, candidates, { rng = Math.random, introMs = INTRO_MS, roundMs = ROUND_MS } = {}) {
   const id = crypto.randomBytes(4).toString('hex');
   const layout = W.newLayout(rng);
-  const ev = { id, round: 0, open: false, picks: new Map(), targets: new Map(), players: new Map() };
+  const ev = { id, round: 0, open: false, picks: new Map(), targets: new Map(), ready: new Set(), players: new Map() };
   const before = new Map(candidates.map(c => [c.id, c.score ?? 0]));
   for (const cand of candidates) {
     const c = W.newCandidate({ id: cand.id, name: cand.name });
@@ -185,7 +186,7 @@ async function runWallPhase(channel, candidates, { rng = Math.random, introMs = 
     for (let round = 1; round <= W.ROUNDS; round++) {
       if (await cancelled()) return null;
       if (list().every(c => c.done)) break;
-      ev.round = round; ev.picks = new Map(); ev.targets = new Map();
+      ev.round = round; ev.picks = new Map(); ev.targets = new Map(); ev.ready = new Set();
       const head = `## ${ic('bloco')} Rodada ${round}/${W.ROUNDS}`;
       const msg = await channel.send(payload(box([
         head, manaLine(),
@@ -193,7 +194,7 @@ async function runWallPhase(channel, candidates, { rng = Math.random, introMs = 
       ], { rows: menuRow(id, round), image: true }), await picture(`Rodada ${round}/${W.ROUNDS}`)));
       ev.open = true;
       const end = Date.now() + roundMs;
-      while (Date.now() < end && !ev.cancelled && !list().every(c => c.done || ev.picks.has(c.id))) await sleep(1_000);
+      while (Date.now() < end && !ev.cancelled && !list().every(c => c.done || ev.ready.has(c.id))) await sleep(1_000); // acaba antes se todos já confirmaram (magia + bloco)
       ev.open = false;
       if (ev.cancelled) { await msg.edit(payload(box([head, 'Cancelado.']))).catch(() => {}); if (await cancelled()) return null; }
 
