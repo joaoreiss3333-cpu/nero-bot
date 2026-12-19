@@ -217,16 +217,20 @@ async function paredeGif() {
     }
     // cursor: vem da direita, clica no botão, depois escolhe a 1ª magia
     const target = { x: MENU.x + 150, y: optY(0) + 27 };
-    if (t >= 1600 && t < 5800) {
+    const mark = { x: WX + (7 % 5) * TILE + TILE / 2, y: WY + Math.floor(7 / 5) * TILE + TILE / 2 };
+    // depois da magia, a pessoa clica no bloco que quer atacar (aqui, a estrela): ele ganha uma moldura dourada
+    if (t >= 5700 && t < 6200) { x.strokeStyle = GOLD; x.lineWidth = 6; x.beginPath(); x.roundRect(mark.x - TILE / 2 + 2, mark.y - TILE / 2 + 2, TILE - 4, TILE - 4, 10); x.stroke(); }
+    if (t >= 1600 && t < 6100) {
       let cx, cy;
       if (t < 3200) { const k = ease((t - 1600) / 1200); cx = lerp(900, btnC.x + 20, k); cy = lerp(300, btnC.y + 6, k); }
-      else { const k = ease((t - 3300) / 1300); cx = lerp(btnC.x + 20, target.x, k); cy = lerp(btnC.y + 6, target.y, k); }
+      else if (t < 5100) { const k = ease((t - 3300) / 1300); cx = lerp(btnC.x + 20, target.x, k); cy = lerp(btnC.y + 6, target.y, k); }
+      else { const k = ease((t - 5100) / 600); cx = lerp(target.x, mark.x + 10, k); cy = lerp(target.y, mark.y + 10, k); }
       cursor(x, cx, cy);
       if (t >= 2800 && t < 3200) clickRing(x, btnC.x + 20, btnC.y + 6, (t - 2800) / 400);
       if (t >= 4700 && t < 5100) clickRing(x, target.x, target.y, (t - 4700) / 400);
+      if (t >= 5700 && t < 6100) clickRing(x, mark.x + 10, mark.y + 10, (t - 5700) / 400);
     }
     // golpe: brilho no ponto fraco e o resultado
-    const mark = { x: WX + (7 % 5) * TILE + TILE / 2, y: WY + Math.floor(7 / 5) * TILE + TILE / 2 };
     if (t >= 6000 && t < 6600) sparkle(x, mark.x, mark.y, 60 * (1 - (t - 6000) / 900), 0.95);
     if (step === 3) {
       const k = Math.min(1, (t - 6200) / 500);
@@ -235,12 +239,12 @@ async function paredeGif() {
       if (hit2) { x.font = `bold 24px ${BODY}`; x.fillStyle = '#fff'; x.lineWidth = 5; x.strokeText('Ponto fraco quebrado!', MENU.x + MENU.w / 2, 296); x.fillText('Ponto fraco quebrado!', MENU.x + MENU.w / 2, 296); x.fillText('A parede racha e leva mais dano', MENU.x + MENU.w / 2, 328); }
       x.restore();
     }
-    const lines = ['Cada candidato tem a própria parede de blocos', 'Escolha UMA magia do seu grimório', 'O golpe cai no ponto fraco e derruba blocos!'];
+    const lines = ['Cada candidato tem a própria parede de blocos', 'Escolha UMA magia e o bloco que vai atacar', 'O golpe cai no bloco mirado: mire na estrela!'];
     caption(x, step, lines[step - 1], 40, 112, 30);
     x.fillStyle = 'rgba(255,255,255,.9)'; x.font = `bold 22px ${BODY}`; x.textAlign = 'left'; x.shadowColor = 'rgba(0,0,0,.9)'; x.shadowBlur = 6;
     const sub = ['5 rodadas: derrube o máximo que puder', 'Mana e recarga contam. Sem magia boa, é só Respirar', 'Invocação bate sozinha · Maldição racha depois · Restrição trava a parede'][step - 1];
     x.fillText(sub, 48, 152); x.shadowBlur = 0;
-    if (process.env.QUADROS && [1000, 4000, 5000, 7600].includes(t)) fs.writeFileSync(path.join(process.env.QUADROS, `parede-${t}.png`), c.toBuffer('image/png')); // para conferir o visual
+    if (process.env.QUADROS && [1000, 4000, 5800, 7600].includes(t)) fs.writeFileSync(path.join(process.env.QUADROS, `parede-${t}.png`), c.toBuffer('image/png')); // para conferir o visual
     frames.push({ data: shrink(c, OUTW, OUTH), delay: t === 0 ? 500 : t >= TOTAL - DT ? 2000 : DT });
   }
   return { gif: encodeLoop(frames, OUTW, OUTH), name: 'como-parede.gif' };

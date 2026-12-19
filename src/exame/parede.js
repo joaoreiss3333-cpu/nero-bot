@@ -16,7 +16,7 @@ const ARMOR_FACTOR = 0.5; // bloco com armadura rúnica leva isso do dano
 const CRACK_BONUS = 0.25; // depois do ponto fraco quebrado, a parede leva isso a mais
 const REGEN = 4; // vida que cada bloco ferido recupera por rodada
 const BREATH = 0.2; // fração da mana máxima que "Respirar" devolve
-const AREA_SHARE = 0.4, AREA_RADIUS = 4; // magia de área sem `splash`: o quanto passa para os blocos em volta
+const AREA_SHARE = 0.4, AREA_RADIUS = 2; // área: até quantos blocos de distância (no máximo) e quanto do dano passa para os blocos em volta (magia de área sem `splash`)
 const SUMMON_MULT = 2; // a invocação bate na parede todo turno: dano médio × quantidade × isto
 const BURN_SHARE = 0.3, BURN_TURNS = 2; // Maldição: parte do golpe que continua rachando a parede
 const HOLD_TURNS = 2; // Restrição: rodadas em que a parede não se regenera
@@ -45,9 +45,9 @@ const standing = wall => wall.blocks.map((b, i) => (b.hp > 0 ? i : -1)).filter(i
 const wallHp = wall => wall.blocks.reduce((s, b) => s + Math.max(0, b.hp), 0);
 const isBroken = wall => wallHp(wall) <= 0;
 
-// Tira `amount` da parede: cai no ponto fraco (ou no bloco em pé mais perto dele) e o que sobra passa para o próximo.
+// Tira `amount` da parede: cai no bloco `target` (o ponto fraco, se não escolheram) ou no bloco em pé mais perto dele, e o que sobra passa para o próximo.
 // `spread`: { radius, share } para magia de área (os blocos em volta do último atingido levam parte do dano).
-function hitWall(wall, amount, { ignoreBlock = false, spread = null } = {}) {
+function hitWall(wall, amount, { ignoreBlock = false, spread = null, target = wall.mark } = {}) {
   const before = standing(wall).length, hpBefore = wallHp(wall), markStanding = wall.blocks[wall.mark].hp > 0;
   const hit = [];
   const strike = (value, order) => {
@@ -62,7 +62,7 @@ function hitWall(wall, amount, { ignoreBlock = false, spread = null } = {}) {
     }
   };
   const byDistance = from => standing(wall).sort((a, b) => dist(a, from) - dist(b, from) || a - b);
-  strike(amount, byDistance(wall.mark));
+  strike(amount, byDistance(target)); // cai no bloco escolhido (ou no ponto fraco, se ninguém escolheu) e, se ele já caiu, no mais perto
   if (spread && hit.length) {
     const center = hit[hit.length - 1];
     strike(amount * spread.share, byDistance(center).filter(i => dist(i, center) <= spread.radius && !hit.includes(i)));
@@ -145,12 +145,13 @@ function playRound(c, choice, roundsLeft, opts = {}) {
       let dmg = rollPower(c.player, a, a.damage);
       dmg = Math.round(dmg * (1 + c.boost));
       const boosted = c.boost > 0; c.boost = 0;
-      const spread = a.splash ? { radius: a.splash.radius, share: a.splash.share }
+      const spread = a.splash ? { radius: Math.min(a.splash.radius, AREA_RADIUS), share: a.splash.share }
         : a.area ? { radius: Math.min(a.area.radius, AREA_RADIUS), share: AREA_SHARE } : null;
-      const r = hitWall(wall, dmg, { ignoreBlock: !!a.ignoreBlock, spread });
+      const target = Number.isInteger(opts.target) && opts.target >= 0 && opts.target < SIZE ? opts.target : wall.mark;
+      const r = hitWall(wall, dmg, { ignoreBlock: !!a.ignoreBlock, spread, target });
       if (a.attribute === 'magiaMaldicao') wall.burns.push({ dmg: Math.max(1, Math.round(dmg * BURN_SHARE)), turns: BURN_TURNS });
       if (a.attribute === 'magiaRestricao') wall.hold = HOLD_TURNS + 1;
-      lines.push(`${o.emoji ?? '✨'} **${a.name}**: **${r.removed}** de dano${boosted ? ' (reforçado)' : ''}${r.blocks ? ` · ${r.blocks} bloco${r.blocks > 1 ? 's' : ''} caíram` : ''}${r.markBroken ? ' · 🌟 ponto fraco quebrado!' : ''}${a.attribute === 'magiaMaldicao' ? ' · a rachadura continua' : ''}${a.attribute === 'magiaRestricao' ? ' · a parede travou' : ''}`);
+      lines.push(`${o.emoji ?? '✨'} **${a.name}**: **${r.removed}** de dano${boosted ? ' (reforçado)' : ''}${target !== wall.mark ? ` · mirou na linha ${rowOf(target) + 1}, coluna ${colOf(target) + 1}` : ''}${r.blocks ? ` · ${r.blocks} bloco${r.blocks > 1 ? 's' : ''} caíram` : ''}${r.markBroken ? ' · 🌟 ponto fraco quebrado!' : ''}${a.attribute === 'magiaMaldicao' ? ' · a rachadura continua' : ''}${a.attribute === 'magiaRestricao' ? ' · a parede travou' : ''}`);
     } else if (o.kind === 'summon') {
       const per = (mid(a.summon.damage ?? [2, 4]) * (a.summon.count ?? 1) + attributeBonus(c.player, a) * 0.3) * SUMMON_MULT;
       c.summons.push(Math.max(1, Math.round(per)));
@@ -192,9 +193,11 @@ function pointsFor(c) {
 function wallLine(wall) {
   return wall.blocks.map((b, i) => (b.hp <= 0 ? '⬛' : i === wall.mark ? '🌟' : b.armored ? '🛡️' : b.hp < BLOCK_HP ? '🟧' : '🟫')).join('');
 }
+// Como está o bloco `i`: mark (ponto fraco em pé), armor (armadura em pé), whole, hurt ou gone (caiu)
+const blockState = (wall, i) => { const b = wall.blocks[i]; return b.hp <= 0 ? 'gone' : i === wall.mark ? 'mark' : b.armored ? 'armor' : b.hp < BLOCK_HP ? 'hurt' : 'whole'; };
 const wallPercent = wall => Math.round((1 - wallHp(wall) / (SIZE * BLOCK_HP)) * 100);
 
 module.exports = {
   COLS, ROWS, ROUNDS, BLOCK_HP, POINTS, BREATH,
-  newLayout, newWall, hitWall, wallHp, isBroken, newCandidate, optionsFor, usable, describe, playRound, pointsFor, wallLine, wallPercent,
+  newLayout, newWall, hitWall, wallHp, isBroken, newCandidate, optionsFor, usable, describe, playRound, pointsFor, wallLine, wallPercent, blockState,
 };

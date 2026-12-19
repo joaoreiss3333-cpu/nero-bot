@@ -61,6 +61,33 @@ function menuFor(ev, c, pick) {
     new StringSelectMenuBuilder().setCustomId(`ex3:${ev.id}:${ev.round}:pick`).setPlaceholder('Escolha a magia desta rodada').addOptions(options));
   return { row, hidden, count: opts.length };
 }
+const BLOCK_EMOJI = { mark: '🌟', armor: '🛡️', whole: '🟫', hurt: '🟧', gone: '⬛' };
+const isHit = (c, pick) => !!pick && pick !== 'respirar' && W.optionsFor(c).find(o => o.id === pick)?.kind === 'hit';
+// O alvo de agora: o bloco que a pessoa escolheu ou, se ela não escolheu, o ponto fraco (se ele ainda estiver em pé)
+const targetOf = (ev, c) => ev.targets.get(c.id) ?? (c.wall.blocks[c.wall.mark].hp > 0 ? c.wall.mark : null);
+// As linhas do menu da pessoa: o seletor de magia e, se a magia escolhida é um golpe, a grade 5×3 para escolher o bloco
+function rowsFor(ev, c, pick) {
+  const rows = [menuFor(ev, c, pick).row];
+  if (isHit(c, pick)) {
+    const now = targetOf(ev, c);
+    for (let r = 0; r < W.ROWS; r++) {
+      const row = new ActionRowBuilder();
+      for (let k = 0; k < W.COLS; k++) {
+        const i = r * W.COLS + k, state = W.blockState(c.wall, i);
+        row.addComponents(new ButtonBuilder().setCustomId(`ex3:${ev.id}:${ev.round}:blk:${i}`).setEmoji(BLOCK_EMOJI[state])
+          .setStyle(i === now ? ButtonStyle.Success : ButtonStyle.Secondary).setDisabled(state === 'gone'));
+      }
+      rows.push(row);
+    }
+  }
+  return rows;
+}
+const targetNote = (ev, c, pick) => {
+  if (!isHit(c, pick)) return '';
+  const t = targetOf(ev, c);
+  if (t === null) return '\n🎯 Alvo: o ponto fraco já caiu; sem escolher, o golpe vai no bloco mais perto dele.';
+  return `\n🎯 Alvo: **linha ${Math.floor(t / W.COLS) + 1}, coluna ${(t % W.COLS) + 1}**${t === c.wall.mark ? ' (o ponto fraco 🌟)' : ''}. Clique em outro bloco para mirar nele.`;
+};
 const pickName = (c, pick) => {
   if (!pick) return '— (ainda não escolheu: se não escolher, você respira)';
   if (pick === 'respirar') return '😮‍💨 Respirar';
@@ -85,13 +112,20 @@ async function handleWallButton(interaction) {
     const value = interaction.values[0];
     if (value !== 'respirar' && !W.optionsFor(c).some(o => o.id === value && W.usable(o))) return interaction.update({ content: 'Essa magia não dá para usar agora.', components: [] });
     ev.picks.set(c.id, value);
-    const { row } = menuFor(ev, c, value);
-    return interaction.update({ content: `**Rodada ${ev.round}** · Escolhida: **${pickName(c, value)}**\n🔮 Mana: **${c.mana}**\n-# Dá para mudar até o tempo acabar.`, components: [row] });
+    return interaction.update({ content: `**Rodada ${ev.round}** · Escolhida: **${pickName(c, value)}**\n🔮 Mana: **${c.mana}**${targetNote(ev, c, value)}\n-# Dá para mudar até o tempo acabar.`, components: rowsFor(ev, c, value) });
   }
-  const { row, hidden, count } = menuFor(ev, c, ev.picks.get(c.id));
+  if (kind === 'blk') { // escolheu o bloco
+    const i = Number(interaction.customId.split(':')[4]);
+    const pick = ev.picks.get(c.id);
+    if (!Number.isInteger(i) || i < 0 || i >= W.COLS * W.ROWS || c.wall.blocks[i].hp <= 0) return say('Esse bloco já caiu. Escolha outro.');
+    if (!isHit(c, pick)) return interaction.update({ content: 'Escolha primeiro uma magia de golpe.', components: [menuFor(ev, c, pick).row] });
+    ev.targets.set(c.id, i);
+    return interaction.update({ content: `**Rodada ${ev.round}** · Escolhida: **${pickName(c, pick)}**\n🔮 Mana: **${c.mana}**${targetNote(ev, c, pick)}\n-# Dá para mudar até o tempo acabar.`, components: rowsFor(ev, c, pick) });
+  }
+  const { hidden, count } = menuFor(ev, c, ev.picks.get(c.id));
   const extra = hidden > 0 ? `\n-# ${hidden} magia(s) sua(s) que servem aqui estão em recarga ou sem mana.` : '';
   const none = count === 0 ? '\nVocê não tem magia que sirva na parede agora: só dá para respirar.' : '';
-  return interaction.reply({ content: `**Rodada ${ev.round}** · 🔮 Mana: **${c.mana}**${none}${extra}`, components: [row], flags: MessageFlags.Ephemeral });
+  return interaction.reply({ content: `**Rodada ${ev.round}** · 🔮 Mana: **${c.mana}**${none}${extra}`, components: rowsFor(ev, c, ev.picks.get(c.id)), flags: MessageFlags.Ephemeral });
 }
 
 // ---------- o exame ----------
@@ -100,7 +134,7 @@ async function handleWallButton(interaction) {
 async function runWallPhase(channel, candidates, { rng = Math.random, introMs = INTRO_MS, roundMs = ROUND_MS } = {}) {
   const id = crypto.randomBytes(4).toString('hex');
   const layout = W.newLayout(rng);
-  const ev = { id, round: 0, open: false, picks: new Map(), players: new Map() };
+  const ev = { id, round: 0, open: false, picks: new Map(), targets: new Map(), players: new Map() };
   const before = new Map(candidates.map(c => [c.id, c.score ?? 0]));
   for (const cand of candidates) {
     const c = W.newCandidate({ id: cand.id, name: cand.name });
@@ -125,8 +159,8 @@ async function runWallPhase(channel, candidates, { rng = Math.random, introMs = 
         `Agora é a hora de mostrar o seu grimório! Cada candidato tem a própria parede de **${W.COLS * W.ROWS} blocos** e **${W.ROUNDS} rodadas** para derrubar o máximo dela. Em cada rodada você escolhe **uma magia sua**: aperte **🧱 Escolher magia** e use o menu (só aparecem as magias que servem aqui; esquiva, defesa e reação ficam de fora).`,
         '**O que cada magia faz na parede:**',
         '- 🧱 **Cada bloco tem vida (30).** O dano da magia tira vida do bloco: ele racha e, sem vida, cai. Se sobrar dano, ele passa para o bloco do lado.',
-        '- 💥 **Dano** vem do seu atributo, como numa batalha. Magia de **área** derruba blocos em volta e magia que **fura bloqueio** atravessa a armadura.',
-        '- 🌟 O bloco que brilha é o **ponto fraco**: o golpe cai nele primeiro. Quebrou, a parede **racha** e leva mais dano.',
+        '- 💥 **Dano** vem do seu atributo, como numa batalha. Depois de escolher um golpe, você **escolhe o bloco que vai atacar** (se não escolher, ele vai na estrela). Magia de **área** derruba também os blocos até 2 casas em volta, e magia que **fura bloqueio** atravessa a armadura.',
+        '- 🌟 O bloco que brilha é o **ponto fraco**: quebrou, a parede **racha** e leva mais dano. Vale mirar nele.',
         '- 🛡️ Blocos com **armadura rúnica** levam só metade do dano, a não ser que a magia fure o bloqueio.',
         '- 🐾 **Invocações** batem sozinhas todo turno. 🥀 Magias de **Maldição** continuam rachando depois do golpe. ⛓️ Magias de **Restrição** travam a regeneração da parede.',
         '- ⬆️ Magias de **Reforço** deixam o próximo golpe mais forte. 💧 Magias de **Cura** devolvem mana.',
@@ -140,7 +174,7 @@ async function runWallPhase(channel, candidates, { rng = Math.random, introMs = 
     for (let round = 1; round <= W.ROUNDS; round++) {
       if (await cancelled()) return null;
       if (list().every(c => c.done)) break;
-      ev.round = round; ev.picks = new Map();
+      ev.round = round; ev.picks = new Map(); ev.targets = new Map();
       const head = `## 🧱 Rodada ${round}/${W.ROUNDS}`;
       const msg = await channel.send(payload(box([
         head, manaLine(),
@@ -156,7 +190,7 @@ async function runWallPhase(channel, candidates, { rng = Math.random, introMs = 
       const lines = [];
       for (const c of list()) {
         if (c.done) continue;
-        const out = W.playRound(c, ev.picks.get(c.id), left);
+        const out = W.playRound(c, ev.picks.get(c.id), left, { target: ev.targets.get(c.id) });
         lines.push(`**${c.name}**: ${out.join(' · ')}${c.done ? ' 🎉 **parede destruída!**' : ''}`);
       }
       let body = lines.join('\n') || 'Todas as paredes já caíram.'; // o texto total da mensagem tem limite: a parede de todos aparece no começo da próxima rodada
