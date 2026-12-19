@@ -274,7 +274,7 @@ const abilities = {
   },
   // O portal também devolve a magia inimiga ao lançador (metade do dano; nunca mata)
   fallen_angel_gate_reflexo: {
-    id: 'fallen_angel_gate_reflexo', name: 'Fallen Angel Gate: Reflexo', description: 'Reação contra magia: o portal engole o feitiço inimigo e devolve parte do dano para quem lançou.', actionText: 'Fallen Angel Gate: Reflexo', gif: 'espaco_fallen_angel_gate.gif', grimoire: 'espaco',
+    id: 'fallen_angel_gate_reflexo', name: 'Fallen Angel Gate: Reflexo', description: 'Reação contra magia: o portal engole o feitiço inimigo e devolve parte do dano para quem lançou.', actionText: 'Fallen Angel Gate: Reflexo', gif: 'espaco_fallen_angel_gate_reflexo.gif', grimoire: 'espaco',
     type: 'reaction', kind: 'reflect', attribute: 'magiaDefesa', reflect: 0.5, onlyVsMagic: true, manaCost: 45, emoji: '🌀',
     minLevel: 14, after: 'fallen_angel_gate',
   },
