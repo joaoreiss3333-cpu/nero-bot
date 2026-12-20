@@ -1,14 +1,14 @@
 // Roda a 4ª fase do exame (a Semente) logo depois da parede, no mesmo canal: explica, abre cada rodada com o painel de todo mundo,
-// recebe a magia que resolve o problema da planta (menu só para quem clicou) e conta o crescimento. As regras ficam em semente.js.
+// recebe para onde mandar a mana e quanta (menu só para quem clicou) e conta o crescimento. As regras ficam em semente.js.
 const crypto = require('crypto');
 const path = require('path');
 const {
-  ActionRowBuilder, AttachmentBuilder, ButtonBuilder, ButtonStyle, StringSelectMenuBuilder, MessageFlags, ContainerBuilder, TextDisplayBuilder,
+  ActionRowBuilder, AttachmentBuilder, ButtonBuilder, ButtonStyle, MessageFlags, ContainerBuilder, TextDisplayBuilder,
   SeparatorBuilder, SeparatorSpacingSize, MediaGalleryBuilder, MediaGalleryItemBuilder,
 } = require('discord.js');
 const { EMBED_COLOR } = require('../combat/config');
 const S = require('./semente');
-const { ic } = require('./paredeIcons');
+const { ic, icon } = require('./paredeIcons');
 const { rank } = require('./exameIcons');
 const { renderBoard } = require('./sementeArt');
 
@@ -41,28 +41,35 @@ const payload = (container, file) => ({ components: [container], flags: MessageF
 const editPayload = (container, file) => ({ ...payload(container, file), attachments: [] }); // troca a imagem antiga pela nova
 
 const menuRow = (eventId, round) => [new ActionRowBuilder().addComponents(
-  new ButtonBuilder().setCustomId(`ex4:${eventId}:${round}:menu`).setLabel('Ver o problema').setEmoji(ic('criacao')).setStyle(ButtonStyle.Success),
+  new ButtonBuilder().setCustomId(`ex4:${eventId}:${round}:menu`).setLabel('Cuidar da planta').setEmoji(ic('criacao')).setStyle(ButtonStyle.Success),
 )];
 
-const clip = (s, n) => (s.length > n ? s.slice(0, n - 1) + '…' : s);
-
-// O menu de UM candidato: as magias do grimório que cabem na mana de agora (sem dica de qual serve) e a opção de só canalizar mana
-function menuFor(ev, c, pick) {
-  const opts = S.optionsFor(c).filter(o => o.affordable).slice(0, 24);
-  const options = opts.map(o => ({
-    label: clip(o.name, 100), value: o.id, emoji: o.emoji || undefined, default: pick === o.id,
-    description: clip(`${S.ATTR_NAME[o.attr] ?? 'Sem atributo'} · ${o.cost} mana`, 100),
-  }));
-  options.push({ label: 'Só canalizar mana (sem magia)', value: 'canalizar', emoji: ic('mana'), default: pick === 'canalizar', description: 'de graça, mas rende pouco' });
-  return { row: new ActionRowBuilder().addComponents(new StringSelectMenuBuilder().setCustomId(`ex4:${ev.id}:${ev.round}:pick`).setPlaceholder('Escolha a magia para resolver o problema').addOptions(options)), hidden: S.optionsFor(c).length - opts.length };
+// O menu de UM candidato: para onde mandar a mana (3 botões) e quanta (5 botões, com o custo). Quando os dois estão escolhidos, está pronto.
+function rowsFor(ev, c, pick) {
+  const parts = new ActionRowBuilder().addComponents(...S.PART_IDS.map(k =>
+    new ButtonBuilder().setCustomId(`ex4:${ev.id}:${ev.round}:p:${k}`).setLabel(S.PARTS[k].name).setStyle(pick?.part === k ? ButtonStyle.Success : ButtonStyle.Primary)));
+  const doses = new ActionRowBuilder().addComponents(...Object.entries(S.POWERS).map(([k, w]) =>
+    new ButtonBuilder().setCustomId(`ex4:${ev.id}:${ev.round}:d:${k}`).setLabel(`${w.short[0].toUpperCase()}${w.short.slice(1)} (${w.cost})`).setEmoji(icon('mana'))
+      .setStyle(pick?.power === Number(k) ? ButtonStyle.Success : ButtonStyle.Secondary).setDisabled(w.cost > c.mana)));
+  return [parts, doses];
 }
 const closeMenu = async interaction => { await interaction.deferUpdate().catch(() => {}); await interaction.deleteReply().catch(() => {}); };
 const vanish = interaction => { setTimeout(() => interaction.deleteReply().catch(() => {}), 2500); };
-const menuText = (ev, c, hidden) => `**Rodada ${ev.round}** · ${ic('mana')} Mana: **${c.mana}/${c.player.maxMana}** · Sua planta: **${S.STAGES[S.stageOf(c.growth)].name}**\n${ic('golpe')} **${S.PROBLEMS[c.problem].name}**: ${S.PROBLEMS[c.problem].story}\nEscolha a magia que resolve isso.${hidden > 0 ? `\n-# ${hidden} magia(s) sua(s) custam mais mana do que você tem agora.` : ''}`;
+const menuText = (ev, c, pick) => {
+  const r = c.round;
+  const lines = [
+    `**Rodada ${ev.round}** · ${ic('mana')} Mana: **${c.mana}/${c.player.maxMana}** · Sua planta: **${S.STAGES[S.stageOf(c.growth)].name}**`,
+    `${r.cue}.`,
+    `${r.lightText}, e ${r.soilText}.`,
+    pick?.part ? `Para onde: **${S.PARTS[pick.part].name}**` : 'Para onde mandar a mana? (falta escolher)',
+    pick?.power ? `Quanta: **${S.POWERS[pick.power].name}** (custa ${S.costOf(pick.power)})` : 'Quanta mana? (falta escolher)',
+  ];
+  return lines.join('\n');
+};
 
-// ---------- botões e menus dos candidatos ----------
+// ---------- botões dos candidatos ----------
 async function handleSeedButton(interaction) {
-  const [, eventId, round, kind] = interaction.customId.split(':');
+  const [, eventId, round, kind, value] = interaction.customId.split(':');
   const ev = events.get(eventId);
   const say = async content => { await interaction.reply({ content, flags: MessageFlags.Ephemeral }); vanish(interaction); };
   if (!ev || ev.round !== Number(round) || !ev.open) return say('Essa rodada já passou. Espere a próxima.');
@@ -70,14 +77,16 @@ async function handleSeedButton(interaction) {
   if (!c) return say('Você não está na lista dos candidatos deste exame.');
   if (c.done) return say('Sua planta já cresceu toda! Descanse, você já fez o seu.');
 
-  if (kind === 'pick') { // escolheu no menu: está pronto e a mensagem se apaga
-    const v = interaction.values[0];
-    if (v !== 'canalizar' && !S.optionsFor(c).some(o => o.id === v && o.affordable)) return say('Você não tem mana para essa magia.');
-    ev.picks.set(c.id, v); ev.ready.add(c.id);
-    return closeMenu(interaction);
+  const pick = ev.picks.get(c.id) ?? {};
+  if (kind === 'p' || kind === 'd') {
+    if (kind === 'p') pick.part = value;
+    else { if (S.POWERS[value].cost > c.mana) return say('Você não tem mana para essa dose.'); pick.power = Number(value); }
+    ev.picks.set(c.id, pick);
+    if (pick.part && pick.power) { ev.ready.add(c.id); return closeMenu(interaction); } // as duas escolhas feitas: a mensagem se apaga
+    return interaction.update({ content: menuText(ev, c, pick), components: rowsFor(ev, c, pick) });
   }
-  const { row, hidden } = menuFor(ev, c, ev.picks.get(c.id));
-  return interaction.reply({ content: menuText(ev, c, hidden), components: [row], flags: MessageFlags.Ephemeral });
+  ev.ready.delete(c.id); // abriu o menu
+  return interaction.reply({ content: menuText(ev, c, pick), components: rowsFor(ev, c, pick), flags: MessageFlags.Ephemeral });
 }
 
 // ---------- o exame ----------
@@ -102,10 +111,10 @@ async function runSeedPhase(channel, candidates, { rng = Math.random, introMs = 
     await channel.send(payload(box([
       `# ${ic('criacao')} Exame de Admissão · 4ª fase: a Semente`,
       [
-        `Agora é a hora de dar vida! Cada candidato recebe **uma semente** e **${S.ROUNDS} rodadas** para fazê-la crescer. Cada semente cresce sozinha no seu painel.`,
-        '- ' + ic('golpe') + ' **Cada planta tem o seu problema em cada rodada** (lagartas, fungo, seca, temporal...). Ele aparece numa etiqueta vermelha no painel e é diferente de pessoa para pessoa. Aperte **' + ic('criacao') + ' Ver o problema** para ler a história dele.',
-        '- ' + ic('criacao') + ' **Escolha uma magia do seu grimório para resolver.** O bot não diz qual: leia a história e pense no **tipo** de cada magia (Ataque, Cura, Criação, Reforço, Defesa, Restrição, Maldição). A certa faz a planta crescer o máximo, uma parecida ajuda só um pouco e a errada atrapalha. Acertar **em sequência** dá bônus.',
-        '- ' + ic('mana') + ' Cada magia **gasta a mana** dela, e a mana volta só um pouco a cada rodada: não dá para usar as caras toda hora. Sem magia boa, dá para **só canalizar mana** (de graça), mas rende pouco.',
+        `Agora é a hora de dar vida! Cada candidato recebe **uma semente**, num canteiro só dele, e **${S.ROUNDS} rodadas** para fazê-la crescer só com a sua **mana**.`,
+        '- ' + ic('criacao') + ' Em cada rodada, aperte **Cuidar da planta** e faça **duas escolhas ao mesmo tempo**: **para onde** mandar a mana (**raízes, caule ou folhas**) e **quanta** (5 níveis). A etiqueta do painel mostra o sintoma da parte fraca: mande a mana justo nela.',
+        '- ' + ic('mana') + ' **O bot não diz a quantidade certa nem a parte.** A planta mostra um **sintoma** (descubra qual parte é) e a mana certa depende do **tamanho da planta**, da **luz** e da **terra** do seu canteiro, que você só sente pela descrição. Luz e terra mudam a cada rodada e são diferentes de canteiro para canteiro.',
+        '- Mana de menos cresce pouco, e mana demais **queima a semente**. Cada nível é caro e a mana **não volta**: dá para acertar quase todas as rodadas, mas não todas.',
         `Pontos: o tamanho final da planta (até **${S.POINTS_MAX}**). Os estágios são: ${S.STAGES.map(s => s.name).join(', ')}.`,
         '-# A 1ª rodada começa em cerca de 50 segundos: leia com calma.',
       ].join('\n'),
@@ -116,11 +125,11 @@ async function runSeedPhase(channel, candidates, { rng = Math.random, introMs = 
       if (await cancelled()) return null;
       if (list().every(c => c.done)) break;
       ev.round = round; ev.picks = new Map(); ev.ready = new Set();
-      for (const c of list()) if (!c.done) c.problem = S.pickProblem(c, rng); // cada planta tem o seu problema
+      for (const c of list()) if (!c.done) c.round = S.roll(rng); // cada canteiro tem a sua luz, a sua terra e a sua parte fraca
       const head = `## ${ic('criacao')} Rodada ${round}/${S.ROUNDS}`;
       const msg = await channel.send(payload(box([
-        head, 'Cada planta está com um problema diferente! Aperte o botão para ver o seu.',
-        `-# Escolha a magia em **${Math.round(roundMs / 1000)} segundos**. Quem não escolher deixa o problema pegar a planta.`,
+        head, 'Cada canteiro tem a sua luz, a sua terra e uma parte fraca. Aperte o botão para ver o seu.',
+        `-# Escolha a parte e a mana em **${Math.round(roundMs / 1000)} segundos**. Quem não escolher deixa a planta murchar.`,
       ], { rows: menuRow(id, round), image: true }), await picture(`Rodada ${round}/${S.ROUNDS}`)));
       ev.open = true;
       const end = Date.now() + roundMs;
@@ -132,8 +141,8 @@ async function runSeedPhase(channel, candidates, { rng = Math.random, introMs = 
       for (const c of list()) {
         if (c.done) continue;
         const choice = ev.ready.has(c.id) ? ev.picks.get(c.id) : null;
-        lines.push(`**${c.name}** (${S.PROBLEMS[c.problem].name}): ${S.playRound(c, choice).join(' · ')}`);
-        c.problem = null;
+        lines.push(`**${c.name}**: ${S.playRound(c, choice).join(' · ')}`);
+        c.round = null;
       }
       let body = lines.join('\n') || 'Todas as plantas já cresceram.';
       if (body.length > 3300) body = body.slice(0, 3290) + '…';

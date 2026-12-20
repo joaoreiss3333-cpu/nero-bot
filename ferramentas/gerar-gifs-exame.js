@@ -255,72 +255,70 @@ async function paredeGif() {
 async function sementeGif() {
   const W = 960, H = 520, OUTW = 720, OUTH = Math.round((720 * H) / W), TILE = 270, PX = 50, PY = 172;
   const bg = await paredeArt.loadArena();
-  const stages = await Promise.all([1, 2, 3, 4].map(n => loadImage(path.join(OUT, 'semente', `estagio${n}.png`))));
+  const stages = await Promise.all([1, 2, 3].map(n => loadImage(path.join(OUT, 'semente', `estagio${n}.png`))));
   const BTN = { x: 50, y: 478, w: 250, h: 40 }, btnC = { x: BTN.x + BTN.w / 2, y: BTN.y + BTN.h / 2 };
-  const MENU = { x: 560, y: 175, w: 370, h: 300 }, optY = i => MENU.y + 84 + i * 52;
-  const OPTS = [['Cura das Raízes', 'Cura · 30 mana'], ['Corte Selvagem', 'Ataque · 38 mana'], ['Escudo Rúnico', 'Defesa · 34 mana'], ['Só canalizar mana (sem magia)', 'de graça, mas rende pouco']];
-  const frames = [], DT = 100, TOTAL = 12400;
+  const MENU = { x: 520, y: 175, w: 420, h: 300 };
+  const PARTS = ['Raízes', 'Caule', 'Folhas'], DOSES = ['Mínima (6)', 'Fraca (11)', 'Média (17)', 'Forte (24)', 'Máxima (32)'];
+  const partB = i => ({ x: MENU.x + 18 + i * 130, y: MENU.y + 130, w: 122, h: 40 }), doseB = i => ({ x: MENU.x + 14 + i * 80, y: MENU.y + 196, w: 76, h: 40 });
+  const frames = [], DT = 100, TOTAL = 13200;
   for (let t = 0; t < TOTAL; t += DT) {
     const c = createCanvas(W, H), x = c.getContext('2d');
     if (bg) x.drawImage(bg, 0, 0, bg.width, bg.height, 0, 0, W, H); else { x.fillStyle = '#2a2140'; x.fillRect(0, 0, W, H); }
     x.fillStyle = 'rgba(12,8,24,.72)'; x.fillRect(0, 0, W, H);
     x.fillStyle = '#fff'; x.textAlign = 'left'; x.font = `38px ${TITLE}`; x.fillText('Como jogar: a semente', 40, 58);
-    const step = t < 3200 ? 1 : t < 7600 ? 2 : 3, solved = t >= 8200;
-    const img = stages[solved ? 2 : 0];
+    const step = t < 3200 ? 1 : t < 8200 ? 2 : 3, solved = t >= 8800;
     x.fillStyle = 'rgba(0,0,0,.45)'; x.beginPath(); x.roundRect(PX - 8, PY - 8, TILE + 16, TILE + 16, 12); x.fill();
     x.strokeStyle = '#3b8fe0'; x.lineWidth = 3; x.stroke();
-    x.drawImage(img, PX, PY, TILE, TILE);
-    if (!solved) { // etiqueta do problema da rodada
-      x.font = `bold 20px ${BODY}`; const label = 'Lagartas famintas', w = x.measureText(label).width + 20;
+    x.drawImage(stages[solved ? 1 : 0], PX, PY, TILE, TILE);
+    if (!solved) { // etiqueta do sinal da parte fraca
+      x.font = `bold 20px ${BODY}`; const label = 'Dobrada', w = x.measureText(label).width + 20;
       x.fillStyle = 'rgba(160,40,30,.95)'; x.beginPath(); x.roundRect(PX + 6, PY + 6, w, 30, 9); x.fill(); x.fillStyle = '#fff'; x.fillText(label, PX + 16, PY + 27);
     }
     x.fillStyle = '#fff'; x.font = `bold 20px ${BODY}`; x.textAlign = 'left'; x.fillText('Você', PX, PY + TILE + 32);
-    x.textAlign = 'right'; x.fillStyle = '#3b8fe0'; x.fillText(solved ? 'Broto' : 'Semente', PX + TILE, PY + TILE + 32);
-    // história do problema (passo 1)
+    x.textAlign = 'right'; x.fillStyle = '#3b8fe0'; x.fillText(solved ? 'Germinando' : 'Semente', PX + TILE, PY + TILE + 32);
     if (step === 1) {
-      x.fillStyle = 'rgba(10,8,25,.88)'; x.beginPath(); x.roundRect(400, 210, 520, 150, 14); x.fill(); x.strokeStyle = '#d83a3a'; x.lineWidth = 3; x.stroke();
-      x.textAlign = 'left'; x.fillStyle = '#ffb3a8'; x.font = `bold 26px ${BODY}`; x.fillText('Lagartas famintas', 424, 252);
-      x.fillStyle = '#fff'; x.font = `22px ${BODY}`; x.fillText('Lagartas enormes estão devorando as folhas!', 424, 292);
-      x.fillStyle = '#c9cbe8'; x.font = `18px ${BODY}`; x.fillText('Cada planta tem um problema diferente a cada rodada.', 424, 330);
+      x.fillStyle = 'rgba(10,8,25,.88)'; x.beginPath(); x.roundRect(400, 200, 530, 190, 14); x.fill(); x.strokeStyle = '#d83a3a'; x.lineWidth = 3; x.stroke();
+      x.textAlign = 'left'; x.fillStyle = '#ffb3a8'; x.font = `bold 24px ${BODY}`; x.fillText('A planta se dobra no meio, sem se erguer.', 424, 240);
+      x.fillStyle = '#fff'; x.font = `21px ${BODY}`; x.fillText('O ar está abafado e o chão queima, e', 424, 282); x.fillText('a terra esfarela e racha entre os dedos.', 424, 312);
+      x.fillStyle = '#c9cbe8'; x.font = `18px ${BODY}`; x.fillText('Cada canteiro sente a sua luz e a sua terra.', 424, 352);
     }
-    button(x, BTN.x, BTN.y, BTN.w, BTN.h, 'Ver o problema', { color: '#2f8a4a', pressed: t >= 3500 && t < 3700, font: 21 });
-    const menuOpen = t >= 3700 && t < 7600, picked = t >= 6100;
+    button(x, BTN.x, BTN.y, BTN.w, BTN.h, 'Cuidar da planta', { color: '#2f8a4a', pressed: t >= 3500 && t < 3700, font: 21 });
+    const menuOpen = t >= 3700 && t < 8200, partPicked = t >= 5300, dosePicked = t >= 7000;
     if (menuOpen) {
       x.fillStyle = 'rgba(14,12,32,.96)'; x.beginPath(); x.roundRect(MENU.x, MENU.y, MENU.w, MENU.h, 14); x.fill(); x.strokeStyle = 'rgba(242,201,76,.7)'; x.lineWidth = 2; x.stroke();
-      x.fillStyle = '#fff'; x.textAlign = 'left'; x.font = `bold 20px ${BODY}`; x.fillText('Rodada 1 · Mana: 100/100', MENU.x + 18, MENU.y + 30);
-      x.fillStyle = '#ffb3a8'; x.font = `bold 17px ${BODY}`; x.fillText('Problema: Lagartas famintas', MENU.x + 18, MENU.y + 54);
-      x.fillStyle = '#aab'; x.font = `16px ${BODY}`; x.fillText('Escolha a magia que resolve isso.', MENU.x + 18, MENU.y + 74);
-      OPTS.forEach(([n, d], i) => {
-        const y = optY(i), on = picked && i === 1;
-        x.fillStyle = on ? 'rgba(122,130,255,.5)' : 'rgba(255,255,255,.07)'; x.beginPath(); x.roundRect(MENU.x + 12, y, MENU.w - 24, 46, 10); x.fill();
-        if (on) { x.strokeStyle = GOLD; x.lineWidth = 3; x.stroke(); }
-        x.fillStyle = '#fff'; x.font = `bold 18px ${BODY}`; x.fillText(n, MENU.x + 24, y + 21); x.fillStyle = '#c9cbe8'; x.font = `15px ${BODY}`; x.fillText(d, MENU.x + 24, y + 40);
-      });
+      x.fillStyle = '#fff'; x.textAlign = 'left'; x.font = `bold 19px ${BODY}`; x.fillText('Rodada 1 · Mana: 100/100 · Planta: Semente', MENU.x + 18, MENU.y + 30);
+      x.fillStyle = '#ffb3a8'; x.font = `17px ${BODY}`; x.fillText('A planta se dobra no meio. Ar abafado, terra que esfarela.', MENU.x + 18, MENU.y + 56);
+      x.fillStyle = '#aab'; x.font = `bold 16px ${BODY}`; x.fillText('1. Para onde mandar a mana?', MENU.x + 18, MENU.y + 116); x.fillText('2. Quanta mana?', MENU.x + 18, MENU.y + 184);
+      PARTS.forEach((n, i) => { const b = partB(i); button(x, b.x, b.y, b.w, b.h, n, { color: '#4a52c9', selected: partPicked && i === 1, font: 18 }); });
+      DOSES.forEach((n, i) => { const b = doseB(i); button(x, b.x, b.y, b.w, b.h, n, { color: '#555b6e', selected: dosePicked && i === 3, font: 13 }); });
+      x.fillStyle = '#c9cbe8'; x.font = `15px ${BODY}`; x.fillText('O bot não diz a parte nem a quantidade: pense no sintoma,', MENU.x + 18, MENU.y + 262); x.fillText('no tamanho da planta, na luz e na terra.', MENU.x + 18, MENU.y + 282);
     }
-    const target = { x: MENU.x + 160, y: optY(1) + 24 };
-    if (t >= 2200 && t < 7000) {
+    if (t >= 2200 && t < 7600) {
+      const pt = { x: partB(1).x + 60, y: partB(1).y + 20 }, dt = { x: doseB(3).x + 38, y: doseB(3).y + 20 };
       let cx, cy;
       if (t < 3600) { const k = ease((t - 2200) / 1300); cx = lerp(880, btnC.x + 20, k); cy = lerp(420, btnC.y + 6, k); }
-      else { const k = ease((t - 3900) / 1600); cx = lerp(btnC.x + 20, target.x, k); cy = lerp(btnC.y + 6, target.y, k); }
+      else if (t < 5500) { const k = ease((t - 3900) / 1400); cx = lerp(btnC.x + 20, pt.x, k); cy = lerp(btnC.y + 6, pt.y, k); }
+      else { const k = ease((t - 5600) / 1200); cx = lerp(pt.x, dt.x, k); cy = lerp(pt.y, dt.y, k); }
       cursor(x, cx, cy);
       if (t >= 3400 && t < 3800) clickRing(x, btnC.x + 20, btnC.y + 6, (t - 3400) / 400);
-      if (t >= 5900 && t < 6300) clickRing(x, target.x, target.y, (t - 5900) / 400);
+      if (t >= 5200 && t < 5600) clickRing(x, pt.x, pt.y, (t - 5200) / 400);
+      if (t >= 6900 && t < 7300) clickRing(x, dt.x, dt.y, (t - 6900) / 400);
     }
-    if (t >= 7600 && t < 8700) sparkle(x, PX + TILE / 2, PY + TILE / 2, 110 * (1 - (t - 7600) / 1400), 0.95);
+    if (t >= 8200 && t < 9300) sparkle(x, PX + TILE / 2, PY + TILE / 2, 110 * (1 - (t - 8200) / 1400), 0.95);
     if (step === 3) {
-      const k = Math.min(1, (t - 7800) / 500);
+      const k = Math.min(1, (t - 8400) / 500);
       x.save(); x.textAlign = 'center'; x.lineWidth = 8; x.strokeStyle = 'rgba(0,30,0,.95)';
-      x.font = `${54 + 12 * (1 - k)}px ${TITLE}`; x.strokeText('+18', 640, 230); x.fillStyle = '#7be07b'; x.fillText('+18', 640, 230);
-      x.font = `bold 26px ${BODY}`; x.lineWidth = 5; x.strokeText('Problema resolvido!', 640, 276); x.fillStyle = '#fff'; x.fillText('Problema resolvido!', 640, 276);
-      x.font = `bold 20px ${BODY}`; x.fillStyle = '#e8e8f4'; x.fillText('Acertar em sequência dá bônus', 640, 316);
-      x.fillStyle = '#ffb3a8'; x.fillText('Magia errada não adianta e ainda atrapalha', 640, 346); x.restore();
+      x.font = `${54 + 12 * (1 - k)}px ${TITLE}`; x.strokeText('+17', 700, 235); x.fillStyle = '#7be07b'; x.fillText('+17', 700, 235);
+      x.font = `bold 26px ${BODY}`; x.lineWidth = 5; x.strokeText('Parte certa e dose certa!', 700, 282); x.fillStyle = '#fff'; x.fillText('Dose certa e parte certa!', 700, 282);
+      x.font = `bold 20px ${BODY}`; x.fillStyle = '#e8e8f4'; x.fillText('A quantidade certa muda a cada rodada', 700, 324);
+      x.fillStyle = '#ffb3a8'; x.fillText('Mana demais queima a semente. De menos, cresce pouco', 700, 354); x.restore();
     }
-    const lines = ['Cada planta tem um problema diferente', 'Leia a história e escolha a magia do tipo certo', 'Acertou: a planta cresce e muda de estágio!'];
-    caption(x, step, lines[step - 1], 40, 112, 30);
+    const lines = ['Cada canteiro tem a sua luz, a sua terra e um sintoma', 'Duas escolhas: a parte da planta e a quantidade de mana', 'Acertou: a planta cresce e muda de estágio!'];
+    caption(x, step, lines[step - 1], 40, 112, 28);
     x.fillStyle = 'rgba(255,255,255,.9)'; x.font = `bold 22px ${BODY}`; x.textAlign = 'left'; x.shadowColor = 'rgba(0,0,0,.9)'; x.shadowBlur = 6;
-    const sub = ['6 rodadas: o bot não diz qual magia usar', 'Ataque, Cura, Criação, Reforço, Defesa... cada tipo resolve um problema', 'Cada magia gasta mana, e a mana volta só um pouco por rodada'][step - 1];
+    const sub = ['6 rodadas: só a sua mana, e ela não volta', 'Descubra qual parte o sintoma mostra', 'Planta maior pede mais mana. Luz e terra também pesam'][step - 1];
     x.fillText(sub, 48, 152); x.shadowBlur = 0;
-    if (process.env.QUADROS && [1000, 5000, 6500, 9000].includes(t)) fs.writeFileSync(path.join(process.env.QUADROS, `semente-${t}.png`), c.toBuffer('image/png'));
+    if (process.env.QUADROS && [1000, 5000, 7500, 10000].includes(t)) fs.writeFileSync(path.join(process.env.QUADROS, `semente-${t}.png`), c.toBuffer('image/png'));
     frames.push({ data: shrink(c, OUTW, OUTH), delay: t === 0 ? 500 : t >= TOTAL - DT ? 2000 : DT });
   }
   return { gif: encodeLoop(frames, OUTW, OUTH), name: 'como-semente.gif' };

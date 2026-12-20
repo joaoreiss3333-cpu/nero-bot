@@ -1,45 +1,58 @@
 // Regras da 4ª fase do exame: a Semente. Aqui só tem conta (nada de Discord), para dar para testar com um script.
 //
-// Cada candidato tem a própria semente e ROUNDS rodadas. A cada rodada a SUA planta tem um PROBLEMA diferente (lagartas, fungo,
-// seca, tempestade...), sorteado só para ela. O candidato olha o problema e escolhe UMA magia do próprio grimório para resolvê-lo:
-//   - a magia certa para o problema resolve e a planta cresce o máximo (mais forte o atributo, mais cresce);
-//   - uma magia parecida ajuda só um pouco;
-//   - a errada não adianta nada e ainda atrapalha a planta;
-//   - dá para só canalizar mana (sem magia, de graça), mas rende pouco.
-// O bot NÃO diz qual magia usar: o problema é descrito em história e a pessoa liga com o tipo da magia. Gastar a magia custa a mana
-// dela (a mana volta um pouco a cada rodada), então um grimório variado e mana bem gasta valem mais. Acertar em sequência dá bônus.
-// Para ninguém ficar sem chance, a maioria dos problemas de cada pessoa é sorteada entre os que o grimório DELA sabe resolver.
-// A nota é o tamanho final da planta. Os números são provisórios (balanceamento fica para a revisão geral).
+// Cada candidato tem a própria semente (num canteiro só dele) e ROUNDS rodadas. Como na vassoura, em cada rodada ele faz DUAS escolhas:
+//   1) PARA ONDE mandar a mana: raízes, caule ou folhas. A planta mostra um SINTOMA ("se dobra no meio", "copa pálida"...), nunca o nome da
+//      parte: a pessoa liga o sintoma à parte (e a mana tem que ir justo nela);
+//   2) QUANTA mana despejar (5 níveis, mais caros que na vassoura). O bot NÃO diz o nível certo nem os números: ele depende do TAMANHO da
+//      planta (maior pede mais), da LUZ do canteiro (abafado pede mais, frio e fechado pede menos) e da TERRA (seca pede mais, encharcada
+//      menos). Luz e terra só aparecem como sensações em frase, sorteadas para cada canteiro, a cada rodada.
+// Não tem magia: só a mana do candidato (a mana máxima dele, sem bônus de atributo) e ela NÃO volta, então não dá para despejar muito em
+// toda rodada. A nota é o tamanho final da planta. Os números são provisórios (balanceamento fica para a revisão geral).
 const B = require('../combat/battle');
-const { attributeBonus, powerOf } = require('../combat/clovers');
 
 const ROUNDS = 6;
 const GROWTH_MAX = 100; // crescimento total (a árvore florida)
 const POINTS_MAX = 80; // pontos da fase quando a planta chega ao máximo
-const GAIN = { main: 18, partial: 9, channel: 5 }; // crescimento de uma rodada: magia certa, parecida ou só canalizar
-const WRONG_LOSS = 5; // a magia errada (ou a rodada sem escolha, se o problema pegar a planta) tira isto
-const IDLE_LOSS = 4;
-const STREAK_BONUS = 0.1, STREAK_MAX = 3; // cada acerto seguido soma isto (no máximo 3 vezes)
-const POWER_CAP = 0.5; // o atributo e o trevo da magia somam, no máximo, isto ao crescimento
-const REGEN = 0.2; // fração da mana máxima que volta a cada rodada
-const SOLVABLE_CHANCE = 0.6; // chance de o problema ser um que o grimório da pessoa resolve (se resolver algum)
+const GAIN = 14; // crescimento de uma rodada com a dose certa e a parte certa
+const PERFECT_BONUS = 3; // as duas escolhas certas
+const WRONG_PART = 0.35; // quanto rende a dose na parte errada
+const FIT = { 0: 1, 1: 0.5, 2: 0.15 }; // quanto rende, pela distância entre a dose usada e a ideal (mais longe, nada)
+const BURN = 4; // mana demais (2 níveis ou mais acima): a semente queima e perde isto
+const IDLE_LOSS = 4; // rodada sem mana despejada: a planta murcha um pouco
 
-const ATTR_NAME = {
-  magiaAtaque: 'Ataque', magiaRestricao: 'Restrição', magiaMaldicao: 'Maldição', magiaCriacao: 'Criação',
-  magiaReforco: 'Reforço', magiaCura: 'Cura', magiaDefesa: 'Defesa',
+// Os 5 níveis de mana: mais caros que na vassoura, para dar para acertar quase tudo mas não tudo com a mana que se tem
+const POWERS = {
+  1: { name: 'mana mínima', short: 'mínima', cost: 6 },
+  2: { name: 'mana fraca', short: 'fraca', cost: 11 },
+  3: { name: 'mana média', short: 'média', cost: 17 },
+  4: { name: 'mana forte', short: 'forte', cost: 24 },
+  5: { name: 'mana máxima', short: 'máxima', cost: 32 },
 };
+const costOf = power => POWERS[power].cost;
+function affordable(power, mana) { // o maior nível (até `power`) que ainda cabe na mana que sobrou (0 = nada)
+  for (let p = power; p >= 1; p--) if (costOf(p) <= mana) return p;
+  return 0;
+}
 
-// `main`: atributos que resolvem; `partial`: ajudam só um pouco
-const PROBLEMS = {
-  praga: { name: 'Lagartas famintas', story: 'Lagartas enormes estão devorando as folhas!', main: ['magiaAtaque'], partial: ['magiaMaldicao'] },
-  fungo: { name: 'Fungo na raiz', story: 'Um mofo escuro apodrece a raiz e se espalha devagar...', main: ['magiaMaldicao'], partial: ['magiaAtaque'] },
-  mato: { name: 'Mato invasor', story: 'Trepadeiras daninhas se enroscam na planta e a sufocam!', main: ['magiaRestricao'], partial: ['magiaAtaque'] },
-  seca: { name: 'Seca', story: 'A terra rachou de seca e as folhas murcham a olhos vistos.', main: ['magiaCura'], partial: ['magiaCriacao'] },
-  esteril: { name: 'Terra estéril', story: 'Não há vida nenhuma nesta terra: nada brota sozinho.', main: ['magiaCriacao'], partial: ['magiaCura'] },
-  fraca: { name: 'Caule frágil', story: 'O caule está fino e mole, sem força para se erguer.', main: ['magiaReforco'], partial: ['magiaDefesa'] },
-  temporal: { name: 'Temporal', story: 'Um vento furioso vem aí e vai arrancar a planta do chão!', main: ['magiaDefesa'], partial: ['magiaReforco'] },
+// O sinal de cada parte fraca é um SINTOMA (nunca o nome da parte), e a luz e a terra são sentidas, não medidas: a pessoa liga os pontos
+const PARTS = {
+  raiz: { name: 'Raízes', to: 'as raízes', cues: [['A planta tomba inteira, como se não estivesse presa à terra', 'Tombando'], ['A terra em volta da planta desmorona a cada sopro', 'Desmoronando']] },
+  caule: { name: 'Caule', to: 'o caule', cues: [['A planta se dobra no meio, sem conseguir se erguer', 'Dobrada'], ['A planta balança toda mole, como se não tivesse corpo para se sustentar', 'Mole']] },
+  folhas: { name: 'Folhas', to: 'as folhas', cues: [['A copa está pálida, sem nenhum brilho', 'Pálida'], ['Não há mais verde: as folhinhas estão secas e caídas', 'Sem verde']] },
 };
-const PROBLEM_IDS = Object.keys(PROBLEMS);
+const PART_IDS = Object.keys(PARTS);
+// por nível: -1 pede menos mana, 0 normal, 1 pede mais
+const LIGHTS = {
+  '-1': ['O ar está frio e o céu, fechado', 'A luz mal chega ao canteiro'],
+  0: ['O dia está morno e claro', 'A luz está comum, nem forte nem fraca'],
+  1: ['O ar está abafado e o chão queima', 'A luz bate de cheio no canteiro'],
+};
+const SOILS = {
+  '-1': ['a terra gruda e escorre água entre os dedos', 'ao pisar, a terra solta água'],
+  0: ['a terra cede de leve ao toque', 'a terra está do jeito certo, nem molhada nem dura'],
+  1: ['a terra esfarela e racha entre os dedos', 'a terra está dura como pedra'],
+};
+const pickOf = (list, rng) => list[Math.floor(rng() * list.length)];
 
 // Os estágios da planta, pelo crescimento mínimo de cada um
 const STAGES = [
@@ -51,59 +64,52 @@ const STAGES = [
   { from: 95, name: 'Árvore florida' },
 ];
 const stageOf = growth => STAGES.reduce((s, st, i) => (growth >= st.from ? i : s), 0); // 0 a 5
+const STAGE_BASE = [2, 2, 3, 3, 4, 4]; // a mana que a planta pede só pelo tamanho
 
-const isMagic = a => !!(a.magic || a.grimoire);
-// As magias que o candidato pode usar (qualquer uma, menos reação e as que gastam vida) e que cabem na mana de agora
-function optionsFor(c) {
-  return B.ownedIds(c.player).map(id => B.abilityOf(c.player, id)).filter(a => a && isMagic(a) && a.type !== 'reaction' && !a.hpCost)
-    .map(a => ({ id: a.id, name: a.name, emoji: a.emoji, ability: a, cost: B.abilityCost(c.player, a), attr: a.attribute, affordable: c.mana >= B.abilityCost(c.player, a) }));
+const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+const pick3 = rng => Math.floor(rng() * 3) - 1; // -1, 0 ou 1
+
+// A rodada do canteiro: a parte fraca, a luz e a terra. O nível ideal de mana sai da conta (e fica escondido do jogador).
+function roll(rng = Math.random) {
+  const part = PART_IDS[Math.floor(rng() * PART_IDS.length)];
+  const [cue, tag] = PARTS[part].cues[Math.floor(rng() * PARTS[part].cues.length)];
+  const light = pick3(rng), soil = pick3(rng);
+  return { part, cue, tag, light, soil, lightText: pickOf(LIGHTS[light], rng), soilText: pickOf(SOILS[soil], rng) };
 }
-
-// Como a magia (do atributo `attr`) se sai contra o problema: 'main', 'partial' ou 'wrong'
-const fitOf = (problem, attr) => (PROBLEMS[problem].main.includes(attr) ? 'main' : PROBLEMS[problem].partial.includes(attr) ? 'partial' : 'wrong');
-
-// O problema da próxima rodada da planta de `c` (nunca o mesmo duas vezes seguidas)
-function pickProblem(c, rng = Math.random) {
-  const mine = new Set(B.ownedIds(c.player).map(id => B.abilityOf(c.player, id)).filter(a => a && isMagic(a) && a.type !== 'reaction' && !a.hpCost).map(a => a.attribute));
-  const solvable = PROBLEM_IDS.filter(p => PROBLEMS[p].main.some(a => mine.has(a)));
-  const pool = (solvable.length && rng() < SOLVABLE_CHANCE ? solvable : PROBLEM_IDS).filter(p => p !== c.problem);
-  return pool[Math.floor(rng() * pool.length)];
-}
+const idealOf = (c, r) => clamp(STAGE_BASE[stageOf(c.growth)] + r.light + r.soil, 1, 5);
 
 function newCandidate(user) {
   const player = B.newPlayer({ id: user.id, name: user.name, avatarUrl: user.avatarUrl }, 0);
-  return { id: user.id, name: user.name, player, mana: player.maxMana, growth: 0, streak: 0, problem: null, done: false };
+  return { id: user.id, name: user.name, player, mana: player.maxMana, growth: 0, round: null, done: false };
 }
 
-// Uma rodada de UM candidato. `choice`: id de uma magia, 'canalizar' ou nada. Devolve as linhas do que aconteceu.
-function playRound(c, choice) {
-  const lines = [], before = c.growth;
-  const o = choice && choice !== 'canalizar' ? optionsFor(c).find(x => x.id === choice) : null;
-  let gain = 0;
-  if (o && o.affordable) {
-    c.mana -= o.cost;
-    const fit = fitOf(c.problem, o.attr);
-    const label = `${o.emoji ?? ''} **${o.name}** (${ATTR_NAME[o.attr] ?? 'sem atributo'})`.trim();
-    if (fit === 'wrong') { gain = -WRONG_LOSS; c.streak = 0; lines.push(`${label}: não adiantou nada contra **${PROBLEMS[c.problem].name.toLowerCase()}** e ainda atrapalhou`); }
-    else {
-      const power = Math.min(POWER_CAP, Math.max(0, attributeBonus(c.player, o.ability) / 100 + (powerOf(c.player, o.ability, 'damage') - 1)));
-      const streak = fit === 'main' ? 1 + STREAK_BONUS * Math.min(c.streak, STREAK_MAX) : 1;
-      gain = Math.round(GAIN[fit] * (1 + power) * streak);
-      c.streak = fit === 'main' ? c.streak + 1 : 0;
-      lines.push(`${label}: ${fit === 'main' ? `resolveu **${PROBLEMS[c.problem].name.toLowerCase()}**!${c.streak > 1 ? ` (acertos seguidos: ${c.streak})` : ''}` : 'ajudou só um pouco'}`);
-    }
-  } else if (choice === 'canalizar') {
-    gain = GAIN.channel; c.streak = 0;
-    lines.push('só canalizou mana na planta (sem magia, o problema continua e rende pouco)');
+// Uma rodada de UM candidato (`c.round` = o que `roll` sorteou). `pick` = { part, power } (pode faltar). Devolve as linhas do que aconteceu.
+function playRound(c, pick) {
+  const r = c.round, lines = [], before = c.growth;
+  const asked = pick?.power ?? 0;
+  const power = asked ? affordable(asked, c.mana) : 0;
+  const ideal = idealOf(c, r);
+  let gain;
+  if (!power) {
+    gain = -IDLE_LOSS;
+    lines.push(asked ? 'ficou sem mana e a planta murchou' : 'não despejou mana e a planta murchou');
   } else {
-    gain = -IDLE_LOSS; c.streak = 0;
-    lines.push(choice ? 'não deu mana para a magia escolhida e o problema pegou a planta' : 'não fez nada e o problema pegou a planta');
+    c.mana -= costOf(power);
+    if (power < asked) lines.push(`só deu mana para ${POWERS[power].short}`);
+    const diff = power - ideal, miss = Math.abs(diff);
+    const partOk = pick?.part === r.part;
+    if (diff >= 2) { gain = -BURN; lines.push('mana demais: a semente queimou!'); }
+    else {
+      gain = Math.round(GAIN * (FIT[miss] ?? 0) * (partOk ? 1 : WRONG_PART));
+      if (partOk && miss === 0) gain += PERFECT_BONUS;
+      lines.push(partOk ? `mandou a mana para ${PARTS[r.part].to}: certo` : `errou a parte (a fraca eram ${PARTS[r.part].to})`);
+      lines.push(miss === 0 ? 'dose certa!' : diff < 0 ? `mana de menos (a ideal era ${POWERS[ideal].short})` : `mana demais (a ideal era ${POWERS[ideal].short})`);
+    }
   }
-  c.growth = Math.max(0, Math.min(GROWTH_MAX, c.growth + gain));
+  c.growth = clamp(c.growth + gain, 0, GROWTH_MAX);
   const diff = c.growth - before;
   lines.push(diff >= 0 ? `+**${diff}** de crescimento` : `**${diff}** de crescimento`);
   if (stageOf(c.growth) > stageOf(before)) lines.push(`virou **${STAGES[stageOf(c.growth)].name}**!`);
-  c.mana = Math.min(c.player.maxMana, c.mana + Math.round(c.player.maxMana * REGEN));
   if (c.growth >= GROWTH_MAX) c.done = true;
   return lines;
 }
@@ -111,6 +117,6 @@ function playRound(c, choice) {
 const pointsFor = c => Math.round((c.growth / GROWTH_MAX) * POINTS_MAX);
 
 module.exports = {
-  ROUNDS, GROWTH_MAX, POINTS_MAX, GAIN, PROBLEMS, ATTR_NAME, STAGES,
-  stageOf, optionsFor, pickProblem, fitOf, newCandidate, playRound, pointsFor,
+  ROUNDS, GROWTH_MAX, POINTS_MAX, POWERS, PARTS, PART_IDS, LIGHTS, SOILS, STAGES,
+  stageOf, roll, idealOf, costOf, affordable, newCandidate, playRound, pointsFor,
 };
