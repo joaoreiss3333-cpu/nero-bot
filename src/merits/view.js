@@ -2,7 +2,7 @@
 // releem os dados a cada clique: não guardam nada em memória, então não expiram nem quebram quando o bot reinicia.
 const {
   ContainerBuilder, TextDisplayBuilder, SeparatorBuilder, SeparatorSpacingSize, SectionBuilder, ThumbnailBuilder,
-  ActionRowBuilder, ButtonBuilder, ButtonStyle, MessageFlags, AttachmentBuilder,
+  ActionRowBuilder, ButtonBuilder, ButtonStyle, MessageFlags,
 } = require('discord.js');
 const fs = require('fs');
 const path = require('path');
@@ -11,10 +11,12 @@ const store = require('./store');
 const { roster } = require('./members');
 
 // Emblema de cada esquadrão: assets/esquadroes/<id>.png (ex.: touros_negros.png). Sem a imagem, usa o ícone do cargo, se houver.
+// O Discord busca a imagem pelo endereço público dela no GitHub (anexar o arquivo na mensagem não mostrava o emblema).
+const EMBLEM_URL = 'https://raw.githubusercontent.com/joaoreiss3333-cpu/nero-bot/main/assets/esquadroes';
 const EMBLEM_DIR = path.join(__dirname, '..', '..', 'assets', 'esquadroes');
 function emblem(squadId) {
   const file = path.join(EMBLEM_DIR, `${squadId}.png`);
-  return fs.existsSync(file) ? new AttachmentBuilder(file, { name: 'emblema.png' }) : null;
+  return fs.existsSync(file) ? `${EMBLEM_URL}/${squadId}.png` : null;
 }
 
 const MEMBERS_PER_PAGE = 5;
@@ -159,8 +161,7 @@ async function squadPage(guild, squadId, page) {
   }
 
   const c = container();
-  const art = emblem(squadId);
-  const icon = art ? 'attachment://emblema.png' : role?.iconURL?.({ size: 128 });
+  const icon = emblem(squadId) ?? role?.iconURL?.({ size: 128 });
   if (icon) {
     c.addSectionComponents(new SectionBuilder().addTextDisplayComponents(text(ident.join('\n'))).setThumbnailAccessory(new ThumbnailBuilder().setURL(icon)));
   } else c.addTextDisplayComponents(text(ident.join('\n')));
@@ -196,7 +197,7 @@ async function squadPage(guild, squadId, page) {
     btn(`mr:hist:${squadId}:0`, 'Histórico', ButtonStyle.Secondary, '📜'),
     btn('mr:squads', 'Voltar', ButtonStyle.Secondary, '⬅️'),
   ));
-  return { ...message(c), files: art ? [art] : [] };
+  return message(c);
 }
 
 function entryTitle(e) {
@@ -272,8 +273,8 @@ async function render(guild, customId) {
 async function handleMeritButton(interaction) {
   if (!interaction.guild) return interaction.reply({ content: 'O painel de estrelas só funciona dentro do servidor.', flags: MessageFlags.Ephemeral });
   await interaction.deferUpdate(); // a lista de integrantes pode demorar mais de 3s
-  // attachments: [] tira o emblema da tela anterior; a tela nova manda o dela em `files`
-  return interaction.editReply({ files: [], ...await render(interaction.guild, interaction.customId), attachments: [] });
+  // attachments: [] tira imagens anexadas por versões antigas desta tela
+  return interaction.editReply({ ...await render(interaction.guild, interaction.customId), attachments: [] });
 }
 
 module.exports = { home, render, history, seasonsPage, entryBlock, handleMeritButton };
