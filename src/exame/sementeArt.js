@@ -21,7 +21,7 @@ function plain(x, left, top, s, stage) {
   if (stage > 0) { x.fillStyle = '#4fbf4f'; x.beginPath(); x.arc(left + s / 2, top + s * 0.82 - h, s * (0.04 + stage * 0.025), 0, 7); x.fill(); }
 }
 
-// `players`: [{ name, growth }], `label`: título no canto. Devolve um AttachmentBuilder (semente.png)
+// `players`: [{ name, growth, problem }] (problem = id do problema da rodada, ou nada), `label`: título no canto. Devolve um AttachmentBuilder (semente.png)
 async function renderBoard(players, label) {
   const n = players.length, cols = n <= 1 ? 1 : n <= 4 ? 2 : n <= 9 ? 3 : n <= 16 ? 4 : 5;
   const rows = Math.ceil(n / cols), WIDTH = 1200, PAD = 24, TOP = 80;
@@ -41,6 +41,11 @@ async function renderBoard(players, label) {
     x.fillStyle = 'rgba(0,0,0,.45)'; x.beginPath(); x.roundRect(left - 6, top - 6, tile + 12, tile + 12, 10); x.fill();
     x.strokeStyle = color; x.lineWidth = 3; x.beginPath(); x.roundRect(left - 6, top - 6, tile + 12, tile + 12, 10); x.stroke();
     if (imgs[stage]) x.drawImage(imgs[stage], left, top, tile, tile); else plain(x, left, top, tile, stage);
+    if (p.problem && !p.done) { // a etiqueta do problema da rodada, em cima da planta
+      const t = S.PROBLEMS[p.problem].name; x.font = `${Math.max(14, Math.min(20, tile * 0.09))}px ${BODY}`;
+      const w = x.measureText(t).width + 16; x.fillStyle = 'rgba(160,40,30,.92)'; x.beginPath(); x.roundRect(left + 4, top + 4, w, 26, 8); x.fill();
+      x.fillStyle = '#fff'; x.textAlign = 'left'; x.fillText(t, left + 12, top + 22);
+    }
     const name = p.name.length > 14 ? p.name.slice(0, 13) + '…' : p.name, pct = Math.round(p.growth / S.GROWTH_MAX * 100);
     x.textAlign = 'left'; x.fillStyle = '#fff'; x.font = `${Math.max(16, Math.min(22, tile * 0.1))}px ${BODY}`;
     x.fillText(name, left, top + tile + 28);

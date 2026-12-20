@@ -1,11 +1,14 @@
 // Regras da 4ª fase do exame: a Semente. Aqui só tem conta (nada de Discord), para dar para testar com um script.
 //
-// Cada candidato tem a própria semente e ROUNDS rodadas para fazê-la crescer com magia. Em cada rodada ele faz DUAS escolhas:
-//   1) qual magia do grimório usar (ou só canalizar mana, sem magia);
-//   2) quanta mana despejar (pouca, média ou muita).
-// A terra de cada rodada pede uma dose (a mesma para todos, e o bot avisa): acertou a dose, cresce o máximo; dose errada cresce
-// pouco e mana demais ainda queima a semente. Magias de vida (Criação, Cura, Reforço) rendem mais que magias de ataque, e o atributo
-// da magia aumenta o crescimento. A mana da dose sai da mana máxima do candidato e volta um pouco a cada rodada.
+// Cada candidato tem a própria semente e ROUNDS rodadas. A cada rodada a SUA planta tem um PROBLEMA diferente (lagartas, fungo,
+// seca, tempestade...), sorteado só para ela. O candidato olha o problema e escolhe UMA magia do próprio grimório para resolvê-lo:
+//   - a magia certa para o problema resolve e a planta cresce o máximo (mais forte o atributo, mais cresce);
+//   - uma magia parecida ajuda só um pouco;
+//   - a errada não adianta nada e ainda atrapalha a planta;
+//   - dá para só canalizar mana (sem magia, de graça), mas rende pouco.
+// O bot NÃO diz qual magia usar: o problema é descrito em história e a pessoa liga com o tipo da magia. Gastar a magia custa a mana
+// dela (a mana volta um pouco a cada rodada), então um grimório variado e mana bem gasta valem mais. Acertar em sequência dá bônus.
+// Para ninguém ficar sem chance, a maioria dos problemas de cada pessoa é sorteada entre os que o grimório DELA sabe resolver.
 // A nota é o tamanho final da planta. Os números são provisórios (balanceamento fica para a revisão geral).
 const B = require('../combat/battle');
 const { attributeBonus, powerOf } = require('../combat/clovers');
@@ -13,18 +16,30 @@ const { attributeBonus, powerOf } = require('../combat/clovers');
 const ROUNDS = 6;
 const GROWTH_MAX = 100; // crescimento total (a árvore florida)
 const POINTS_MAX = 80; // pontos da fase quando a planta chega ao máximo
-const BASE_GROWTH = 12; // crescimento de uma rodada com a dose certa e magia neutra
-const DOSES = {
-  1: { name: 'pouca', cost: 0.12 }, // fração da mana máxima gasta
-  2: { name: 'média', cost: 0.25 },
-  3: { name: 'muita', cost: 0.4 },
-};
-const FIT = { 0: 1, 1: 0.45, 2: 0.1 }; // quanto rende, pela distância entre a dose usada e a pedida
-const BURN = 4; // se a dose passou da pedida em 2 níveis, a semente queima e perde isto
-const REGEN = 0.2; // fração da mana máxima que volta a cada rodada
-const AFFINITY = { magiaCriacao: 1.35, magiaCura: 1.2, magiaReforco: 1.1 }; // as outras magias valem 0.6; sem magia, 0.5
-const OTHER_AFFINITY = 0.6, NO_MAGIC_AFFINITY = 0.5;
+const GAIN = { main: 18, partial: 9, channel: 5 }; // crescimento de uma rodada: magia certa, parecida ou só canalizar
+const WRONG_LOSS = 5; // a magia errada (ou a rodada sem escolha, se o problema pegar a planta) tira isto
+const IDLE_LOSS = 4;
+const STREAK_BONUS = 0.1, STREAK_MAX = 3; // cada acerto seguido soma isto (no máximo 3 vezes)
 const POWER_CAP = 0.5; // o atributo e o trevo da magia somam, no máximo, isto ao crescimento
+const REGEN = 0.2; // fração da mana máxima que volta a cada rodada
+const SOLVABLE_CHANCE = 0.6; // chance de o problema ser um que o grimório da pessoa resolve (se resolver algum)
+
+const ATTR_NAME = {
+  magiaAtaque: 'Ataque', magiaRestricao: 'Restrição', magiaMaldicao: 'Maldição', magiaCriacao: 'Criação',
+  magiaReforco: 'Reforço', magiaCura: 'Cura', magiaDefesa: 'Defesa',
+};
+
+// `main`: atributos que resolvem; `partial`: ajudam só um pouco
+const PROBLEMS = {
+  praga: { name: 'Lagartas famintas', story: 'Lagartas enormes estão devorando as folhas!', main: ['magiaAtaque'], partial: ['magiaMaldicao'] },
+  fungo: { name: 'Fungo na raiz', story: 'Um mofo escuro apodrece a raiz e se espalha devagar...', main: ['magiaMaldicao'], partial: ['magiaAtaque'] },
+  mato: { name: 'Mato invasor', story: 'Trepadeiras daninhas se enroscam na planta e a sufocam!', main: ['magiaRestricao'], partial: ['magiaAtaque'] },
+  seca: { name: 'Seca', story: 'A terra rachou de seca e as folhas murcham a olhos vistos.', main: ['magiaCura'], partial: ['magiaCriacao'] },
+  esteril: { name: 'Terra estéril', story: 'Não há vida nenhuma nesta terra: nada brota sozinho.', main: ['magiaCriacao'], partial: ['magiaCura'] },
+  fraca: { name: 'Caule frágil', story: 'O caule está fino e mole, sem força para se erguer.', main: ['magiaReforco'], partial: ['magiaDefesa'] },
+  temporal: { name: 'Temporal', story: 'Um vento furioso vem aí e vai arrancar a planta do chão!', main: ['magiaDefesa'], partial: ['magiaReforco'] },
+};
+const PROBLEM_IDS = Object.keys(PROBLEMS);
 
 // Os estágios da planta, pelo crescimento mínimo de cada um
 const STAGES = [
@@ -37,51 +52,57 @@ const STAGES = [
 ];
 const stageOf = growth => STAGES.reduce((s, st, i) => (growth >= st.from ? i : s), 0); // 0 a 5
 
-const THIRST = { 1: 'a terra está úmida e pede **pouca** mana', 2: 'a terra está firme e pede mana **média**', 3: 'a terra está seca e pede **muita** mana' };
-const roll = rng => ({ dose: 1 + Math.floor(rng() * 3) }); // a dose pedida na rodada (igual para todos)
-
 const isMagic = a => !!(a.magic || a.grimoire);
-// As magias que o candidato pode usar para fazer a semente crescer (qualquer magia dele, menos reação e as que gastam vida)
+// As magias que o candidato pode usar (qualquer uma, menos reação e as que gastam vida) e que cabem na mana de agora
 function optionsFor(c) {
   return B.ownedIds(c.player).map(id => B.abilityOf(c.player, id)).filter(a => a && isMagic(a) && a.type !== 'reaction' && !a.hpCost)
-    .map(a => ({ id: a.id, name: a.name, emoji: a.emoji, ability: a, affinity: affinityOf(a) }));
+    .map(a => ({ id: a.id, name: a.name, emoji: a.emoji, ability: a, cost: B.abilityCost(c.player, a), attr: a.attribute, affordable: c.mana >= B.abilityCost(c.player, a) }));
 }
-const affinityOf = a => AFFINITY[a.attribute] ?? OTHER_AFFINITY;
+
+// Como a magia (do atributo `attr`) se sai contra o problema: 'main', 'partial' ou 'wrong'
+const fitOf = (problem, attr) => (PROBLEMS[problem].main.includes(attr) ? 'main' : PROBLEMS[problem].partial.includes(attr) ? 'partial' : 'wrong');
+
+// O problema da próxima rodada da planta de `c` (nunca o mesmo duas vezes seguidas)
+function pickProblem(c, rng = Math.random) {
+  const mine = new Set(B.ownedIds(c.player).map(id => B.abilityOf(c.player, id)).filter(a => a && isMagic(a) && a.type !== 'reaction' && !a.hpCost).map(a => a.attribute));
+  const solvable = PROBLEM_IDS.filter(p => PROBLEMS[p].main.some(a => mine.has(a)));
+  const pool = (solvable.length && rng() < SOLVABLE_CHANCE ? solvable : PROBLEM_IDS).filter(p => p !== c.problem);
+  return pool[Math.floor(rng() * pool.length)];
+}
 
 function newCandidate(user) {
   const player = B.newPlayer({ id: user.id, name: user.name, avatarUrl: user.avatarUrl }, 0);
-  return { id: user.id, name: user.name, player, mana: player.maxMana, growth: 0, done: false };
+  return { id: user.id, name: user.name, player, mana: player.maxMana, growth: 0, streak: 0, problem: null, done: false };
 }
 
-const doseCost = (c, dose) => Math.max(1, Math.round(c.player.maxMana * DOSES[dose].cost));
-// A maior dose (até `dose`) que ainda cabe na mana que sobrou (0 = nada)
-function affordable(c, dose) {
-  for (let d = dose; d >= 1; d--) if (doseCost(c, d) <= c.mana) return d;
-  return 0;
-}
-
-// Uma rodada de UM candidato. `pick` = { magic: id | 'canalizar', dose: 1 a 3 } (pode faltar). Devolve as linhas do que aconteceu.
-function playRound(c, round, pick) {
-  const lines = [];
-  const asked = pick?.dose ?? 0;
-  const dose = asked ? affordable(c, asked) : 0;
-  const o = pick?.magic && pick.magic !== 'canalizar' ? optionsFor(c).find(x => x.id === pick.magic) : null;
-  if (!pick?.magic || !asked) lines.push('não escolheu direito e a semente ficou sem mana');
-  else if (!dose) lines.push('ficou sem mana para despejar');
-  else {
-    c.mana -= doseCost(c, dose);
-    if (dose < asked) lines.push(`só deu mana para dose ${DOSES[dose].name}`);
-    const miss = Math.abs(dose - round.dose);
-    const affinity = o ? o.affinity : NO_MAGIC_AFFINITY;
-    const power = o ? Math.min(POWER_CAP, Math.max(0, attributeBonus(c.player, o.ability) / 100 + (powerOf(c.player, o.ability, 'damage') - 1))) : 0;
-    let gain = Math.round(BASE_GROWTH * FIT[miss] * affinity * (1 + power));
-    if (dose - round.dose >= 2) { gain = -BURN; lines.push('mana demais: a semente queimou!'); }
-    const before = c.growth;
-    c.growth = Math.max(0, Math.min(GROWTH_MAX, c.growth + gain));
-    const label = o ? `${o.emoji ?? ''} **${o.name}**`.trim() : '**Só mana**';
-    lines.push(`${label} (${DOSES[dose].name}): ${gain >= 0 ? `+**${c.growth - before}** de crescimento` : `**${c.growth - before}**`}${miss === 0 ? ' · dose certa!' : miss === 1 ? ' · dose quase certa' : ''}`);
-    if (stageOf(c.growth) > stageOf(before)) lines.push(`virou **${STAGES[stageOf(c.growth)].name}**!`);
+// Uma rodada de UM candidato. `choice`: id de uma magia, 'canalizar' ou nada. Devolve as linhas do que aconteceu.
+function playRound(c, choice) {
+  const lines = [], before = c.growth;
+  const o = choice && choice !== 'canalizar' ? optionsFor(c).find(x => x.id === choice) : null;
+  let gain = 0;
+  if (o && o.affordable) {
+    c.mana -= o.cost;
+    const fit = fitOf(c.problem, o.attr);
+    const label = `${o.emoji ?? ''} **${o.name}** (${ATTR_NAME[o.attr] ?? 'sem atributo'})`.trim();
+    if (fit === 'wrong') { gain = -WRONG_LOSS; c.streak = 0; lines.push(`${label}: não adiantou nada contra **${PROBLEMS[c.problem].name.toLowerCase()}** e ainda atrapalhou`); }
+    else {
+      const power = Math.min(POWER_CAP, Math.max(0, attributeBonus(c.player, o.ability) / 100 + (powerOf(c.player, o.ability, 'damage') - 1)));
+      const streak = fit === 'main' ? 1 + STREAK_BONUS * Math.min(c.streak, STREAK_MAX) : 1;
+      gain = Math.round(GAIN[fit] * (1 + power) * streak);
+      c.streak = fit === 'main' ? c.streak + 1 : 0;
+      lines.push(`${label}: ${fit === 'main' ? `resolveu **${PROBLEMS[c.problem].name.toLowerCase()}**!${c.streak > 1 ? ` (acertos seguidos: ${c.streak})` : ''}` : 'ajudou só um pouco'}`);
+    }
+  } else if (choice === 'canalizar') {
+    gain = GAIN.channel; c.streak = 0;
+    lines.push('só canalizou mana na planta (sem magia, o problema continua e rende pouco)');
+  } else {
+    gain = -IDLE_LOSS; c.streak = 0;
+    lines.push(choice ? 'não deu mana para a magia escolhida e o problema pegou a planta' : 'não fez nada e o problema pegou a planta');
   }
+  c.growth = Math.max(0, Math.min(GROWTH_MAX, c.growth + gain));
+  const diff = c.growth - before;
+  lines.push(diff >= 0 ? `+**${diff}** de crescimento` : `**${diff}** de crescimento`);
+  if (stageOf(c.growth) > stageOf(before)) lines.push(`virou **${STAGES[stageOf(c.growth)].name}**!`);
   c.mana = Math.min(c.player.maxMana, c.mana + Math.round(c.player.maxMana * REGEN));
   if (c.growth >= GROWTH_MAX) c.done = true;
   return lines;
@@ -90,6 +111,6 @@ function playRound(c, round, pick) {
 const pointsFor = c => Math.round((c.growth / GROWTH_MAX) * POINTS_MAX);
 
 module.exports = {
-  ROUNDS, GROWTH_MAX, POINTS_MAX, DOSES, STAGES, THIRST,
-  roll, stageOf, optionsFor, newCandidate, doseCost, affordable, playRound, pointsFor,
+  ROUNDS, GROWTH_MAX, POINTS_MAX, GAIN, PROBLEMS, ATTR_NAME, STAGES,
+  stageOf, optionsFor, pickProblem, fitOf, newCandidate, playRound, pointsFor,
 };
