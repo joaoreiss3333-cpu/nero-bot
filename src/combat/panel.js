@@ -24,6 +24,7 @@ async function finishIfWon(battle, text) {
   if (battle.dungeon) ending = require('../dungeon/run').onBattleEnd(battle, team); // a expedição segue sozinha
   battle.message = await battle.message.channel.send(await panelPayload(battle, `${text}\n\n${ending}`));
   await battle.dungeon?.after?.(); // só depois do painel final aparece a próxima sala
+  battle.exam?.resolve(team); // x1 do Exame de Admissão: avisa quem venceu para o exame seguir para o próximo duelo
   return true;
 }
 
