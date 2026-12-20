@@ -22,7 +22,7 @@ const FROM = {
   parede_restricao: perfil('magiaRestricao'),
   parede_reforco: perfil('magiaReforco'),
   parede_cura: perfil('magiaCura'),
-  parede_mana: perfil('mana'),
+  parede_mana: path.join(ROOT, 'assets', 'exame', 'mana.png'),
 };
 
 async function fit(file) {

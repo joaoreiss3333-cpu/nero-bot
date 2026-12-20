@@ -8,12 +8,12 @@ const {
 } = require('discord.js');
 const { EMBED_COLOR } = require('../combat/config');
 const T = require('./tiro');
+const { rank } = require('./exameIcons');
 const { renderFrame } = require('./tiroArt');
 
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const events = new Map(); // id do evento -> evento (um por canal)
 const byChannel = new Map(); // id do canal -> id do evento
-const MEDALS = ['🥇', '🥈', '🥉'];
 const INTRO_MS = 45_000; // tempo para ler a explicação antes do 1º alvo
 
 const running = channelId => byChannel.has(channelId);
@@ -122,7 +122,7 @@ async function runTargetPhase(channel, candidates, { rng = Math.random, introMs 
     }
 
     const final = list().sort((a, b) => total(b) - total(a) || b.tiro - a.tiro);
-    const rows = final.map((p, i) => `${MEDALS[i] ?? `**${i + 1}º**`} **${p.name}** · ${total(p)} pts (vassoura ${p.before} + mira ${p.tiro})${p.bullseyes ? ` · 🎯${p.bullseyes}` : ''}`);
+    const rows = final.map((p, i) => `${rank(i)} **${p.name}** · ${total(p)} pts (vassoura ${p.before} + mira ${p.tiro})${p.bullseyes ? ` · 🎯${p.bullseyes}` : ''}`);
     await channel.send(payload(box(['# 🏁 Fim da 2ª fase: o Tiro ao Alvo', `${rows.join('\n')}\n-# 🎯 = tiros na mosca. As notas ficam guardadas para as próximas fases.`])));
     return final.map(p => ({ id: p.id, name: p.name, score: total(p), tiro: p.tiro }));
   } finally {

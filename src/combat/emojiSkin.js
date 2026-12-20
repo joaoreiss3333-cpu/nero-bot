@@ -57,8 +57,10 @@ function skinComponent(c, budget) {
   if (c.emoji) out.emoji = skinEmojiField(c.emoji);
   // Botão com o emoji escrito no começo do rótulo: o rótulo não desenha emoji personalizado, o campo `emoji` sim
   if (c.type === 2 && !c.emoji && c.label) {
-    const [first] = c.label.match(EMOJI) ?? [];
-    const e = first && c.label.startsWith(first) && custom.get(keyOf(first));
+    // Só troca se for o único emoji do rótulo: com vários, só o primeiro viraria desenho e a fila ficaria misturada
+    const found = c.label.match(EMOJI) ?? [];
+    const [first] = found;
+    const e = found.length === 1 && c.label.startsWith(first) && custom.get(keyOf(first));
     if (e) {
       out.emoji = { id: e.id, name: e.name };
       out.label = c.label.slice(first.length).trim() || undefined;

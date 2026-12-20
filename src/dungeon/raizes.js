@@ -344,14 +344,14 @@ const TRIALS = {
     ]);
     const need = Math.ceil(group.length * bridge.each);
     const votes = await api.ask(run, {
-      body: `## 🌿 ${bridge.name}\nA ponte precisa de **${need} 💧 de vida** para crescer. Cada um escolhe **em segredo** quanto dá.\nCada 💧 custa **${Math.round(bridge.cost * 100)}%** da sua vida. Se faltar, a ponte quebra e todos se machucam. Quem der menos fica com as mãos livres para pegar o que está preso nas raízes.${api.status(run)}`,
-      options: [0, 1, 2, 3].map(n => ({ id: String(n), label: n ? '💧'.repeat(n) : 'Nada' })),
+      body: `## 🌿 ${bridge.name}\nA ponte precisa de **${need} ❤️ de vida** para crescer. Cada um escolhe **em segredo** quanto dá.\nCada ❤️ custa **${Math.round(bridge.cost * 100)}%** da sua vida. Se faltar, a ponte quebra e todos se machucam. Quem der menos fica com as mãos livres para pegar o que está preso nas raízes.${api.status(run)}`,
+      options: [0, 1, 2, 3].map(n => ({ id: String(n), label: n ? '❤️'.repeat(n) : 'Nada' })),
       image, secret: true,
     });
     if (run.over) return;
     const gave = group.map(m => ({ m, n: Number(votes.get(m.id) ?? 0) }));
     const total = gave.reduce((s, g) => s + g.n, 0);
-    const lines = gave.map(({ m, n }) => `**${m.name}** deu ${n ? '💧'.repeat(n) : 'nada'}`);
+    const lines = gave.map(({ m, n }) => `**${m.name}** deu ${n ? '❤️'.repeat(n) : 'nada'}`);
     for (const { m, n } of gave) if (n) api.hurt(run, bridge.cost * n, [m]);
     if (total < need) {
       return void (await run.channel.send(api.card(`## ❌ A ponte quebrou (${total}/${need})\n${lines.join('\n')}\nTodos caíram entre os galhos.\n${api.hurt(run, 0.2)}`, { image })));

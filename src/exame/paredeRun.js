@@ -9,12 +9,12 @@ const {
 const { EMBED_COLOR } = require('../combat/config');
 const W = require('./parede');
 const { ic, icon } = require('./paredeIcons');
+const { rank } = require('./exameIcons');
 const { renderBoard } = require('./paredeArt');
 
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const events = new Map(); // id do evento -> evento (um por canal)
 const byChannel = new Map(); // id do canal -> id do evento
-const MEDALS = ['🥇', '🥈', '🥉'];
 const HOWTO_GIF = path.join(__dirname, '..', '..', 'assets', 'exame', 'como-parede.gif');
 const INTRO_MS = 50_000; // tempo para ler a explicação antes da 1ª rodada
 const ROUND_MS = 45_000; // tempo para escolher a magia (acaba antes se todos escolherem)
@@ -212,7 +212,7 @@ async function runWallPhase(channel, candidates, { rng = Math.random, introMs = 
     }
 
     const final = list().sort((a, b) => total(b) - total(a) || W.pointsFor(b) - W.pointsFor(a));
-    const rows = final.map((c, i) => `${MEDALS[i] ?? `**${i + 1}º**`} **${c.name}** · ${total(c)} pts (antes ${before.get(c.id)} + parede ${W.pointsFor(c)})${c.done ? ` · ${ic('caido')} derrubou tudo` : ` · ${W.wallPercent(c.wall)}%`}`);
+    const rows = final.map((c, i) => `${rank(i)} **${c.name}** · ${total(c)} pts (antes ${before.get(c.id)} + parede ${W.pointsFor(c)})${c.done ? ` · ${ic('caido')} derrubou tudo` : ` · ${W.wallPercent(c.wall)}%`}`);
     await channel.send(payload(box([`# ${ic('bloco')} Fim da 3ª fase: a Parede Rúnica`, `${rows.join('\n')}\n-# As notas ficam guardadas para as próximas fases.`])));
     return final.map(c => ({ id: c.id, name: c.name, score: total(c), parede: W.pointsFor(c) }));
   } finally {

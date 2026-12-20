@@ -10,16 +10,16 @@ const { createCanvas, loadImage } = require('@napi-rs/canvas');
 const { TITLE, BODY } = require('../combat/art');
 const { EMBED_COLOR } = require('../combat/config');
 const { getCombatStats } = require('../combat/characters');
-const { MAGIC_ATTRIBUTES } = require('../combat/progression');
 const { loadAvatar } = require('../combat/image');
 const V = require('./vassoura');
+const { ic, rank } = require('./exameIcons');
+const pi = require('./paredeIcons'); // o ícone de mana
 
 const HOWTO_GIF = path.join(__dirname, '..', '..', 'assets', 'exame', 'como-vassoura.gif');
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const events = new Map(); // id do evento -> evento (um por canal)
 const byChannel = new Map(); // id do canal -> id do evento
 const COLORS = ['#3b8fe0', '#e0453b', '#3fb950', '#e3b341', '#a371f7', '#f778ba', '#39c5cf', '#ff9248'];
-const MEDALS = ['🥇', '🥈', '🥉'];
 
 const running = channelId => byChannel.has(channelId);
 function cancel(channelId) {
@@ -131,7 +131,7 @@ async function renderSky(players, label, opts = {}) {
     x.fillStyle = '#fff'; x.font = `${n > 12 ? 13 : 17}px ${BODY}`;
     const max = n > 12 ? 8 : 13;
     x.fillText(p.name.length > max ? p.name.slice(0, max - 1) + '…' : p.name, cx, GROUND + 34);
-    if (p.mana !== undefined) { x.fillStyle = '#9fd0ff'; x.font = `${n > 12 ? 12 : 15}px ${BODY}`; x.fillText(`🔮 ${p.mana}`, cx, GROUND + 58); }
+    if (p.mana !== undefined) { x.fillStyle = '#9fd0ff'; x.font = `${n > 12 ? 12 : 15}px ${BODY}`; x.fillText(`${p.mana} mana`, cx, GROUND + 58); }
   });
   x.fillStyle = '#fff'; x.textAlign = 'left'; x.font = `40px ${TITLE}`; x.shadowColor = 'rgba(0,0,0,.7)'; x.shadowBlur = 8; x.fillText(label, 24, 54); x.shadowBlur = 0;
   return new AttachmentBuilder(c.toBuffer('image/png'), { name: 'ceu.png' });
@@ -155,23 +155,27 @@ const buttons = (eventId, round) => [
   new ActionRowBuilder().addComponents(...Object.entries(V.LEANS).map(([k, l]) =>
     new ButtonBuilder().setCustomId(`ex:${eventId}:${round}:l:${k}`).setLabel(`Inclinar: ${l.name}`).setEmoji(l.emoji).setStyle(ButtonStyle.Primary))),
   new ActionRowBuilder().addComponents(...Object.entries(V.POWERS).map(([k, p]) =>
-    new ButtonBuilder().setCustomId(`ex:${eventId}:${round}:m:${k}`).setLabel(p.short[0].toUpperCase() + p.short.slice(1)).setEmoji('🔮').setStyle(ButtonStyle.Secondary))),
+    new ButtonBuilder().setCustomId(`ex:${eventId}:${round}:m:${k}`).setLabel(p.short[0].toUpperCase() + p.short.slice(1)).setEmoji(pi.icon('mana')).setStyle(ButtonStyle.Secondary))),
 ];
 
 // ---------- botões dos candidatos ----------
 async function handleExamButton(interaction) {
   const [, eventId, round, kind, value] = interaction.customId.split(':');
   const ev = events.get(eventId);
-  const say = content => interaction.reply({ content, flags: MessageFlags.Ephemeral });
+  // a resposta só aparece para a pessoa e some sozinha (senão ela precisa clicar em "dispensar")
+  const say = async content => { await interaction.reply({ content, flags: MessageFlags.Ephemeral }); setTimeout(() => interaction.deleteReply().catch(() => {}), 4000); };
   if (!ev || ev.round !== Number(round) || !ev.open) return say('⏱️ Essa rajada já passou. Espere a próxima.');
   const p = ev.players.get(interaction.user.id);
   if (!p) return say('Você não está na lista dos candidatos deste exame.');
   const pick = ev.picks.get(p.id) ?? {};
+  // cada escolha trava na hora: escolheu a inclinação (ou a mana), não dá mais para mexer nela nesta rajada
+  if (kind === 'l' && pick.lean) return say('🔒 Você já escolheu a **inclinação** desta rajada e não dá mais para trocar.');
+  if (kind !== 'l' && pick.power) return say('🔒 Você já escolheu a **mana** desta rajada e não dá mais para trocar.');
   if (kind === 'l') pick.lean = value; else pick.power = Number(value);
   ev.picks.set(p.id, pick);
   const lean = pick.lean ? `${V.LEANS[pick.lean].emoji} ${V.LEANS[pick.lean].name}` : '— (falta escolher)';
-  const power = pick.power ? `🔮 ${V.POWERS[pick.power].name} (custa ${V.costOf(pick.power, p.magic)})` : '— (falta escolher)';
-  return say(`**Rodada ${ev.round}** · Inclinação: ${lean} · Mana: ${power}\n🔮 Você tem **${p.mana}** de mana.\n-# Dá para mudar até o tempo acabar.`);
+  const power = pick.power ? `${pi.ic('mana')} ${V.POWERS[pick.power].name} (custa ${V.costOf(pick.power)})` : '— (falta escolher)';
+  return say(`**Rodada ${ev.round}** · Inclinação: ${lean} · Mana: ${power}\n${pi.ic('mana')} Você tem **${p.mana}** de mana.\n${pick.lean && pick.power ? '🔒 **Tudo travado.** Não dá mais para trocar nada nesta rajada.' : '-# 🔒 Essa escolha já travou. Falta escolher a outra coisa.'}`);
 }
 
 // ---------- o exame ----------
@@ -183,7 +187,7 @@ async function runBroomPhase(channel, candidates, { rng = Math.random } = {}) {
     const stats = getCombatStats(c.id);
     ev.players.set(c.id, {
       id: c.id, name: c.name, avatar: c.avatarUrl ? await loadAvatar(c.avatarUrl) : null, mana: stats.maxMana,
-      magic: Object.keys(MAGIC_ATTRIBUTES).reduce((sum, k) => sum + (stats.attrs[k] ?? 0), 0), altitude: V.START_ALTITUDE, score: 0, falls: 0, perfect: 0,
+      altitude: V.START_ALTITUDE, score: 0, falls: 0, perfect: 0,
     });
   }
   events.set(id, ev); byChannel.set(channel.id, id);
@@ -191,15 +195,15 @@ async function runBroomPhase(channel, candidates, { rng = Math.random } = {}) {
   const sorted = () => list().sort((a, b) => b.score - a.score || b.altitude - a.altitude);
   try {
     await channel.send(payload(box([
-      '# 🧹 Exame de Admissão · 1ª fase: a Vassoura',
+      `# ${ic('vassoura')} Exame de Admissão · 1ª fase: a Vassoura`,
       [
         `Candidatos: ${list().map(p => p.name).join(', ')}`,
         '',
-        `Serão **${V.ROUNDS} rajadas**. Em cada uma, escolha **duas coisas** nos botões, em até **${V.ROUND_MS / 1000}s**:`,
-        '🧭 **Inclinação:** incline a vassoura **contra** o vento. Fique atento: às vezes o vento **vira no meio da rajada**, e vale o lado final.',
-        '🔮 **Mana:** quanto mais forte o vento, mais mana a vassoura pede, mas o **ar** também pesa (ou alivia), e o bot avisa quando isso acontece.',
-        'Mana a menos faz a vassoura afundar, a mais faz ela tremer. A mana do exame é o seu poder mágico, e ela **não dá para gastar toda rodada**: quanto mais **poder mágico** você tem (todos os atributos mágicos somados), mais ela rende.',
-        'Quem chega a 0 de altitude cai (é amparado, mas perde pontos). A nota é a soma dos pontos das rodadas.',
+        `Serão **${V.ROUNDS} rajadas**. Em cada uma, escolha **duas coisas** nos botões, em até **${V.ROUND_MS / 1000}s**. **Cada escolha trava na hora: depois de clicar, não dá mais para trocar.**`,
+        ic('inclinacao') + ' **Inclinação:** incline a vassoura **contra** o vento. Fique atento: às vezes o vento **vira no meio da rajada**, e vale o lado final.',
+        pi.ic('mana') + ' **Mana:** quanto mais forte o vento, mais mana a vassoura pede, mas o **ar** também pesa (ou alivia), e o bot avisa quando isso acontece.',
+        'Mana a menos faz a vassoura afundar, a mais faz ela tremer. A mana do exame é a sua **mana máxima**, e ela **não dá para gastar toda rodada**: é preciso economizar.',
+        'Todo mundo **começa no chão**: acertando, a vassoura decola e sobe. Quem já está no ar e chega a 0 de altitude cai de volta ao chão (é amparado, mas perde pontos). A nota é a soma dos pontos das rodadas.',
         '-# A primeira rajada vem em cerca de 50 segundos. Leia com calma.',
       ].join('\n'),
     ], { image: 'como-vassoura.gif' }), new AttachmentBuilder(HOWTO_GIF, { name: 'como-vassoura.gif' })));
@@ -232,7 +236,7 @@ async function runBroomPhase(channel, candidates, { rng = Math.random } = {}) {
         if (res.fell) p.falls++;
         if (res.perfect) p.perfect++;
         const mark = res.perfect ? '✨' : res.leanOk ? '👍' : '💨';
-        lines.push(`${mark} **${p.name}** ${res.points >= 0 ? '+' : ''}${res.points} · 🔮${p.mana}${res.notes.length ? ` · ${res.notes.join(', ')}` : ''}`);
+        lines.push(`${mark} **${p.name}** ${res.points >= 0 ? '+' : ''}${res.points} · ${pi.ic('mana')}${p.mana}${res.notes.length ? ` · ${res.notes.join(', ')}` : ''}`);
       }
       let body = `Para uma vassoura comum, a mana certa era **${V.POWERS[V.baseIdeal(r)].short}** e a inclinação, **${V.LEANS[V.IDEAL_LEAN[r.wind]].name}**.\n${lines.join('\n')}`;
       if (body.length > 3000) body = body.slice(0, 2990) + '…';
@@ -242,7 +246,7 @@ async function runBroomPhase(channel, candidates, { rng = Math.random } = {}) {
 
     for (const p of list()) p.score += V.finishBonus(p.altitude);
     const final = sorted();
-    const rows = final.map((p, i) => `${MEDALS[i] ?? `**${i + 1}º**`} **${p.name}** · ${p.score} pts${p.perfect ? ` · ✨${p.perfect} perfeita(s)` : ''}${p.falls ? ` · 🪂${p.falls} queda(s)` : ''}`);
+    const rows = final.map((p, i) => `${rank(i)} **${p.name}** · ${p.score} pts${p.perfect ? ` · ✨${p.perfect} perfeita(s)` : ''}${p.falls ? ` · 🪂${p.falls} queda(s)` : ''}`);
     await channel.send(payload(
       box(['# 🏁 Fim da 1ª fase: a Vassoura', `${rows.join('\n')}\n-# Bônus de até 20 pontos por terminar no alto. As notas ficam guardadas para as próximas fases.`]),
       await renderSky(final, 'Resultado final'),

@@ -3,14 +3,13 @@
 //   1) inclinar a vassoura (esquerda, firme ou direita) CONTRA o vento. Às vezes o vento VIRA no meio da rajada: vale a direção final;
 //   2) quanta mana despejar (5 níveis). O ideal depende da força do vento, do AR da rodada (às vezes pesado ou leve; o bot avisa).
 //      Todas as vassouras são iguais: o que diferencia os candidatos é só a mana que cada um tem.
-// A mana vem do poder mágico do candidato (a mana máxima do nível dele, nova a cada exame, e rende mais com o poder mágico total:
-// a soma de todos os atributos mágicos dele) e
+// A mana é a mana máxima do candidato (nova a cada exame), sem nenhum bônus de atributo, e
 // NÃO dá para gastar muita em toda rodada: é preciso economizar. Cada rodada rende pontos e mexe na altitude; a soma é a nota.
 // Nenhum número aqui é definitivo.
 const ROUNDS = 8;
 const ROUND_MS = 20_000;
-const START_ALTITUDE = 60;
-const FALL_ALTITUDE = 35; // depois de cair, o examinador segura e põe o candidato aqui
+const START_ALTITUDE = 0; // todo mundo começa no chão: acertando, a vassoura decola
+const FALL_ALTITUDE = 0; // depois de cair, o examinador amortece a queda e o candidato volta para o chão
 const FALL_PENALTY = 15;
 const TURN_CHANCE = 0.3; // chance de o vento virar no meio da rajada
 const CUE_CHANCE = 1; // o bot sempre avisa quando o ar está pesado ou leve
@@ -43,21 +42,21 @@ function roll(rng) {
 // A mana ideal da rodada (a força do vento, mais ou menos o ar)
 const baseIdeal = round => clamp(round.strength + round.air, 1, 5);
 
-// Quanto a mana custa para quem tem esse tanto de poder mágico (soma dos atributos mágicos; cresce a cada ponto)
-const costOf = (power, magic = 0) => Math.max(1, Math.round(POWERS[power].cost / (1 + magic / 600)));
+// Quanto custa cada nível de mana (igual para todos)
+const costOf = power => POWERS[power].cost;
 
 // O maior nível de mana que ainda cabe no que sobrou (0 = nada)
-function affordable(power, mana, magic) {
-  for (let p = power; p >= 1; p--) if (costOf(p, magic) <= mana) return p;
+function affordable(power, mana) {
+  for (let p = power; p >= 1; p--) if (costOf(p) <= mana) return p;
   return 0;
 }
 
-// Pontos e altitude de UMA rodada. `pick` = { lean, power } (pode faltar), `state` = { mana, altitude, magic }
+// Pontos e altitude de UMA rodada. `pick` = { lean, power } (pode faltar), `state` = { mana, altitude }
 function scoreRound(round, pick, state) {
   const lean = pick?.lean ?? null;
   const asked = pick?.power ?? 0;
-  const power = asked ? affordable(asked, state.mana, state.magic) : 0;
-  const spent = power ? costOf(power, state.magic) : 0;
+  const power = asked ? affordable(asked, state.mana) : 0;
+  const spent = power ? costOf(power) : 0;
   const leanOk = lean === IDEAL_LEAN[round.wind];
   const diff = power - baseIdeal(round); // negativo = pouca mana (afunda), positivo = demais (a vassoura treme)
   const miss = Math.abs(diff);
@@ -79,7 +78,11 @@ function scoreRound(round, pick, state) {
 
   let total = Math.min(100, state.altitude + altitude);
   let fell = false;
-  if (total <= 0) { fell = true; total = FALL_ALTITUDE; points -= FALL_PENALTY; notes.push('caiu e foi amparado'); }
+  if (total <= 0) {
+    total = 0;
+    if (state.altitude > 0) { fell = true; total = FALL_ALTITUDE; points -= FALL_PENALTY; notes.push('caiu e foi amparado, de volta ao chão'); } // estava no ar e caiu
+    else notes.push('continuou no chão'); // ainda no chão: não tem de onde cair, então não perde pontos
+  } else if (state.altitude <= 0) notes.push('decolou!');
   return { points, spent, power, leanOk, perfect, altitude: total, fell, notes };
 }
 
