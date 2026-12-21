@@ -82,9 +82,10 @@ const LIST = [
   L('anao', 'Anão', 'epico', [Cu, Cr], ['algodao'], 'Charmy',
     { healPower: 0.15, hpRegen: 0.015 }, ['Banquete: curas 15% mais fortes e 1,5% da vida recuperada a cada turno']),
   L('bruxa', 'Bruxa', 'epico', [M, Cu], ['fios', 'sangue'], 'Vanessa, a Rainha das Bruxas, Dominante e Catherine',
-    { shortenEffects: 1, supportCut: 0.15 }, ['Efeitos negativos em você duram 1 turno a menos; magias de Cura e Maldição custam 15% menos mana']),
-  L('faust', 'Faust', 'epico', [Re, Rs], ['escuridao', 'luz'], 'Nacht e Morgen',
-    { lowHp: 0.2 }, ['Com menos da metade da vida, magias causam 20% a mais de dano']),
+    { shortenEffects: 1, supportCut: 0.1, fate: 0.08 },
+    ['Efeitos negativos em você duram 1 turno a menos', 'Magias de Cura e Maldição custam 10% menos mana', '8% de chance de o destino fazer um golpe errar você']),
+  L('sukehiro', 'Sukehiro', 'epico', ['armasBrancas', A], ['escuridao'], 'Sukehiro Yami',
+    {}, ['O sangue da espada e das trevas: as magias do grimório de Escuridão ficam mais fortes']),
   L('vangeance', 'Vangeance', 'epico', [Rs, Cu], ['arvore_do_mundo'], 'William',
     { manaRefund: 0.3 }, ['Quando uma magia fere, recupera 30% da mana gasta nela']),
   // ---- Raras ----
@@ -96,15 +97,13 @@ const LIST = [
     { longRange: 1 }, ['+1 de alcance nos ataques de longa distância (alcance 3 ou mais)']),
   L('boismortier', 'Boismortier', 'raro', [Cr, A], ['pintura'], 'Rill',
     { manaCut: 0.12 }, ['Magias custam 12% menos mana']),
-  L('enoteca', 'Enoteca', 'raro', [D, Cu], ['fios'], 'Vanessa',
-    { fate: 0.1 }, ['10% de chance de o destino fazer um golpe errar você']),
   L('unsworth', 'Unsworth', 'raro', [M, Rs], ['sonhos'], 'Dorothy',
     { extendEffects: 1 }, ['Efeitos negativos que você aplica duram 1 turno a mais']),
+  L('voltia', 'Voltia', 'raro', [A, Re], ['relampago'], 'Luck e Eda',
+    { move: 1, dodge: 0.06 }, ['+1 casa de movimento', '+6% de chance de esquiva']),
   // ---- Comuns ----
   L('swing', 'Swing', 'comum', [Re, A], ['fogo'], 'Magna',
     { close: 0.08 }, ['+8% de dano em alvos a até 2 casas']),
-  L('voltia', 'Voltia', 'comum', [A, Re], ['relampago'], 'Luck e Eda',
-    { move: 1 }, ['+1 casa de movimento']),
   L('sandler', 'Sandler', 'comum', [D, Cr], ['areia'], 'Alecdora',
     { blockBonus: 0.08 }, ['Bloqueios absorvem 8% a mais']),
   L('roulacase', 'Roulacase', 'comum', [Re, Cu], ['espaco'], 'Finral',
@@ -120,7 +119,9 @@ const LIST = [
 ];
 
 const lineages = Object.fromEntries(LIST.map(l => [l.id, l]));
-const getLineage = id => lineages[id];
+// Linhagens que mudaram de id: quem já tinha a antiga (nas fichas salvas) passa a ter a nova, sem mexer na ficha
+const RENOMEADAS = { faust: 'sukehiro', enoteca: 'bruxa' };
+const getLineage = id => lineages[RENOMEADAS[id] ?? id];
 
 // Quanto a afinidade deixa as magias de um grimório mais fortes, em % (para mostrar aos jogadores). Aproximado: é o ganho
 // de um golpe de força média (11) com 60 pontos no atributo; muda um pouco com a magia e os pontos. Quanto mais raro o
@@ -131,7 +132,7 @@ function affinityGain(lineageRarity, grimoireRarity) {
   const own = C.RARITY_SCALE[grimoireRarity];
   return Math.round(((hit(own + scale) * (1 + power)) / hit(own) - 1) * 100);
 }
-const lineageOf = holder => lineages[holder?.lineage];
+const lineageOf = holder => getLineage(holder?.lineage);
 
 // Vantagens do personagem: as da linhagem somadas às do traço (números somam, listas juntam)
 function perksOf(holder) {
