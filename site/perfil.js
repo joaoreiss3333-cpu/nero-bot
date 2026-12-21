@@ -63,8 +63,6 @@ async function pagePerfil() {
         <div class="kicker">Ficha do cavaleiro mágico</div>
         <h1>${esc(name)}</h1>
         <div class="sub">
-          <span class="tag">${c.age != null ? `${esc(c.age)} anos` : 'Idade desconhecida'}</span>
-          <span class="tag">@${esc(p.user.username)}</span>
           ${p.squad ? `<span class="tag">${esc(p.squad.name)} · ${role}</span>` : ''}
         </div>
         <div class="xp">

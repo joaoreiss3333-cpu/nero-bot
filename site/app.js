@@ -90,19 +90,6 @@ function pageHome() {
     <a class="tile ${size}" href="${href}" style="--art:url('/img/${art}.jpg');--pos:${pos}">
       <span class="emblem">${ICONS[icon]}</span>
       <span class="body"><h3>${title}</h3><p>${text}</p><span class="go">${go} ${ICONS.arrow}</span></span></a>`;
-  // Resumo do personagem: só o que já vem da ficha
-  const res = (icon, value, label, cls = '') => `<div class="resource ${cls}">${ICONS[icon]}<span><b>${value}</b><small>${label}</small></span></div>`;
-  const pic = me?.character?.portrait ?? me?.user?.avatar;
-  const free = me?.user ? me.points + (me.grimoire ? me.magicPoints : 0) : 0;
-  const summary = !me?.user ? '' : `
-    <section class="panel summary" aria-label="Seu personagem">
-      <div class="who">${pic ? `<img class="avatar" src="${esc(pic)}" alt="">` : ''}<span><b>${esc(who)}</b>
-        ${me.grimoire ? `<span class="tag rar-${me.grimoire.rarity}">Grimório ${esc(me.grimoire.name)}</span>` : '<span class="tag">Sem grimório</span>'}</span></div>
-      ${res('helm', me.level, 'Nível')}
-      ${res('crystal', me.skillPoints, 'Pontos de habilidade', me.skillPoints && me.grimoire ? 'hot' : '')}
-      ${res('star', free, 'Pontos de atributo', free ? 'hot' : '')}
-    </section>`;
-
   $app.innerHTML = `
     <section class="frame hero">
       <div class="hero-text">
@@ -118,7 +105,6 @@ function pageHome() {
         </div>
       </div>
     </section>
-    ${summary}
     <h2 class="section-title">Menu principal</h2>
     <div class="menu-grid">
       ${tile('major', '#/arvore', 'g_atributos', 'tree', 'Árvore de magias', 'Gaste pontos de habilidade para aprender magias e evoluir os ranks.', 'Abrir árvore')}
@@ -589,7 +575,7 @@ function closeMenu() {
     history.replaceState(null, '', location.pathname + location.hash);
   }
   document.getElementById('brand').insertAdjacentHTML('afterbegin', clover(4));
-  document.getElementById('footer').innerHTML = `${clover(4)} Grimórios RPG · um jogo do servidor, jogado no Discord`;
+  document.getElementById('footer').innerHTML = `${clover(4)} Black Clover Nexus RP · um jogo do servidor, jogado no Discord`;
   document.querySelectorAll('.nav a').forEach(a => a.insertAdjacentHTML('afterbegin', ICONS[a.dataset.icon]));
   menuBtn().innerHTML = ICONS.menu;
   menuBtn().onclick = () => menuBtn().setAttribute('aria-expanded', String(document.body.classList.toggle('menu-open')));

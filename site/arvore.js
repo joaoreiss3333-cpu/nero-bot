@@ -160,7 +160,7 @@ function renderTree(tree) {
       ${owned ? `<div class="resources">
         ${res(ICONS.helm, tree.level, 'Nível')}
         ${res(ICONS.book, `${learnedCount}/${tree.abilities.length}`, 'Aprendidas')}
-        ${res(ICONS.crystal, tree.skillPoints, tree.skillPoints === 1 ? 'Ponto de habilidade' : 'Pontos de habilidade', tree.skillPoints ? 'hot' : '')}
+        ${res('<img class="ico" src="/img/perfil/mana.png" alt="">', tree.skillPoints, tree.skillPoints === 1 ? 'Ponto de habilidade' : 'Pontos de habilidade', tree.skillPoints ? 'hot' : '')}
       </div>` : ''}
     </header>
     ${note}
