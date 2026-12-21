@@ -1,6 +1,8 @@
 // Estúdio de Missões (só da staff): #/estudio. Abas: Missões, NPCs e Inimigos. O servidor valida tudo (src/web/estudio.js);
 // aqui a tela só desenha, salva o rascunho sozinha (autosave) e mostra os erros ao vivo.
 // Regra de ouro da tela: digitar NUNCA redesenha o editor (só os contadores e erros mudam no lugar).
+// Tudo aqui dentro fica escondido: nomes como "num" já existem em outros scripts do site e quebravam a página inteira.
+(() => {
 const EST = { opcoes: null, ed: null, sim: null };
 const ESTAPI = '/api/estudio';
 const hex = n => Array.from(crypto.getRandomValues(new Uint8Array(n)), b => b.toString(16).padStart(2, '0')).join('');
@@ -659,3 +661,5 @@ function estSimDesenhar() {
   caixa.querySelectorAll('form').forEach(f => { f.onsubmit = ev => { ev.preventDefault(); const t = f.t.value.trim(); if (t) estSimPasso({ acao: 'falar', texto: t }); }; });
   caixa.querySelector('input')?.focus();
 }
+window.pageEstudio = pageEstudio;
+})();
