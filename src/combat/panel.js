@@ -25,6 +25,8 @@ async function finishIfWon(battle, text) {
   battle.message = await battle.message.channel.send(await panelPayload(battle, `${text}\n\n${ending}`));
   await battle.dungeon?.after?.(); // só depois do painel final aparece a próxima sala
   battle.exam?.resolve(team); // x1 do Exame de Admissão: avisa quem venceu para o exame seguir para o próximo duelo
+  battle.mission?.resolve(team); // etapa COMBATE de uma missão: o fim da luta anda a missão (src/missions)
+  if (battle.pvp) require('../missions/eventos').aoDuelo(battle, team); // vitória em duelo conta nas missões diárias/semanais
   return true;
 }
 
@@ -48,6 +50,10 @@ async function afterNewPanel(battle) {
   if (battle.hunt) {
     require('./hunt').armIdle(battle);
     if (me.npc) return require('./hunt').runNpcTurn(battle);
+  }
+  if (battle.mission) { // luta de uma missão: os inimigos jogam sozinhos
+    require('../missions/combate').armarIdle(battle);
+    if (me.npc) return require('../missions/combate').runNpcTurn(battle);
   }
 }
 
@@ -170,7 +176,8 @@ async function tryFlee(battle, me) {
   if (Math.random() >= chance) return passTurn(battle, `🚪 ${me.name} tentou fugir, mas não conseguiu escapar. O turno foi perdido.`);
   endBattle(battle);
   const who = mine.length > 1 ? `${me.name} gritou para recuar e o grupo **escapou**` : `${me.name} **fugiu** da luta`;
-  return battle.message.edit(asEdit(await panelPayload(battle, `🚪 ${who}! Ninguém venceu.`, { frozen: true })));
+  await battle.message.edit(asEdit(await panelPayload(battle, `🚪 ${who}! Ninguém venceu.`, { frozen: true })));
+  battle.mission?.resolve(null); // a missão continua na etapa de combate: podem enfrentar de novo
 }
 
 // Encerra o turno de `me`. Se houver ataque preparado, ele é resolvido agora (o GIF do golpe já

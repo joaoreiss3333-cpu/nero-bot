@@ -17,9 +17,12 @@ const ROOT = path.join(__dirname, '..', '..');
 function start(client) {
   const app = express();
   app.disable('x-powered-by');
-  app.use(express.json({ limit: '10kb' }));
+  // O Estúdio de Missões manda missões inteiras (até 2 MB): ele tem o próprio leitor de JSON (src/web/estudio.js)
+  const small = express.json({ limit: '10kb' });
+  app.use((req, res, next) => (req.path.startsWith('/api/estudio') ? next() : small(req, res, next)));
   app.use(auth.sessionMiddleware);
   auth.mount(app);
+  require('./estudio').mount(app, client); // /api/estudio/*: só da staff
 
   // ---- API pública (guia e catálogo) ----
   app.get('/api/guia', (req, res) => res.json(view.guide()));
@@ -33,7 +36,8 @@ function start(client) {
     if (!req.user) return res.json({ user: null });
     const squad = await squadOfUser(client, req.user.id).catch(() => null); // pelos cargos no Discord
     const emblem = squad && fs.existsSync(path.join(ROOT, 'assets', 'esquadroes', `${squad.id}.png`)) ? `/img/esquadroes/${squad.id}.png` : null;
-    res.json({ ...view.playerProfile(getProfile(req.user.id), req.user), squad: squad && { ...squad, emblem } });
+    const podeEstudio = await require('./estudio').isStaff(client, req.user.id).catch(() => false); // o botão é vitrine: quem barra é o servidor
+    res.json({ ...view.playerProfile(getProfile(req.user.id), req.user), squad: squad && { ...squad, emblem }, podeEstudio });
   });
 
   // Aparência do personagem (a imagem da ficha); sem ficha com imagem, o avatar do Discord

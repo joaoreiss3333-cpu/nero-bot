@@ -78,6 +78,7 @@ function armIdle(battle) {
 function huntOutcome(battle, team) {
   const profile = getProfile(battle.hunt.userId);
   if (team !== 0) return '🐗 O javali levou a melhor desta vez. Você escapou com o orgulho ferido.';
+  require('../missions/eventos').registrar(battle.hunt.userId, 'cacar'); // missões diárias/semanais
   const loot = LOCATIONS.cacada.loot.filter(l => l.item);
   let roll = Math.random() * loot.reduce((s, l) => s + l.weight, 0);
   const drops = [];

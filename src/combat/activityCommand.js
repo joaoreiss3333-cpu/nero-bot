@@ -31,6 +31,11 @@ module.exports = (kind, name, description, verb) => ({
     const r = gather(profile, here[0]);
     if (!r.ok) return interaction.reply(fail(r.reason));
     save();
+    if (!r.empty) { // missões diárias/semanais: o jogo avisa o que aconteceu (src/missions/eventos.js)
+      const { registrar } = require('../missions/eventos');
+      registrar(interaction.user.id, kind === 'pesca' ? 'pescar' : 'coletar');
+      registrar(interaction.user.id, `mat:${r.item.id}`, { quantidade: r.qty });
+    }
     return interaction.reply(say(resultText(r, verb)));
   },
 });

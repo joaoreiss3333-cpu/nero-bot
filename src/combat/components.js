@@ -25,6 +25,7 @@ async function handleComponent(interaction) {
   if (id.startsWith('ex2:')) return require('../exame/tiroRun').handleTargetButton(interaction); // disparo da 2ª fase do exame
   if (id.startsWith('ex3:')) return require('../exame/paredeRun').handleWallButton(interaction); // botão e menu de magia da 3ª fase do exame
   if (id.startsWith('ex5:')) return require('../exame/dueloRun').handleDuelButton(interaction); // aceitar ou recusar o pedido de x1 da 4ª fase do exame
+  if (id.startsWith('ms:')) return require('../missions/runtime').handleMissionButton(interaction); // botões e menus do /missoes e das missões em andamento
   if (id.startsWith('dg:')) return require('../dungeon/run').handleDungeonButton(interaction); // sala de espera e escolhas da masmorra
   if (id.startsWith('ab:') || id.startsWith('bt:') || id.startsWith('am:')) return require('./useAbility').handleActionMenu(interaction); // menus de ação da batalha
   if (interaction.isButton()) return handleButton(interaction);

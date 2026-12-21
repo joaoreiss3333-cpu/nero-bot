@@ -25,6 +25,7 @@ module.exports = {
     const r = eat(profile, interaction.options.getString('comida'), interaction.options.getInteger('quantidade') ?? 1);
     if (!r.ok) return interaction.reply(fail(r.reason));
     save();
+    require('../src/missions/eventos').registrar(interaction.user.id, 'comer'); // missões diárias/semanais
     return interaction.reply(say(`## 🍽️ Refeição
 Você comeu ${r.item.emoji} **${r.item.name}** ×${r.eaten}: **+${r.gained}** de saciedade.
 -# Saciedade: ${r.value}/${C.HUNGER_MAX} · ${stateOf(r.value).name}`));

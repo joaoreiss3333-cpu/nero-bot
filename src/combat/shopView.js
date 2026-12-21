@@ -90,6 +90,7 @@ async function handleShopButton(interaction) {
     const r = buy(profile, itemId, qty, shopId);
     if (!r.ok) return interaction.reply({ content: r.reason, flags: MessageFlags.Ephemeral });
     save();
+    require('../missions/eventos').registrar(userId, 'compra'); // missões diárias/semanais
     return interaction.update(view(boughtView(shopId, profile, userId, r)));
   }
 }

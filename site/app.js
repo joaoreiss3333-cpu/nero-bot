@@ -521,7 +521,7 @@ function pageLoja() {
 }
 
 // ================= Rotas =================
-const routes = { '': pageHome, guia: pageGuide, linhagens: () => pageGuide('linhagens'), tracos: () => pageGuide('tracos'), grimorios: pageGrimoires, arvore: pageArvore, perfil: pagePerfil, loja: pageLoja };
+const routes = { '': pageHome, guia: pageGuide, linhagens: () => pageGuide('linhagens'), tracos: () => pageGuide('tracos'), grimorios: pageGrimoires, arvore: pageArvore, perfil: pagePerfil, loja: pageLoja, estudio: pageEstudio };
 
 // Comandos do Discord (/ficha, /perfil...) viram botões que copiam
 function wireCommands() {
@@ -600,6 +600,7 @@ function closeMenu() {
   });
   try { me = await api('/api/me'); if (!me.user) me = null; } catch { me = null; }
   renderAccount();
+  if (me?.podeEstudio) document.querySelector('.nav').insertAdjacentHTML('beforeend', `<a href="#/estudio" data-route="estudio" data-icon="scroll">${ICONS.scroll} Estúdio</a>`);
   try { const g = await api('/api/guia'); EFFECT_LIST = [...g.effects, ...(g.buffs ?? [])]; } catch { /* sem a lista, as descrições ficam com os emojis */ }
   window.addEventListener('hashchange', route);
   route();

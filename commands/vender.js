@@ -24,6 +24,7 @@ module.exports = {
     const r = sell(profile, interaction.options.getString('item'), interaction.options.getInteger('quantidade'));
     if (!r.ok) return interaction.reply(fail(r.reason));
     save();
+    require('../src/missions/eventos').registrar(interaction.user.id, 'venda'); // missões diárias/semanais
     return interaction.reply(say(`## 💰 Venda feita
 Você vendeu ${r.item.emoji} **${r.item.name}** ×${r.qty} por **${fmt(r.total)}**.
 -# Saldo: ${fmt(moneyOf(profile))}`));

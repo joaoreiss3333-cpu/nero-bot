@@ -819,6 +819,7 @@ async function finish(run, outcome, reason = '') {
     const profile = getProfile(m.id);
     profile.dungeonDay = R.today();
     if (outcome !== 'vitoria') return null;
+    require('../missions/eventos').registrar(m.id, 'masmorra'); // missões diárias/semanais
     const { fell } = run.state[m.id];
     const got = R.giveRewards(profile, { weight: run.weight, bag: run.bag[m.id], fell });
     const items = Object.keys(got.items).length ? `\n🎒 ${R.lootText(got.items)}` : '';

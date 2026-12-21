@@ -77,6 +77,7 @@ async function handleChallenge(interaction) {
     await interaction.deferUpdate(); // baixar avatares e desenhar a imagem pode passar de 3s
 
     const battle = createBattle(interaction.channelId, ch.sideA, ch.sideB);
+    battle.pvp = true; // duelo entre jogadores: a vitória conta nas missões diárias/semanais
     await Promise.all(battle.players.map(async p => { p.avatar = await loadAvatar(p.avatarUrl); }));
     battle.message = await interaction.editReply(asEdit(await panelPayload(
       battle,

@@ -27,6 +27,7 @@ module.exports = {
       const r = craft(profile, id);
       if (!r.ok) return interaction.reply(fail(r.reason));
       save();
+      require('../src/missions/eventos').registrar(interaction.user.id, 'criar'); // missões diárias/semanais
       const { item } = r.recipe;
       return interaction.reply(say(`## 🔨 Fabricação
 Você fabricou ${item.emoji} **${item.name}** ×${r.made} ${RARITIES[item.rarity].emoji} *${RARITIES[item.rarity].name}*.`));

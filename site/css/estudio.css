@@ -1,0 +1,82 @@
+/* Estúdio de Missões (só da staff). Usa os tokens de tema.css. */
+.est { display: grid; gap: var(--s3); }
+.est h2, .est h3 { margin: 0; font-family: var(--display); font-weight: 400; }
+.est h3 { font-size: 24px; margin-bottom: var(--s2); }
+.est-sp { flex: 1; }
+.est-tabs a.chip { text-decoration: none; display: inline-flex; align-items: center; }
+
+.est-lista { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: var(--s3); }
+.est-card { display: grid; gap: 8px; color: var(--text); text-decoration: none; }
+.est-card:hover { filter: brightness(1.12); text-decoration: none; }
+.est-card b { font: 400 24px var(--display); }
+
+.est-duas { display: grid; grid-template-columns: 280px 1fr; gap: var(--s3); align-items: start; }
+@media (max-width: 800px) { .est-duas { grid-template-columns: 1fr; } }
+.est-col { display: grid; gap: var(--s2); }
+.est-itens { display: grid; gap: 6px; }
+.est-item { display: grid; text-align: left; gap: 2px; padding: 8px 12px; border: 2px solid var(--ink); border-radius: var(--radius); background: var(--surface-2); color: var(--text); cursor: pointer; font: inherit; }
+.est-item.on, .est-item:hover { box-shadow: inset 0 0 0 2px var(--gold); }
+.est-item b { font: 400 20px var(--display); }
+.est-item small { color: var(--soft); }
+
+.est-campo { display: grid; gap: 4px; margin-bottom: var(--s2); }
+.est-campo > span { font-weight: 700; display: grid; }
+.est-campo small { font-weight: 400; color: var(--soft); }
+.est input:not([type=checkbox]), .est select, .est textarea { width: 100%; box-sizing: border-box; padding: 8px 10px; background: var(--ink); color: var(--text); border: 2px solid var(--gold-deep); border-radius: var(--radius); font: inherit; }
+.est input:focus, .est select:focus, .est textarea:focus { outline: none; border-color: var(--gold-hi); }
+.est textarea { resize: vertical; }
+.est-linha { display: flex; flex-wrap: wrap; gap: var(--s2); align-items: end; }
+.est-linha > * { flex: 1 1 140px; }
+.est-linha > .btn, .est-linha > b { flex: 0 0 auto; }
+.est-check { display: flex; align-items: center; gap: 8px; font-weight: 700; flex: 0 0 auto !important; }
+.est-par { display: grid; grid-template-columns: 2fr 1fr; gap: 8px; margin-bottom: 6px; }
+.est-acoes { display: flex; flex-wrap: wrap; gap: var(--s2); margin-top: var(--s3); }
+
+.est-topo { display: flex; flex-wrap: wrap; gap: var(--s2); align-items: center; position: sticky; top: 90px; z-index: 5; }
+.est-topo h2 { font-size: 28px; }
+.est-estado { font-weight: 700; color: var(--soft); }
+.est-estado.salvo { color: var(--green); } .est-estado.erro, .est-estado.conflito { color: var(--red-hi); }
+.est-grade { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: var(--s3); align-items: start; }
+.est-grade > div { display: grid; gap: var(--s3); }
+@media (max-width: 1000px) { .est-grade { grid-template-columns: 1fr; } }
+.est-lateral { position: sticky; top: 170px; max-height: calc(100vh - 190px); overflow: auto; }
+
+.est-erros { border-left: 6px solid var(--red-hi); display: grid; gap: 4px; }
+.est-ok { border-left: 6px solid var(--green); }
+.aviso, .est-msgs .aviso { color: var(--gold-hi); font-size: .95em; }
+.est-msgs .erro { color: #ff9a9a; font-weight: 700; }
+
+.est-etapa { margin-bottom: var(--s3); padding: var(--s2); background: var(--surface); border: 2px solid var(--line); border-radius: var(--radius); }
+.est-etapa.tem-erro { border-color: var(--red-hi); box-shadow: 0 0 0 2px rgba(220, 53, 67, .25); }
+.est-etapa-topo { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: var(--s2); }
+.est-id { max-width: 200px; font-family: ui-monospace, Consolas, monospace !important; }
+.est-sub { display: grid; gap: 8px; padding: 8px 12px; margin-bottom: var(--s2); border-left: 3px solid var(--gold-deep); }
+.est-npc, .est-opcao, .est-desafio { display: grid; gap: 6px; padding: 10px; background: rgba(0, 0, 0, .22); border-radius: var(--radius); }
+.est-add { display: flex; flex-wrap: wrap; gap: 8px; }
+
+.est-mapa { display: grid; gap: 8px; }
+.est-no { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 6px 10px; background: var(--surface); border: 2px solid var(--line); border-radius: var(--radius); }
+.est-no.ini { border-color: var(--gold); }
+.est-no small { color: var(--soft); flex: 1 0 100%; }
+.est-no a { padding: 1px 8px; border-radius: 10px; background: var(--surface-2); color: var(--gold-hi); font-size: 13px; text-decoration: none; }
+.est-no a.fim { color: var(--green); } .est-no a.mal { color: var(--red-hi); }
+
+.est-fala { margin-top: var(--s3); padding: 12px; border-left: 4px solid var(--gold); background: rgba(0, 0, 0, .25); }
+
+/* simulador */
+.est-modal { position: fixed; inset: 0; z-index: 80; display: grid; place-items: center; padding: 16px; background: rgba(0, 0, 0, .7); }
+.est-sim { width: min(760px, 100%); max-height: 92vh; display: grid; grid-template-rows: auto auto 1fr auto; gap: var(--s2); }
+.est-sim-topo { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2); }
+.est-sim-topo h3 { flex: 1; margin: 0; }
+.est-conversa { overflow: auto; display: grid; gap: 10px; align-content: start; min-height: 220px; padding: 10px; background: rgba(0, 0, 0, .3); border-radius: var(--radius); }
+.est-conversa p { margin: 4px 0 0; }
+.sim-narra { padding: 10px; border-left: 4px solid var(--gold); background: rgba(198, 161, 91, .08); }
+.sim-passo { color: var(--gold-hi); font-weight: 700; }
+.sim-npc { padding: 10px; border-left: 4px solid var(--purple); background: rgba(164, 119, 216, .1); }
+.sim-npc small { color: var(--soft); }
+.sim-jogador { justify-self: end; max-width: 80%; padding: 8px 12px; background: var(--red-deep); border-radius: 12px; }
+.sim-juiz, .sim-sistema { font-size: .9em; color: var(--soft); font-style: italic; }
+.sim-fim { padding: 12px; font-weight: 700; border-radius: var(--radius); }
+.sim-fim.ok { background: var(--green-deep); } .sim-fim.mal { background: var(--red-deep); }
+.est-simacoes { display: flex; flex-wrap: wrap; gap: 8px; }
+.est-simacoes form { flex: 1 1 100%; }

@@ -22,6 +22,7 @@ for (const file of fs.readdirSync(path.join(__dirname, 'commands')).filter(f => 
 
 client.once(Events.ClientReady, c => {
   console.log(`Online como ${c.user.tag}`);
+  require('./src/missions/runtime').iniciar(c); // missões: pagamentos pendentes e prazos de votação depois de um reinício
   registerEffectIcons(c)
     .catch(err => console.error('Ícones dos efeitos indisponíveis (usando emojis comuns):', err.message))
     .then(() => registerEmojis(c))
@@ -61,6 +62,8 @@ client.on(Events.InteractionCreate, async interaction => {
 });
 
 client.on(Events.MessageCreate, trackRpMessage);
+// Missões: escrever num canal vale como "cheguei" para quem tem uma viagem pedindo aquele canal
+client.on(Events.MessageCreate, m => require('./src/missions/runtime').aoMensagem(m).catch(err => console.error('[missões] aoMensagem:', err)));
 
 // Um erro isolado não deve derrubar o bot
 client.on(Events.Error, err => console.error('Erro do client:', err));

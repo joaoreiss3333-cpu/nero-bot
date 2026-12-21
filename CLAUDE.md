@@ -9,6 +9,7 @@ Converse em português, de forma simples: quem programa aqui está aprendendo.
 - `src/combat/`: regras do jogo (magias em `abilities.js`, números em `config.js`, batalha em `battle.js`).
 - `src/web/` e `site/`: o site. `assets/`: imagens e GIFs.
 - `src/merits/`, `commands/esquadrao.js` (jogadores) e `commands/estrelas.js` (staff): Estrelas dos Esquadrões (guia em `docs/estrelas.md`).
+- `src/missions/`, `commands/missoes.js`, `commands/falar.js`, `commands/missaoadm.js`, `site/estudio.js`: missões e o Estúdio de Missões, onde a staff cria as missões no site (guia em `docs/missoes.md`) e as missões diárias/semanais (`src/missions/quests*.js`, só dados). `data/missoes.json` guarda tudo (fora do Git).
 - `data/` (fichas dos jogadores) e `.env` (senhas) ficam fora do Git. Nunca faça commit deles nem mostre o token. O repositório é público.
 
 ## Rodar
