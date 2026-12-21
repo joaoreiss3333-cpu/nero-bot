@@ -12,7 +12,10 @@ const commands = fs
   .filter(f => f.endsWith('.js'))
   .map(f => require(`./commands/${f}`).data.toJSON());
 
-new REST().setToken(token)
-  .put(Routes.applicationCommands(clientId), { body: commands })
+// Com Atividades ligadas, o Discord cria um comando "Iniciar" (tipo 4, ponto de entrada). Ele não pode sumir num registro em massa
+// (erro 50240), então é lido do Discord e mandado de volta junto.
+const rest = new REST().setToken(token);
+rest.get(Routes.applicationCommands(clientId))
+  .then(existing => rest.put(Routes.applicationCommands(clientId), { body: [...commands, ...existing.filter(c => c.type === 4)] }))
   .then(d => console.log(`${d.length} comando(s) registrado(s).`))
   .catch(console.error);

@@ -101,7 +101,7 @@ async function panelPayload(battle, text = '', { frozen = false, mention = true 
     ));
   }
   // Masmorra: as criaturas não têm cartão no painel, então a vida delas vai escrita aqui
-  const creatures = battle.dungeon ? battle.players.filter(p => p.npc && p.hp > 0) : [];
+  const creatures = battle.dungeon || battle.shadow ? battle.players.filter(p => p.npc && p.hp > 0) : [];
   if (creatures.length) {
     container.addTextDisplayComponents(new TextDisplayBuilder().setContent(
       `**Inimigos:** ${creatures.map(p => `${p.name} (❤️ ${p.hp}/${p.maxHp}${p.maxMana > 0 ? ` · 🔷 ${p.mana}/${p.maxMana}` : ''})`).join(' • ')}`,

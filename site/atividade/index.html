@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+  <title>Treinamento de Concentração</title>
+  <link rel="stylesheet" href="/atividade/jogo.css">
+</head>
+<body>
+  <canvas id="campo"></canvas>
+
+  <!-- Telas por cima do campo -->
+  <section id="carregando" class="tela">
+    <div class="caixa"><div class="orbe-girando"></div><p id="carregando-texto">Entrando…</p></div>
+  </section>
+
+  <section id="intro" class="tela escondida">
+    <div class="caixa larga">
+      <h1>Treinamento de Concentração</h1>
+      <p class="sub" id="intro-sub"></p>
+      <div class="legenda">
+        <div><span class="amostra luz"></span><p><b>Bolinhas de luz</b><br>Toque em todas, <b>o mais rápido possível</b>. Quanto mais rápido, mais pontos.</p></div>
+        <div><span class="amostra sombra"></span><p><b>Bolinhas pretas</b><br>Não toque! Cada uma que você tocar corta <b>15%</b> da sua nota.</p></div>
+      </div>
+      <p class="regra" id="intro-regra"></p>
+      <button id="comecar" class="botao">Começar</button>
+      <p class="aviso" id="intro-aviso"></p>
+    </div>
+  </section>
+
+  <section id="fim" class="tela escondida">
+    <div class="caixa larga">
+      <h1>Treino concluído</h1>
+      <div class="resultado">
+        <div class="anel"><svg viewBox="0 0 120 120"><circle class="fundo" cx="60" cy="60" r="50"/><circle id="anel-nota" class="nota" cx="60" cy="60" r="50"/></svg><div class="conceito" id="conceito">A</div><div class="pct" id="pct"></div></div>
+        <ul class="numeros" id="numeros"></ul>
+      </div>
+      <p class="xp" id="xp-texto"></p>
+      <button id="fechar" class="botao">Fechar</button>
+      <p class="aviso">O resultado também foi enviado ao canal.</p>
+    </div>
+  </section>
+
+  <script src="/atividade/sdk.js"></script>
+  <script src="/atividade/jogo.js"></script>
+</body>
+</html>

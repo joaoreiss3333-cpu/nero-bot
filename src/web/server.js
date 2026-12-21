@@ -23,6 +23,7 @@ function start(client) {
   app.use(auth.sessionMiddleware);
   auth.mount(app);
   require('./estudio').mount(app, client); // /api/estudio/*: só da staff
+  require('./atividade').mount(app, client); // Atividade do Discord (treino de concentração): /api/atividade/* e a página em /?frame_id=
 
   // ---- API pública (guia e catálogo) ----
   app.get('/api/guia', (req, res) => res.json(view.guide()));

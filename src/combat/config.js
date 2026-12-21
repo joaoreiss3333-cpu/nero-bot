@@ -24,6 +24,12 @@ module.exports = {
   gridSizeFor,
   MOVES_PER_TURN: 3,              // casas por turno (sem diagonal)
   SUMMON_MOVES: 2,                // casas que cada invocação anda no fim do turno do dono
+  // ---- Treinos (/treinar): terceira forma de ganhar XP, bem menor que masmorras e missões. Números provisórios (revisão geral depois) ----
+  // O XP é uma fração do que falta para o próximo nível (xpShare): cresce junto com o jogador, sem ficar roubado nem inútil.
+  TREINO: {
+    concentracao: { xpShare: 0.06, perDay: 1 },        // nota 100% = 6% da barra do nível; 1 por dia
+    sombra: { xpShare: 0.12, perDay: 2, power: 0.85 }, // vitória = 12% da barra; a sombra tem 85% dos atributos e da vida; 1 por dia
+  },
   // ---- Progressão (todos os números de balanceamento ficam aqui) ----
   MAX_LEVEL: 50,
   ATTRIBUTE_CAP: 100,             // teto de cada atributo

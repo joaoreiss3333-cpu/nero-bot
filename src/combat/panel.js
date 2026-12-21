@@ -21,10 +21,12 @@ async function finishIfWon(battle, text) {
   endBattle(battle);
   let ending = victoryText(battle, team);
   if (battle.hunt) ending += `\n\n${require('./hunt').huntOutcome(battle, team)}`;
+  if (battle.shadow) ending += `\n\n${battle.shadow.outcome(team)}`; // /treinar: a vitória sobre a sombra rende XP
   if (battle.dungeon) ending = require('../dungeon/run').onBattleEnd(battle, team); // a expedição segue sozinha
   battle.message = await battle.message.channel.send(await panelPayload(battle, `${text}\n\n${ending}`));
   await battle.dungeon?.after?.(); // só depois do painel final aparece a próxima sala
   battle.exam?.resolve(team); // x1 do Exame de Admissão: avisa quem venceu para o exame seguir para o próximo duelo
+  battle.shadow?.resolve(team);
   battle.mission?.resolve(team); // etapa COMBATE de uma missão: o fim da luta anda a missão (src/missions)
   if (battle.pvp) require('../missions/eventos').aoDuelo(battle, team); // vitória em duelo conta nas missões diárias/semanais
   return true;
@@ -50,6 +52,10 @@ async function afterNewPanel(battle) {
   if (battle.hunt) {
     require('./hunt').armIdle(battle);
     if (me.npc) return require('./hunt').runNpcTurn(battle);
+  }
+  if (battle.shadow) { // treino de sombra: a cópia joga sozinha
+    require('../treino/sombra').armIdle(battle);
+    if (me.npc) return require('../dungeon/ai').runEnemyTurn(battle, 3000);
   }
   if (battle.mission) { // luta de uma missão: os inimigos jogam sozinhos
     require('../missions/combate').armarIdle(battle);
@@ -126,8 +132,9 @@ async function nextInVolley(battle, text) {
     }
     const guards = guardOptions(battle, defender, attack).length;
     // Criaturas da masmorra não reagem; e quem não consegue usar nenhuma reação também leva direto
-    if (!guards && ((battle.dungeon && defender.npc) || abilitiesOf(defender, 'reaction').every(a => reactionBlock(defender, a, attack)))) {
-      lines.push(resolveAttack(me, defender, attack, null, battle).log, ...collectFallen(battle));
+    if (!guards && (((battle.dungeon || battle.shadow) && defender.npc) || abilitiesOf(defender, 'reaction').every(a => reactionBlock(defender, a, attack)))) {
+      const reaction = battle.shadow && defender.npc ? require('../treino/sombra').reactionFor(defender, attack) : null; // a sombra às vezes esquiva ou defende
+      lines.push(resolveAttack(me, defender, attack, reaction, battle).log, ...collectFallen(battle));
       continue;
     }
     if (lines.length) await battle.message.edit(asEdit(await panelPayload(battle, lines.join('\n'), { frozen: true })));
@@ -177,6 +184,7 @@ async function tryFlee(battle, me) {
   endBattle(battle);
   const who = mine.length > 1 ? `${me.name} gritou para recuar e o grupo **escapou**` : `${me.name} **fugiu** da luta`;
   await battle.message.edit(asEdit(await panelPayload(battle, `🚪 ${who}! Ninguém venceu.`, { frozen: true })));
+  battle.shadow?.resolve(null);
   battle.mission?.resolve(null); // a missão continua na etapa de combate: podem enfrentar de novo
 }
 

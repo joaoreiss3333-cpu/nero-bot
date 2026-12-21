@@ -48,7 +48,7 @@ function newPlayer(user, team) {
     custom: user.custom, // golpes próprios da criatura (id -> habilidade), fora do catálogo
     abilities: user.npc ? user.abilities : [...getKit(user.id), ...stats.itemAbilities],
     gear: stats.gear ?? {}, // bônus dos itens equipados (equipment.js)
-    ranks: user.npc ? {} : getRanks(user.id), // id da magia -> rank (ver resolveAbility)
+    ranks: user.npc ? user.ranks ?? {} : getRanks(user.id), // id da magia -> rank (ver resolveAbility)
     speed: stats.speed,
     effects: {}, // debuffs genéricos (ver effects.js)
     actives: {}, // magias ativas: o que uma magia deixou ligado nele (ver effects.js)
