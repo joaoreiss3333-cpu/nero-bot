@@ -85,7 +85,8 @@ const LIST = [
     { shortenEffects: 1, supportCut: 0.1, fate: 0.08 },
     ['Efeitos negativos em você duram 1 turno a menos', 'Magias de Cura e Maldição custam 10% menos mana', '8% de chance de o destino fazer um golpe errar você']),
   L('sukehiro', 'Sukehiro', 'epico', ['armasBrancas', A], ['escuridao'], 'Sukehiro Yami',
-    {}, ['O sangue da espada e das trevas: as magias do grimório de Escuridão ficam mais fortes']),
+    { piercePhysical: 0.15, damageResist: 0.05 },
+    ['Corte do Capitão: golpes físicos (armas e socos) furam 15% do bloqueio', 'Vontade de Ferro: recebe 5% menos dano de qualquer golpe']),
   L('vangeance', 'Vangeance', 'epico', [Rs, Cu], ['arvore_do_mundo'], 'William',
     { manaRefund: 0.3 }, ['Quando uma magia fere, recupera 30% da mana gasta nela']),
   // ---- Raras ----
