@@ -67,7 +67,7 @@ const cartao = (titulo, corpo, botoes = []) => payload(comBotoes(new ContainerBu
 // A fala de um NPC: nome e título em cima, retrato à direita (se tiver)
 function cartaoDoNpc(persona, fala) {
   const c = new ContainerBuilder().setAccentColor(COR);
-  const corpo = `**${persona.nome}**\n-# ${persona.titulo}\n${fala}`;
+  const corpo = `**${persona.nome}**\n${persona.titulo ? `-# ${persona.titulo}\n` : ''}${fala}`;
   if (persona.imagemUrl) c.addSectionComponents(new SectionBuilder().addTextDisplayComponents(texto(corpo)).setThumbnailAccessory(new ThumbnailBuilder().setURL(persona.imagemUrl)));
   else c.addTextDisplayComponents(texto(corpo));
   return payload(c);

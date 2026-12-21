@@ -39,7 +39,7 @@ const server = app.listen(0, async () => {
   await teste('NPC e inimigo: valida, salva e lista', async () => {
     const ruim = await chamar('POST', '/npcs', { dados: { nome: 'Discord X', titulo: 'a' } });
     assert.equal(ruim.status, 422); assert.ok(ruim.erros.length >= 2);
-    const bom = await chamar('POST', '/npcs', { dados: { nome: 'Velho Tom', titulo: 'Lenhador aposentado', personalidade: 'Rabugento, mas de bom coração com quem ajuda.', jeitoDeFalar: 'Fala devagar e resmunga muito.', oQueSabe: 'Sabe onde fica a floresta e precisa de madeira.', reserva: [{ fala: 'Hum.' }, { fala: 'Preciso de madeira.' }, { fala: 'Vá logo.' }] } });
+    const bom = await chamar('POST', '/npcs', { dados: { nome: 'Velho Tom', imagemUrl: 'https://exemplo.com/tom.png', titulo: 'Lenhador aposentado', personalidade: 'Rabugento, mas de bom coração com quem ajuda.', jeitoDeFalar: 'Fala devagar e resmunga muito.', oQueSabe: 'Sabe onde fica a floresta e precisa de madeira.', reserva: [{ fala: 'Hum.' }, { fala: 'Preciso de madeira.' }, { fala: 'Vá logo.' }] } });
     assert.equal(bom.status, 200); npc = bom.peca;
     const ini = await chamar('POST', '/inimigos', { dados: { nome: 'Lobo', nivel: 3, papel: 'combate' } });
     assert.equal(ini.status, 200); inimigo = ini.peca;
@@ -130,7 +130,7 @@ const server = app.listen(0, async () => {
   });
 
   await teste('"Testar fala" do NPC usa o rascunho sem salvar', async () => {
-    const r = await chamar('POST', '/npcs/testar', { dados: { nome: 'Outro', titulo: 'Um tipo', personalidade: 'Calmo e pensativo, fala pouco.', jeitoDeFalar: 'Frases curtas e diretas.', oQueSabe: 'Sabe de tudo um pouco.', reserva: [{ fala: 'Certo.' }, { fala: 'Entendo.' }, { fala: 'Siga.' }] }, mensagem: 'Oi' });
+    const r = await chamar('POST', '/npcs/testar', { dados: { nome: 'Outro', imagemUrl: 'https://exemplo.com/outro.png', titulo: 'Um tipo', personalidade: 'Calmo e pensativo, fala pouco.', jeitoDeFalar: 'Frases curtas e diretas.', oQueSabe: 'Sabe de tudo um pouco.', reserva: [{ fala: 'Certo.' }, { fala: 'Entendo.' }, { fala: 'Siga.' }] }, mensagem: 'Oi' });
     assert.equal(r.status, 200); assert.equal(r.fonte, 'fallback');
     assert.equal((await chamar('GET', '/npcs')).npcs.length, 1, 'não salvou');
   });

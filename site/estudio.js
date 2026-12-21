@@ -58,7 +58,7 @@ async function estPecas(rota, aberto = null) {
     <div class="est-duas">
       <div class="panel est-col">
         <button class="btn small" id="p-novo">＋ Novo ${cfg.tipo}</button>
-        <div class="est-itens">${lista.map(p => `<button class="est-item ${aberto === p.id ? 'on' : ''}" data-id="${esc(p.id)}"><b>${esc(p.nome)}</b><small>${rota === 'npcs' ? esc(p.titulo) : `nível ${p.nivel} · ${esc(p.papel)}`}</small></button>`).join('') || '<p class="muted">Nada ainda.</p>'}</div>
+        <div class="est-itens">${lista.map(p => `<button class="est-item ${aberto === p.id ? 'on' : ''}" data-id="${esc(p.id)}"><b>${esc(p.nome)}</b><small>${rota === 'npcs' ? esc(p.titulo ?? '') : `nível ${p.nivel} · ${esc(p.papel)}`}</small></button>`).join('') || '<p class="muted">Nada ainda.</p>'}</div>
       </div>
       <div class="panel" id="p-form"></div>
     </div>`;
@@ -80,14 +80,14 @@ function estFormPeca(rota, p, usos) {
   el.innerHTML = `
     <h3>${p.id ? esc(p.nome) : `Novo ${CAMPOS[rota].tipo}`}</h3>
     ${npc ? `
-      ${estCampo('Nome', 'nome', p.nome, { dica: 'sem < > @ # * _ ~ ` | : e sem "discord"' })}
-      ${estCampo('Título', 'titulo', p.titulo, { dica: 'ex: Lenhador aposentado' })}
-      ${estCampo('Personalidade', 'personalidade', p.personalidade, { area: true, dica: '20 a 700 letras, em 3ª pessoa' })}
-      ${estCampo('Jeito de falar', 'jeitoDeFalar', p.jeitoDeFalar, { area: true })}
-      ${estCampo('O que sabe e pode contar', 'oQueSabe', p.oQueSabe, { area: true, dica: 'os assuntos dele na missão inteira' })}
+      ${estCampo('Nome *', 'nome', p.nome, { dica: 'obrigatório; sem < > @ # * _ ~ ` | : e sem "discord"' })}
+      ${estCampo('Título', 'titulo', p.titulo, { dica: 'opcional; ex: Lenhador aposentado' })}
+      ${estCampo('Personalidade', 'personalidade', p.personalidade, { area: true, dica: 'opcional; até 700 letras, em 3ª pessoa' })}
+      ${estCampo('Jeito de falar', 'jeitoDeFalar', p.jeitoDeFalar, { area: true, dica: 'opcional' })}
+      ${estCampo('O que sabe e pode contar', 'oQueSabe', p.oQueSabe, { area: true, dica: 'opcional; os assuntos dele na missão inteira' })}
       ${estCampo('Nunca revela', 'nuncaRevela', p.nuncaRevela, { area: true, dica: 'opcional' })}
-      ${estCampo('Retrato (endereço da imagem)', 'imagemUrl', p.imagemUrl, { dica: 'opcional; começa com https://' })}
-      <div class="est-campo"><span>Falas de reserva<small>de 3 a 6, usadas quando a IA está desligada (na ordem da conversa)</small></span>
+      ${estCampo('Retrato (endereço da imagem) *', 'imagemUrl', p.imagemUrl, { dica: 'obrigatório; começa com https://' })}
+      <div class="est-campo"><span>Falas de reserva<small>opcional, até 6; usadas quando a IA está desligada (na ordem da conversa)</small></span>
         <div id="reservas">${(p.reserva ?? []).map((r, i) => `<div class="est-par"><input data-r="${i}" data-f="fala" placeholder="fala" value="${esc(r.fala)}"><input data-r="${i}" data-f="acao" placeholder="ação (opcional)" value="${esc(r.acao ?? '')}"></div>`).join('')}</div>
         <div><button class="btn small" id="r-mais">＋ fala</button> <button class="btn small ghost" id="r-menos">− fala</button></div></div>` : `
       ${estCampo('Nome', 'nome', p.nome)}
@@ -116,7 +116,7 @@ function estFormPeca(rota, p, usos) {
   const mostrarErros = erros => { const box = el.querySelector('#p-erros'); box.hidden = !erros?.length; box.innerHTML = (erros ?? []).map(e => `<div>⚠️ ${esc(e)}</div>`).join(''); };
   if (npc) {
     el.querySelector('#r-mais').onclick = () => { ler(); if (p.reserva.length < 6) p.reserva.push({ fala: '', acao: '' }); estFormPeca(rota, p, usos); };
-    el.querySelector('#r-menos').onclick = () => { ler(); if (p.reserva.length > 3) p.reserva.pop(); estFormPeca(rota, p, usos); };
+    el.querySelector('#r-menos').onclick = () => { ler(); if (p.reserva.length > 0) p.reserva.pop(); estFormPeca(rota, p, usos); };
     el.querySelector('#p-testar').onclick = async () => {
       const msg = prompt('O que o jogador diz ao NPC?', 'Olá! Pode me ajudar?');
       if (msg === null) return;
@@ -226,7 +226,7 @@ function estOrigem(m) {
       : '';
   return `<div class="est-sub">${lbl('Onde se pega', tipo)}${extra}</div>`;
 }
-const estPersonaSel = (caminho, atual) => `<select data-p="${caminho}"><option value="">(escolha o NPC)</option>${EST.opcoes.personas.map(p => `<option value="${esc(p.id)}" ${atual === p.id ? 'selected' : ''}>${esc(p.nome)} — ${esc(p.titulo)}</option>`).join('')}</select>`;
+const estPersonaSel = (caminho, atual) => `<select data-p="${caminho}"><option value="">(escolha o NPC)</option>${EST.opcoes.personas.map(p => `<option value="${esc(p.id)}" ${atual === p.id ? 'selected' : ''}>${esc(p.nome)}${p.titulo ? ` — ${esc(p.titulo)}` : ''}</option>`).join('')}</select>`;
 const estInimigoSel = (caminho, atual) => `<select data-p="${caminho}"><option value="">(escolha o inimigo)</option>${EST.opcoes.inimigos.map(p => `<option value="${esc(p.id)}" ${atual === p.id ? 'selected' : ''}>${esc(p.nome)} (nív. ${p.nivel}, ${esc(p.papel)})</option>`).join('')}</select>`;
 const lbl = (t, corpo, dica = '') => `<label class="est-campo"><span>${t}${dica ? `<small>${dica}</small>` : ''}</span>${corpo}</label>`;
 const inp = (caminho, v, extra = '') => `<input data-p="${caminho}" value="${esc(v ?? '')}" ${extra}>`;

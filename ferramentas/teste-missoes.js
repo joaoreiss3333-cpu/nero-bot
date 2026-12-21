@@ -57,10 +57,18 @@ teste('conversa com objetivo precisa andar sem IA', () => {
 });
 teste('avisa entrega de item que ninguém dá', () => { const m = missaoBase(); m.etapas.abertura.itens = undefined; const l = lerMissao(m, catalogo); assert.ok(l.ok); assert.ok(l.avisos.some(a => /nenhuma etapa dá/.test(a))); });
 teste('persona: nome com "discord" é recusado', () => {
-  const p = { nome: 'Discord Tom', titulo: 'Um velho', personalidade: 'Rabugento mas de bom coração.', jeitoDeFalar: 'Fala devagar e resmunga.', oQueSabe: 'Sabe onde fica a floresta.', reserva: [{ fala: 'Hum.' }, { fala: 'Vá.' }, { fala: 'Volte.' }] };
+  const p = { nome: 'Discord Tom', imagemUrl: 'https://exemplo.com/tom.png', titulo: 'Um velho', personalidade: 'Rabugento mas de bom coração.', jeitoDeFalar: 'Fala devagar e resmunga.', oQueSabe: 'Sabe onde fica a floresta.', reserva: [{ fala: 'Hum.' }, { fala: 'Vá.' }, { fala: 'Volte.' }] };
   assert.ok(!lerPersona(p).ok);
   p.nome = 'Velho Tom';
   assert.ok(lerPersona(p).ok, lerPersona(p).erros.join());
+});
+teste('persona: só o nome e o retrato são obrigatórios', () => {
+  assert.ok(lerPersona({ nome: 'Yuno', imagemUrl: 'https://exemplo.com/yuno.png' }).ok);
+  assert.ok(!lerPersona({ nome: 'Yuno' }).ok, 'sem retrato');
+  assert.ok(!lerPersona({ imagemUrl: 'https://exemplo.com/yuno.png' }).ok, 'sem nome');
+  const p = { nome: 'Yuno', imagemUrl: 'https://exemplo.com/yuno.png', reserva: [{ fala: '', acao: '' }] };
+  assert.ok(lerPersona(p).ok);
+  assert.equal(p.reserva.length, 0, 'linhas de reserva em branco saem');
 });
 
 console.log('Motor');

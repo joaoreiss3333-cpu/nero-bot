@@ -68,7 +68,7 @@ function lista(interaction) {
   for (const p of abertas) { const k = p.fonte === 'NPC' ? p.json.meta.origem.npcId : '_mural'; porNpc.set(k, [...(porNpc.get(k) ?? []), p]); }
   for (const [k, ms] of porNpc) {
     const persona = k === '_mural' ? null : store.persona(k);
-    blocos.push(`${persona ? `### ${persona.nome}\n-# ${persona.titulo}\n` : '### Disponíveis\n'}${ms.map(linha).join('\n')}`);
+    blocos.push(`${persona ? `### ${persona.nome}\n${persona.titulo ? `-# ${persona.titulo}\n` : ''}` : '### Disponíveis\n'}${ms.map(linha).join('\n')}`);
   }
   if (!abertas.length) blocos.push('Nenhuma missão disponível para você agora.');
   if (fechadas.length) blocos.push(`### Indisponíveis agora\n${fechadas.slice(0, 8).map(p => `-# ${p.json.meta.nome}: ${p.motivo}`).join('\n')}`);
@@ -80,7 +80,7 @@ function detalhe(interaction, id) {
   if (!p) return lista(interaction);
   const m = p.json.meta;
   const persona = p.fonte === 'NPC' ? store.persona(m.origem.npcId) : null;
-  const abertura = persona ? `**${persona.nome}**\n-# ${persona.titulo}\n${m.oferta || m.descricao}` : (m.oferta || m.descricao);
+  const abertura = persona ? `**${persona.nome}**\n${persona.titulo ? `-# ${persona.titulo}\n` : ''}${m.oferta || m.descricao}` : (m.oferta || m.descricao);
   return container(m.nome, [
     abertura,
     `**Rank** ${m.rank}${m.nivelMinimo ? ` · **Nível** ${m.nivelMinimo}${m.nivelMaximo ? `–${m.nivelMaximo}` : '+'}` : ''}${m.repetivel ? ` · 🔁 repetível (a cada ${m.repetivel.cooldownHoras} h)` : ''}\n**Recompensa** ${recompensaTexto(p.json.recompensa)}\n-# ${Object.keys(p.json.etapas).length} etapas · a party do líder entra junto${p.fonte === 'MURAL' ? ' (só integrantes do esquadrão)' : ''}`,

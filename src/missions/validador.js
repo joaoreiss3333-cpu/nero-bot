@@ -244,17 +244,21 @@ function lerPersona(p) {
   const nome = str(p.nome);
   if (!entre(nome.length, [2, 32]) || /[<>@#*_~`|\\:]/.test(nome)) erros.push('nome: de 2 a 32 letras, sem < > @ # * _ ~ ` | \\ :.');
   if (/discord|clyde/i.test(nome)) erros.push('nome: não pode ter "discord" nem "clyde" (o Discord recusa).');
-  if (!entre(str(p.titulo).length, [3, 60])) erros.push('titulo: de 3 a 60 letras.');
-  if (!entre(str(p.personalidade).length, [20, 700])) erros.push('personalidade: de 20 a 700 letras.');
-  if (!entre(str(p.jeitoDeFalar).length, [10, 400])) erros.push('jeitoDeFalar: de 10 a 400 letras.');
-  if (!entre(str(p.oQueSabe).length, [10, 1200])) erros.push('oQueSabe: de 10 a 1200 letras.');
+  // Só o nome e o retrato são obrigatórios; o resto é opcional (a IA e a cena se viram com o que houver)
+  if (str(p.titulo).length > 60) erros.push('titulo: até 60 letras.');
+  if (str(p.personalidade).length > 700) erros.push('personalidade: até 700 letras.');
+  if (str(p.jeitoDeFalar).length > 400) erros.push('jeitoDeFalar: até 400 letras.');
+  if (str(p.oQueSabe).length > 1200) erros.push('oQueSabe: até 1200 letras.');
   if (str(p.nuncaRevela).length > 600) erros.push('nuncaRevela: até 600 letras.');
-  if (!Array.isArray(p.reserva) || p.reserva.length < 3 || p.reserva.length > 6) erros.push('reserva: de 3 a 6 falas (usadas quando a IA está desligada).');
-  else p.reserva.forEach((f, i) => {
+  if (p.reserva !== undefined && !Array.isArray(p.reserva)) erros.push('reserva deve ser uma lista de falas.');
+  else if (Array.isArray(p.reserva)) p.reserva = p.reserva.filter(f => str(f?.fala) || str(f?.acao)); // linhas em branco saem
+  if (Array.isArray(p.reserva) && p.reserva.length > 6) erros.push('reserva: no máximo 6 falas (usadas quando a IA está desligada).');
+  else if (Array.isArray(p.reserva)) p.reserva.forEach((f, i) => {
     if (!entre(str(f?.fala).length, [3, 220])) erros.push(`reserva ${i + 1}: "fala" de 3 a 220 letras.`);
     if (str(f?.acao).length > 160) erros.push(`reserva ${i + 1}: "acao" até 160 letras.`);
   });
-  if (p.imagemUrl && !/^https?:\/\//.test(str(p.imagemUrl))) erros.push('imagemUrl deve começar com http:// ou https://');
+  if (!str(p.imagemUrl)) erros.push('imagemUrl: o retrato do NPC é obrigatório.');
+  else if (!/^https?:\/\//.test(str(p.imagemUrl))) erros.push('imagemUrl deve começar com http:// ou https://');
   return { ok: !erros.length, erros };
 }
 
