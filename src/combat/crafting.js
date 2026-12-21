@@ -39,6 +39,12 @@ const LOCATIONS = {
       { item: 'mel_silvestre', weight: 10, min: 1, max: 1 },
     ],
   },
+  plantacoes: {
+    name: 'Plantações', emoji: '🍠', channel: C.CHANNELS.plantacoes,
+    loot: [
+      { item: 'batata', weight: 100, min: 2, max: 5 },
+    ],
+  },
   montanha: {
     name: 'Montanha', emoji: '⛰️', channel: C.CHANNELS.montanha,
     loot: [
@@ -89,6 +95,7 @@ const RECIPES = {
   farinha: { ingredients: { trigo: 2 } },
   pao: { qty: 2, ingredients: { farinha: 2, madeira: 1 } },
   peixe_assado: { ingredients: { peixe: 1, madeira: 1 } },
+  batata_assada: { ingredients: { batata: 1, madeira: 1 } },
   carne_assada: { ingredients: { carne_javali: 1, carvao: 1 } },
   ensopado_javali: { ingredients: { carne_javali: 1, erva_medicinal: 1, cogumelo: 1, sal: 1, madeira: 1 } },
   suco_maca: { ingredients: { maca: 3 } },

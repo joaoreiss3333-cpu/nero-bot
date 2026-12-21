@@ -126,7 +126,7 @@ module.exports = {
   // Canais do servidor (categoria Mundo Aberto e Reino) onde cada atividade acontece
   CHANNELS: {
     floresta: '1579945453321986158', riacho: '1579945496821239838', campo: '1579945543575142502',
-    montanha: '1579945585291559126', lago: '1579948623553372250',
+    montanha: '1579945585291559126', lago: '1579948623553372250', plantacoes: '1582066238367080529',
     feira: '1579951702491136130', loja: '1579951915901390980',
   },
   CRAFT_MIN_INT: { comum: 0, incomum: 5, raro: 15, epico: 30, lendario: 50 },

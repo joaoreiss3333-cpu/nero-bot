@@ -79,6 +79,7 @@ const ITEMS = {
   // Comida: matéria-prima (coleta, caça e pesca) e o que se cozinha com ela
   trigo: { name: 'Trigo', emoji: '🌰', category: 'material', value: 2, description: 'Grãos dourados do campo.' },
   farinha: { name: 'Farinha', emoji: '🫙', category: 'material', value: 5, description: 'Trigo moído, a base do pão.' },
+  batata: { name: 'Batata', emoji: '🍠', category: 'material', value: 3, description: 'Colhida na terra das plantações. Crua: precisa ser assada.' },
   sal: { name: 'Sal', emoji: '🥫', category: 'material', value: 3, description: 'Tempero para qualquer prato.' },
   carne_javali: { name: 'Carne de Javali', emoji: '🥩', category: 'material', value: 6, description: 'Crua: precisa ser assada.' },
   couro_javali: { name: 'Couro de Javali', emoji: '🧥', category: 'material', rarity: 'incomum', value: 8, description: 'Pele grossa e resistente.' },
@@ -86,6 +87,7 @@ const ITEMS = {
   truta: { name: 'Truta', emoji: '🐠', category: 'material', rarity: 'incomum', value: 12, description: 'Peixe grande e saboroso.' },
   maca: { name: 'Maçã', emoji: '🍎', category: 'comida', value: 3, food: { hunger: 8 }, description: 'Fresca, direto do pé.' },
   pao: { name: 'Pão', emoji: '🍞', category: 'comida', value: 6, food: { hunger: 18 }, description: 'Assado no forno a lenha.' },
+  batata_assada: { name: 'Batata Assada', emoji: '🧆', category: 'comida', value: 7, food: { hunger: 20 }, description: 'Batata assada na brasa.' },
   peixe_assado: { name: 'Peixe Assado', emoji: '🍢', category: 'comida', value: 10, food: { hunger: 22 }, description: 'Peixe na brasa.' },
   carne_assada: { name: 'Carne Assada', emoji: '🍗', category: 'comida', value: 18, food: { hunger: 35 }, description: 'Javali assado no carvão.' },
   ensopado_javali: { name: 'Ensopado de Javali', emoji: '🍲', category: 'comida', rarity: 'incomum', value: 30, food: { hunger: 55 }, description: 'Cozido longo, com ervas e cogumelos.' },
