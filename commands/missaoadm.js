@@ -26,6 +26,10 @@ module.exports = {
       .addUserOption(o => o.setName('jogador').setDescription('Quem').setRequired(true)).addStringOption(missaoOpt))
     .addSubcommand(s => s.setName('encerrar').setDescription('Encerra, como fracassada, a missão de um jogador')
       .addUserOption(o => o.setName('jogador').setDescription('Quem').setRequired(true)).addStringOption(missaoOpt))
+    .addSubcommand(s => s.setName('resetar').setDescription('Zera as missões para testar de novo (de um jogador, de uma missão ou de todos)')
+      .addUserOption(o => o.setName('jogador').setDescription('Quem (vazio = todos os jogadores)'))
+      .addStringOption(o => o.setName('missao').setDescription('Qual missão (vazio = todas)').setAutocomplete(true))
+      .addBooleanOption(o => o.setName('confirmar').setDescription('Obrigatório ao zerar TODAS as missões de TODOS os jogadores')))
     .addSubcommand(s => s.setName('liberar').setDescription('Deixa um jogador pegar de novo uma missão que ele já concluiu')
       .addUserOption(o => o.setName('jogador').setDescription('Quem').setRequired(true)).addStringOption(missaoOpt)),
 
@@ -63,6 +67,16 @@ module.exports = {
       const cenas = store.todasAsCenas().filter(c => c.status === 'ATIVA');
       if (!cenas.length) return reply('Nenhuma missão em andamento.');
       return reply(cenas.slice(0, 30).map(c => `**${store.missao(c.missaoId)?.nome ?? c.missaoId}** · ${c.membros.map(id => `<@${id}>`).join(', ')} · etapa \`${c.estado.etapa}\``).join('\n'));
+    }
+    if (sub === 'resetar') {
+      const user = interaction.options.getUser('jogador');
+      const id = interaction.options.getString('missao');
+      const alvo = id ? store.missao(id) : null;
+      if (id && !alvo) return interaction.reply(fail('Essa missão não existe.'));
+      if (!user && !alvo && !interaction.options.getBoolean('confirmar')) return interaction.reply(fail('Isso zera **todas** as missões de **todos** os jogadores. Se é isso mesmo, rode de novo com `confirmar: True`. Para testar só a sua, escolha o `jogador`.'));
+      const emAndamento = await runtime.resetar(user?.id, alvo?.id);
+      const historico = store.zerarHistoricos(user?.id, alvo?.id);
+      return interaction.reply(say(`🔄 Missões zeradas (${user ? user.displayName : 'todos os jogadores'}, ${alvo ? alvo.nome : 'todas as missões'}): **${emAndamento}** em andamento encerrada(s) e **${historico}** registro(s) de conclusão apagado(s). Já dá para pegar de novo pelo \`/missoes\`.\n-# Não paga nada e não mexe nas missões diárias e semanais.`, { ephemeral: true }));
     }
     const m = store.missao(interaction.options.getString('missao'));
     if (!m) return interaction.reply(fail('Essa missão não existe.'));

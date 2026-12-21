@@ -129,7 +129,7 @@ async function aplicar(cena, missao, transicao, canal) {
       }
       case 'FALAR': {
         const persona = store.persona(ef.personaId);
-        if (!persona) break;
+        if (!persona) { if (ef.fixa) await postar(cena, cartao('Entrega', ef.fixa)); break; } // NPC apagado: ao menos o texto aparece
         const fala = ef.fixa ? { texto: ef.fixa } : await ia.falaDaPersona(persona, '(o grupo acabou de fazer uma escolha)', { direcao: ef.direcao, conversationKey: ia.chaveDeCena(cena.id, persona.id) });
         await postar(cena, cartaoDoNpc(persona, fala.texto));
         break;
@@ -513,6 +513,24 @@ function forcar(cenaId, como) {
   });
 }
 
+// Staff: tira o jogador (ou todos) das missões em andamento, sem pagar nem avisar no canal. Devolve quantas missões saíram.
+async function resetar(userId, missaoId) {
+  const cenas = store.todasAsCenas().filter(c => c.status === 'ATIVA' && (!missaoId || c.missaoId === missaoId) && (!userId || c.membros.includes(userId)));
+  for (const { id } of cenas) {
+    await naCena(id, async () => {
+      const c = store.cena(id);
+      if (!c || c.status !== 'ATIVA') return;
+      if (userId) {
+        c.membros = c.membros.filter(m => m !== userId);
+        if (c.estado.dono === userId) c.estado.dono = c.membros[0] ?? null;
+        if (!c.membros.length) encerrar(c, 'ABANDONADA');
+      } else encerrar(c, 'ABANDONADA');
+      store.salvar();
+    });
+  }
+  return cenas.length;
+}
+
 // ---------------- Boot ----------------
 
 function iniciar(client) {
@@ -529,5 +547,5 @@ function iniciar(client) {
 }
 
 module.exports = {
-  iniciar, edicao, forcar, aoFimDoCombate, pagarPendentes, aceitar, entrarNaCena, abandonar, falar, aoMensagem, handleMissionButton, aplicar, bloqueio, carregar, naCena, cartao, botao, payload, COR,
+  iniciar, edicao, forcar, resetar, aoFimDoCombate, pagarPendentes, aceitar, entrarNaCena, abandonar, falar, aoMensagem, handleMissionButton, aplicar, bloqueio, carregar, naCena, cartao, botao, payload, COR,
 };

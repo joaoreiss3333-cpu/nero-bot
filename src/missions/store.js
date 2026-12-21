@@ -218,6 +218,19 @@ function zerarHistorico(userId, missaoId) {
   salvar();
 }
 
+// Zera o histórico de várias de uma vez: de um jogador e/ou de uma missão (sem filtro, de todos). Devolve quantos apagou.
+function zerarHistoricos(userId, missaoId) {
+  let n = 0;
+  for (const chave of Object.keys(db.historico)) {
+    const [u, m] = chave.split('|');
+    if ((userId && u !== userId) || (missaoId && m !== missaoId)) continue;
+    delete db.historico[chave];
+    n++;
+  }
+  if (n) salvar();
+  return n;
+}
+
 // Dados soltos de outros modelos (diárias, side quests...) moram em `extras` com a própria chave
 const extras = () => db.extras;
 
@@ -235,5 +248,5 @@ function limpar() {
 module.exports = {
   salvar, catalogo, personas, persona, inimigos, inimigo, salvarPeca, removerPeca, usosDaPeca,
   missoes, missao, abrirParaEditar, salvarRascunho, descartarRascunho, publicar, arquivar, versao, publicada, publicadas,
-  criarCena, cena, cenasAtivasDe, cenaAtivaDaMissao, todasAsCenas, historicoDe, marcarConcluida, zerarHistorico, extras, limpar, novoId,
+  criarCena, cena, cenasAtivasDe, cenaAtivaDaMissao, todasAsCenas, historicoDe, marcarConcluida, zerarHistorico, zerarHistoricos, extras, limpar, novoId,
 };

@@ -3,6 +3,7 @@
 //   (missao, estado, ...entrada, agora) -> { estado, efeitos[] }
 // e quem grava, posta, chama a IA e paga é o runtime (runtime.js). O teste (ferramentas/teste-missoes.js) joga missões inteiras aqui.
 const { CONCLUIR, FALHAR, ETAPA_FIM, estadoVazio } = require('./tipos');
+const Origem = require('./origem');
 
 const MAX_PASSOS = 25; // rede para missão antiga com ciclo (o validador já recusa ciclo)
 
@@ -147,7 +148,10 @@ function aoEntregar(missao, estado, plano, agora) {
   if (etapa?.tipo !== 'ENTREGA') return null;
   const e = copia(estado);
   for (const { itemId, qtd } of plano.daBolsa) e.bolsa[itemId] = Math.max(0, (e.bolsa[itemId] ?? 0) - qtd);
-  const antes = etapa.texto ? [{ tipo: 'NARRAR', titulo: 'Entrega', texto: etapa.texto }] : [];
+  // Quem agradece: o NPC escolhido na etapa ou, sem escolha, o NPC que passou a missão (com foto e nome); sem nenhum, só o texto
+  const origem = Origem.origemDe(missao.meta);
+  const personaId = etapa.npc?.personaId || (origem.tipo === 'NPC' ? origem.npcId : '');
+  const antes = !etapa.texto ? [] : personaId ? [{ tipo: 'FALAR', personaId, fixa: etapa.texto }] : [{ tipo: 'NARRAR', titulo: 'Entrega', texto: etapa.texto }];
   return sairPara(missao, e, etapa.proxima, agora, { sucesso: true, antes });
 }
 
