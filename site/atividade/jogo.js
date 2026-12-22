@@ -419,6 +419,12 @@
       const st = await api('/concentracao/status');
       show('carregando', false);
       if (st.emAndamento) { aplicar(st); if (st.done) show('fim', true); } else mostrarIntro(st);
+      // O Discord reaproveita a Atividade que já está aberta no canal: se um exame começar enquanto a pessoa está na tela do treino (sem jogar), troca para o exame
+      setInterval(async () => {
+        if (window.__exame || (G && !G.over)) return;
+        const m = await api('/modo').catch(() => null);
+        if (m?.modo === 'exame') location.reload();
+      }, 3000);
     } catch (e) {
       console.error(e);
       erro(e.message || 'Não foi possível abrir o treino.');
