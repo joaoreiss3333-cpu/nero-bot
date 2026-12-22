@@ -4,6 +4,7 @@
 const { enemiesOf, enemySummons, footprint, needsTarget } = require('./battle');
 const { getMods } = require('./effects');
 const { distance } = require('./grid');
+const terreno = require('./terreno');
 
 // Escolhidos pela descrição e pelo GIF de cada magia. Quem não está aqui: respingo (`splash`) e área no alvo viram
 // 'burst', área em volta vira 'around' e o resto pega uma casa só.
@@ -35,7 +36,11 @@ const SHAPE_NAMES = { single: 'um alvo', line: 'em linha', cone: 'em cone', burs
 const needsAim = ability => (ability.type === 'attack' || !!ability.usesAttack) && (needsTarget(ability) || !!ability.area);
 
 // Até onde a mira vai (a Escuridão encurta a visão)
-const reachOf = (me, ability) => Math.min(ability.range ?? ability.targetRange ?? 1, getMods(me).visionCap);
+// (no alto de uma árvore, telhado ou pedra, golpes de longe alcançam mais: terreno.js)
+const reachOf = (me, ability) => {
+  const base = ability.range ?? ability.targetRange ?? 1;
+  return Math.min(base + terreno.alcanceExtra(me, base), getMods(me).visionCap);
+};
 
 const key = c => `${c.col},${c.row}`;
 const inBounds = (battle, c) => c.col >= 0 && c.col < battle.cols && c.row >= 0 && c.row < battle.rows;
@@ -58,16 +63,17 @@ function cellsFor(battle, me, ability, cursor) {
     const x = c.col - me.pos.col, y = c.row - me.pos.row;
     const ahead = (x * dx + y * dy) / size;
     if (ahead <= 0) return false;
-    if (shape.kind === 'line') return Math.abs(x * dy - y * dx) / size < 0.55;
-    return ahead / Math.hypot(x, y) >= 0.7; // cone: até uns 45° para cada lado
+    if (shape.kind === 'line' ? Math.abs(x * dy - y * dx) / size >= 0.55 : ahead / Math.hypot(x, y) < 0.7) return false; // cone: até uns 45° para cada lado
+    return terreno.linhaLivre(battle, me, c, ability); // paredes e pedras seguram o golpe
   });
 }
 
-// Quem está nas casas: inimigos e invocações inimigas (uma invocação grande vale se qualquer casa dela for pega)
+// Quem está nas casas: inimigos e invocações inimigas (uma invocação grande vale se qualquer casa dela for pega).
+// Quem está escondido no mato alto ou na névoa, longe, não é pego (terreno.js).
 function hitsIn(battle, me, cells) {
   const set = new Set(cells.map(key));
   return {
-    foes: enemiesOf(battle, me).filter(e => set.has(key(e.pos))),
+    foes: enemiesOf(battle, me).filter(e => set.has(key(e.pos)) && !terreno.escondido(battle, e, me)),
     summons: enemySummons(battle, me).filter(s => footprint(s).some(c => set.has(key(c)))),
   };
 }

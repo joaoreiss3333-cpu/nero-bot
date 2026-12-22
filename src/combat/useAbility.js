@@ -16,6 +16,7 @@ const { aimPayload, aimClosed } = require('./aimView');
 const { getProfile, save } = require('./profiles');
 const { usesLeft, spendUse } = require('./equipment');
 const { distance } = require('./grid');
+const terreno = require('./terreno');
 
 const DIRECTION_OPTIONS = [
   { label: 'Cima', value: 'up', emoji: '⬆️' },
@@ -156,7 +157,8 @@ async function use(interaction, battle, me, ability, foe) {
   // Ação bônus em área (`area`): atinge todos os inimigos dentro do raio, a partir de quem usou
   // (`area.atTarget`, ex: Rede de Fios: o raio é em volta do alvo, que precisa estar no alcance `targetRange`)
   const center = ability.area?.atTarget ? picks.cursor ?? foe.pos : me.pos;
-  const inArea = ability.area ? enemiesOf(battle, me).filter(e => distance(center, e.pos) <= ability.area.radius) : null;
+  // (quem está escondido no mato alto ou na névoa, longe, escapa: terreno.js)
+  const inArea = ability.area ? enemiesOf(battle, me).filter(e => distance(center, e.pos) <= ability.area.radius && !terreno.escondido(battle, e, me)) : null;
   // Magias de área com dano também valem só contra invocações inimigas dentro da área
   const summonsInArea = ability.area && ability.damage ? enemySummons(battle, me).filter(s => summonDistance(s, center) <= ability.area.radius) : [];
   if (ability.area && !inArea.length && !summonsInArea.length) return stop(interaction, `Nenhum inimigo dentro da área de **${ability.name}** (${ability.area.radius} casas).`);
@@ -193,6 +195,14 @@ async function use(interaction, battle, me, ability, foe) {
   const activeLine = applyAbilityActive(ability, me); // a magia ativa liga uma vez só, mesmo em área
   if (activeLine) lines.push(activeLine);
   lines.push(...boostMovement(battle, me, ability)); // transporte: passageiros e movimento reaberto com as casas extras
+  // O chão das casas que a magia pegou (poça, chamas, árvore derrubada...): a mira, a área inteira ou a casa do alvo
+  if (onEnemy) {
+    const area = ability.area && !picks.cells
+      ? Array.from({ length: battle.cols * battle.rows }, (_, i) => ({ col: i % battle.cols, row: Math.floor(i / battle.cols) }))
+        .filter(c => distance(c, center) <= ability.area.radius && distance(c, me.pos) > 0)
+      : null;
+    lines.push(...terreno.aposMagia(battle, me, ability, picks.cells ?? area ?? (foe?.pos ? [foe.pos] : [])));
+  }
   if (itemLine) lines.push(itemLine);
   const text = lines.join('\n') || `${me.name} usou **${ability.name}**.`;
   if (onEnemy) battle.ending = true;

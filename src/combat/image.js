@@ -8,6 +8,7 @@ const { listStatus, hasActive } = require('./effects');
 const { getAbility } = require('./abilities');
 const { cenarioDoCanal } = require('./cenarios');
 const { loadEffectIcon } = require('./effectIcons');
+const { desenharTerreno, desenharAlto } = require('./terrenoArte');
 
 // Medidas lógicas das imagens, convertidas para pixels reais por SCALE. O mapa e o painel são
 // duas imagens separadas, largas e baixas. O Discord as exibe com ~568 px de largura; saem com o dobro
@@ -869,6 +870,7 @@ async function renderMapImage(battle, { aim = null } = {}) {
   ctx.scale(SCALE, SCALE);
   ctx.imageSmoothingQuality = 'high'; // reduz retratos e ícones sem serrilhar
   await drawAreaArts(ctx, L, battle);
+  if (battle.players?.length) await desenharTerreno(ctx, L, battle); // estruturas do cenário e marcas de magia (terreno.js)
 
   if (battle.phase === 'combat') {
     const cur = currentPlayer(battle);
@@ -931,6 +933,7 @@ async function renderMapImage(battle, { aim = null } = {}) {
         drawNumber(ctx, L, p);
       }
     }
+    desenharAlto(ctx, L, battle);
   }
 
   ctx.strokeStyle = '#0b090a';

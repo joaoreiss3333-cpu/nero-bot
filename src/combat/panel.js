@@ -166,6 +166,7 @@ async function endAimed(battle, me, interaction, attack, aim) {
   }
   const names = [...hits.foes, ...hits.summons].map(t => t.name).join(', ');
   const lines = [`⏭️ ${me.name} encerrou o turno e atacou ${names} com **${attack.name}**!`];
+  lines.push(...require('./terreno').aposMagia(battle, me, attack, aim.cells)); // o chão das casas vermelhas (poça, chamas...)
   // Invocações não reagem: o golpe sai direto
   for (const summon of hits.summons) lines.push(hitSummon(battle, me, summon, strikeFor(attack, aim, summon, false)));
   // Quem está na casa mirada é o primeiro (é nele que valem os efeitos do golpe em quem ataca)

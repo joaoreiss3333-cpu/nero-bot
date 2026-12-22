@@ -82,4 +82,7 @@ function cenarioDoCanal(channelId) {
   return arquivo && fs.existsSync(path.join(__dirname, '..', '..', arquivo)) ? arquivo.replace(/\\/g, '/') : undefined;
 }
 
-module.exports = { CANAIS, DIR, cenarioDoCanal };
+// O id do cenário do canal (ex: 'aberto_floresta'), ou undefined. O terreno (terreno.js) usa para achar as estruturas.
+const idDoCanal = channelId => porCanal.get(String(channelId));
+
+module.exports = { CANAIS, DIR, cenarioDoCanal, idDoCanal };

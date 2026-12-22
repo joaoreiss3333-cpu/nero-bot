@@ -121,6 +121,7 @@ async function panelPayload(battle, text = '', { frozen = false, mention = true 
   }
   const call = turn && new TextDisplayBuilder().setContent(`<@${turn.id}>, ${battle.pending ? 'é a sua vez de reagir!' : 'é o seu turno!'}`);
 
+  require('./terreno').arrumar(battle); // ninguém começa em cima de uma parede (posições postas direto: caçada, missões...)
   const [mapJpg, panelJpg] = await Promise.all([renderMapImage(battle), renderPanelImage(battle)]);
   return {
     components: call ? [call, container] : [container],

@@ -6,6 +6,7 @@ const { getKit, getRanks, getCombatStats } = require('./characters');
 const fx = require('./effects');
 const { rarityScale: abilityScale, attributeBonus, powerOf } = require('./clovers');
 const lineage = require('./lineages');
+const terreno = require('./terreno');
 
 const battles = new Map(); // channelId -> batalha
 
@@ -118,6 +119,8 @@ function createBattle(channelId, teamA, teamB) {
 }
 
 const getBattle = channelId => battles.get(channelId);
+// A batalha em que o jogador está (o terreno usa para saber a casa dele), ou undefined
+const battleOf = player => [...battles.values()].find(b => b.players.includes(player));
 
 function endBattle(battle) {
   battle.over = true;
@@ -167,7 +170,11 @@ function collectFallen(battle) {
 const copiedOf = player => (fx.hasActive(player, 'magia_copiada') ? player.copied ?? {} : {});
 
 // Ids de tudo que o jogador pode usar agora: o kit dele + as magias copiadas
-const ownedIds = player => [...player.abilities, ...Object.keys(copiedOf(player)).filter(id => !player.abilities.includes(id))];
+// + a ação bônus Subir, quando o mapa tem árvore, telhado ou pedra (terreno.js)
+const ownedIds = player => [
+  ...player.abilities, ...Object.keys(copiedOf(player)).filter(id => !player.abilities.includes(id)),
+  ...(!player.npc && terreno.temOndeSubir(battleOf(player)) ? [terreno.SUBIR.id] : []),
+];
 
 // A habilidade no rank do jogador, já com o que a linhagem dele muda (custo, recarga, alcance...)
 function abilityOf(player, id) {
@@ -177,6 +184,7 @@ function abilityOf(player, id) {
 // Uma magia copiada usa o rank da cópia e nunca escala acima de um grimório épico (copiar um mítico rende menos que o original)
 function rankedAbility(player, id) {
   if (player.custom?.[id]) return player.custom[id];
+  if (id === terreno.SUBIR.id) return terreno.SUBIR;
   const copy = copiedOf(player)[id];
   if (copy && !player.abilities.includes(id)) {
     const base = getAbility(id);
@@ -246,6 +254,7 @@ function placePlayer(battle, player, pos) {
   if (battle.players.some(p => p !== player && p.pos && samePos(p.pos, pos))) {
     return { error: 'Esse setor não está disponível. Escolha outro.' };
   }
+  if (terreno.bloqueado(battle, pos)) return { error: 'Esse setor tem uma construção, pedra ou abismo. Escolha outro.' };
   player.pos = pos;
   return { pos };
 }
@@ -263,6 +272,8 @@ function checkStep(battle, player, dir) {
     return { error: 'Você não pode sair do mapa.' };
   }
   if (isOccupied(battle, dest, player)) return { error: 'Essa casa está ocupada.' };
+  const blocked = terreno.motivoPasso(battle, player, dest); // estruturas, abismo e casas que custam mais
+  if (blocked) return { error: blocked };
   return { dest };
 }
 
@@ -283,7 +294,7 @@ const isOccupied = (battle, pos, except) =>
 
 const inBounds = (battle, { col, row }) => col >= 0 && col < battle.cols && row >= 0 && row < battle.rows;
 // Uma invocação de tamanho `size` cabe com o canto em `pos`? (dentro do mapa e sem ninguém nas casas, fora ela mesma)
-const fits = (battle, pos, size, self) => footprint({ pos, size }).every(c => inBounds(battle, c) && !isOccupied(battle, c, self));
+const fits = (battle, pos, size, self) => footprint({ pos, size }).every(c => inBounds(battle, c) && !isOccupied(battle, c, self) && !terreno.bloqueado(battle, c));
 
 // Planeja o teleporte de uma ação bônus (`teleport: 'self' | 'enemy'`): o destino é N casas numa direção (o mapa não mostra
 // coordenadas no combate). Retorna { dest } (ou {} se a habilidade não teleporta) ou { error }.
@@ -292,8 +303,9 @@ const needsTarget = ability => (!ability.area || ability.area.atTarget) && (abil
   || !!ability.push || !!ability.pull || (ability.applies ?? []).some(a => a.to === 'enemy'));
 
 function planBonus(battle, me, ability, dir, steps, foe) {
-  if (ability.targetRange !== undefined && distance(me.pos, foe.pos) > ability.targetRange) {
-    return { error: `Alvo fora de alcance: **${ability.name}** alcança ${ability.targetRange} casas (sem diagonal).` };
+  const reach = ability.targetRange + terreno.alcanceExtra(me, ability.targetRange); // no alto, alcança mais
+  if (ability.targetRange !== undefined && distance(me.pos, foe.pos) > reach) {
+    return { error: `Alvo fora de alcance: **${ability.name}** alcança ${reach} casas (sem diagonal).` };
   }
   if ((ability.active?.mods?.moveDelta ?? 0) > 0 && fx.getMods(me).noMove) return { error: `Você está imobilizado: **${ability.name}** não tira você do lugar.` };
   // Invocação em lugar escolhido (`summon.placed`): com direção e casas, a criatura nasce ali; sem eles, perto de você
@@ -315,6 +327,7 @@ function planBonus(battle, me, ability, dir, steps, foe) {
   const dest = { col: who.pos.col + dc * steps, row: who.pos.row + dr * steps };
   if (!inBounds(battle, dest)) return { error: 'Esse destino fica fora do mapa.' };
   if (isOccupied(battle, dest, who)) return { error: 'Essa casa está ocupada.' };
+  if (terreno.bloqueado(battle, dest)) return { error: 'Esse destino tem uma construção, pedra ou abismo.' };
   return { dest };
 }
 
@@ -324,7 +337,7 @@ function freeCellsNear(battle, from, except) {
   for (let col = 0; col < battle.cols; col++) {
     for (let row = 0; row < battle.rows; row++) {
       const pos = { col, row };
-      if (!isOccupied(battle, pos, except)) cells.push(pos);
+      if (!isOccupied(battle, pos, except) && !terreno.bloqueado(battle, pos)) cells.push(pos);
     }
   }
   return cells.sort((a, b) => distance(a, from) - distance(b, from));
@@ -499,13 +512,19 @@ function pushAway(battle, from, target, steps) {
   const dr = target.pos.row - from.pos.row;
   const dir = Math.abs(dc) >= Math.abs(dr) ? { col: Math.sign(dc) || 1, row: 0 } : { col: 0, row: Math.sign(dr) };
   let moved = 0;
+  let crash = null; // bateu numa parede ou na beirada do abismo (terreno.js)
   while (moved < steps) {
     const next = { col: target.pos.col + dir.col, row: target.pos.row + dir.row };
-    if (!inBounds(battle, next) || isOccupied(battle, next, target)) break;
+    if (!inBounds(battle, next)) break;
+    crash = terreno.choque(battle, target, next);
+    if (crash || isOccupied(battle, next, target)) break;
     target.pos = next;
     moved++;
   }
-  return [moved ? `💥 ${target.name} foi empurrado ${moved} casa(s) para trás.` : `💥 ${target.name} foi atingido, mas não tinha para onde recuar.`];
+  const lines = moved ? [`💥 ${target.name} foi empurrado ${moved} casa(s) para trás.`] : crash ? [] : [`💥 ${target.name} foi atingido, mas não tinha para onde recuar.`];
+  if (crash) lines.push(...crash);
+  if (moved || crash) lines.push(...terreno.aposEmpurrao(battle, target)); // quem estava no alto cai; água, lava...
+  return lines;
 }
 
 // Busca em largura: o menor caminho (casa a casa, sem diagonal) até uma posição colada em algum inimigo. Retorna { steps, foe } ou null.
@@ -645,17 +664,19 @@ function displaceFar(battle, target, from, minDist) {
 function movePlayer(battle, player, dir) {
   const step = checkStep(battle, player, dir);
   if (step.error) return step;
-  battle.turn.movesLeft -= 1;
+  battle.turn.movesLeft -= terreno.custo(battle, step.dest, player); // água e escombros gastam 2
   battle.turn.moved = (battle.turn.moved ?? 0) + 1; // casas andadas no turno (embalo do `momentum`)
   player.pos = step.dest;
   if (battle.turn.movesLeft < 1) battle.turn.phase = 'action'; // gastou todo o movimento: libera as ações
-  // Armadilhas escondidas da masmorra (dungeon/traps.js): o efeito pode tirar o movimento que sobrou
-  if (battle.traps && !player.npc) {
-    step.log = require('../dungeon/traps').spring(battle, player);
-    if (step.log) {
-      clampMoves(battle, player);
-      if (battle.turn.movesLeft < 1) battle.turn.phase = 'action';
-    }
+  // O que a casa faz em quem entra (terreno.js) e as armadilhas escondidas da masmorra (dungeon/traps.js): o efeito
+  // pode tirar o movimento que sobrou
+  const logs = terreno.aoEntrar(battle, player, dir);
+  if (battle.traps && !player.npc) logs.push(require('../dungeon/traps').spring(battle, player));
+  step.dest = player.pos; // o gelo pode ter feito escorregar
+  step.log = logs.filter(Boolean).join('\n');
+  if (step.log) {
+    clampMoves(battle, player);
+    if (battle.turn.movesLeft < 1) battle.turn.phase = 'action';
   }
   return step;
 }
@@ -977,6 +998,7 @@ function nextTurn(battle) {
   }
   if (!end.defeated) end.lines.push(...runSummons(battle, leaving).lines); // os clones de quem terminou o turno agem agora
   end.lines.push(...runBombs(battle, leaving));
+  end.lines.push(...terreno.fimDoTurno(battle, leaving)); // as marcas de magia dele perdem um turno
   if (leaving.duel?.turns !== undefined && --leaving.duel.turns <= 0) end.lines.push(...endDuel(battle, leaving));
   end.lines.push(...collectFallen(battle));
   for (const id of Object.keys(leaving.cooldowns)) {
@@ -991,13 +1013,14 @@ function nextTurn(battle) {
   } while (!isAlive(currentPlayer(battle)));
   const p = currentPlayer(battle);
   p.hpHistory = [...p.hpHistory, p.hp].slice(-2);
+  end.lines.push(...terreno.inicioDoTurno(battle, p)); // a casa onde ele está faz efeito de novo (poça, chamas...)
   battle.turn = newTurn(p);
   p.energy = Math.min(p.maxEnergy, p.energy + ENERGY_REGEN_PER_TURN);
   return { log: end.lines.join('\n') };
 }
 
 module.exports = {
-  siphon, lineageHit, createBattle, getBattle, inAnyBattle, endBattle, currentPlayer, enemiesOf, alliesOf, isAlive, winnerTeam, victoryText, collectFallen, needsTarget, findPlayer, abilitiesOf, abilityOf, ownedIds, abilityCost, resourceOf, resourceLabel, canAfford, spend, reactionBlock, clampMoves,
+  siphon, lineageHit, createBattle, getBattle, battleOf, inAnyBattle, endBattle, currentPlayer, enemiesOf, alliesOf, isAlive, winnerTeam, victoryText, collectFallen, needsTarget, findPlayer, abilitiesOf, abilityOf, ownedIds, abilityCost, resourceOf, resourceLabel, canAfford, spend, reactionBlock, clampMoves,
   hpCostOf, pullTo, startDuel, planBonus, applyBonus, boostMovement, guardOptions, decoyFor, isOccupied, footprint, summonDistance, enemySummons, hitSummon, damageSummon, runSummons, placePlayer, allPlaced, checkStep, movePlayer, startActions, fleeLeader, resolveAttack, nextTurn,
-  recoverBlocker, recoverResources, newPlayer, // newPlayer: o exame (src/exame/parede.js) monta o personagem igual ao da batalha
+  recoverBlocker, recoverResources, pushAway, newPlayer, // newPlayer: o exame (src/exame/parede.js) monta o personagem igual ao da batalha
 };

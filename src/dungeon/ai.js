@@ -13,7 +13,8 @@ function pathTo(battle, me, target, range) {
   const key = p => `${p.col},${p.row}`;
   const seen = new Set([key(me.pos)]);
   const queue = [{ pos: me.pos, path: [] }];
-  const blocked = pos => battle.players.some(p => p !== me && p.hp > 0 && p.pos && samePos(p.pos, pos))
+  const blocked = pos => require('../combat/terreno').bloqueado(battle, pos) // construções, pedras e abismo
+    || battle.players.some(p => p !== me && p.hp > 0 && p.pos && samePos(p.pos, pos))
     || (battle.summons ?? []).some(s => {
       const n = s.size ?? 1;
       return pos.col >= s.pos.col && pos.col < s.pos.col + n && pos.row >= s.pos.row && pos.row < s.pos.row + n;

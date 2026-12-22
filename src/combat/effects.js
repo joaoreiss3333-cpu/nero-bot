@@ -155,6 +155,7 @@ function getMods(player) {
   const blood = perksOf(player); // linhagem: casas e esquiva a mais
   mergeMods(total, { moveDelta: blood.move ?? 0, dodgeDelta: blood.dodge ?? 0 });
   mergeMods(total, { moveDelta: player.gear?.move ?? 0, damageResist: player.gear?.damageResist ?? 0 }); // itens equipados
+  mergeMods(total, require('./terreno').modsDe(player)); // cobertura da casa (árvore, móveis)
   return total;
 }
 
@@ -371,9 +372,10 @@ function endOfTurn(player) {
 function describeEffects(player) {
   const turns = t => (Number.isFinite(t) ? ` (${t}t)` : '');
   return [
+    require('./terreno').statusDe(player), // no alto, coberto, escondido
     ...Object.values(activesOf(player)).map(a => `${activeEmoji(a)} ${a.name}${turns(a.turns)}`),
     ...Object.entries(effectsOf(player)).map(([id, s]) => `${emojiOf(id)} ${EFFECTS[id].name}${s.stacks > 1 ? ` x${s.stacks}` : ''}${turns(s.turns)}`),
-  ].join(' • ');
+  ].filter(Boolean).join(' • ');
 }
 
 module.exports = {
