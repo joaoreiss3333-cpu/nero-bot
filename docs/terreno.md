@@ -5,7 +5,7 @@ O mapa de luta tem casas com regras próprias. Há dois tipos:
 - **Estruturas** vêm da arte do cenário: árvores, casas, água...
 - **Marcas** são deixadas no chão por algumas magias: poça, chamas, gelo...
 
-Tudo aparece no mapa como um ícone pequeno e meio transparente no canto da casa. Os números são provisórios e ficam para a revisão geral.
+Tudo aparece no mapa como um ícone meio transparente no meio da casa. As estruturas usam os desenhos de `assets/terreno/<id>.png`. O comando **`/mapa`**, usado num canal de RP, mostra num container o nome do canal e o cenário dele com as estruturas (canal sem cenário: o mapa padrão). Os números são provisórios e ficam para a revisão geral.
 
 O código fica em três arquivos:
 

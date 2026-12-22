@@ -8,8 +8,8 @@ const terreno = require('./terreno');
 const { loadEffectIcon } = require('./effectIcons');
 
 const TRACO = 'rgba(12,10,8,0.85)';
-const ALFA_ESTRUTURA = 0.55;
-const TAM_ESTRUTURA = 0.5; // lado do ícone da estrutura, em relação à casa
+const ALFA_ESTRUTURA = 0.8;
+const TAM_ESTRUTURA = 0.56; // lado do ícone da estrutura, em relação à casa
 
 // Símbolos das estruturas, num quadrado de lado `s` com o canto em (0, 0)
 const SIMBOLOS = {
@@ -164,4 +164,23 @@ function desenharAlto(ctx, L, battle) {
   }
 }
 
-module.exports = { desenharTerreno, desenharAlto, SIMBOLOS };
+// Imagem do cenário de um canal com a grade maior (20 × 12) e os ícones das estruturas, sem ninguém (comando /mapa).
+// Canal sem cenário próprio: o mapa padrão da batalha. Retorna o Buffer JPG.
+async function desenharCenario(channelId) {
+  const { cenarioDoCanal } = require('./cenarios');
+  const { loadArt } = require('./art');
+  const arquivo = cenarioDoCanal(channelId);
+  const { createCanvas } = require('@napi-rs/canvas');
+  const COLS = 20, ROWS = 12, CASA = 60, W = COLS * CASA, H = ROWS * CASA;
+  const cv = createCanvas(W, H), ctx = cv.getContext('2d');
+  const img = arquivo ? await loadImage(path.join(__dirname, '../..', arquivo)) : await loadArt('battle_map');
+  const esc = Math.max(W / img.width, H / img.height), sw = W / esc, sh = H / esc; // mesmo recorte do meio da batalha
+  ctx.drawImage(img, (img.width - sw) / 2, (img.height - sh) / 2, sw, sh, 0, 0, W, H);
+  ctx.strokeStyle = 'rgba(255,255,255,0.22)'; ctx.lineWidth = 1;
+  for (let c = 1; c < COLS; c++) { ctx.beginPath(); ctx.moveTo(c * CASA + 0.5, 0); ctx.lineTo(c * CASA + 0.5, H); ctx.stroke(); }
+  for (let r = 1; r < ROWS; r++) { ctx.beginPath(); ctx.moveTo(0, r * CASA + 0.5); ctx.lineTo(W, r * CASA + 0.5); ctx.stroke(); }
+  await desenharTerreno(ctx, { cellW: CASA, cellH: CASA }, { channelId, cols: COLS, rows: ROWS, players: [], summons: [] });
+  return cv.toBuffer('image/jpeg', 88);
+}
+
+module.exports = { desenharTerreno, desenharAlto, desenharCenario, SIMBOLOS };
