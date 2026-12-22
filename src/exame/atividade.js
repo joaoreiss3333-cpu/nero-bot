@@ -25,26 +25,44 @@ const TIME = {
   intro: 40_000,        // ler a explicação de cada fase (acaba antes se todos apertarem "Entendi")
   phaseEnd: 9_000,      // a classificação no fim de cada fase
   vround: 20_000, vresult: 7_000,
-  lead: 3_000, tresult: 5_000, // tiro: contagem antes do alvo aparecer, e o resultado de cada disparo
+  lead: 3_000, tround: 15_000, tresult: 5_000, // tiro: contagem antes dos alvos aparecerem, tempo e resultado de cada rodada
   wround: 45_000, wresult: 9_000,
   keep: 10 * 60_000,    // quanto tempo a página ainda mostra o resultado depois do fim
 };
 const PRESENT_MS = 10_000; // quem não pergunta o estado há mais que isso é considerado fora da Atividade
 
-// Tiro ao alvo na Atividade: o alvo anda de verdade (sem os "quadros" de antes). `cross` = ms para cruzar a tela; `reach` = a
-// distância (em % da tela, 0 a 50) em que o tiro deixa de valer pontos. Cada disparo é mais rápido e mais apertado.
-const SHOTS = [
-  { cross: 6500, reach: 30 },
-  { cross: 5600, reach: 26 },
-  { cross: 4800, reach: 22 },
-  { cross: 4000, reach: 18 },
-  { cross: 3200, reach: 15 },
+// Tiro ao alvo na Atividade: várias miras (alvos de papel) voam pela tela em curvas e o candidato tem um tempo para acertar o máximo
+// que conseguir (clica/toca no alvo). Quanto mais perto do centro do alvo, mais pontos. A cada rodada há mais alvos, menores e mais rápidos.
+// O caminho de cada alvo é uma conta do tempo (igual aqui e na página), então o servidor sabe onde cada um estava quando a pessoa atirou.
+const FIELD = { w: 160, h: 100, top: 14 }; // o campo em unidades (a página usa as mesmas)
+const TIRO = [
+  { n: 4, speed: 1.0, r: 9.5 },
+  { n: 5, speed: 1.3, r: 9 },
+  { n: 6, speed: 1.65, r: 8.5 },
+  { n: 7, speed: 2.0, r: 8 },
+  { n: 8, speed: 2.5, r: 7.5 },
 ];
-const BULL = 1.5; // até essa distância (% da tela) é "na mosca" e vale tudo
+const TIRO_MS = TIME.tround; // tempo de cada rodada
+const COOLDOWN_MS = 330;     // intervalo mínimo entre dois disparos do mesmo candidato (senão era só apertar sem parar)
+const RESPAWN_MS = 1_400;    // o alvo acertado some desse jeito e volta depois, para sempre ter o que acertar
+const RINGS = [[0.2, 10], [0.5, 7], [0.8, 4], [1, 2]]; // [até que fração do raio, pontos]
+const TIRO_REF = 70;         // acertos que somam isso numa rodada dão a nota cheia (T.MAX_POINTS); abaixo disso é proporcional
+const rand = (a, b) => a + Math.random() * (b - a);
+
+// Os alvos da rodada: cada um percorre uma curva (duas senoides) dentro do campo
+function makeTargets(cfg) {
+  return Array.from({ length: cfg.n }, () => {
+    const ax = rand(25, 55), ay = rand(8, 18);
+    return {
+      cx: +rand(cfg.r + ax + 2, FIELD.w - cfg.r - ax - 2).toFixed(2), cy: +rand(FIELD.top + cfg.r + ay, FIELD.h - cfg.r - ay - 2).toFixed(2), ax: +ax.toFixed(2), ay: +ay.toFixed(2),
+      wx: +(rand(0.45, 0.95) * cfg.speed).toFixed(3), wy: +(rand(0.6, 1.4) * cfg.speed).toFixed(3), px: +rand(0, 6.28).toFixed(3), py: +rand(0, 6.28).toFixed(3),
+    };
+  });
+}
+const targetPos = (tg, t0, t) => { const s = (t - t0) / 1000; return [tg.cx + tg.ax * Math.sin(tg.wx * s + tg.px), tg.cy + tg.ay * Math.sin(tg.wy * s + tg.py)]; };
+const ringPoints = ratio => { for (const [lim, pts] of RINGS) if (ratio <= lim) return pts; return 0; };
 
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
-const pos = (shot, t) => ((((50 + ((t - shot.tPass) / shot.cross) * 100) % 100) + 100) % 100);
-const shotPoints = (shot, d) => Math.round(T.MAX_POINTS * clamp(1 - Math.max(0, d - BULL) / (shot.reach - BULL), 0, 1));
 // Texto das linhas da parede sem os emojis personalizados do Discord (`<:nome:id>`) nem o negrito
 const plain = s => String(s).replace(/<a?:\w+:\d+>/g, '').replace(/\*\*/g, '').replace(/\s+/g, ' ').trim();
 
@@ -110,14 +128,15 @@ function phaseView(S, userId) {
   }
 
   if (ph.kind === 'tiro') {
-    const f = ph.fired.get(userId);
+    const mine = ph.state.get(userId);
     return {
-      ...out, shot: ph.shot, shots: SHOTS.length, t0: ph.t0, tPass: ph.tPass, cross: ph.cross, reach: ph.reach, bull: BULL, max: T.MAX_POINTS,
-      eu: { atirou: !!f, ...(showResult && f ? { d: f.d, pts: f.pts, pos: f.pos } : {}) },
-      jogadores: [...S.players.values()].map(p => ({ id: p.id, name: p.name, atirou: ph.fired.has(p.id), pontos: p.t.points })),
+      ...out, round: ph.round, rounds: TIRO.length, t0: ph.t0, duracao: TIRO_MS, raio: ph.cfg.r, campo: FIELD, alvos: ph.targets,
+      recarga: COOLDOWN_MS, volta: RESPAWN_MS, ref: TIRO_REF, max: T.MAX_POINTS,
+      eu: { raw: mine?.raw ?? 0, acertos: mine?.hits ?? 0, tiros: mine?.shots ?? 0, baixos: Object.fromEntries([...(mine?.down ?? [])]) },
+      jogadores: [...S.players.values()].map(p => ({ id: p.id, name: p.name, acertos: ph.state.get(p.id)?.hits ?? 0, raw: ph.state.get(p.id)?.raw ?? 0 })),
       resultado: showResult ? { por: Object.fromEntries([...S.players.values()].map(p => {
-        const x = ph.fired.get(p.id);
-        return [p.id, x ? { atirou: true, pts: x.pts, d: x.d, pos: x.pos } : { atirou: false, pts: 0 }];
+        const x = ph.state.get(p.id);
+        return [p.id, { raw: x?.raw ?? 0, acertos: x?.hits ?? 0, tiros: x?.shots ?? 0, pontos: x?.pontos ?? 0 }];
       })) } : null,
     };
   }
@@ -179,13 +198,22 @@ function acao(userId, body = {}) {
   }
 
   if (body.acao === 'tiro') {
-    if (ph.kind !== 'tiro' || ph.stage !== 'jogo' || Number(body.tiro) !== ph.shot) return { error: 'Esse alvo já passou. Espere o próximo.' };
-    if (ph.fired.has(userId)) return { error: 'Você já atirou nesse alvo. É um disparo só!' };
+    if (ph.kind !== 'tiro' || ph.stage !== 'jogo' || Number(body.rodada) !== ph.round) return { error: 'Essa rodada já passou. Espere a próxima.' };
     if (now < ph.t0 || now > ph.until) return { error: 'Ainda não dá para atirar.' };
+    const st = ph.state.get(userId);
+    if (now - st.last < COOLDOWN_MS - 60) return ok(); // ainda recarregando: o disparo é ignorado
+    st.last = now; st.shots++;
     // O tiro vale o instante em que a pessoa apertou (a página manda a hora do servidor que ela via), com uma folga para a internet
-    const at = clamp(Number(body.at) || now, Math.max(ph.t0, now - 800), now);
-    const d = Math.abs(pos(ph, at) - 50);
-    ph.fired.set(userId, { at, d, pts: shotPoints(ph, d), pos: pos(ph, at) });
+    const at = clamp(Number(body.at) || now, Math.max(ph.t0, now - 700), now);
+    const x = Number(body.x), y = Number(body.y);
+    if (!Number.isFinite(x) || !Number.isFinite(y)) return ok();
+    let best = null;
+    ph.targets.forEach((tg, i) => {
+      if ((st.down.get(i) ?? 0) > at) return;
+      const [tx, ty] = targetPos(tg, ph.t0, at), d = Math.hypot(tx - x, ty - y);
+      if (d <= ph.cfg.r && (!best || d < best.d)) best = { i, d };
+    });
+    if (best) { st.raw += ringPoints(best.d / ph.cfg.r); st.hits++; st.down.set(best.i, at + RESPAWN_MS); }
     return ok();
   }
 
@@ -253,23 +281,24 @@ async function runVassoura(S, rng = Math.random) {
 }
 
 async function runTiro(S) {
-  for (const p of S.players.values()) p.t = { points: 0, bulls: 0 };
+  for (const p of S.players.values()) p.t = { points: 0, hits: 0 };
   S.fase = 'tiro';
   await intro(S, 'tiro');
-  for (let i = 0; i < SHOTS.length && !S.cancelled; i++) {
-    const cfg = SHOTS[i], t0 = Date.now() + S.time.lead;
-    const shot = { kind: 'tiro', stage: 'jogo', shot: i + 1, t0, cross: cfg.cross, reach: cfg.reach, tPass: t0 + cfg.cross * (0.3 + Math.random() * 0.7), until: t0 + 2 * cfg.cross + 400, fired: new Map() };
-    S.ph = shot;
-    await wait(S, shot.until - Date.now(), () => Date.now() >= shot.t0 && allPresent(S, p => shot.fired.has(p.id)));
+  for (let i = 0; i < TIRO.length && !S.cancelled; i++) {
+    const cfg = TIRO[i], t0 = Date.now() + S.time.lead;
+    const ph = S.ph = {
+      kind: 'tiro', stage: 'jogo', round: i + 1, t0, until: t0 + S.time.tround, cfg, targets: makeTargets(cfg),
+      state: new Map([...S.players.keys()].map(id => [id, { raw: 0, hits: 0, shots: 0, last: 0, down: new Map(), pontos: 0 }])),
+    };
+    await wait(S, ph.until - Date.now());
     if (S.cancelled) return false;
     for (const p of S.players.values()) {
-      const f = shot.fired.get(p.id);
-      if (!f) continue;
-      p.t.points += f.pts;
-      if (f.d <= BULL) p.t.bulls++;
+      const st = ph.state.get(p.id);
+      st.pontos = Math.round(T.MAX_POINTS * clamp(st.raw / TIRO_REF, 0, 1));
+      p.t.points += st.pontos; p.t.hits += st.hits;
       p.parts.tiro = p.t.points; refresh(p);
     }
-    shot.stage = 'resultado'; shot.until = Date.now() + S.time.tresult;
+    ph.stage = 'resultado'; ph.until = Date.now() + S.time.tresult;
     await wait(S, S.time.tresult);
   }
   if (S.cancelled) return false;
@@ -374,4 +403,4 @@ async function runActivityExam(channel, candidates, { phases = ['vassoura', 'tir
   }
 }
 
-module.exports = { runActivityExam, handleOpenButton, running, cancel, sessionOf, estado, acao, avatarOf, SHOTS, TIME };
+module.exports = { runActivityExam, handleOpenButton, running, cancel, sessionOf, estado, acao, avatarOf, TIRO, TIME };

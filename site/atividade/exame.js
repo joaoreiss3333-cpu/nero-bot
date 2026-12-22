@@ -86,7 +86,7 @@
     const anim = new Map();    // id -> { alt, tilt }
     const popups = new Map();  // id -> { text, color, born }
     const streaks = [];
-    let flipAt = 0, flipped = false, tiroLocal = null, tiroKey = '';
+    let flipAt = 0, flipped = false;
     let w = 0, h = 0, dpr = 1;
     let arena = null; { const im = new Image(); im.src = '/exame-img/arena.jpg'; im.onload = () => { arena = im; }; }
     const blocoImg = {};
@@ -132,9 +132,10 @@
         'Todo mundo **começa no chão**: acertando, a vassoura decola. Quem cai perde pontos.',
       ],
       tiro: [
-        'Vão aparecer **5 alvos**, um de cada vez. A **mira dourada fica parada no meio** e o alvo cruza a tela passando por ela.',
-        '🎯 Aperte **DISPARAR** (ou a barra de espaço, ou toque na tela) **no instante em que o alvo encaixar na mira**. É **um disparo por alvo**. Quanto mais perto do centro, mais pontos (até **40**).',
-        '⚡ A cada alvo ele fica **mais rápido** e a pontaria exigida, mais apertada. Dica: ele passa sempre no mesmo ritmo, dá para pegar o compasso.',
+        'São **5 rodadas** de **15 segundos**. Em cada uma, vários **alvos de papel** voam pela tela e você tem esse tempo para **acertar o máximo que conseguir**.',
+        '🎯 **Clique (ou toque) no alvo** para atirar. **Quanto mais perto do centro, mais pontos**: na mosca vale 10, depois 7, 4 e 2 na borda. O alvo acertado some e volta logo depois.',
+        '⏱️ Há um **pequeno intervalo entre os disparos** (o anel verde na mira mostra a recarga): atirar sem pensar não adianta.',
+        '⚡ A cada rodada há **mais alvos, menores e mais rápidos**. Seus pontos de pontaria viram a nota da fase (nota cheia a partir de 70 por rodada).',
       ],
       parede: [
         'Cada candidato tem a **própria parede** de 15 blocos e **5 rodadas** para derrubar o máximo dela. Em cada rodada você escolhe **uma magia do seu grimório** (ou respira para recuperar mana).',
@@ -184,7 +185,7 @@
       V = v;
       if (!order.length) order = [...v.jogadores].sort((a, b) => a.name.localeCompare(b.name)).map(j => j.id);
       const ph = v.ph;
-      const k = `${v.fase}|${ph?.kind}|${ph?.stage}|${ph?.round ?? ph?.shot ?? ''}`;
+      const k = `${v.fase}|${ph?.kind}|${ph?.stage}|${ph?.round ?? ''}`;
       if (k !== key) { key = k; stageStart = srv(); stageDur = Math.max(1, (ph?.until ?? srv()) - srv()); onStage(); }
       atualizar();
     }
@@ -193,9 +194,10 @@
       const ph = V.ph;
       const naParede = ph?.kind === 'parede' && (ph.stage === 'jogo' || ph.stage === 'resultado');
       parede.classList.toggle('escondida', !naParede);
-      placar.style.display = naParede ? 'none' : ''; // na parede as barras já mostram todo mundo
+      placar.style.display = naParede || (ph?.kind === 'tiro' && ph.stage === 'jogo') ? 'none' : ''; // na parede as barras já mostram todo mundo; no tiro o campo ocupa a tela
       ctrl.replaceChildren();
       flipped = false; flipAt = 0;
+      cena.style.cursor = ph?.kind === 'tiro' && ph.stage === 'jogo' ? 'none' : 'crosshair';
       if (ph?.kind === 'vassoura') {
         if (ph.stage === 'jogo') { montarVassoura(); somVento(); streaks.length = 0; }
         if (ph.stage === 'resultado') {
@@ -207,8 +209,8 @@
         }
       }
       if (ph?.kind === 'tiro') {
-        if (ph.stage === 'jogo') { tiroLocal = null; montarTiro(); }
-        if (ph.stage === 'resultado') { const eu = ph.resultado?.por[V.eu]; if (eu?.atirou) (eu.pts > 0 ? somOk : somBate)(); montarResultadoTiro(); }
+        if (ph.stage === 'jogo') montarTiro();
+        if (ph.stage === 'resultado') montarResultadoTiro();
       }
       if (ph?.kind === 'parede') {
         if (ph.stage === 'jogo') { cartasSig = ''; montarParede(); }
@@ -219,7 +221,7 @@
     // pequenas atualizações a cada resposta do servidor (placar, tempo, botões)
     function atualizar() {
       const ph = V.ph;
-      titulo.textContent = ph && FASES[ph.kind] ? (ph.round ? `${FASES[ph.kind].split(' · ')[1]} · ${ph.kind === 'parede' ? 'Rodada' : 'Rajada'} ${ph.round}/${ph.rounds}` : ph.shot ? `${FASES[ph.kind].split(' · ')[1]} · Alvo ${ph.shot}/${ph.shots}` : FASES[ph.kind]) : 'Exame de Admissão';
+      titulo.textContent = ph && FASES[ph.kind] ? (ph.round ? `${FASES[ph.kind].split(' · ')[1]} · ${ph.kind === 'vassoura' ? 'Rajada' : 'Rodada'} ${ph.round}/${ph.rounds}` : FASES[ph.kind]) : 'Exame de Admissão';
       const me = V.jogadores.find(j => j.id === V.eu);
       pts.textContent = me ? `${me.score} pts` : '';
       placarAtualizar();
@@ -234,7 +236,6 @@
       let lista = [...V.jogadores];
       if (ph?.kind === 'parede' && ph.jogadores) lista = lista.map(j => ({ ...j, ok: ph.jogadores.find(x => x.id === j.id)?.confirmou }));
       if (ph?.kind === 'vassoura' && ph.jogadores && ph.stage === 'jogo') lista = lista.map(j => ({ ...j, ok: ph.jogadores.find(x => x.id === j.id)?.confirmou }));
-      if (ph?.kind === 'tiro' && ph.jogadores && ph.stage === 'jogo') lista = lista.map(j => ({ ...j, ok: ph.jogadores.find(x => x.id === j.id)?.atirou }));
       const sig = lista.map(j => `${j.id}${j.score}${j.ok}`).join();
       if (placar.dataset.sig === sig) return;
       placar.dataset.sig = sig;
@@ -382,94 +383,121 @@
     }
 
     // =====================================================================
-    // 2ª fase: o tiro ao alvo
+    // 2ª fase: o tiro ao alvo (várias miras voando; vale o tempo da rodada)
     // =====================================================================
-    const posAlvo = (ph, t) => ((((50 + ((t - ph.tPass) / ph.cross) * 100) % 100) + 100) % 100);
+    const tiro = { baixos: new Map(), raw: 0, acertos: 0, tiros: 0, last: -1e9, rodada: 0, marks: [], pops: [], booms: [], px: 0, py: 0, vis: false, chain: Promise.resolve() };
+    const alvoPos = (tg, t0, t) => { const k = (t - t0) / 1000; return [tg.cx + tg.ax * Math.sin(tg.wx * k + tg.px), tg.cy + tg.ay * Math.sin(tg.wy * k + tg.py)]; };
+    const ANEIS = [[0.2, 10], [0.5, 7], [0.8, 4], [1, 2]]; // os mesmos do servidor (src/exame/atividade.js)
+    const anel = ratio => { for (const [lim, p] of ANEIS) if (ratio <= lim) return p; return 0; };
+    function campoView() {
+      const F = V.ph.campo, s = Math.min(w / F.w, h / F.h);
+      return { s, ox: (w - F.w * s) / 2, oy: (h - F.h * s) / 2 };
+    }
     function montarTiro() {
       const ph = V.ph;
-      const dica = el('p', 'ex-dica'); dica.append(md('Aperte **DISPARAR** quando o alvo encaixar na mira. Um disparo por alvo.'));
+      tiro.baixos.clear(); tiro.raw = 0; tiro.acertos = 0; tiro.tiros = 0; tiro.marks.length = 0; tiro.pops.length = 0; tiro.booms.length = 0; tiro.rodada = ph.round;
+      const dica = el('p', 'ex-dica'); dica.append(md('Clique (ou toque) nos **alvos** o mais rápido que puder: **quanto mais no centro, mais pontos**. Tem um pequeno intervalo entre os disparos.'));
       const aviso1 = el('small', ''); aviso1.id = 'ex-aviso'; dica.append(document.createElement('br'), aviso1);
-      const b = el('button', 'ex-btn fogo', '🎯 DISPARAR!'); b.id = 'ex-fogo';
-      b.onclick = disparar;
-      ctrl.append(dica, b);
-      void ph;
+      ctrl.append(dica);
     }
-    function atualizarTiro() { const b = $('ex-fogo'); if (b) { const f = V.ph.eu.atirou || !!tiroLocal; b.disabled = f; b.textContent = f ? '✔ Disparo feito' : '🎯 DISPARAR!'; } }
-    function disparar() {
+    function atualizarTiro() {
+      const ph = V.ph;
+      if (tiro.rodada !== ph.round) return;
+      for (const [i, ate] of Object.entries(ph.eu.baixos)) if ((tiro.baixos.get(Number(i)) ?? 0) < ate) tiro.baixos.set(Number(i), ate);
+      tiro.raw = Math.max(tiro.raw, ph.eu.raw); tiro.acertos = Math.max(tiro.acertos, ph.eu.acertos);
+    }
+    function paraCampo(e) {
+      const r = cena.getBoundingClientRect(), { s, ox, oy } = campoView();
+      return { x: (e.clientX - r.left - ox) / s, y: (e.clientY - r.top - oy) / s, sx: e.clientX - r.left, sy: e.clientY - r.top };
+    }
+    function atirar(p) {
       const ph = V?.ph;
-      if (!ph || ph.kind !== 'tiro' || ph.stage !== 'jogo' || ph.eu.atirou || tiroLocal) return;
-      const at = srv();
-      if (at < ph.t0) { aviso('Calma, o alvo ainda não apareceu!'); return; }
-      const d = Math.abs(posAlvo(ph, at) - 50);
-      tiroLocal = { at, pos: posAlvo(ph, at), d, born: performance.now() };
-      somTiro(); atualizarTiro();
-      post({ acao: 'tiro', tiro: ph.shot, at });
+      if (!ph || ph.kind !== 'tiro' || ph.stage !== 'jogo' || tiro.rodada !== ph.round) return;
+      const at = srv(), agora = performance.now();
+      if (at < ph.t0 || at > ph.until || agora - tiro.last < ph.recarga) return;
+      tiro.last = agora; tiro.tiros++; somTiro();
+      let best = null;
+      ph.alvos.forEach((tg, i) => {
+        if ((tiro.baixos.get(i) ?? 0) > at) return;
+        const [tx, ty] = alvoPos(tg, ph.t0, at), d = Math.hypot(tx - p.x, ty - p.y);
+        if (d <= ph.raio && (!best || d < best.d)) best = { i, d, tx, ty };
+      });
+      if (best) { // palpite na hora; quem confirma é o servidor
+        const pts = anel(best.d / ph.raio);
+        tiro.baixos.set(best.i, at + ph.volta); tiro.raw += pts; tiro.acertos++;
+        tiro.pops.push({ x: best.tx, y: best.ty - ph.raio, text: pts >= 10 ? `NA MOSCA! +${pts}` : `+${pts}`, color: pts >= 10 ? '#ffe27a' : pts >= 7 ? '#7dff8f' : '#9fd0ff', born: agora });
+        tiro.booms.push({ x: best.tx, y: best.ty, born: agora }); somOk();
+      } else tiro.marks.push({ x: p.x, y: p.y, born: agora });
+      tiro.chain = tiro.chain.then(() => post({ acao: 'tiro', rodada: ph.round, x: +p.x.toFixed(2), y: +p.y.toFixed(2), at }));
     }
-    cena.addEventListener('pointerdown', () => { if (V?.ph?.kind === 'tiro') disparar(); });
-    addEventListener('keydown', e => { if (e.code === 'Space' && V?.ph?.kind === 'tiro') { e.preventDefault(); disparar(); } });
+    cena.addEventListener('pointermove', e => { const p = paraCampo(e); tiro.px = p.sx; tiro.py = p.sy; tiro.vis = true; });
+    cena.addEventListener('pointerdown', e => { if (V?.ph?.kind !== 'tiro') return; const p = paraCampo(e); tiro.px = p.sx; tiro.py = p.sy; tiro.vis = true; atirar(p); });
     function montarResultadoTiro() {
       const ph = V.ph, r = ph.resultado.por[V.eu], t = el('p', 'ex-dica');
-      if (!r?.atirou) t.append(md('💨 Você **não atirou** nesse alvo: **+0**.'));
-      else t.append(md(`${r.d <= ph.bull ? '🎯 **Na mosca!**' : r.pts > 0 ? '💥 Acertou perto' : '❌ Errou feio'}: **+${r.pts} pts**`));
+      t.append(md(`🎯 **${r?.acertos ?? 0}** acerto(s) em ${r?.tiros ?? 0} disparo(s) · ${r?.raw ?? 0} ponto(s) de pontaria → **+${r?.pontos ?? 0} pts** na nota (nota cheia a partir de ${ph.ref}).`));
       ctrl.append(t);
     }
 
+    // o alvo de papel: um cartão com os anéis, que gira um pouco conforme anda
+    function desenharAlvo(x, y, r, rot, alpha) {
+      ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ctx.globalAlpha = alpha; ctx.lineJoin = 'round';
+      ctx.fillStyle = '#f3ead0'; ctx.strokeStyle = '#000'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.roundRect(-r * 1.12, -r * 1.12, r * 2.24, r * 2.24, r * 0.2); ctx.fill(); ctx.stroke();
+      [[1, '#d3213f'], [0.8, '#fff'], [0.5, '#d3213f'], [0.2, '#fff']].forEach(([k, c]) => { ctx.fillStyle = c; ctx.beginPath(); ctx.arc(0, 0, r * k, 0, 7); ctx.fill(); ctx.lineWidth = 0.5; ctx.stroke(); });
+      ctx.restore();
+    }
     function cenaTiro(now) {
-      const ph = V.ph, cy = h * 0.46, cx = w / 2, pxPct = (w - (w > 760 ? 184 : 0)) / 100, mx = (w - (w > 760 ? 184 : 0)) / 2;
-      const g = ctx.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#1a1245'); g.addColorStop(0.55, '#321a58'); g.addColorStop(1, '#0c0818'); ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
-      ctx.strokeStyle = 'rgba(160,140,255,.08)'; ctx.lineWidth = 2; // retícula do campo de tiro
-      for (let r = 80; r < Math.max(w, h); r += 70) { ctx.beginPath(); ctx.arc(mx, cy, r, 0, 7); ctx.stroke(); }
-      void cx;
-      const reachPx = ph.reach * pxPct, bullPx = ph.bull * pxPct;
-      // trilho e faixa de pontaria (verde no meio, vermelho nas pontas)
-      const zone = ctx.createLinearGradient(mx - reachPx, 0, mx + reachPx, 0);
-      zone.addColorStop(0, 'rgba(255,60,60,0)'); zone.addColorStop(0.3, 'rgba(255,170,60,.18)'); zone.addColorStop(0.5, 'rgba(125,255,143,.3)'); zone.addColorStop(0.7, 'rgba(255,170,60,.18)'); zone.addColorStop(1, 'rgba(255,60,60,0)');
-      ctx.fillStyle = zone; ctx.fillRect(mx - reachPx, cy - 70, reachPx * 2, 140);
-      ctx.strokeStyle = 'rgba(0,0,0,.7)'; ctx.lineWidth = 8; ctx.beginPath(); ctx.moveTo(0, cy); ctx.lineTo(w, cy); ctx.stroke();
-      ctx.strokeStyle = '#c9962a'; ctx.lineWidth = 2; ctx.stroke();
-      // a mira, parada no meio
-      const t = srv(), p = posAlvo(ph, t), d = Math.abs(p - 50);
-      const noAlvo = ph.stage === 'jogo' && t >= ph.t0 && d <= ph.bull;
-      ctx.strokeStyle = noAlvo ? '#7dff8f' : '#f2c94c'; ctx.lineWidth = 3;
-      ctx.shadowColor = noAlvo ? '#7dff8f' : '#f2c94c'; ctx.shadowBlur = noAlvo ? 22 : 8;
-      for (const rr of [bullPx + 16, bullPx + 44]) { ctx.beginPath(); ctx.arc(mx, cy, rr, 0, 7); ctx.stroke(); }
-      ctx.beginPath(); ctx.moveTo(mx, cy - bullPx - 70); ctx.lineTo(mx, cy - bullPx - 20); ctx.moveTo(mx, cy + bullPx + 20); ctx.lineTo(mx, cy + bullPx + 70);
-      ctx.moveTo(mx - bullPx - 70, cy); ctx.lineTo(mx - bullPx - 20, cy); ctx.moveTo(mx + bullPx + 20, cy); ctx.lineTo(mx + bullPx + 70, cy); ctx.stroke();
-      ctx.shadowBlur = 0;
-      // contador dos disparos
-      ctx.textAlign = 'left'; ctx.font = `700 16px ${BODY}`; ctx.fillStyle = 'rgba(255,255,255,.8)';
-      for (let i = 0; i < ph.shots; i++) { ctx.fillStyle = i < ph.shot ? '#f2c94c' : 'rgba(255,255,255,.2)'; ctx.beginPath(); ctx.arc(24 + i * 22, 24, 7, 0, 7); ctx.fill(); ctx.strokeStyle = '#000'; ctx.lineWidth = 2; ctx.stroke(); }
-
-      const showTarget = ph.stage === 'jogo' ? t >= ph.t0 : true;
-      const rad = clamp(w * 0.034, 20, 40);
+      const ph = V.ph, F = ph.campo, { s, ox, oy } = campoView();
+      const g = ctx.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#1a1245'); g.addColorStop(0.6, '#2d1a55'); g.addColorStop(1, '#0c0818'); ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+      if (arena) { ctx.globalAlpha = 0.28; ctx.drawImage(arena, 0, 0, arena.width, arena.height * 0.66, 0, 0, w, h); ctx.globalAlpha = 1; }
+      const t = srv();
+      ctx.save(); ctx.translate(ox, oy); ctx.scale(s, s);
+      ctx.strokeStyle = 'rgba(0,0,0,.7)'; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.roundRect(1.5, F.top - 2, F.w - 3, F.h - F.top, 3); ctx.stroke();
+      ctx.strokeStyle = 'rgba(201,150,42,.6)'; ctx.lineWidth = 0.4; ctx.stroke();
       if (ph.stage === 'jogo' && t >= ph.t0 && t <= ph.until) {
-        for (let k = 6; k >= 0; k--) { // rastro
-          const pk = posAlvo(ph, t - k * 38); ctx.globalAlpha = (7 - k) / 22; ctx.fillStyle = '#ff6a6a';
-          ctx.beginPath(); ctx.arc(pk * pxPct, cy + Math.sin((t - k * 38) / 260) * 14, rad * (1 - k * 0.05), 0, 7); ctx.fill();
-        }
-        ctx.globalAlpha = 1;
-        const tx = p * pxPct, ty = cy + Math.sin(t / 260) * 14;
-        ctx.fillStyle = '#fff'; ctx.strokeStyle = '#000'; ctx.lineWidth = 5;
-        for (const [k, c] of [[1, '#fff'], [0.72, '#d3213f'], [0.46, '#fff'], [0.2, '#d3213f']]) { ctx.fillStyle = c; ctx.beginPath(); ctx.arc(tx, ty, rad * k, 0, 7); ctx.fill(); if (k === 1) ctx.stroke(); }
+        ph.alvos.forEach((tg, i) => {
+          const volta = tiro.baixos.get(i) ?? 0;
+          if (volta > t) return; // acabou de ser acertado: some até voltar
+          const [x, y] = alvoPos(tg, ph.t0, t), [x2, y2] = alvoPos(tg, ph.t0, t + 60);
+          const nasc = clamp((t - Math.max(ph.t0, volta)) / 350, 0, 1); // aparece crescendo
+          ctx.strokeStyle = 'rgba(255,255,255,.25)'; ctx.lineWidth = 1.1; ctx.lineCap = 'round'; // rastro do voo
+          for (let k = 1; k <= 4; k++) { const [px, py] = alvoPos(tg, ph.t0, t - k * 55); ctx.globalAlpha = (5 - k) / 12; ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(px + (x - px) * 0.2, py + (y - py) * 0.2); ctx.stroke(); }
+          ctx.globalAlpha = 1;
+          desenharAlvo(x, y, ph.raio * nasc, Math.atan2(y2 - y, x2 - x) * 0.35 + Math.sin(t / 500 + i) * 0.15, nasc);
+        });
       }
-      void showTarget;
-      // o buraco do disparo (o que a pessoa vê na hora; depois vale o que o servidor contou)
-      const hole = ph.stage === 'resultado' ? (ph.eu.pos !== undefined ? { pos: ph.eu.pos, d: ph.eu.d } : null) : tiroLocal ? { pos: tiroLocal.pos, d: tiroLocal.d } : null;
-      if (hole) {
-        const hx = hole.pos * pxPct, hy = cy;
-        ctx.fillStyle = '#000'; ctx.strokeStyle = '#ffe27a'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(hx, hy, 9, 0, 7); ctx.fill(); ctx.stroke();
-        ctx.beginPath(); ctx.moveTo(hx - 18, hy); ctx.lineTo(hx + 18, hy); ctx.moveTo(hx, hy - 18); ctx.lineTo(hx, hy + 18); ctx.stroke();
+      for (let i = tiro.marks.length - 1; i >= 0; i--) { // buracos dos tiros que erraram
+        const m = tiro.marks[i], a = (performance.now() - m.born) / 1500; if (a > 1) { tiro.marks.splice(i, 1); continue; }
+        ctx.globalAlpha = 1 - a; ctx.fillStyle = '#000'; ctx.beginPath(); ctx.arc(m.x, m.y, 1.1, 0, 7); ctx.fill(); ctx.strokeStyle = '#ffe27a'; ctx.lineWidth = 0.3; ctx.stroke();
+      }
+      for (let i = tiro.booms.length - 1; i >= 0; i--) {
+        const m = tiro.booms[i], a = (performance.now() - m.born) / 450; if (a > 1) { tiro.booms.splice(i, 1); continue; }
+        ctx.globalAlpha = 1 - a; ctx.strokeStyle = '#ffe27a'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.arc(m.x, m.y, ph.raio * (0.6 + a * 1.2), 0, 7); ctx.stroke();
+        ctx.fillStyle = '#fff6c8'; for (let k = 0; k < 8; k++) { const an = k * 0.785 + m.born; ctx.beginPath(); ctx.arc(m.x + Math.cos(an) * ph.raio * a * 1.4, m.y + Math.sin(an) * ph.raio * a * 1.4, 0.9 * (1 - a), 0, 7); ctx.fill(); }
+      }
+      ctx.globalAlpha = 1; ctx.textAlign = 'center';
+      for (let i = tiro.pops.length - 1; i >= 0; i--) {
+        const p = tiro.pops[i], a = (performance.now() - p.born) / 1100; if (a > 1) { tiro.pops.splice(i, 1); continue; }
+        ctx.globalAlpha = 1 - a * a; ctx.font = `5.5px ${FONT}`; ctx.lineWidth = 1.2; ctx.strokeStyle = '#000'; ctx.strokeText(p.text, p.x, p.y - a * 8); ctx.fillStyle = p.color; ctx.fillText(p.text, p.x, p.y - a * 8);
+      }
+      ctx.globalAlpha = 1;
+      ctx.restore();
+      // painel de pontaria
+      const ver = Math.max(tiro.raw, ph.eu.raw);
+      ctx.textAlign = 'left'; ctx.font = `26px ${FONT}`; ctx.lineWidth = 5; ctx.strokeStyle = '#000'; ctx.lineJoin = 'round';
+      const hud = `ACERTOS ${Math.max(tiro.acertos, ph.eu.acertos)}  ·  PONTARIA ${ver}/${ph.ref}`;
+      ctx.strokeText(hud, 14, 34); ctx.fillStyle = ver >= ph.ref ? '#7dff8f' : '#f2c94c'; ctx.fillText(hud, 14, 34);
+      // a mira que acompanha o mouse (com o anel de recarga)
+      if (ph.stage === 'jogo' && tiro.vis && t >= ph.t0) {
+        const rec = clamp((performance.now() - tiro.last) / ph.recarga, 0, 1), cx = tiro.px, cy = tiro.py;
+        ctx.strokeStyle = rec < 1 ? '#ff8a8a' : '#f2c94c'; ctx.lineWidth = 3; ctx.shadowColor = '#000'; ctx.shadowBlur = 4;
+        ctx.beginPath(); ctx.arc(cx, cy, 16, 0, 7); ctx.stroke();
+        ctx.moveTo(cx - 24, cy); ctx.lineTo(cx - 8, cy); ctx.moveTo(cx + 8, cy); ctx.lineTo(cx + 24, cy); ctx.moveTo(cx, cy - 24); ctx.lineTo(cx, cy - 8); ctx.moveTo(cx, cy + 8); ctx.lineTo(cx, cy + 24); ctx.stroke(); ctx.shadowBlur = 0;
+        if (rec < 1) { ctx.strokeStyle = '#7dff8f'; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(cx, cy, 21, -Math.PI / 2, -Math.PI / 2 + rec * Math.PI * 2); ctx.stroke(); }
       }
       ctx.textAlign = 'center';
-      const big = (txt, y, col, size) => { ctx.font = `${size}px ${FONT}`; ctx.lineWidth = 7; ctx.strokeStyle = '#000'; ctx.lineJoin = 'round'; ctx.strokeText(txt, mx, y); ctx.fillStyle = col; ctx.fillText(txt, mx, y); };
-      if (ph.stage === 'jogo' && t < ph.t0) { const n = Math.ceil((ph.t0 - t) / 1000); big('PREPARE-SE', cy - 130, '#f2c94c', 44); big(String(n), cy + 10, '#fff', 84); }
-      else if (ph.stage === 'jogo' && noAlvo && !tiroLocal) big('NA MIRA!', cy - 130, '#7dff8f', 46);
-      else if (ph.stage === 'jogo' && (tiroLocal || ph.eu.atirou)) big('Disparo feito!', cy + 130, '#f2c94c', 38);
-      if (ph.stage === 'resultado') {
-        const r = ph.resultado.por[V.eu];
-        if (r?.atirou) big(r.d <= ph.bull ? `NA MOSCA! +${r.pts}` : `+${r.pts}`, cy + 130, r.pts > 0 ? '#7dff8f' : '#ff7a7a', 52);
-        else big('Sem disparo: +0', cy + 130, '#ff7a7a', 44);
-      }
+      const big = (txt, y, col, size) => { ctx.font = `${size}px ${FONT}`; ctx.lineWidth = 7; ctx.strokeStyle = '#000'; ctx.strokeText(txt, w / 2, y); ctx.fillStyle = col; ctx.fillText(txt, w / 2, y); };
+      if (ph.stage === 'jogo' && t < ph.t0) { big('PREPARE-SE', h * 0.38, '#f2c94c', 44); big(String(Math.ceil((ph.t0 - t) / 1000)), h * 0.38 + 90, '#fff', 84); }
+      if (ph.stage === 'resultado') { const r = ph.resultado.por[V.eu]; big(`${r?.acertos ?? 0} acertos`, h * 0.42, '#f2c94c', 56); big(`+${r?.pontos ?? 0} pts`, h * 0.42 + 64, (r?.pontos ?? 0) > 0 ? '#7dff8f' : '#ff7a7a', 48); }
     }
 
     // =====================================================================
