@@ -31,13 +31,16 @@ async function pageEstudio(arg = '') {
 async function estLista() {
   const { missoes } = await api(`${ESTAPI}/missoes`);
   const cor = { PUBLICADA: 'rar-incomum', RASCUNHO: 'rar-raro', ARQUIVADA: 'rar-comum' };
+  const corRank = { D: 'rar-comum', C: 'rar-incomum', B: 'rar-raro', A: 'rar-epico', S: 'rar-lendario' };
+  const rank = r => r ? `<span class="tag ${corRank[r] ?? ''}">Rank ${esc(r)}</span>` : '';
   document.getElementById('est-corpo').innerHTML = `
     <div class="toolbar"><button class="btn primary" id="est-nova">＋ Nova missão</button>
       <span class="muted">Crie os NPCs e os inimigos antes, nas outras abas. A missão é um caminho de etapas: cada etapa diz para onde vai.</span></div>
     <div class="est-lista">${missoes.length ? missoes.map(m => `
       <a class="panel est-card" href="#/estudio/m:${esc(m.id)}">
         <b>${esc(m.nome)}</b>
-        <span><span class="tag ${cor[m.status] ?? ''}">${esc(m.status)}</span> <span class="tag">${esc(m.categoria)}</span>
+        <span><span class="tag ${cor[m.status] ?? ''}">${esc(m.status)}</span> <span class="tag">${esc(m.categoria)}</span> ${rank(m.rank)}
+          ${m.rankRascunho ? `<span class="muted">→ ${esc(m.rankRascunho)} no rascunho</span>` : ''}
           ${m.publishedVersion ? `<span class="muted">v${m.publishedVersion}</span>` : ''} ${m.temRascunho ? '<span class="tag rar-lendario">rascunho</span>' : ''}</span>
       </a>`).join('') : '<div class="panel empty-state"><h2>Nenhuma missão ainda</h2><p class="muted">Clique em <b>Nova missão</b> para começar.</p></div>'}</div>`;
   document.getElementById('est-nova').onclick = () => { location.hash = `#/estudio/m:m${hex(12)}`; };

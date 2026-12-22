@@ -94,10 +94,16 @@ function removerPeca(tipo, id) {
 
 // ---------------- Missões ----------------
 
-const resumo = m => ({
-  id: m.id, nome: m.nome, categoria: m.categoria, status: m.status, publishedVersion: m.publishedVersion ?? null,
-  temRascunho: Boolean(m.draft), draftUpdatedAt: m.draftUpdatedAt ?? null, updatedAt: m.updatedAt,
-});
+// rank: o da versão publicada (o que os jogadores veem) ou, sem ela, o do rascunho; rankRascunho: só se o rascunho mudou o rank
+function resumo(m) {
+  const publicado = m.publishedVersion ? db.versoes[`${m.id}@${m.publishedVersion}`]?.json?.meta?.rank ?? null : null;
+  const doRascunho = m.draft?.meta?.rank ?? null;
+  return {
+    id: m.id, nome: m.nome, categoria: m.categoria, status: m.status, publishedVersion: m.publishedVersion ?? null,
+    rank: publicado ?? doRascunho, rankRascunho: publicado && doRascunho && doRascunho !== publicado ? doRascunho : null,
+    temRascunho: Boolean(m.draft), draftUpdatedAt: m.draftUpdatedAt ?? null, updatedAt: m.updatedAt,
+  };
+}
 const missoes = () => Object.values(db.missoes).sort((a, b) => b.updatedAt - a.updatedAt).map(resumo);
 const missao = id => db.missoes[id] ?? null;
 
