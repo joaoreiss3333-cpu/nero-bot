@@ -83,8 +83,8 @@ function boostEntry(entry, source) {
 // Ativa (buff) fortalecida pelo Reforço de quem lançou: os números dos `mods` crescem a cada ponto (a duração não muda).
 // Não crescem: bônus sim/não (ex: noMove), efeitos negativos e as casas extras (`moveDelta`: não existe meia casa, e
 // arredondar faria o bônus aparecer de uma vez num número fixo de pontos).
-function boostActive(spec, caster) {
-  const points = attrOf(caster, 'magiaReforco');
+function boostActive(spec, caster, attr = 'magiaReforco') { // `attr`: o atributo que fortalece o buff (as formas do Anti Magia usam a Força)
+  const points = attrOf(caster, attr);
   if (points <= 0) return spec;
   const B = C.SPELL_PART_BONUS;
   const mult = 1 + points * B.reinforcementPerPoint;
@@ -275,7 +275,7 @@ function setActive(player, spec) {
 const activeGrows = ability => ability.attribute !== 'magiaCriacao' && !ability.item; // itens também não crescem
 function applyAbilityActive(ability, player, caster = player) {
   const lines = [];
-  const boost = spec => (activeGrows(ability) ? boostActive(spec, caster) : spec);
+  const boost = spec => (activeGrows(ability) ? boostActive(spec, caster, ability.attribute === 'forca' ? 'forca' : 'magiaReforco') : spec);
   if (ability.active) lines.push(setActive(player, boost({ id: ability.id, name: ability.name, ...ability.active })));
   if (ability.alsoActive) lines.push(setActive(player, boost(ability.alsoActive)));
   return lines.join('\n');

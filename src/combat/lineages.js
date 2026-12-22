@@ -65,7 +65,7 @@ const LIST = [
   L('novachrono', 'Novachrono', 'lendario', [A, D], ['tempo'], 'Julius, o Rei Mago',
     { cooldownCut: 1, reactionCut: 0.2 },
     ['Recargas de 3 turnos ou mais caem 1 turno', 'Reações custam 20% menos mana']),
-  L('staria', 'Staria', 'lendario', ['forca', 'resistencia'], [], 'Asta, o garoto sem magia',
+  L('staria', 'Staria', 'lendario', ['forca', 'resistencia'], ['antimagia'], 'Asta, o garoto sem magia',
     { magicResist: 0.18, piercePhysical: 0.25 },
     ['Recebe 18% menos dano de magia', 'Golpes físicos furam 25% do bloqueio']),
   L('vermillion', 'Vermillion', 'lendario', [A, Cu], ['fogo', 'plantas', 'cerejeira'], 'Fuegoleon, Mereoleona, Leopold, Mimosa e Kirsch',

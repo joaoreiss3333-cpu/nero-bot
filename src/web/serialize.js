@@ -131,7 +131,11 @@ function details(a) {
   if (a.senseText) out.push('Ao acertar, mostra a mana atual do alvo');
   if (a.reflect) out.push(`Devolve ${Math.round(a.reflect * 100)}% do dano`);
   if (a.drainMana) out.push(`Drena ${a.drainMana} de mana`);
-  if (a.dispels) out.push('Apaga as magias ativas do alvo');
+  if (a.dispels) out.push(a.dispels === true ? 'Apaga as magias ativas do alvo' : `Apaga ${a.dispels} magia ativa do alvo`);
+  if (a.vsActiveBonus) out.push(`+${Math.round(a.vsActiveBonus * 100)}% de dano em quem mantém uma magia ativa`);
+  if (a.cutsMagic) out.push('Corta magia: ignora as proteções mágicas do alvo e fura defesas de captura e reflexo');
+  if (a.counter) out.push(`Contra-ataca: devolve ${Math.round(a.counter * 100)}% do dano da magia anulada`);
+  if (a.magicReflect) out.push(`Rebate ${Math.round(a.magicReflect * 100)}% do que absorve de magia para quem a lançou`);
   if (a.cleansesSelf) out.push('Tira de você os efeitos negativos');
   if (a.drainArea) out.push(`Rouba ${a.drainArea} de mana de cada inimigo na área`);
   if (a.teleport === 'self') out.push(`Teleporta você até ${a.destRange} casas`);
@@ -196,7 +200,7 @@ function boostedBy(a) {
     .filter(e => e.to !== 'self').map(e => getEffect(e.effect)?.school).filter(Boolean));
   if (schools.has('magiaMaldicao')) out.push(`O dano por turno fica mais forte com ${ATTRIBUTES.magiaMaldicao}`);
   if (a.summon) out.push(`A vida das invocações cresce com ${ATTRIBUTES.magiaCriacao}`);
-  if ((a.active?.mods || a.alsoActive || a.allyActive?.mods) && a.attribute !== 'magiaCriacao') out.push(`O buff fica mais forte com ${ATTRIBUTES.magiaReforco}`); // veículos e objetos de Criação não crescem
+  if ((a.active?.mods || a.alsoActive || a.allyActive?.mods) && a.attribute !== 'magiaCriacao') out.push(`O buff fica mais forte com ${a.attribute === 'forca' ? ATTRIBUTES.forca : ATTRIBUTES.magiaReforco}`); // veículos e objetos de Criação não crescem
   return out;
 }
 

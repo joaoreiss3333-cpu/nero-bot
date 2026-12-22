@@ -716,13 +716,19 @@ function resolveAttack(attacker, defender, attack, reaction, battle, guardian = 
   raw += momentum;
   raw = Math.round(raw * lineage.targetMult(attacker, defender)); // Kira, Swing
   raw = Math.round(raw * (attack.share ?? 1)); // na explosão, quem está fora da casa mirada leva só uma parte
+  // `vsActiveBonus` (Anti Magia): corta a magia que o alvo mantém ligada, então o golpe pesa mais contra quem tem magia ativa
+  const cutsActive = attack.vsActiveBonus && Object.keys(defender.actives ?? {}).length > 0;
+  if (cutsActive) raw = Math.round(raw * (1 + attack.vsActiveBonus));
   const crit = Math.random() < C.CRIT_CHANCE_BASE + fx.getMods(attacker).critChance;
   if (crit) raw *= C.CRIT_MULTIPLIER;
   const vuln = fx.vulnerability(defender, attack.element);
   const dm = fx.getMods(defender);
   // `piercesDarkness` (Raio do Castigo Divino): a Escuridão não absorve o golpe (ignora a Lua Negra e as defesas da Escuridão)
   const darkFails = attack.piercesDarkness && dm.magicResist > 0;
-  const spellResist = dm.damageResist + (attack.magic && !attack.piercesDarkness ? dm.magicResist : 0); // Lua Negra (só magia) e escudos como os Anéis da Vigília (tudo)
+  // `cutsMagic` (Anti Magia): a lâmina corta as proteções mágicas do alvo (ativas e efeitos); só a Resistência do corpo e a linhagem seguram
+  const shielded = dm.damageResist + (attack.magic && !attack.piercesDarkness ? dm.magicResist : 0); // Lua Negra (só magia) e escudos como os Anéis da Vigília (tudo)
+  const spellResist = attack.cutsMagic ? 0 : shielded;
+  const cutShield = attack.cutsMagic && shielded > 0;
   const blood = lineage.incomingResist(defender, attack); // linhagem (Staria, Tium)
   const resist = Math.min(C.DAMAGE_RESIST_CAP, spellResist + bodyResist(defender) + blood); // + Resistência do corpo, contra qualquer golpe
   let damage = Math.max(1, Math.round(raw * vuln * (1 - resist)));
@@ -730,6 +736,8 @@ function resolveAttack(attacker, defender, attack, reaction, battle, guardian = 
   if (momentum) log += `\n⚡ O embalo de ${moved} casa(s) somou **+${momentum}** de dano.`;
   if (crit) log += `\n💥 **Golpe crítico!**`;
   if (darkFails) log += `\n☀️ A dispersão de luz é grande demais: a escuridão de ${defender.name} não consegue absorvê-la.`;
+  if (cutsActive) log += `\n⚫ **${attack.name}** corta a magia que ${defender.name} mantém ligada: **+${Math.round(attack.vsActiveBonus * 100)}%** de dano.`;
+  if (cutShield) log += `\n✂️ A lâmina de Anti Magia cortou as proteções mágicas de ${defender.name}: elas não seguraram nada.`;
   if (spellResist > 0) log += `\n🛡️ As proteções de ${defender.name} reduziram o dano em ${Math.round(resist * 100)}%.`; // só a Resistência não avisa (todo golpe teria a linha)
   if (blood > 0) log += `\n🧬 ${lineage.perkSource(defender, 'damageResist', 'magicResist').replace(/^o/, 'O')} segurou parte do golpe.`;
   if (vuln > 1) log += `\n💧 ${defender.name} está vulnerável a esse elemento (dano x${+vuln.toFixed(2)}).`;
@@ -737,6 +745,8 @@ function resolveAttack(attacker, defender, attack, reaction, battle, guardian = 
   if (reaction) {
     if (attack.piercesDarkness && reaction.grimoire === 'escuridao') {
       log += `\n${reaction.emoji} ${defender.name} usou **${reaction.name}**, mas a escuridão não consegue absorver **${attack.name}**: a luz passou direto.`;
+    } else if (attack.cutsMagic && reaction.grimoire !== 'antimagia' && ['capture', 'reflect'].includes(reaction.kind)) {
+      log += `\n${reaction.emoji} ${defender.name} usou **${reaction.name}**, mas **${attack.name}** corta a magia da defesa ao meio: ela falhou.`;
     } else if (attack.cutsSpace && reaction.grimoire === 'espaco' && ['capture', 'reflect'].includes(reaction.kind)) {
       log += `\n${reaction.emoji} ${defender.name} usou **${reaction.name}**, mas **${attack.name}** corta a magia espacial ao meio: a defesa falhou.`;
     } else if (reaction.kind === 'dodge') {
@@ -773,10 +783,14 @@ function resolveAttack(attacker, defender, attack, reaction, battle, guardian = 
       }
     } else if (reaction.kind === 'capture') {
       // Captura a magia: ela é anulada; se a reação tiver `applies`, quem a lançou sofre esses efeitos
+      // `counter` (Furacão Negro): parte do dano da magia anulada volta em quem lançou (nunca mata)
+      const counterBack = Math.round(damage * (reaction.counter ?? 0));
       damage = 0;
+      if (counterBack > 0) attacker.hp = Math.max(1, attacker.hp - counterBack);
       log += `\n${reaction.captureText?.(defender, attacker, attack) ?? `${reaction.emoji} ${defender.name} usou **${reaction.name}** e capturou a magia!`}`;
       const lines = fx.applyAbilityEffects(reaction, defender, attacker);
       if (lines.length) log += `\n${lines.join('\n')}`;
+      if (counterBack > 0) log += `\n↩️ ${defender.name} aproveitou o giro e contra-atacou: ${attacker.name} sofreu **${counterBack}** de dano.`;
       if (reaction.drainMana) { // domina a mana do atacante junto com a magia
         const lost = Math.min(attacker.mana, reaction.drainMana);
         attacker.mana -= lost;
@@ -821,6 +835,12 @@ function resolveAttack(attacker, defender, attack, reaction, battle, guardian = 
       if (back > 0) {
         attacker.hp = Math.max(1, attacker.hp - back);
         log += `\n🧬 A armadilha de ${reactor.name} devolveu **${back}** de dano em ${attacker.name}.`;
+      }
+      // `magicReflect` (Defesa com Espada): a borda da lâmina rebate parte da magia que ela segurou de volta em quem lançou (nunca mata)
+      const rebound = attack.magic && reaction.magicReflect ? Math.round(absorbed * reaction.magicReflect) : 0;
+      if (rebound > 0) {
+        attacker.hp = Math.max(1, attacker.hp - rebound);
+        log += `\n🔁 A borda da lâmina rebateu a magia: ${attacker.name} sofreu **${rebound}** de dano.`;
       }
       // `active` num bloqueio (Berço e Ninho do Dragão do Mar): a ativa liga em quem foi protegido e em quem protegeu
       for (const p of new Set([defender, reactor])) {
@@ -927,7 +947,8 @@ function resolveAttack(attacker, defender, attack, reaction, battle, guardian = 
     }
     // `dispels` (Anti Magia): o golpe apaga as magias ativas do alvo; `cleansesSelf` (Espada Destruidora): quem atacou perde os efeitos negativos
     if (attack.dispels) {
-      for (const [id, a] of Object.entries(defender.actives ?? {})) {
+      const limit = attack.dispels === true ? Infinity : attack.dispels; // `dispels: N` apaga só N magias ativas
+      for (const [id, a] of Object.entries(defender.actives ?? {}).slice(0, limit)) {
         fx.removeActive(defender, id);
         lines.push(`⚫ A Anti Magia apagou **${a.name}** de ${defender.name}.`);
       }
