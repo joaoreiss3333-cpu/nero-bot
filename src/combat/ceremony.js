@@ -7,7 +7,7 @@ const { loadArt, loadCloverArt, drawCover } = require('./art');
 const lineage = require('./lineages');
 const traits = require('./traits');
 const C = require('./config');
-const { grimoires, grimoireImagePath, RARITIES } = require('./grimoires');
+const { grimoires, grimoireImagePath, RARITIES, NOT_ROLLED } = require('./grimoires');
 
 const FONT = 'Pirata One';
 
@@ -37,7 +37,7 @@ function pickWeighted(weights) {
 // `exclude`: id que não pode sair (o spin nunca devolve o grimório que o jogador já tem)
 function rollGrimoire(exclude) {
   const rarity = pickWeighted(Object.fromEntries(Object.keys(RARITIES).map(r => [r, chanceOf(r)])));
-  const pool = Object.values(grimoires).filter(g => g.rarity === rarity && g.id !== exclude);
+  const pool = Object.values(grimoires).filter(g => g.rarity === rarity && g.id !== exclude && !NOT_ROLLED.includes(g.id));
   if (!pool.length) return rollGrimoire(exclude);
   return pool[Math.floor(Math.random() * pool.length)];
 }
@@ -234,7 +234,7 @@ async function renderCeremony(grimoire, clovers) {
   cloverArt = await loadCloverArt();
   const canvas = createCanvas(W, H);
   const ctx = canvas.getContext('2d');
-  const names = grimoire ? strip(Object.values(grimoires), grimoire, 40) : [];
+  const names = grimoire ? strip(Object.values(grimoires).filter(g => !NOT_ROLLED.includes(g.id)), grimoire, 40) : [];
   const leaves = clovers ? strip([3, 3, 3, 4, 4, 5], clovers, 28) : [];
   const G_FRAMES = grimoire ? 60 : 0;
   const C_FRAMES = !clovers ? G_FRAMES : grimoire ? 78 : 60;

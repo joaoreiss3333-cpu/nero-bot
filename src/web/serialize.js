@@ -131,6 +131,8 @@ function details(a) {
   if (a.senseText) out.push('Ao acertar, mostra a mana atual do alvo');
   if (a.reflect) out.push(`Devolve ${Math.round(a.reflect * 100)}% do dano`);
   if (a.drainMana) out.push(`Drena ${a.drainMana} de mana`);
+  if (a.dispels) out.push('Apaga as magias ativas do alvo');
+  if (a.cleansesSelf) out.push('Tira de você os efeitos negativos');
   if (a.drainArea) out.push(`Rouba ${a.drainArea} de mana de cada inimigo na área`);
   if (a.teleport === 'self') out.push(`Teleporta você até ${a.destRange} casas`);
   if (a.teleport === 'ally') out.push(`Leva quem foi escolhido até ${a.destRange} casas, por cima de tudo (direcao e casas)${a.passengers ? `; até ${a.passengers} aliados colados vão junto` : ''}`);

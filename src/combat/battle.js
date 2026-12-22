@@ -925,6 +925,17 @@ function resolveAttack(attacker, defender, attack, reaction, battle, guardian = 
       attacker.mana = Math.min(attacker.maxMana, attacker.mana + lost);
       if (lost) lines.push(`🔷 ${attacker.name} sugou **${lost}** de mana de ${defender.name}.`);
     }
+    // `dispels` (Anti Magia): o golpe apaga as magias ativas do alvo; `cleansesSelf` (Espada Destruidora): quem atacou perde os efeitos negativos
+    if (attack.dispels) {
+      for (const [id, a] of Object.entries(defender.actives ?? {})) {
+        fx.removeActive(defender, id);
+        lines.push(`⚫ A Anti Magia apagou **${a.name}** de ${defender.name}.`);
+      }
+    }
+    if (attack.cleansesSelf) {
+      const removed = fx.clearDebuffs(attacker);
+      if (removed.length) lines.push(`⚫ A espada absorveu os efeitos que afetavam ${attacker.name}: ${removed.join(', ')}.`);
+    }
     if (lines.length) log += `\n${lines.join('\n')}`;
   }
   return { damage, log, defeated: defender.hp === 0 };

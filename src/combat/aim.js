@@ -12,12 +12,12 @@ const LINE = [
   'lanca_de_fios_escarlate', 'raio_do_castigo_divino', 'luz_de_avior', 'lanca_real_prateada', 'lanca_espiral_impetuosa',
   'lanca_espiral_flamejante', 'ceranos', 'apocalypra_astrauza', 'navio_da_fenix_do_trovao', 'ponte_de_sincelo', 'agulha_de_gelo',
   'quartile_hasta', 'raio_refletido', 'raio_de_reflexao_grande', 'projetil_de_agua_benta', 'lanca_de_agua',
-  'foice_da_lua_crescente', 'presa_de_tornado',
+  'foice_da_lua_crescente', 'presa_de_tornado', 'corte_negro', 'estocada_do_touro',
 ];
 const CONE = [
   'esferas_do_tempo', 'corte_selvagem', 'corte_da_insanidade', 'chicote_de_luz_do_julgamento', 'bala_de_prata', 'rajada_de_fumaca',
   'casa_da_nuvem_de_veneno', 'chamas_espirais', 'chamas_espiral_profundas', 'danca_das_belas_laminas',
-  'projeteis_de_agua_condensada', 'lindworm_de_quatro_cabecas', 'quartile_flagellum',
+  'projeteis_de_agua_condensada', 'lindworm_de_quatro_cabecas', 'quartile_flagellum', 'divisor_negro',
 ];
 
 function shapeOf(ability) {

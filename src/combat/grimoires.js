@@ -16,14 +16,20 @@ const NAMES_BY_RARITY = {
   raro: ['Relâmpago', 'Veneno', 'Areia', 'Cerejeira', 'Aço', 'Fios', 'Espelho', 'Algodão'],
   epico: ['Mercúrio', 'Roseira', 'Espaço', 'Sangue', 'Corte', 'Cópia', 'Fera'],
   lendario: ['Escuridão', 'Sonhos', 'Árvore do Mundo', 'Luz', 'Pintura'],
-  mitico: ['Tempo', 'Estelar'],
+  mitico: ['Tempo', 'Estelar', ['Anti Magia', 'antimagia']],
 };
 
 // id -> { id, name, rarity }
 const grimoires = {};
 for (const [rarity, names] of Object.entries(NAMES_BY_RARITY)) {
-  for (const name of names) grimoires[slug(name)] = { id: slug(name), name, rarity };
+  for (const entry of names) { // entry: o nome, ou [nome, id] quando o id não é o nome sem acento
+    const [name, id = slug(entry)] = [].concat(entry);
+    grimoires[id] = { id, name, rarity };
+  }
 }
+
+// Grimórios que não saem na Cerimônia nem no spin: o de Anti Magia é do demônio Liebe (trevo de 5 folhas) e por enquanto só a staff dá (/grimorio)
+const NOT_ROLLED = ['antimagia'];
 
 const getGrimoire = id => grimoires[id];
 
@@ -37,4 +43,4 @@ function grimoireImagePath(id) {
   return null;
 }
 
-module.exports = { grimoires, getGrimoire, grimoireImagePath, RARITIES };
+module.exports = { NOT_ROLLED, grimoires, getGrimoire, grimoireImagePath, RARITIES };
