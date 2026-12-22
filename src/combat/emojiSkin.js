@@ -15,6 +15,21 @@ const EMOJI = /\p{Extended_Pictographic}(?:️|\p{Emoji_Modifier})?(?:‍\p{Exte
 const CODE = /(```[\s\S]*?```|`[^`\n]*`)/; // dentro de código o emoji personalizado apareceria como texto cru
 const keyOf = emoji => [...emoji].map(c => c.codePointAt(0).toString(16)).filter(h => h !== 'fe0f').join('-');
 
+// O 🍀 comum é o trevo de 4 folhas. Quando o texto fala do trevo de 5 folhas ("🍀 Trevo de 5 folhas", "🍀 O seu trevo tem
+// cinco folhas"), entra o desenho do de 5 (assets/emojis/trevo5.png).
+const FIVE_LEAF = /^ \**(trevo de 5 folhas|o seu trevo tem cinco folhas|cinco folhas)/i;
+function fiveLeaf(emoji, after) {
+  return emoji === "🍀" && FIVE_LEAF.test(after.slice(0, 60)) ? custom.get("trevo5") : null;
+}
+
+// Cada poder demoníaco tem o próprio emblema (assets/emojis/demon_<id>.png) no lugar do emoji comum que vem antes do nome dele
+const DEMON_EMOJI = { "🌑": 1, "🌀": 1, "💀": 1, "😈": 1 };
+const DEMON_NAME = /^ \**(liebe|lúcifero|lucifero|megicula)\b/i;
+function demonIcon(emoji, after) {
+  const m = DEMON_EMOJI[emoji] && DEMON_NAME.exec(after.slice(0, 30));
+  return m ? custom.get("demon_" + m[1].toLowerCase().replace("ú", "u")) : null;
+}
+
 // Nomes das peças de roupa, do maior para o menor ("Calça do Asta Evoluído" antes de "Calça do Asta")
 let pieces = null;
 function pieceIcon(emoji, after) {
@@ -31,7 +46,8 @@ const LIMITS = { content: 2000, textDisplays: 4000, title: 256, description: 409
 
 function skinText(text, budget) {
   return text.split(CODE).map((part, i) => (i % 2 ? part : part.replace(EMOJI, (match, at) => {
-    const e = pieceIcon(match, part.slice(at + match.length)) ?? custom.get(keyOf(match));
+    const after = part.slice(at + match.length);
+    const e = pieceIcon(match, after) ?? fiveLeaf(match, after) ?? demonIcon(match, after) ?? custom.get(keyOf(match));
     if (!e) return match;
     const markup = `<:${e.name}:${e.id}>`;
     const cost = markup.length - match.length;
