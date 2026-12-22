@@ -22,7 +22,10 @@ function mount(app, client) {
   treino.setClient(client);
 
   // A página inicial do iframe: o Discord abre a raiz do mapeamento com ?frame_id=..., e aí vem o jogo, não o site
-  app.get('/', (req, res, next) => (req.query.frame_id ? res.sendFile(path.join(ROOT, 'site', 'atividade', 'index.html')) : next()));
+  // Sem cache: o Discord guardava a página velha (treino) mesmo depois de a gente publicar a nova
+  const noStore = (req, res, next) => { res.set('Cache-Control', 'no-store'); next(); };
+  app.use('/atividade', noStore);
+  app.get('/', (req, res, next) => (req.query.frame_id ? (res.set('Cache-Control', 'no-store'), res.sendFile(path.join(ROOT, 'site', 'atividade', 'index.html'))) : next()));
 
   app.use('/exame-img', express.static(path.join(ROOT, 'assets', 'exame'), { maxAge: '7d' })); // a arena e as peças da parede
   app.use('/exame-icones', express.static(path.join(ROOT, 'assets', 'emojis'), { maxAge: '7d' }));
@@ -71,7 +74,12 @@ function mount(app, client) {
     next();
   });
   // Qual tela abrir: o exame (se a pessoa é candidata de um exame em andamento) ou o treino de concentração
-  api.get('/modo', (req, res) => res.json({ modo: exame.sessionOf(req.activityUser.id) ? 'exame' : 'treino' }));
+  const lastModo = new Map();
+  api.get('/modo', (req, res) => {
+    const modo = exame.sessionOf(req.activityUser.id) ? 'exame' : 'treino';
+    if (lastModo.get(req.activityUser.id) !== modo) { lastModo.set(req.activityUser.id, modo); console.log(`[atividade] ${req.activityUser.id}: modo ${modo}`); } // só quando muda (a página consulta de 3 em 3 s)
+    res.json({ modo });
+  });
   api.get('/exame/estado', (req, res) => {
     const view = exame.estado(req.activityUser.id);
     return view ? res.json(view) : res.status(404).json({ error: 'Você não está num exame agora.' });
