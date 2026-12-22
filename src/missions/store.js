@@ -211,10 +211,11 @@ const publicadas = () => Object.keys(db.missoes).map(publicada).filter(Boolean);
 
 // ---------------- Cenas ----------------
 
-function criarCena({ missaoId, versao: v, estado, membros, canal }) {
+// esquadrao: o de quem aceitou (id ou null); é ele que recebe as estrelas da missão
+function criarCena({ missaoId, versao: v, estado, membros, canal, esquadrao = null }) {
   let id = novoId();
   while (db.cenas[id]) id = novoId();
-  db.cenas[id] = { id, missaoId, versao: v, estado, membros: [...membros], status: 'ATIVA', canal, pagos: {}, criadoEm: agora(), fimEm: null };
+  db.cenas[id] = { id, missaoId, versao: v, estado, membros: [...membros], status: 'ATIVA', canal, esquadrao, pagos: {}, criadoEm: agora(), fimEm: null };
   salvar();
   return db.cenas[id];
 }

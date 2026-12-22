@@ -16,6 +16,7 @@ const FAIXA_DO_RANK = {
   A: { xp: [800, 6000], moeda: [400, 2500] },
   S: { xp: [2000, 15000], moeda: [1000, 6000] },
 };
+const RANKS_COM_ESTRELAS = ['C', 'B', 'A', 'S']; // só estes podem dar Estrelas do Esquadrão (recompensa.estrelas, opcional)
 const TETO = { xp: 50000, moeda: 50000 }; // acima disso é erro (provavelmente um zero a mais)
 
 const CONCLUIR = 'CONCLUIR';
@@ -59,6 +60,6 @@ function lerEstado(bruto) {
 }
 
 module.exports = {
-  CATEGORIAS, RANKS, FAIXA_DO_RANK, TETO, CONCLUIR, FALHAR, ETAPA_FIM, ID_DE_ETAPA, ID_DE_MISSAO, ID_DE_PECA,
+  CATEGORIAS, RANKS, RANKS_COM_ESTRELAS, FAIXA_DO_RANK, TETO, CONCLUIR, FALHAR, ETAPA_FIM, ID_DE_ETAPA, ID_DE_MISSAO, ID_DE_PECA,
   TIPOS_DE_ETAPA, DESFECHOS_DA_FALA, LIMITES, estadoVazio, lerEstado,
 };

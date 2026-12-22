@@ -73,4 +73,5 @@ Não passam pelo Estúdio: são só dados em `src/missions/quests-config.js` (11
 - `src/web/estudio.js` (API) e `site/estudio.js` (tela). O servidor barra quem não é da staff; o botão no site é só vitrine.
 - Testes: `node ferramentas/teste-missoes.js`, `teste-missoes-runtime.js`, `teste-estudio.js`, `teste-quests.js` e `teste-origem.js` (nenhum toca nas fichas reais).
 - Os números de recompensa por rank (`FAIXA_DO_RANK` em `tipos.js`) são **provisórios**; fora da faixa só avisa. Balanceamento fica para a revisão geral.
+- **Estrelas do esquadrão** (`recompensa.estrelas`, opcional, só do rank C para cima): ao concluir, vão para o esquadrão de quem aceitou a missão. Missão comum dá uma vez por esquadrão; a repetível, a cada conclusão. Precisa de temporada ativa.
 - O `/resetar` não mexe nas missões do jogador.

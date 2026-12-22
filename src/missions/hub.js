@@ -44,6 +44,7 @@ const select = (id, placeholder, opcoes) => new ActionRowBuilder().addComponents
 const recompensaTexto = r => [
   r.xp ? `✨ ${r.xp} XP` : '', r.moeda ? fmt(r.moeda) : '',
   ...(r.itens ?? []).map(i => `${getItem(i.itemId)?.emoji ?? '📦'} ${i.qtd}x ${getItem(i.itemId)?.name ?? i.itemId}`),
+  r.estrelas ? `⭐ ${r.estrelas} ${r.estrelas === 1 ? 'estrela' : 'estrelas'} para o esquadrão` : '',
 ].filter(Boolean).join(' · ') || 'nenhuma';
 
 // ---------------- Abas de história (HISTORIA e EVENTO) ----------------

@@ -22,6 +22,7 @@ const { fmt } = require('../combat/economy');
 const { say, fail } = require('../combat/ui');
 const Origem = require('./origem');
 const { squadOf } = require('../merits/members');
+const meritos = require('../merits/store');
 
 const COR = 0xb8893a; // missões: dourado velho (a cor da história)
 const PAUSA_MS = 900; // respiro entre as mensagens de uma mesma transição
@@ -186,6 +187,33 @@ function pagarUm(cena, missao, userId) {
   return linhas;
 }
 
+// Estrelas do Esquadrão: vão uma vez só para o esquadrão de quem aceitou a missão. O código do registro impede dar em dobro:
+// missão comum vale uma vez por esquadrão; a repetível vale a cada vez que é concluída. Devolve o texto do cartão (ou null).
+function darEstrelas(cena, missao) {
+  const { estrelas } = R.recompensaFinal(missao, cena.estado);
+  if (!estrelas || cena.estrelasResolvidas) return null;
+  let linha;
+  if (!cena.esquadrao) linha = '-# ⭐ Sem estrelas: quem aceitou a missão não está em um esquadrão.';
+  else if (!meritos.activeSeason()) linha = '-# ⭐ Sem estrelas: não há temporada ativa.';
+  else {
+    const code = missao.meta.repetivel ? `missao-${cena.missaoId}-${cena.id}` : `missao-${cena.missaoId}`;
+    const jaDeu = meritos.entries({ squad: cena.esquadrao }).some(e => e.op === 'adicionar' && e.code === code && !meritos.correctionOf(e.id));
+    const nome = meritos.getSquad(cena.esquadrao)?.name ?? cena.esquadrao;
+    if (jaDeu) linha = `-# ⭐ ${nome} já tinha ganhado as estrelas desta missão.`;
+    else {
+      const r = meritos.record({ op: 'adicionar', squad: cena.esquadrao, amount: estrelas, code, reason: `Missão concluída: ${missao.meta.nome} (rank ${missao.meta.rank})`, participants: cena.membros }, cliente?.user?.id ?? null);
+      if (r.error) {
+        console.error(`[missões] estrelas da cena ${cena.id}: ${r.error}`);
+        return '-# ⭐ Não consegui registrar as estrelas agora: avise a staff.'; // fica em aberto: tenta de novo quando o bot reiniciar
+      }
+      linha = `⭐ **${nome}** ganhou **${estrelas}** ${estrelas === 1 ? 'estrela' : 'estrelas'}!`;
+    }
+  }
+  cena.estrelasResolvidas = true;
+  store.salvar();
+  return linha;
+}
+
 async function concluir(cena, missao) {
   encerrar(cena, 'CONCLUIDA');
   const blocos = [`**${missao.meta.nome}**`];
@@ -195,6 +223,8 @@ async function concluir(cena, missao) {
     store.marcarConcluida(uid, cena.missaoId);
     require('./eventos').registrar(uid, 'missao', { chave: `missao:${cena.id}:${uid}` }); // missões diárias/semanais
   }
+  const estrelas = darEstrelas(cena, missao);
+  if (estrelas) blocos.push(estrelas);
   store.salvar();
   const c = new ContainerBuilder().setAccentColor(COR).addTextDisplayComponents(texto('### 🏆 Missão concluída'));
   for (const b of blocos) c.addSeparatorComponents(new SeparatorBuilder()).addTextDisplayComponents(texto(b));
@@ -206,9 +236,10 @@ async function pagarPendentes() {
   for (const cena of store.todasAsCenas()) {
     if (cena.status !== 'CONCLUIDA') continue;
     const pendentes = cena.membros.filter(u => !cena.pagos?.[u]);
-    if (!pendentes.length) continue;
     const c = carregar(cena.id);
     if (!c) continue;
+    darEstrelas(c.cena, c.missao);
+    if (!pendentes.length) continue;
     c.cena.pagos ??= {};
     for (const uid of pendentes) { pagarUm(c.cena, c.missao, uid); store.marcarConcluida(uid, cena.missaoId); }
     console.log(`[missões] Pagamento pendente concluído: ${cena.id}.`);
@@ -288,7 +319,7 @@ async function aceitar(interaction, missaoId) {
   if (g.erro) return interaction.reply(fail(g.erro));
   await interaction.deferReply();
   const { estado, efeitos } = R.comecar(pub.json, pub.versao, Date.now(), interaction.user.id);
-  const cena = store.criarCena({ missaoId, versao: pub.versao, estado, membros: g.ids, canal: interaction.channelId });
+  const cena = store.criarCena({ missaoId, versao: pub.versao, estado, membros: g.ids, canal: interaction.channelId, esquadrao: squadOf(interaction.member)?.id ?? null });
   const nomes = g.ids.map(id => `**${nomeDe(id)}**`).join(', ');
   const fora = g.ficaramDeFora?.length ? `\n-# Ficaram de fora (não cumprem os requisitos ou já estão nela): ${g.ficaramDeFora.map(id => `<@${id}>`).join(', ')}.` : '';
   await interaction.editReply(cartao('📜 Missão aceita', `**${pub.json.meta.nome}** · rank ${pub.json.meta.rank}\n${nomes} ${g.ids.length > 1 ? 'aceitaram' : 'aceitou'} esta missão.${fora}`));

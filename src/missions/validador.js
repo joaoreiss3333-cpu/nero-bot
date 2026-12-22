@@ -5,6 +5,7 @@
 // catalogo = { persona(id) -> bool, item(id) -> item | null, inimigo(id) -> bool }
 const T = require('./tipos');
 const Origem = require('./origem');
+const { MAX_AMOUNT } = require('../merits/store');
 
 const isObj = v => !!v && typeof v === 'object' && !Array.isArray(v);
 const str = v => (typeof v === 'string' ? v.trim() : '');
@@ -230,6 +231,10 @@ function lerMissao(raw, catalogo) {
       else if (T.FAIXA_DO_RANK[meta?.rank] && r[k] > 0 && !entre(r[k], T.FAIXA_DO_RANK[meta.rank][k])) {
         ctx.avisos.push(`recompensa.${k} (${r[k]}) está fora da faixa provisória do rank ${meta.rank} (${T.FAIXA_DO_RANK[meta.rank][k].join(' a ')}).`);
       }
+    }
+    if (r.estrelas !== undefined) {
+      if (!Number.isInteger(r.estrelas) || r.estrelas < 0 || r.estrelas > MAX_AMOUNT) G(`recompensa.estrelas deve ser um número inteiro de 0 a ${MAX_AMOUNT}.`);
+      else if (r.estrelas && !T.RANKS_COM_ESTRELAS.includes(meta?.rank)) G('recompensa.estrelas: só missões de rank C para cima dão estrelas ao esquadrão.');
     }
     if (r.itens !== undefined) lerItens(r.itens, G, cat, 0);
   }

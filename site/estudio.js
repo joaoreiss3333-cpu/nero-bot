@@ -373,6 +373,7 @@ function estDesenhar() {
           </div>
           <div class="panel"><h3>Recompensa</h3>
             <div class="est-linha">${lbl('XP', num('recompensa.xp', r.xp, 'min="0"'), `faixa provisória do rank ${m.rank}: ${faixa.xp.join(' a ')}`)}${lbl('Moeda', num('recompensa.moeda', r.moeda, 'min="0"'), `faixa: ${faixa.moeda.join(' a ')}`)}</div>
+            ${(EST.opcoes.ranksComEstrelas ?? []).includes(m.rank) ? `<div class="est-linha">${lbl('⭐ Estrelas do esquadrão', `<input data-p="recompensa.estrelas" data-num="1" data-opt="1" type="number" min="0" max="${EST.opcoes.maxEstrelas}" value="${esc(r.estrelas ?? '')}">`, 'opcional; vão para o esquadrão de quem aceitar a missão')}</div>` : ''}
             ${estItensDaEtapa('recompensa', r.itens, 'Itens de prêmio (opcional)')}
           </div>
           <div class="panel"><h3>Etapas <small class="muted">${Object.keys(ed.json.etapas).length}</small></h3>
@@ -412,6 +413,7 @@ function estMudou(e, fim) {
   else if (el.dataset.num) { if (v === '') { if (el.dataset.opt) apagar = true; v = 0; } else v = Number(v); }
   else if (el.dataset.opt && v === '') apagar = true;
   setPath(ed.json, caminho, v, apagar);
+  if (caminho === 'meta.rank' && !(EST.opcoes.ranksComEstrelas ?? []).includes(v)) delete ed.json.recompensa.estrelas; // rank D não dá estrelas
   if (caminho === 'meta.nome') document.getElementById('est-titulo').textContent = v || 'Nova missão';
   estMarcar();
   // mudanças que trocam a forma da tela (e só quando o campo é "confirmado")
@@ -664,7 +666,7 @@ function estSimDesenhar() {
     if (l.tipo === 'npc') return `<div class="sim-npc"><b>${esc(l.nome)}</b> <small>${esc(l.titulo)} · ${l.fonte === 'fallback' ? 'reserva' : l.fonte === 'fixa' ? 'fala fixa' : 'IA'}</small><p>${esc(l.texto).replace(/\n/g, '<br>')}</p></div>`;
     if (l.tipo === 'jogador') return `<div class="sim-jogador">${esc(l.texto)}</div>`;
     if (l.tipo === 'juiz') return `<div class="sim-juiz">${esc(l.texto)}</div>`;
-    if (l.tipo === 'fim') return l.ok ? `<div class="sim-fim ok">🏆 Missão concluída · ✨ ${l.recompensa.xp} XP · ${l.recompensa.moeda} moedas${l.recompensa.itens.length ? ` · ${l.recompensa.itens.map(i => `${i.qtd}x ${esc(i.itemId)}`).join(', ')}` : ''}</div>` : `<div class="sim-fim mal">❌ Missão fracassada: ${esc(l.motivo)}</div>`;
+    if (l.tipo === 'fim') return l.ok ? `<div class="sim-fim ok">🏆 Missão concluída · ✨ ${l.recompensa.xp} XP · ${l.recompensa.moeda} moedas${l.recompensa.estrelas ? ` · ⭐ ${l.recompensa.estrelas} para o esquadrão` : ''}${l.recompensa.itens.length ? ` · ${l.recompensa.itens.map(i => `${i.qtd}x ${esc(i.itemId)}`).join(', ')}` : ''}</div>` : `<div class="sim-fim mal">❌ Missão fracassada: ${esc(l.motivo)}</div>`;
     return `<div class="sim-sistema">${esc(l.texto)}</div>`;
   }).join('');
   conv.scrollTop = conv.scrollHeight;

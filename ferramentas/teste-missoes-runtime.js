@@ -44,7 +44,7 @@ const teste = async (nome, fn) => { try { await fn(); ok++; console.log(`  ok  $
   runtime.iniciar(cliente);
 
   // Peças e missão
-  const velho = store.salvarPeca('persona', { nome: 'Velho Tom', titulo: 'Lenhador aposentado', personalidade: 'Rabugento, mas de bom coração com quem ajuda.', jeitoDeFalar: 'Fala devagar e resmunga muito.', oQueSabe: 'Sabe onde fica a floresta e precisa de madeira.', reserva: [{ fala: 'Hum. Você de novo.' }, { fala: 'Preciso de madeira, rapaz.', acao: 'Esfrega as mãos.' }, { fala: 'Vá logo.' }] }, 'staff');
+  const velho = store.salvarPeca('persona', { nome: 'Velho Tom', imagemUrl: 'https://exemplo.com/tom.png', titulo: 'Lenhador aposentado', personalidade: 'Rabugento, mas de bom coração com quem ajuda.', jeitoDeFalar: 'Fala devagar e resmunga muito.', oQueSabe: 'Sabe onde fica a floresta e precisa de madeira.', reserva: [{ fala: 'Hum. Você de novo.' }, { fala: 'Preciso de madeira, rapaz.', acao: 'Esfrega as mãos.' }, { fala: 'Vá logo.' }] }, 'staff');
   assert.ok(velho.ok, velho.erros?.join());
   const lobo = store.salvarPeca('inimigo', { nome: 'Lobo Cinzento', nivel: 3, papel: 'combate', golpe: 'Mordida' }, 'staff');
   assert.ok(lobo.ok, lobo.erros?.join());

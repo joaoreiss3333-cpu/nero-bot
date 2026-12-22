@@ -374,6 +374,7 @@ function recompensaFinal(missao, estado) {
     xp: Math.max(0, Math.round(missao.recompensa.xp * (1 + xpPct / 100))),
     moeda: Math.max(0, Math.round(missao.recompensa.moeda * (1 + moedaPct / 100))),
     itens,
+    estrelas: missao.recompensa.estrelas ?? 0, // para o esquadrão (as escolhas não mudam)
   };
 }
 

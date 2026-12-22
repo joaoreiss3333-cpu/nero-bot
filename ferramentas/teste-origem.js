@@ -57,7 +57,7 @@ function publica(id, json) {
 }
 
 (async () => {
-  const padre = store.salvarPeca('persona', { nome: 'Padre Lúcio', titulo: 'Padre do vilarejo Hage', personalidade: 'Calmo e preocupado com a plantação da vila.', jeitoDeFalar: 'Fala mansa e pausada.', oQueSabe: 'Sabe que bandidos estragam a plantação.', reserva: [{ fala: 'Que a luz te guie.' }, { fala: 'Precisamos de ajuda.' }, { fala: 'Obrigado, filho.' }] }, 'staff');
+  const padre = store.salvarPeca('persona', { nome: 'Padre Lúcio', imagemUrl: 'https://exemplo.com/lucio.png', titulo: 'Padre do vilarejo Hage', personalidade: 'Calmo e preocupado com a plantação da vila.', jeitoDeFalar: 'Fala mansa e pausada.', oQueSabe: 'Sabe que bandidos estragam a plantação.', reserva: [{ fala: 'Que a luz te guie.' }, { fala: 'Precisamos de ajuda.' }, { fala: 'Obrigado, filho.' }] }, 'staff');
   assert.ok(padre.ok, padre.erros?.join());
 
   await teste('o validador confere o NPC, o canal e o esquadrão', () => {

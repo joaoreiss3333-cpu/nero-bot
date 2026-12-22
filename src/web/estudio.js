@@ -9,7 +9,7 @@ const { passo } = require('../missions/simulador');
 const ia = require('../missions/ia');
 const T = require('../missions/tipos');
 const { ITEMS, CATEGORIES } = require('../combat/items');
-const { SQUADS } = require('../merits/store');
+const { SQUADS, MAX_AMOUNT } = require('../merits/store');
 
 const CACHE_MS = 60_000; // checar o cargo no Discord a cada requisição já derrubou bots por rate limit
 const cache = new Map(); // userId -> { at, ok }
@@ -59,7 +59,7 @@ function opcoes(client) {
     canais: canaisDoServidor(client),
     lugares: ORDEM,
     esquadroes: SQUADS.map(s => ({ id: s.id, nome: s.name })),
-    categorias: T.CATEGORIAS, ranks: T.RANKS, faixas: T.FAIXA_DO_RANK, papeis: PAPEIS, tiposDeEtapa: T.TIPOS_DE_ETAPA, limites: T.LIMITES,
+    categorias: T.CATEGORIAS, ranks: T.RANKS, ranksComEstrelas: T.RANKS_COM_ESTRELAS, maxEstrelas: MAX_AMOUNT, faixas: T.FAIXA_DO_RANK, papeis: PAPEIS, tiposDeEtapa: T.TIPOS_DE_ETAPA, limites: T.LIMITES,
     itens: Object.entries(ITEMS).map(([id, i]) => ({ id, nome: i.name, emoji: i.emoji, categoria: CATEGORIES[i.category]?.name ?? i.category })).sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR')),
     personas: store.personas().map(p => ({ id: p.id, nome: p.nome, titulo: p.titulo })),
     inimigos: store.inimigos().map(i => ({ id: i.id, nome: i.nome, nivel: i.nivel, papel: i.papel })),
