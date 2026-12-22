@@ -52,16 +52,33 @@ const CAMPOS = {
   inimigos: { tipo: 'inimigo', vazio: () => ({ nome: '', nivel: 3, papel: 'combate', golpe: '', imagemUrl: '' }) },
 };
 
+// NPCs separados por local, na ordem dos canais do Discord. Quem aparece em dois locais fica nos dois; sem local, no fim.
+function estPorLocal(lista) {
+  const canais = EST.opcoes.canais ?? [];
+  const ordem = new Map(canais.map((c, i) => [c.id, i]));
+  const ids = [...new Set(lista.flatMap(p => p.locais ?? []))].sort((a, b) => (ordem.get(a) ?? Infinity) - (ordem.get(b) ?? Infinity) || a.localeCompare(b));
+  const grupos = ids.map(id => {
+    const c = canais[ordem.get(id)];
+    return { nome: c ? `${c.categoria ? `${c.categoria} · ` : ''}${c.nome}` : `Canal ${id}`, npcs: lista.filter(p => p.locais?.includes(id)) };
+  });
+  const semLocal = lista.filter(p => !p.locais?.length);
+  return semLocal.length ? [...grupos, { nome: 'Sem local fixo', npcs: semLocal }] : grupos;
+}
+
 async function estPecas(rota, aberto = null) {
   const dados = await api(`${ESTAPI}/${rota}`);
   const lista = dados[rota];
   const cfg = CAMPOS[rota];
   const corpo = document.getElementById('est-corpo');
+  const item = p => `<button class="est-item ${aberto === p.id ? 'on' : ''}" data-id="${esc(p.id)}"><b>${esc(p.nome)}</b><small>${rota === 'npcs' ? esc(p.titulo ?? '') : `nível ${p.nivel} · ${esc(p.papel)}`}</small></button>`;
+  const itens = rota === 'npcs'
+    ? estPorLocal(lista).map(g => `<div class="est-local">📍 ${esc(g.nome)}</div>${g.npcs.map(item).join('')}`).join('')
+    : lista.map(item).join('');
   corpo.innerHTML = `
     <div class="est-duas">
       <div class="panel est-col">
         <button class="btn small" id="p-novo">＋ Novo ${cfg.tipo}</button>
-        <div class="est-itens">${lista.map(p => `<button class="est-item ${aberto === p.id ? 'on' : ''}" data-id="${esc(p.id)}"><b>${esc(p.nome)}</b><small>${rota === 'npcs' ? esc(p.titulo ?? '') : `nível ${p.nivel} · ${esc(p.papel)}`}</small></button>`).join('') || '<p class="muted">Nada ainda.</p>'}</div>
+        <div class="est-itens">${itens || '<p class="muted">Nada ainda.</p>'}</div>
       </div>
       <div class="panel" id="p-form"></div>
     </div>`;

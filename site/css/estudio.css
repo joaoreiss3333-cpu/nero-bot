@@ -17,6 +17,7 @@
 .est-item { display: grid; text-align: left; gap: 2px; padding: 8px 12px; border: 2px solid var(--ink); border-radius: var(--radius); background: var(--surface-2); color: var(--text); cursor: pointer; font: inherit; }
 .est-item.on, .est-item:hover { box-shadow: inset 0 0 0 2px var(--gold); }
 .est-item b { font: 400 20px var(--display); }
+.est-local { margin-top: 8px; font-weight: 700; color: var(--gold); overflow-wrap: anywhere; }
 .est-item small { color: var(--soft); }
 
 .est-campo { display: grid; gap: 4px; margin-bottom: var(--s2); }

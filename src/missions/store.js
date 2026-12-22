@@ -9,7 +9,7 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 const { lerMissao, lerPersona, lerInimigo } = require('./validador');
-const { lerEstado, ID_DE_MISSAO, ID_DE_PECA } = require('./tipos');
+const { lerEstado, RANKS, ID_DE_MISSAO, ID_DE_PECA } = require('./tipos');
 
 const FILE = process.env.MISSOES_ARQUIVO || path.join(__dirname, '..', '..', 'data', 'missoes.json'); // a variável existe só para os testes
 
@@ -46,7 +46,7 @@ function catalogo() {
 const lista = obj => Object.values(obj).sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
 const personas = () => lista(db.personas);
 const persona = id => db.personas[id] ?? null;
-const inimigos = () => lista(db.inimigos);
+const inimigos = () => lista(db.inimigos).sort((a, b) => Number(b.nivel) - Number(a.nivel)); // maior nível primeiro; empate em ordem alfabética
 const inimigo = id => db.inimigos[id] ?? null;
 
 // Quem usa a peça (rascunho, versão publicada ou arquivada): remover/trocar uma peça usada é recusado
@@ -63,6 +63,22 @@ function usosDaPeca(tipo, id) {
   for (const m of Object.values(db.missoes)) olhar(m.id, m.draft);
   for (const [k, v] of Object.entries(db.versoes)) olhar(k.split('@')[0], v.json);
   return [...nomes];
+}
+
+// Canais onde o NPC aparece (onde oferece a missão e onde ficam as etapas dele), no rascunho e na versão publicada de agora
+function locaisDaPersona(id) {
+  const canais = new Set();
+  for (const m of Object.values(db.missoes)) {
+    for (const json of [m.draft, db.versoes[`${m.id}@${m.publishedVersion}`]?.json]) {
+      const origem = json?.meta?.origem;
+      if (origem?.tipo === 'NPC' && origem.npcId === id && origem.canalId) canais.add(origem.canalId);
+      for (const e of Object.values(json?.etapas ?? {})) {
+        const aparece = (e.npcs ?? []).some(n => n.personaId === id) || e.npc?.personaId === id;
+        if (aparece && e.local?.modo === 'FIXO' && e.local.channelId) canais.add(e.local.channelId);
+      }
+    }
+  }
+  return [...canais];
 }
 
 function salvarPeca(tipo, bruto, autor) {
@@ -104,7 +120,9 @@ function resumo(m) {
     temRascunho: Boolean(m.draft), draftUpdatedAt: m.draftUpdatedAt ?? null, updatedAt: m.updatedAt,
   };
 }
-const missoes = () => Object.values(db.missoes).sort((a, b) => b.updatedAt - a.updatedAt).map(resumo);
+// Do maior rank (S) para o menor (D); no mesmo rank, a mexida por último primeiro. Sem rank fica no fim.
+const missoes = () => Object.values(db.missoes).map(resumo)
+  .sort((a, b) => RANKS.indexOf(b.rank) - RANKS.indexOf(a.rank) || b.updatedAt - a.updatedAt);
 const missao = id => db.missoes[id] ?? null;
 
 // Rascunho aberto no editor: o rascunho salvo, ou a versão publicada como ponto de partida
@@ -252,7 +270,7 @@ function limpar() {
 }
 
 module.exports = {
-  salvar, catalogo, personas, persona, inimigos, inimigo, salvarPeca, removerPeca, usosDaPeca,
+  salvar, catalogo, personas, persona, inimigos, inimigo, salvarPeca, removerPeca, usosDaPeca, locaisDaPersona,
   missoes, missao, abrirParaEditar, salvarRascunho, descartarRascunho, publicar, arquivar, versao, publicada, publicadas,
   criarCena, cena, cenasAtivasDe, cenaAtivaDaMissao, todasAsCenas, historicoDe, marcarConcluida, zerarHistorico, zerarHistoricos, extras, limpar, novoId,
 };

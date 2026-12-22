@@ -129,7 +129,7 @@ function mount(app, client) {
 
   // ---- NPCs e inimigos ----
   for (const [rota, tipo, lista] of [['npcs', 'persona', () => store.personas()], ['inimigos', 'inimigo', () => store.inimigos()]]) {
-    r.get(`/${rota}`, (req, res) => ok(res, { [rota]: lista().map(p => ({ ...p, usos: store.usosDaPeca(tipo, p.id) })) }));
+    r.get(`/${rota}`, (req, res) => ok(res, { [rota]: lista().map(p => ({ ...p, usos: store.usosDaPeca(tipo, p.id), ...(tipo === 'persona' ? { locais: store.locaisDaPersona(p.id) } : {}) })) }));
     r.post(`/${rota}`, (req, res) => {
       const out = store.salvarPeca(tipo, req.body?.dados ?? {}, req.user.id);
       return out.ok ? ok(res, { peca: out.peca }) : erro(res, 422, 'Confira os campos.', { erros: out.erros });
