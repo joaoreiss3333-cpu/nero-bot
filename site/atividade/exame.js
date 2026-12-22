@@ -431,7 +431,8 @@
       tiro.chain = tiro.chain.then(() => post({ acao: 'tiro', rodada: ph.round, x: +p.x.toFixed(2), y: +p.y.toFixed(2), at }));
     }
     cena.addEventListener('pointermove', e => { const p = paraCampo(e); tiro.px = p.sx; tiro.py = p.sy; tiro.vis = true; });
-    cena.addEventListener('pointerdown', e => { if (V?.ph?.kind !== 'tiro') return; const p = paraCampo(e); tiro.px = p.sx; tiro.py = p.sy; tiro.vis = true; atirar(p); });
+    cena.addEventListener('contextmenu', e => e.preventDefault()); // o disparo é só com o botão esquerdo
+    cena.addEventListener('pointerdown', e => { if (V?.ph?.kind !== 'tiro' || (e.pointerType === 'mouse' && e.button !== 0)) return; const p = paraCampo(e); tiro.px = p.sx; tiro.py = p.sy; tiro.vis = true; atirar(p); });
     function montarResultadoTiro() {
       const ph = V.ph, r = ph.resultado.por[V.eu], t = el('p', 'ex-dica');
       t.append(md(`🎯 **${r?.acertos ?? 0}** acerto(s) em ${r?.tiros ?? 0} disparo(s) · ${r?.raw ?? 0} ponto(s) de pontaria → **+${r?.pontos ?? 0} pts** na nota (nota cheia a partir de ${ph.ref}).`));

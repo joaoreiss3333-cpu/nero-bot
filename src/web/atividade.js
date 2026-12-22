@@ -2,6 +2,7 @@
 // Dentro do Discord a página roda num iframe (<id do app>.discordsays.com) e não tem o cookie do site, então o login é pelo SDK:
 // a página pede um `code` ao Discord, a gente troca por um token aqui (precisa do DISCORD_CLIENT_SECRET) e o token vai em cada chamada.
 // Teste fora do Discord: com ATIVIDADE_DEV=1 no .env, abrir /?frame_id=dev&dev=<id do usuário> (nunca ligue isso no bot oficial).
+const fs = require('fs');
 const path = require('path');
 const express = require('express');
 const treino = require('../treino/concentracao');
@@ -25,7 +26,14 @@ function mount(app, client) {
   // Sem cache: o Discord guardava a página velha (treino) mesmo depois de a gente publicar a nova
   const noStore = (req, res, next) => { res.set('Cache-Control', 'no-store'); next(); };
   app.use('/atividade', noStore);
-  app.get('/', (req, res, next) => (req.query.frame_id ? (res.set('Cache-Control', 'no-store'), res.sendFile(path.join(ROOT, 'site', 'atividade', 'index.html'))) : next()));
+  // A página sai com a versão dos arquivos no endereço (?v=hora da última mudança): arquivo novo = endereço novo, e o Discord baixa de novo
+  const dir = path.join(ROOT, 'site', 'atividade');
+  const stamp = () => Math.max(...['jogo.js', 'jogo.css', 'exame.js', 'exame.css', 'sdk.js', 'index.html'].map(f => { try { return fs.statSync(path.join(dir, f)).mtimeMs; } catch { return 0; } })).toString(36);
+  app.get('/', (req, res, next) => {
+    if (!req.query.frame_id) return next();
+    const html = fs.readFileSync(path.join(dir, 'index.html'), 'utf8').replace(/\?v=\w+/g, `?v=${stamp()}`);
+    res.set('Cache-Control', 'no-store').type('html').send(html);
+  });
 
   app.use('/exame-img', express.static(path.join(ROOT, 'assets', 'exame'), { maxAge: '7d' })); // a arena e as peças da parede
   app.use('/exame-icones', express.static(path.join(ROOT, 'assets', 'emojis'), { maxAge: '7d' }));
