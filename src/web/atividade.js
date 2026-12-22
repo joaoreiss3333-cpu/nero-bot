@@ -5,6 +5,7 @@
 const path = require('path');
 const express = require('express');
 const treino = require('../treino/concentracao');
+const exame = require('../exame/atividade');
 
 const ROOT = path.join(__dirname, '..', '..');
 const clientId = () => process.env.DISCORD_CLIENT_ID || Buffer.from(process.env.DISCORD_TOKEN.split('.')[0], 'base64').toString();
@@ -22,6 +23,9 @@ function mount(app, client) {
 
   // A página inicial do iframe: o Discord abre a raiz do mapeamento com ?frame_id=..., e aí vem o jogo, não o site
   app.get('/', (req, res, next) => (req.query.frame_id ? res.sendFile(path.join(ROOT, 'site', 'atividade', 'index.html')) : next()));
+
+  app.use('/exame-img', express.static(path.join(ROOT, 'assets', 'exame'), { maxAge: '7d' })); // a arena e as peças da parede
+  app.use('/exame-icones', express.static(path.join(ROOT, 'assets', 'emojis'), { maxAge: '7d' }));
 
   const api = express.Router();
   api.get('/config', (req, res) => res.json({ clientId: clientId() }));
@@ -48,10 +52,33 @@ function mount(app, client) {
     }
   });
 
+  // O retrato dos candidatos do exame (a página não pode buscar direto no Discord): só de quem está num exame
+  const avatars = new Map();
+  api.get('/exame/avatar/:id', async (req, res) => {
+    const url = exame.avatarOf(String(req.params.id));
+    if (!url) return res.status(404).end();
+    try {
+      if (!avatars.has(url)) avatars.set(url, require('../combat/image').loadAvatar(url, { square: true }).then(c => c?.toBuffer('image/png') ?? null));
+      const buf = await avatars.get(url);
+      if (!buf) return res.status(404).end();
+      res.set('Cache-Control', 'public, max-age=3600').type('png').send(buf);
+    } catch { res.status(404).end(); }
+  });
+
   api.use((req, res, next) => {
     req.activityUser = userFrom(req);
     if (!req.activityUser) return res.status(401).json({ error: 'Sessão da Atividade inválida. Feche e abra de novo.' });
     next();
+  });
+  // Qual tela abrir: o exame (se a pessoa é candidata de um exame em andamento) ou o treino de concentração
+  api.get('/modo', (req, res) => res.json({ modo: exame.sessionOf(req.activityUser.id) ? 'exame' : 'treino' }));
+  api.get('/exame/estado', (req, res) => {
+    const view = exame.estado(req.activityUser.id);
+    return view ? res.json(view) : res.status(404).json({ error: 'Você não está num exame agora.' });
+  });
+  api.post('/exame/acao', (req, res) => {
+    const r = exame.acao(req.activityUser.id, req.body ?? {});
+    return r.error ? res.status(400).json(r) : res.json(r.view);
   });
   api.get('/concentracao/status', (req, res) => res.json(treino.status(req.activityUser.id)));
   api.post('/concentracao/iniciar', (req, res) => {

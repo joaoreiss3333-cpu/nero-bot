@@ -340,7 +340,7 @@
     ctx.setTransform(view.dpr, 0, 0, view.dpr, 0, 0);
     ctx.translate(view.ox, view.oy); ctx.scale(view.s, view.s);
     if (shake > 0.01) { ctx.translate((Math.random() - 0.5) * 3.2 * shake, (Math.random() - 0.5) * 3.2 * shake); shake *= 0.9; }
-    if (!G) { requestAnimationFrame(frame); return; }
+    if (!G) { if (!window.__exame) requestAnimationFrame(frame); return; }
 
     const t = now - G.localStart;
     // a arena
@@ -406,6 +406,14 @@
         const { access_token: t } = await api('/token', { method: 'POST', body: JSON.stringify({ code }) });
         token = t;
         await sdk.commands.authenticate({ access_token: token });
+      }
+      if (inDiscord || q.get('dev')) { // candidato de um exame em andamento? Então abre o exame, não o treino
+        const m = await api('/modo').catch(() => ({}));
+        if (m.modo === 'exame') {
+          await Promise.race([document.fonts.load("40px 'Pirata One'"), new Promise(r => setTimeout(r, 1500))]).catch(() => {});
+          window.__exame = true; canvas.style.display = 'none'; show('carregando', false);
+          return window.iniciarExame({ api, API, sdk });
+        }
       }
       await Promise.race([document.fonts.load("40px 'Pirata One'"), new Promise(r => setTimeout(r, 1500))]).catch(() => {});
       const st = await api('/concentracao/status');

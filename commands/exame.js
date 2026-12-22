@@ -7,6 +7,7 @@ const broom = require('../src/exame/vassouraRun');
 const target = require('../src/exame/tiroRun');
 const wall = require('../src/exame/paredeRun');
 const duel = require('../src/exame/dueloRun');
+const act = require('../src/exame/atividade'); // as três primeiras fases como Atividade do Discord
 
 const MAX_CANDIDATES = 25;
 const signups = new Map(); // id do canal -> Set de ids dos candidatos
@@ -14,7 +15,7 @@ const signups = new Map(); // id do canal -> Set de ids dos candidatos
 // Menções e IDs colados no campo (sem repetir)
 const parseIds = raw => [...new Set([...(raw ?? '').matchAll(/<@!?(\d{17,20})>|\b(\d{17,20})\b/g)].map(m => m[1] ?? m[2]))];
 const reply = (interaction, content) => interaction.reply({ content, flags: MessageFlags.Ephemeral, allowedMentions: { parse: [] } });
-const running = channelId => broom.running(channelId) || target.running(channelId) || wall.running(channelId) || duel.running(channelId); // qualquer fase
+const running = channelId => broom.running(channelId) || target.running(channelId) || wall.running(channelId) || duel.running(channelId) || act.running(channelId); // qualquer fase
 const mention = id => `<@${id}>`;
 
 module.exports = {
@@ -29,7 +30,9 @@ module.exports = {
     .addSubcommand(s => s.setName('lista').setDescription('Staff: mostra quem está inscrito neste canal'))
     .addSubcommand(s => s.setName('iniciar').setDescription('Staff: começa o exame neste canal com os inscritos')
       .addStringOption(o => o.setName('fase').setDescription('Para testar: começar direto por uma fase (o normal é o exame completo)')
-        .addChoices({ name: 'Exame completo', value: 'completo' }, { name: 'Só o tiro ao alvo (teste)', value: 'tiro' }, { name: 'Só a parede (teste)', value: 'parede' }, { name: 'Só o x1 (teste)', value: 'duelo' })))
+        .addChoices({ name: 'Exame completo', value: 'completo' }, { name: 'Só a vassoura (teste)', value: 'vassoura' }, { name: 'Só o tiro ao alvo (teste)', value: 'tiro' }, { name: 'Só a parede (teste)', value: 'parede' }, { name: 'Só o x1 (teste)', value: 'duelo' }))
+      .addStringOption(o => o.setName('modo').setDescription('Como as fases vassoura, tiro e parede aparecem (o normal é a Atividade)')
+        .addChoices({ name: 'Atividade do Discord (padrão)', value: 'atividade' }, { name: 'Clássico, em mensagens no canal', value: 'classico' })))
     .addSubcommand(s => s.setName('cancelar').setDescription('Staff: para o exame que está rolando neste canal ou limpa a lista')),
 
   async execute(interaction) {
@@ -63,7 +66,7 @@ module.exports = {
     }
 
     if (sub === 'cancelar') {
-      if (broom.cancel(channelId) || target.cancel(channelId) || wall.cancel(channelId) || duel.cancel(channelId)) return reply(interaction, '🛑 Cancelando o exame: ele para no fim da rajada atual.');
+      if (act.cancel(channelId) || broom.cancel(channelId) || target.cancel(channelId) || wall.cancel(channelId) || duel.cancel(channelId)) return reply(interaction, '🛑 Cancelando o exame: ele para no fim da rajada atual.');
       signups.delete(channelId);
       return reply(interaction, '🧹 A lista de inscritos deste canal foi limpa.');
     }
@@ -77,12 +80,18 @@ module.exports = {
       return { id, name: profile.name || member?.displayName || 'Candidato', avatarUrl: profile.portraitUrl ?? member?.displayAvatarURL({ extension: 'png', size: 256 }) };
     }));
     signups.delete(channelId);
-    await reply(interaction, `▶️ ${{ tiro: 'Teste do tiro ao alvo', parede: 'Teste da parede', duelo: 'Teste do x1' }[interaction.options.getString('fase')] ?? 'Exame'} iniciado com ${candidates.length} candidato(s).`);
+    await reply(interaction, `▶️ ${{ vassoura: 'Teste da vassoura', tiro: 'Teste do tiro ao alvo', parede: 'Teste da parede', duelo: 'Teste do x1' }[interaction.options.getString('fase')] ?? 'Exame'} iniciado com ${candidates.length} candidato(s).`);
     (async () => {
       const chosen = interaction.options.getString('fase');
       const only = chosen && chosen !== 'completo' ? chosen : null; // teste ('tiro', 'parede' ou 'duelo'): pula as fases de antes, todos com 0 ponto
       const zero = candidates.map(c => ({ id: c.id, name: c.name, score: 0 }));
-      const afterBroom = only ? zero : await broom.runBroomPhase(interaction.channel, candidates);
+      if (interaction.options.getString('modo') !== 'classico' && only !== 'duelo') { // as fases vassoura, tiro e parede juntas, na Atividade
+        const after = await act.runActivityExam(interaction.channel, candidates, { phases: only ? [only] : ['vassoura', 'tiro', 'parede'] });
+        if (after && !only) await duel.runDuelPhase(interaction.channel, after, candidates); // teste de uma fase só: termina aqui, sem o x1
+        else if (after) await interaction.channel.send('✅ Teste da fase terminado.');
+        return;
+      }
+      const afterBroom = only && only !== 'vassoura' ? zero : await broom.runBroomPhase(interaction.channel, candidates);
       const afterTarget = !afterBroom ? null : only === 'parede' || only === 'duelo' ? afterBroom : await target.runTargetPhase(interaction.channel, afterBroom);
       const afterWall = !afterTarget ? null : only === 'duelo' ? afterTarget : await wall.runWallPhase(interaction.channel, afterTarget);
       if (afterWall) await duel.runDuelPhase(interaction.channel, afterWall, candidates); // as notas vão somadas de fase em fase: as próximas entram aqui
