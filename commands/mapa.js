@@ -27,7 +27,7 @@ module.exports = {
     await interaction.deferReply();
     const imagem = await desenharCenario(interaction.channelId);
     const container = new ContainerBuilder().setAccentColor(EMBED_COLOR)
-      .addTextDisplayComponents(new TextDisplayBuilder().setContent(`# 🗺️ ${nomeDoLocal(interaction.channel?.name ?? '') || 'Mapa'}`))
+      .addTextDisplayComponents(new TextDisplayBuilder().setContent(`# ${nomeDoLocal(interaction.channel?.name ?? '') || 'Mapa'}`))
       .addMediaGalleryComponents(new MediaGalleryBuilder().addItems(new MediaGalleryItemBuilder().setURL('attachment://mapa.jpg')));
     return interaction.editReply({
       components: [container], flags: MessageFlags.IsComponentsV2,
