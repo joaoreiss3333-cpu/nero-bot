@@ -9,6 +9,7 @@ const { loadEffectIcon } = require('./effectIcons');
 
 const TRACO = 'rgba(12,10,8,0.85)';
 const ALFA_ESTRUTURA = 0.8;
+const ALFA_POR_ESTRUTURA = { agua: 0.55 }; // a gota é bem viva e o rio tem muitas casas: um pouco mais apagada
 const TAM_ESTRUTURA = 0.56; // lado do ícone da estrutura, em relação à casa
 
 // Símbolos das estruturas, num quadrado de lado `s` com o canto em (0, 0)
@@ -137,8 +138,9 @@ async function desenharTerreno(ctx, L, battle) {
     const id = terreno.ESTRUTURAS[letra].id;
     const x = col * L.cellW + (L.cellW - s) / 2, y = row * L.cellH + (L.cellH - s) / 2;
     const arte = await arteDe(id);
-    if (arte) { ctx.save(); ctx.globalAlpha = ALFA_ESTRUTURA; ctx.drawImage(arte, x, y, s, s); ctx.restore(); }
-    else simbolo(ctx, id, x, y, s, ALFA_ESTRUTURA);
+    const alfa = ALFA_POR_ESTRUTURA[id] ?? ALFA_ESTRUTURA;
+    if (arte) { ctx.save(); ctx.globalAlpha = alfa; ctx.drawImage(arte, x, y, s, s); ctx.restore(); }
+    else simbolo(ctx, id, x, y, s, alfa);
   }
 }
 
