@@ -449,7 +449,66 @@ function renderGrimoirePage(ctx, data) {
   else write(ctx, 'Recebido na Cerimônia', 206, 537, { size: 21, color: CREAM, align: 'center', outline: 5 });
   cloverLine(ctx, data, 206, 575, { center: true, color: CREAM, outline: 5 });
 
-  drawAttributes(ctx, 390, 152, 564, 436, MAGIC_GROUP, data, data.magicPoints, !has);
+  if (data.grimoireId === 'antimagia') drawCorruptedAttributes(ctx, 390, 152, 564, 436, MAGIC_GROUP, data);
+  else drawAttributes(ctx, 390, 152, 564, 436, MAGIC_GROUP, data, data.magicPoints, !has);
+}
+
+// Anti Magia: quem tem esse grimório não usa magia, então os atributos mágicos aparecem corrompidos. Nome rasurado e
+// tremido, a barra tomada por uma mancha negra rachada de anti-magia, e no lugar do número um X de sangue.
+function drawCorruptedAttributes(ctx, x, y, w, h, group, data) {
+  page(ctx, data.paper, x, y, w, h, { seed: 5 });
+  // Manchas de anti-magia escorrendo pela página
+  const r = seeded(666);
+  ctx.save();
+  for (let i = 0; i < 14; i++) {
+    const cx = x + 20 + r() * (w - 40), cy = y + 50 + r() * (h - 70), rad = 6 + r() * 26;
+    ctx.fillStyle = `rgba(12,7,8,${0.08 + r() * 0.14})`;
+    ctx.beginPath();
+    for (let k = 0; k <= 12; k++) {
+      const a = (k / 12) * Math.PI * 2, rr = rad * (0.6 + r() * 0.6);
+      k ? ctx.lineTo(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr) : ctx.moveTo(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr);
+    }
+    ctx.fill();
+  }
+  ctx.restore();
+  cloverShape(ctx, x + w * 0.62, y + h * 0.56, Math.min(w, h) * 0.4, 'rgba(12,7,8,0.06)', 5);
+  tag(ctx, group.title, x + 16, y + 34, { size: 31, fill: '#1a0a0c', color: '#c9b9a0' });
+  write(ctx, 'Corrompidos pela Anti Magia', x + w - 24, y + 34, { size: 19, color: BLOOD, align: 'right' });
+
+  const top = y + 58;
+  const gap = (h - 68) / group.keys.length;
+  const barX = x + 232;
+  const barW = w - 232 - 92;
+  const barH = Math.min(16, gap * 0.42);
+  group.keys.forEach((key, i) => {
+    const cy = top + gap * i + gap / 2;
+    const rr = seeded(900 + i);
+    // Nome tremido: uma cópia em sangue deslocada, o nome apagado por cima e um risco de nanquim atravessando
+    ctx.save(); ctx.globalAlpha = 0.55;
+    write(ctx, ATTRIBUTES[key], x + 26 + 3, cy - 2, { size: 23, color: BLOOD });
+    ctx.restore();
+    const lw = write(ctx, ATTRIBUTES[key], x + 26, cy, { size: 23, color: FADED });
+    ctx.strokeStyle = INK; ctx.lineWidth = 2.5; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(x + 20, cy + 1 + (rr() - 0.5) * 4); ctx.lineTo(x + 32 + lw, cy - 1 + (rr() - 0.5) * 4); ctx.stroke();
+
+    // Barra: trilho vazio, e por cima a mancha negra que come a barra, com rachaduras vermelhas
+    brush(ctx, barX, cy, barW, barH, 'rgba(70,38,16,0.17)', 100 + i);
+    const len = barW * (0.55 + rr() * 0.45);
+    brush(ctx, barX, cy, len, barH * 1.25, INK, 300 + i);
+    ctx.strokeStyle = BLOOD; ctx.lineWidth = 1.6;
+    for (let c = 0; c < 3; c++) {
+      let px = barX + 10 + rr() * (len - 30), py = cy + (rr() - 0.5) * barH * 0.6;
+      ctx.beginPath(); ctx.moveTo(px, py);
+      for (let s = 0; s < 3; s++) { px += 6 + rr() * 10; py += (rr() - 0.5) * barH * 0.9; ctx.lineTo(px, py); }
+      ctx.stroke();
+    }
+    for (let s = 0; s < 6; s++) { // respingos soltos depois da mancha
+      ctx.fillStyle = INK;
+      ctx.beginPath(); ctx.arc(barX + len + 4 + rr() * 40, cy + (rr() - 0.5) * barH * 1.6, 1 + rr() * 2.6, 0, Math.PI * 2); ctx.fill();
+    }
+
+    write(ctx, 'X', x + w - 34, cy, { size: 36, weight: 400, family: TITLE, color: BLOOD, align: 'center' });
+  });
 }
 
 // data: { view, name, age, level, xp, xpNext, points, magicPoints, skillPoints, attrs, portrait, grimoire, grimoireName,

@@ -40,6 +40,7 @@ async function profileCard(profile, { fallbackName, avatarUrl, view = 'personage
     attrs: profile.attrs,
     portrait: view === 'grimorio' ? null : await tryLoad(profile.portraitUrl ?? avatarUrl), // a página do grimório não mostra o retrato
     grimoire: await tryLoad(profile.grimoireUrl ?? (grimoire && grimoireImagePath(grimoire.id))),
+    grimoireId: grimoire?.id ?? null,
     grimoireName: grimoire?.name ?? null,
     grimoireRarity: grimoire ? RARITIES[grimoire.rarity].name : null,
     grimoireColor: grimoire ? RARITY_COLORS[grimoire.rarity] : null,
