@@ -66,7 +66,8 @@ function activeSpells() {
       const r = resolveAbility(a, rank);
       for (const [spec, fallback] of [[r.active, a], [r.allyActive, a], [r.selfActive, a], [r.alsoActive, r.alsoActive], [r.summon?.linkedActive, a]]) {
         if (!spec) continue;
-        const id = spec.id ?? fallback.id;
+        // formas que dividem uma ativa mas têm ícone próprio (`icon`, sem nome próprio): cada uma vira uma entrada com o ícone dela
+        const id = !spec.name && spec.icon ? spec.icon : spec.id ?? fallback.id;
         out.set(id, { id, name: spec.name ?? fallback.name, emoji: spec.emoji ?? '✨' });
       }
     }
