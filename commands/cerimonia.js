@@ -11,6 +11,7 @@ const { getProfile, save } = require('../src/combat/profiles');
 const { RARITIES } = require('../src/combat/grimoires');
 const { abilities } = require('../src/combat/abilities');
 const { cloverName } = require('../src/combat/clovers');
+const { rollAndReveal } = require('../src/combat/demonView');
 const { rollGrimoire, rollClovers, renderCeremony, rarityHex, CLOVER_LINES, isAnimating, lockAnimation, releaseAnimation, BUSY_TEXT } = require('../src/combat/ceremony');
 const { treeHint } = require('../src/web/links');
 
@@ -106,5 +107,7 @@ module.exports = {
     } finally {
       releaseAnimation(interaction.user.id);
     }
+    // Trevo de 5 folhas: sorteia o poder demoníaco (Liebe, Lúcifero ou Megicula)
+    await rollAndReveal(interaction, profile, name).catch(err => console.error('Falha ao sortear o demônio:', err));
   },
 };

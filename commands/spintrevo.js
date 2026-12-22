@@ -7,6 +7,8 @@ const C = require('../src/combat/config');
 const { getProfile, save } = require('../src/combat/profiles');
 const { getGrimoire } = require('../src/combat/grimoires');
 const { cloversOf, cloverName } = require('../src/combat/clovers');
+const { syncDemon, getDemon } = require('../src/combat/demons');
+const { rollAndReveal } = require('../src/combat/demonView');
 const { rollClovers, renderCeremony, CLOVER_LINES, isAnimating, lockAnimation, releaseAnimation, BUSY_TEXT } = require('../src/combat/ceremony');
 
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
@@ -33,6 +35,8 @@ module.exports = {
     const clovers = rollClovers();
     profile.spins = { ...profile.spins, clover: spins - 1 };
     profile.clovers = clovers;
+    const hadDemon = profile.demon; // sem as 5 folhas, o demônio vai embora
+    const demonName = hadDemon && syncDemon(profile) ? getDemon(hadDemon)?.name : null;
     save();
 
     const name = profile.name ?? interaction.user.displayName;
@@ -63,6 +67,7 @@ module.exports = {
         .addSeparatorComponents(new SeparatorBuilder())
         .addTextDisplayComponents(text([
           `-# ${CLOVER_LINES[clovers]}`,
+          ...(demonName ? [`-# 😈 Sem a quinta folha, o poder demoníaco de ${demonName} foi embora.`] : []),
           `🍀 Spins de trevo restantes: **${spins - 1}**`,
         ].join('\n')));
       await interaction.editReply({ components: [result], files: [new AttachmentBuilder(png, { name: 'trevo.png' })], attachments: [] });
@@ -75,5 +80,7 @@ module.exports = {
     } finally {
       releaseAnimation(interaction.user.id);
     }
+    // Trevo de 5 folhas: sorteia o poder demoníaco (Liebe, Lúcifero ou Megicula)
+    await rollAndReveal(interaction, profile, name).catch(err => console.error('Falha ao sortear o demônio:', err));
   },
 };

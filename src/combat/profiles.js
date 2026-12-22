@@ -53,6 +53,8 @@ function getProfile(userId) {
   profiles[userId].ranks ??= {}; // id da magia -> rank comprado (1 = a magia base)
   // Quem trocou de grimório perde o espírito do elemento antigo (spirits.js)
   if (profiles[userId].spirit && require('./spirits').dropMismatchedSpirit(profiles[userId])) save();
+  // O poder demoníaco só dura com o trevo de 5 folhas (demons.js)
+  if (profiles[userId].demon && require('./demons').syncDemon(profiles[userId])) save();
   // Fichas de antes dos pontos de habilidade: recebem os pontos do nível menos o que já foi comprado
   // (nunca negativo: quem já tinha mais magias do que os pontos pagariam fica com elas e 0 pontos)
   if (profiles[userId].skillPoints === undefined) {
@@ -64,7 +66,7 @@ function getProfile(userId) {
 }
 
 // Campos da ficha (o personagem em si), o grimório e a linhagem: o reset de progresso mantém estes
-const KEEP_ON_PROGRESS_RESET = ['name', 'age', 'story', 'portraitUrl', 'grimoire', 'clovers', 'ceremonyDone', 'spins', 'lineage', 'trait', 'spirit', 'fichaPending'];
+const KEEP_ON_PROGRESS_RESET = ['name', 'age', 'story', 'portraitUrl', 'grimoire', 'clovers', 'ceremonyDone', 'spins', 'lineage', 'trait', 'spirit', 'demon', 'formerGrimoire', 'fichaPending'];
 
 // Reseta o personagem e salva. 'progresso': volta ao nível 1 (XP, atributos, pontos e magias zerados), mantendo a ficha e
 // o grimório. 'tudo': apaga a ficha inteira (o retrato salvo também), como se o jogador nunca tivesse jogado.

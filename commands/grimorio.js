@@ -4,6 +4,7 @@ const { grimoires, getGrimoire, RARITIES } = require('../src/combat/grimoires');
 const { abilities } = require('../src/combat/abilities');
 const { treeHint } = require('../src/web/links');
 const { CLOVER_COUNTS, cloversOf, cloverName } = require('../src/combat/clovers');
+const { DEMONS, grantDemon, dropDemon } = require('../src/combat/demons');
 
 module.exports = {
   data: new SlashCommandBuilder()
@@ -13,7 +14,9 @@ module.exports = {
     .addUserOption(o => o.setName('jogador').setDescription('Quem recebe o grimório').setRequired(true))
     .addStringOption(o => o.setName('grimorio').setDescription('Qual grimório (ou "Nenhum" para remover)').setRequired(true).setAutocomplete(true))
     .addIntegerOption(o => o.setName('trevos').setDescription('Folhas do trevo do grimório (sem escolher: mantém o atual, ou 3)')
-      .addChoices(...CLOVER_COUNTS.map(n => ({ name: cloverName(n), value: n })))),
+      .addChoices(...CLOVER_COUNTS.map(n => ({ name: cloverName(n), value: n }))))
+    .addStringOption(o => o.setName('demonio').setDescription('Poder demoníaco (só vale com trevo de 5 folhas; o normal é sortear no spin de trevo)')
+      .addChoices(...Object.values(DEMONS).map(d => ({ name: `${d.name} (${d.power})`, value: d.id })), { name: 'Nenhum (remover)', value: 'nenhum' })),
 
   async autocomplete(interaction) {
     const focused = interaction.options.getFocused().toLowerCase();
@@ -44,6 +47,9 @@ module.exports = {
 
     profile.grimoire = grimoire.id;
     profile.clovers = interaction.options.getInteger('trevos') ?? cloversOf(profile);
+    const wanted = interaction.options.getString('demonio');
+    if (wanted === 'nenhum') dropDemon(profile);
+    else if (wanted) { profile.clovers = 5; grantDemon(profile, wanted); } // o poder demoníaco só existe com 5 folhas
     save();
     const spells = Object.values(abilities).filter(a => a.grimoire === grimoire.id);
     const list = spells.length

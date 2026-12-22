@@ -39,6 +39,7 @@ function newPlayer(user, team) {
     energy: stats.maxEnergy,
     pos: null, // definida na fase de posicionamento
     spiritStage: stats.spiritStage, // estágio de crescimento do espírito (spirits.js)
+    demon: stats.demon, // poder demoníaco (demons.js)
     spirit: stats.spirit, // espírito elemental (spirits.js): fortalece as magias do grimório do elemento
     grimoire: stats.grimoire, // as folhas (trevos) só fortalecem as magias deste grimório (clovers.js)
     lineage: stats.lineage, // vantagens e afinidade (lineages.js); os atributos dela já vêm somados em `attrs`

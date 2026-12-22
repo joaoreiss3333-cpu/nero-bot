@@ -2,6 +2,7 @@
 const { abilities, resolveAbility, typeLabel } = require('../combat/abilities');
 const { grimoires, getGrimoire, RARITIES } = require('../combat/grimoires');
 const spirits = require('../combat/spirits');
+const demons = require('../combat/demons');
 const { cloversOf } = require('../combat/clovers');
 const lineage = require('../combat/lineages');
 const traits = require('../combat/traits');
@@ -12,7 +13,7 @@ const crafting = require('../combat/crafting');
 const hunger = require('../combat/hunger');
 const { EFFECTS, getEffect } = require('../combat/effects');
 const activeName = id => abilities[id]?.name ?? id;
-const { learnCost, learnBlocker, nextStep, rankOf, attributeRequirements, spiritTree } = require('../combat/characters');
+const { learnCost, learnBlocker, nextStep, rankOf, attributeRequirements, spiritTree, demonTree } = require('../combat/characters');
 const { ATTRIBUTES, isMagicAttr, xpToNext, maxHp, maxMana, maxEnergy, speed } = require('../combat/progression');
 const C = require('../combat/config');
 const { grimoireImagePath } = require('../combat/profileView');
@@ -273,6 +274,35 @@ function publicSpirit(s, profile = null) {
   };
 }
 
+// Um poder demoníaco para o site: o que dá e como se consegue
+function publicDemon(d, profile = null) {
+  const own = d.grimoire ? Object.values(abilities).filter(a => a.grimoire === d.grimoire) : Object.values(abilities).filter(a => a.demon === d.id);
+  return {
+    id: d.id, name: d.name, title: d.title, power: d.power, story: d.story, soon: !!d.soon,
+    grimoire: d.grimoire ? { id: d.grimoire, name: getGrimoire(d.grimoire).name, rarity: getGrimoire(d.grimoire).rarity } : null,
+    portrait: artUrl('demonios', `${d.id}.jpg`),
+    scaleTo: d.scale ?? C.RARITY_SCALE.mitico,
+    abilityCount: own.length,
+    own: profile?.demon === d.id,
+  };
+}
+
+// A árvore do poder demoníaco do jogador (aba "Demônio" ao lado do grimório): no mesmo formato da árvore do espírito. A Liebe não tem aba: o poder dela é o próprio grimório.
+function demonTreeOf(profile, g) {
+  const d = demons.demonOf(profile);
+  if (!d || d.grimoire) return null;
+  return {
+    grimoire: { id: d.id, name: d.name, rarity: g.rarity, rarityName: d.title, treeArt: treeArt(d.id), spirit: { kind: 'demon', ...publicDemon(d, profile) } },
+    skillPoints: profile.skillPoints ?? 0,
+    level: profile.level,
+    abilities: demonTree(profile).map(a => {
+      const step = nextStep(profile, a);
+      const blocker = learnBlocker(profile, a);
+      return { ...publicAbility(a), rank: rankOf(profile, a.id), next: step ? { rank: step.rank, cost: learnCost(a, step.rank) } : null, blocker: step ? blocker : null };
+    }),
+  };
+}
+
 // A árvore do espírito do jogador (aba do espírito dentro do grimório): as magias do espírito, no mesmo formato da árvore do grimório
 function spiritTreeOf(profile, g) {
   const s = spirits.spiritOf(profile);
@@ -299,6 +329,7 @@ function playerTree(profile) {
     skillPoints: profile.skillPoints ?? 0,
     level: profile.level,
     spiritTree: spiritTreeOf(profile, g), // aba do espírito (só quem absorveu o pergaminho)
+    demonTree: demonTreeOf(profile, g), // aba do poder demoníaco (Lúcifero e Megicula, de quem tirou o trevo de 5 folhas)
     abilities: grimoireAbilities(g.id).map(a => {
       const step = nextStep(profile, a);
       const blocker = learnBlocker(profile, a);
@@ -340,6 +371,7 @@ function playerProfile(profile, user) {
     attributeCap: C.ATTRIBUTE_CAP,
     stats: { hp: Math.round(maxHp(profile.level) * (1 + (lineage.perksOf(profile).hpMax ?? 0))), mana: Math.round(maxMana(profile.level) * (1 + (lineage.perksOf(profile).manaMax ?? 0))), energy: Math.round(maxEnergy(profile.level) * (1 + (lineage.perksOf(profile).energyMax ?? 0))), speed: speed({ attrs: lineage.effectiveAttrs(profile) }) },
     spirit: spirits.spiritOf(profile) ? publicSpirit(spirits.spiritOf(profile), profile) : null,
+    demon: demons.demonOf(profile) ? publicDemon(demons.demonOf(profile), profile) : null,
     grimoire: g ? { ...g, rarityName: RARITIES[g.rarity].name, clovers: cloversOf(profile), cover: grimoireImagePath(g.id) ? `/api/grimorios/${g.id}/capa` : null } : null,
     learned: profile.learned.map(id => abilities[id] && ({
       id, name: abilities[id].name, rank: rankOf(profile, id), ranks: (abilities[id].ranks?.length ?? 0) + 1,
@@ -481,6 +513,7 @@ function guide() {
     effects: Object.entries(EFFECTS).map(([id, e]) => ({ id, name: e.name, emoji: e.emoji, desc: e.desc })),
     buffs: activeSpells(),
     spirits: Object.values(spirits.SPIRITS).map(publicSpirit),
+    demons: Object.values(demons.DEMONS).map(d => publicDemon(d)),
     lineages: lineageCatalog().map(({ lineages, ...r }) => ({ ...r, count: lineages.length })),
     world: worldGuide(),
     basics: ['soco', 'chute', 'esquiva', 'bloqueio'].map(id => publicAbility(abilities[id])),

@@ -122,7 +122,7 @@ function pageHome() {
 const GUIDE_CHAPTERS = [
   ['Primeiros passos', [['comecar', 'Da ficha à primeira batalha'], ['progressao', 'Níveis, XP, vida e mana'], ['atributos', 'O que cada ponto faz']]],
   ['Batalha', [['combate', 'Turnos, ações e golpes básicos'], ['efeitos', 'Debuffs e magias ativas'], ['parties', 'Lutar em grupo']]],
-  ['Seu mago', [['grimorios', 'Cerimônia, raridades e trevos'], ['linhagens', 'Sangue, vantagens e afinidade'], ['tracos', 'Qualidades e a lista completa'], ['espiritos', 'Silph, Salamandra e Undine']]],
+  ['Seu mago', [['grimorios', 'Cerimônia, raridades e trevos'], ['linhagens', 'Sangue, vantagens e afinidade'], ['tracos', 'Qualidades e a lista completa'], ['espiritos', 'Silph, Salamandra e Undine'], ['demonios', 'Trevo de 5 folhas e poder demoníaco']]],
   ['Mundo', [['mundo', 'Coleta, pesca e caça'], ['fome', 'Saciedade e comida'], ['itens', 'Raridades, receitas e moedas']]],
 ];
 
@@ -249,6 +249,26 @@ async function pageGuide(current) {
             <p><b>Bônus:</b> escala de atributo ×${String(s.scaleFrom).replace(".", ",")} → ×${String(s.growth ? s.scaleStart : s.scaleTo).replace(".", ",")}${s.growth ? ` (e até ×${String(s.scaleTo).replace(".", ",")} quando ela chega ao estágio grande)` : ''}, +${s.growth ? s.powerStart : s.powerPct}% de força${s.growth ? ` (até +${s.powerPct}%)` : ''} nas magias do grimório, e ${s.abilityCount} magias do espírito.</p></div>
         </article>`).join('')}</div>
       ${callout('info', 'Onde achar', 'Onde cada pergaminho pode ser encontrado ainda será definido.')}`],
+    ['demonios', 'Poderes demoníacos', `
+      <p>Nos grimórios de <b>cinco folhas</b> habita um demônio. Quem tira o <b>trevo de 5 folhas</b> (na cerimônia ou no <code>/spintrevo</code>) sorteia, na hora,
+         um dos três poderes demoníacos, todos com a mesma chance. Veja o seu com <code>/demonio</code>.</p>
+      <ul>
+        <li>O poder <b>só dura enquanto o trevo tiver 5 folhas</b>: se um novo spin de trevo trouxer 3 ou 4 folhas, o demônio vai embora (os pontos gastos nas magias dele voltam).</li>
+        <li>O trevo de 5 folhas tem a mesma força do de 4 nas magias, e ele também fortalece as magias do poder demoníaco.</li>
+        <li><b>Liebe</b> não é uma árvore a mais: o <b>Grimório Anti Magia</b>, mítico, toma o lugar do seu grimório. Se o poder for embora, o grimório antigo volta.</li>
+        <li><b>Lúcifero</b> e <b>Megicula</b> ficam ao lado do seu grimório, numa <b>árvore própria</b> na aba <b>Demônio</b> da árvore de habilidades (como a aba dos espíritos). Você mantém o seu grimório e ganha as duas árvores.</li>
+        <li>As magias de Lúcifero e Megicula escalam <b>entre um grimório lendário e um mítico</b> (escala de atributo ×1,85, contra ×1,7 do lendário e ×2 do mítico).</li>
+      </ul>
+      <div class="spirit-cards">${(g.demons ?? []).map(d => `
+        <article class="spirit-card">
+          ${d.portrait ? `<img src="${esc(d.portrait)}" alt="${esc(d.name)}" loading="lazy">` : ''}
+          <div><h3>${esc(d.name)} <small class="muted">${esc(d.title)}</small></h3>
+            <p>${esc(d.story)}</p>
+            <p><b>Poder:</b> ${esc(d.power)} · <b>Como obter:</b> trevo de 5 folhas</p>
+            <p>${d.grimoire ? `<b>Bônus:</b> vira o grimório <a href="#/grimorios">${esc(d.grimoire.name)}</a> (mítico, escala ×${String(d.scaleTo).replace('.', ',')}), com ${d.abilityCount} magias de espada, defesa e formas, feitas para cortar magia.`
+              : d.soon ? '<b>Bônus:</b> árvore própria de magias na aba Demônio. As magias dela ainda serão definidas.'
+              : `<b>Bônus:</b> árvore própria de ${d.abilityCount} magias na aba Demônio, com escala de atributo ×${String(d.scaleTo).replace('.', ',')}.`}</p></div>
+        </article>`).join('')}</div>`],
     ['mundo', 'Mundo aberto', (() => { const w = g.world; const drops = loc => loc.drops.map(d => `${emojiImg(d.emoji)} ${esc(d.name)} <small class="muted">(${d.chance}%)</small>`).join(', ');
       const kindName = { coleta: 'Coleta', caca: 'Caça', pesca: 'Pesca' };
       return `

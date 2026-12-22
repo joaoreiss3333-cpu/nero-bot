@@ -11,13 +11,14 @@ let selectedId = null;
 let justBought = null;
 let fullTree = null;           // a árvore completa do jogador (grimório + aba do espírito, se ele tiver um)
 const num = n => String(n).replace('.', ',');
-let treeTab = 'grimorio';      // aba aberta: 'grimorio' ou 'espirito'
+let treeTab = 'grimorio';      // aba aberta: 'grimorio', 'espirito' ou 'demonio'
 
 // Mostra a aba escolhida da árvore completa (o espírito só existe para quem absorveu o pergaminho)
 function showTree(full) {
   fullTree = full;
-  if (!full.spiritTree) treeTab = 'grimorio';
-  renderTree(treeTab === 'espirito' ? full.spiritTree : full);
+  if (treeTab === 'espirito' && !full.spiritTree) treeTab = 'grimorio';
+  if (treeTab === 'demonio' && !full.demonTree) treeTab = 'grimorio';
+  renderTree(treeTab === 'espirito' ? full.spiritTree : treeTab === 'demonio' ? full.demonTree : full);
 }
 
 // Espaço extra depois da 1ª coluna, para os nós não taparem o rosto do personagem do fundo
@@ -130,13 +131,17 @@ function renderTree(tree) {
   const g = tree.grimoire;
   const owned = !tree.preview;
   // Abas Grimório | Espírito (só para quem tem um espírito)
-  const sp = fullTree?.spiritTree;
-  const spiritTabs = sp && owned ? `<nav class="tree-tabs" aria-label="Árvores">
-      <button type="button" class="${g.spirit ? '' : 'on'}" data-tab="grimorio">${coverImg(fullTree.grimoire.id, 'tab-img')}<span>Grimório ${esc(fullTree.grimoire.name)}</span></button>
-      <button type="button" class="spirit ${g.spirit ? 'on' : ''}" data-tab="espirito">${sp.grimoire.spirit.portrait ? `<img class="tab-img round" src="${esc(sp.grimoire.spirit.portrait)}" alt="">` : ''}<span>Espírito ${esc(sp.grimoire.name)}</span></button>
+  const sp = fullTree?.spiritTree, dm = fullTree?.demonTree;
+  const spiritTabs = (sp || dm) && owned ? `<nav class="tree-tabs" aria-label="Árvores">
+      <button type="button" class="${treeTab === 'grimorio' ? 'on' : ''}" data-tab="grimorio">${coverImg(fullTree.grimoire.id, 'tab-img')}<span>Grimório ${esc(fullTree.grimoire.name)}</span></button>
+      ${sp ? `<button type="button" class="spirit ${treeTab === 'espirito' ? 'on' : ''}" data-tab="espirito">${sp.grimoire.spirit.portrait ? `<img class="tab-img round" src="${esc(sp.grimoire.spirit.portrait)}" alt="">` : ''}<span>Espírito ${esc(sp.grimoire.name)}</span></button>` : ''}
+      ${dm ? `<button type="button" class="spirit ${treeTab === 'demonio' ? 'on' : ''}" data-tab="demonio">${dm.grimoire.spirit.portrait ? `<img class="tab-img round" src="${esc(dm.grimoire.spirit.portrait)}" alt="">` : ''}<span>Demônio ${esc(dm.grimoire.name)}</span></button>` : ''}
     </nav>` : '';
   const sg = g.spirit;
-  const spiritNote = sg ? `<div class="notice lineage-note spirit-note">${sg.portrait ? `<img class="crest" src="${esc(sg.portrait)}" alt="">` : ''}<span><b>${esc(sg.title)} ${esc(g.name)}:</b> todas as magias do Grimório ${esc(sg.grimoire.name)} ficam muito mais fortes (escala de atributo de <b>×${num(sg.scaleFrom)}</b> para <b>×${num(sg.growth ? sg.scaleStart : sg.scaleTo)}</b> e <b>+${sg.growth ? sg.powerStart : sg.powerPct}%</b> de força${sg.growth ? `; a cada estágio que ela cresce o bônus sobe, até <b>×${num(sg.scaleTo)}</b> e <b>+${sg.powerPct}%</b>. Estágio atual: <b>${sg.stage} de ${sg.stages}</b>` : ''}). As magias abaixo só existem para quem tem o espírito${sg.needsDive ? ', e a maioria pede o <b>Mergulho Espiritual</b> ligado na batalha' : ''}.</span></div>` : '';
+  const isDemon = sg?.kind === 'demon';
+  const kindName = isDemon ? 'Demônio' : 'Espírito';
+  const demonNote = isDemon ? `<div class="notice lineage-note spirit-note">${sg.portrait ? `<img class="crest" src="${esc(sg.portrait)}" alt="">` : ''}<span><b>${esc(sg.title)} ${esc(g.name)}:</b> poder demoníaco de <b>${esc(sg.power)}</b>, vindo do trevo de 5 folhas. ${sg.soon ? 'As magias dele ainda serão definidas.' : `As magias abaixo não dependem do seu grimório e escalam entre um grimório lendário e um mítico (escala de atributo <b>×${num(sg.scaleTo)}</b>); as folhas do trevo também as fortalecem. Se o trevo perder as 5 folhas, o poder vai embora e os pontos gastos voltam.`}</span></div>` : '';
+  const spiritNote = isDemon ? demonNote : sg ? `<div class="notice lineage-note spirit-note">${sg.portrait ? `<img class="crest" src="${esc(sg.portrait)}" alt="">` : ''}<span><b>${esc(sg.title)} ${esc(g.name)}:</b> todas as magias do Grimório ${esc(sg.grimoire.name)} ficam muito mais fortes (escala de atributo de <b>×${num(sg.scaleFrom)}</b> para <b>×${num(sg.growth ? sg.scaleStart : sg.scaleTo)}</b> e <b>+${sg.growth ? sg.powerStart : sg.powerPct}%</b> de força${sg.growth ? `; a cada estágio que ela cresce o bônus sobe, até <b>×${num(sg.scaleTo)}</b> e <b>+${sg.powerPct}%</b>. Estágio atual: <b>${sg.stage} de ${sg.stages}</b>` : ''}). As magias abaixo só existem para quem tem o espírito${sg.needsDive ? ', e a maioria pede o <b>Mergulho Espiritual</b> ligado na batalha' : ''}.</span></div>` : '';
   const learnedCount = tree.abilities.filter(a => a.rank > 0).length;
   const note = owned ? '' : !me?.user
     ? `<div class="notice">Prévia do grimório. ${loginButton()} <span class="muted">para comprar as magias do seu.</span></div>`
@@ -148,12 +153,12 @@ function renderTree(tree) {
   const legend = (color, icon, text) => `<span><i class="dot" style="--c:${color}">${icon}</i> ${text}</span>`;
 
   $app.innerHTML = `
-    <div class="crumbs"><a href="#/grimorios">Estante de grimórios</a> › <span>${esc(sg ? fullTree.grimoire.name : g.name)}</span>${sg ? ` › <span>Espírito ${esc(g.name)}</span>` : ''}</div>
+    <div class="crumbs"><a href="#/grimorios">Estante de grimórios</a> › <span>${esc(sg ? fullTree.grimoire.name : g.name)}</span>${sg ? ` › <span>${kindName} ${esc(g.name)}</span>` : ''}</div>
     ${spiritTabs}
     <header class="frame tree-head ${sg ? 'spirit-head' : ''}">
       <div class="who">${sg ? (sg.portrait ? `<img class="cover spirit-portrait" src="${esc(sg.portrait)}" alt="${esc(g.name)}">` : '') : coverImg(g.id, 'cover')}<div>
-        <div class="kicker">${sg ? 'Árvore do espírito' : 'Árvore de magias'}</div>
-        <h1>${sg ? `Espírito ${esc(g.name)}` : `Grimório ${esc(g.name)}`}</h1>
+        <div class="kicker">${isDemon ? 'Árvore do poder demoníaco' : sg ? 'Árvore do espírito' : 'Árvore de magias'}</div>
+        <h1>${sg ? `${kindName} ${esc(g.name)}` : `Grimório ${esc(g.name)}`}</h1>
         <div class="meta"><span class="tag ${sg ? 'spirit-tag' : `rar-${g.rarity}`}">${esc(g.rarityName)}</span>
           <span>${tree.abilities.length} magia${tree.abilities.length === 1 ? '' : 's'}</span></div>
       </div></div>
@@ -192,7 +197,7 @@ function renderTree(tree) {
 
   justBought = null;
   $app.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => {
-    if ((b.dataset.tab === 'espirito') === !!g.spirit) return; // já está nesta aba
+    if (b.dataset.tab === treeTab) return; // já está nesta aba
     treeTab = b.dataset.tab;
     selectedId = null;
     showTree(fullTree);
@@ -358,7 +363,7 @@ function renderDetail(n, tree) {
     try {
       const res = await api('/api/arvore/comprar', { method: 'POST', body: JSON.stringify({ id: a.id }) });
       const freed = [
-        ...(res.rank === 1 ? (treeTab === 'espirito' ? res.tree.spiritTree : res.tree).abilities.filter(x => x.after === a.id).map(x => x.name) : []),
+        ...(res.rank === 1 ? (treeTab === 'espirito' ? res.tree.spiritTree : treeTab === 'demonio' ? res.tree.demonTree : res.tree).abilities.filter(x => x.after === a.id).map(x => x.name) : []),
         ...(res.rank < a.ranks.length ? [`Rank ${ROMAN[res.rank]}`] : []),
       ];
       toast(`${res.rank === 1 ? `Você aprendeu ${a.name}!` : `${a.name} subiu para o rank ${ROMAN[res.rank - 1]}!`}${freed.length ? ` Liberou: ${freed.join(', ')}.` : ''}`, 'ok');

@@ -16,7 +16,7 @@ const cloverName = n => `Trevo de ${n} folhas`;
 // Multiplicador das folhas para `ability` nas mãos de `user` (jogador da batalha). Só vale para magias do grimório de quem lança:
 // uma magia copiada de outro grimório não ganha as folhas de quem copiou.
 const cloverMult = (user, ability) =>
-  (ability?.grimoire && !ability.copied && ability.grimoire === user?.grimoire ? C.CLOVER_MULT[cloversOf(user)] ?? 1 : 1);
+  (ability?.grimoire && !ability.copied && (ability.grimoire === user?.grimoire || (ability.demon && ability.demon === user?.demon)) ? C.CLOVER_MULT[cloversOf(user)] ?? 1 : 1);
 
 // Escala do bônus de atributo: `attributeScale` da habilidade, ou a da raridade do grimório dela, ou 1
 const rarityScale = ability => ability.attributeScale ?? C.RARITY_SCALE[getGrimoire(ability.grimoire)?.rarity] ?? 1;

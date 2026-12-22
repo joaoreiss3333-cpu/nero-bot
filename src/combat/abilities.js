@@ -83,6 +83,9 @@ const instintoSelvagem = (turns, icon) => ({
   mods: { damageBonus: 3, moveDelta: 1 }, lowHpMods: { damageBonus: 3 },
 });
 
+// Base das magias do poder demoníaco de Lúcifero (demons.js): `grimoire` é um id de poder (não está na estante) e `demon` as liga à ficha
+const LUCIFERO = { grimoire: 'gravidade', demon: 'lucifero', attributeScale: 1.85, magic: true };
+
 const abilities = {
   soco: { id: 'soco', name: 'Soco', description: 'Um golpe físico simples, corpo a corpo. Gasta energia, não mana.', actionText: 'um Soco', gif: 'soco.gif', type: 'attack', range: 1, damage: [2, 4], attribute: 'forca', energyCost: 10 },
   chute: { id: 'chute', name: 'Chute', description: 'Um chute corpo a corpo, um pouco mais forte que o Soco. Gasta mais energia, não mana.', actionText: 'um Chute', gif: 'chute.gif', type: 'attack', range: 1, damage: [3, 5], attribute: 'forca', energyCost: 14 },
@@ -467,6 +470,87 @@ const abilities = {
     type: 'bonus', attribute: 'forca', manaCost: 70, cooldown: 7,
     active: { id: 'forma_antimagia', icon: 'uniao_demoniaca', emoji: '🌑', turns: 4, mods: { damageBonus: 12, moveDelta: 2, magicResist: 0.4, damageResist: 0.15, dodgeDelta: 0.15, critChance: 0.1 } },
     minLevel: 42, after: 'forma_berserk',
+  },
+
+  // ---- Poder demoníaco de Lúcifero: Gravidade (trevo de 5 folhas) ----
+  // Árvore própria na aba "Demônio" da árvore do site (não é um grimório da estante). Escala de atributo entre o lendário (1,7) e o
+  // mítico (2): `attributeScale` 1,85 (demons.js). As folhas do trevo também fortalecem estas magias. Sem `ranks`: são 13 magias.
+  // Atributos: esmagar/prender = Restrição, objetos de pedra = Criação, pedras e árvores arremessadas = Ataque, o soco pesado = Força,
+  // defesa = Defesa, esquiva sem atributo, transformações = Reforço.
+  // Árvore (4 colunas): Presença do Rei Demônio -> { Luta Interna Pesada -> Gladiador de Combate Pesado },
+  //   { Técnica de Pressão -> Arremesso de Rocha -> Tríade das Trevas -> Esmagamento Gravitacional -> Singularidade da Gravidade },
+  //   { Distorção Espacial -> Desvio Espacial }, { Transformação 50% -> 80% -> 100% }.
+  // As três transformações dividem a mesma ativa (`transformacao_lucifero`): usar outra troca a anterior, nunca somam.
+  presenca_do_rei_demonio: {
+    ...LUCIFERO, id: 'presenca_do_rei_demonio', name: 'Presença do Rei Demônio', description: 'Aumenta drasticamente a gravidade numa área à sua frente: tudo é jogado no chão, grandes projéteis param e árvores quebram ao meio. Ataque de curto alcance, difícil de esquivar, que prende o alvo ao chão.', actionText: 'Presença do Rei Demônio', gif: 'gravidade_presenca_do_rei_demonio.gif',
+    type: 'attack', range: 2, damage: [8, 12], attribute: 'magiaRestricao', manaCost: 24, cooldown: 2, dodgePenalty: 0.4,
+    applies: [{ effect: 'preso', turns: 2 }],
+    minLevel: 8, // raiz da árvore
+  },
+  luta_interna_pesada: {
+    ...LUCIFERO, magic: false, id: 'luta_interna_pesada', name: 'Luta Interna Pesada', description: 'Aproxima-se e soca o oponente em sequência, usando a gravidade para tornar os golpes mais pesados e rápidos e sobrecarregá-lo. Golpe físico de curto alcance que pode deixar o alvo mais lento.', actionText: 'Luta Interna Pesada', gif: 'gravidade_luta_interna_pesada.gif',
+    type: 'attack', range: 1, damage: [10, 14], attribute: 'forca', energyCost: 16, dodgePenalty: 0.25,
+    applies: [{ effect: 'lentidao', turns: 1, chance: 0.3 }],
+    minLevel: 12, after: 'presenca_do_rei_demonio',
+  },
+  gladiador_de_combate_pesado: {
+    ...LUCIFERO, id: 'gladiador_de_combate_pesado', name: 'Gladiador de Combate Pesado', description: 'Fabrica uma espada de rocha comprimida, corre até os oponentes e a balança em golpes rápidos, com a gravidade acelerando os movimentos. Ataque de curto alcance difícil de esquivar.', actionText: 'Gladiador de Combate Pesado', gif: 'gravidade_gladiador_de_combate_pesado.gif',
+    type: 'attack', range: 1, damage: [14, 19], attribute: 'magiaCriacao', manaCost: 28, cooldown: 2, dodgePenalty: 0.3,
+    minLevel: 18, after: 'luta_interna_pesada',
+  },
+  tecnica_de_pressao_do_deus_do_mal: {
+    ...LUCIFERO, id: 'tecnica_de_pressao_do_deus_do_mal', name: 'Técnica de Pressão do Deus do Mal', description: 'Puxa uma grande pedra do chão e a comprime com pressão gravitacional na forma de uma grande espada, que controla por gestos e lança no alvo. Ataque de médio alcance.', actionText: 'Técnica de Pressão do Deus do Mal', gif: 'gravidade_tecnica_de_pressao_do_deus_do_mal.gif',
+    type: 'attack', range: 4, damage: [12, 17], attribute: 'magiaCriacao', manaCost: 30, cooldown: 2,
+    minLevel: 12, after: 'presenca_do_rei_demonio',
+  },
+  arremesso_de_rocha: {
+    ...LUCIFERO, id: 'arremesso_de_rocha', name: 'Arremesso de Rocha', description: 'Ergue uma enorme rocha do solo, a suspende no ar e a lança com violência contra o oponente, que pode ser atingido ou esmagado sob o peso dela. Ataque de médio alcance que também atinge quem estiver colado no alvo.', actionText: 'Arremesso de Rocha', gif: 'gravidade_arremesso_de_rocha.gif',
+    type: 'attack', range: 4, damage: [15, 21], attribute: 'magiaAtaque', manaCost: 34, cooldown: 2, splash: { radius: 1, share: 0.5 },
+    minLevel: 16, after: 'tecnica_de_pressao_do_deus_do_mal',
+  },
+  triade_das_trevas: {
+    ...LUCIFERO, id: 'triade_das_trevas', name: 'Tríade das Trevas', description: 'Manipula o solo ao redor e forma três grandes esferas de pedra suspensas no ar, que lança contra o oponente em alta velocidade. Ataque de longo alcance de grande dano físico, que atinge também quem estiver colado no alvo.', actionText: 'Tríade das Trevas', gif: 'gravidade_triade_das_trevas.gif',
+    type: 'attack', range: 6, damage: [18, 24], attribute: 'magiaCriacao', manaCost: 44, cooldown: 3, splash: { radius: 1, share: 0.4 },
+    minLevel: 24, after: 'arremesso_de_rocha',
+  },
+  esmagamento_gravitacional: {
+    ...LUCIFERO, id: 'esmagamento_gravitacional', name: 'Esmagamento Gravitacional', description: 'Ergue objetos e estruturas ao redor, como árvores, suspende-os no ar e os arremessa contra o oponente, esmagando-o pelo impacto e pelo peso. Ataque de longo alcance difícil de esquivar.', actionText: 'Esmagamento Gravitacional', gif: 'gravidade_esmagamento_gravitacional.gif',
+    type: 'attack', range: 6, damage: [20, 27], attribute: 'magiaAtaque', manaCost: 48, cooldown: 3, dodgePenalty: 0.25,
+    minLevel: 30, after: 'triade_das_trevas',
+  },
+  singularidade_da_gravidade: {
+    ...LUCIFERO, id: 'singularidade_da_gravidade', name: 'Singularidade da Gravidade', description: 'Cria um pequeno buraco negro que destrói tudo ao redor, cresce quanto mais se afasta de você e é lançado no oponente; a gravidade dele dobra o espaço-tempo e os ataques que vêm. Ataque de qualquer alcance que ignora o Bloqueio, atinge uma área e, por 2 turnos, reduz o dano que você recebe.', actionText: 'Singularidade da Gravidade', gif: 'gravidade_singularidade_da_gravidade.gif',
+    type: 'attack', range: 7, damage: [28, 38], attribute: 'magiaAtaque', manaCost: 70, cooldown: 5, ignoreBlock: true, splash: { radius: 2, share: 0.6 },
+    active: { emoji: '⚫', turns: 2, mods: { magicResist: 0.3, damageResist: 0.15 } },
+    minLevel: 40, after: 'esmagamento_gravitacional',
+  },
+  distorcao_espacial: {
+    ...LUCIFERO, id: 'distorcao_espacial', name: 'Distorção Espacial', description: 'Distorce o espaço à sua frente num buraco negro que absorve e desvia os ataques para dentro da distorção, impedindo que cheguem a você. Reação que absorve muito dano, até de golpes que ignoram o Bloqueio.', actionText: 'Distorção Espacial', gif: 'gravidade_distorcao_espacial.gif',
+    type: 'reaction', kind: 'block', absorb: [8, 13], attribute: 'magiaDefesa', manaCost: 35, cooldown: 2, cutsThrough: true, emoji: '🌀',
+    minLevel: 14, after: 'presenca_do_rei_demonio',
+  },
+  desvio_espacial: {
+    ...LUCIFERO, id: 'desvio_espacial', name: 'Desvio Espacial', description: 'Usa a gravidade para impulsionar o corpo de lado em alta velocidade e desviar de ataques poderosos antes que acertem. Reação de esquiva que não perde chance contra golpes rápidos.', actionText: 'Desvio Espacial', gif: 'gravidade_desvio_espacial.gif',
+    type: 'reaction', kind: 'dodge', requiresAttribute: 'destreza', chance: 0.62, ignoresSpeed: true, manaCost: 20, cooldown: 2, emoji: '💨',
+    minLevel: 20, after: 'distorcao_espacial',
+  },
+  transformacao_50: {
+    ...LUCIFERO, id: 'transformacao_50', name: 'Transformação Demoníaca 50%', description: 'Libera 50% do poder demoníaco: chifres curvos e asas de morcego de substância negra surgem, as pupilas viram fendas e a marca do rosto se expande. Ação bônus: mais dano, mais movimento e proteção contra magia por alguns turnos.', actionText: 'Transformação Demoníaca 50%', gif: 'gravidade_transformacao_50.gif',
+    type: 'bonus', attribute: 'magiaReforco', manaCost: 35, cooldown: 4,
+    active: { id: 'transformacao_lucifero', icon: 'transformacao_50', emoji: '😈', turns: 4, mods: { damageBonus: 4, moveDelta: 1, magicResist: 0.15 } },
+    minLevel: 22, after: 'presenca_do_rei_demonio',
+  },
+  transformacao_80: {
+    ...LUCIFERO, id: 'transformacao_80', name: 'Transformação Demoníaca 80%', description: 'Libera 80% do poder demoníaco: mais dois chifres, a substância negra cobre metade do rosto e quase todo o corpo, e surgem uma cauda e um segundo par de asas. Ação bônus: o poder sobe bastante, com mais dano, movimento e proteção.', actionText: 'Transformação Demoníaca 80%', gif: 'gravidade_transformacao_80.gif',
+    type: 'bonus', attribute: 'magiaReforco', manaCost: 55, cooldown: 5,
+    active: { id: 'transformacao_lucifero', icon: 'transformacao_80', emoji: '🌑', turns: 4, mods: { damageBonus: 8, moveDelta: 2, magicResist: 0.25, damageResist: 0.1 } },
+    minLevel: 34, after: 'transformacao_50',
+  },
+  transformacao_100: {
+    ...LUCIFERO, id: 'transformacao_100', name: 'Transformação Demoníaca 100%', description: 'Libera 100% do poder demoníaco: a substância escura cobre quase todo o corpo, asas e chifres crescem, marcas de fratura correm pelas asas e uma coroa negra se funde à cabeça. Ação bônus com o maior bônus de dano, movimento, proteção e crítico do poder.', actionText: 'Transformação Demoníaca 100%', gif: 'gravidade_transformacao_100.gif',
+    type: 'bonus', attribute: 'magiaReforco', manaCost: 80, cooldown: 7,
+    active: { id: 'transformacao_lucifero', icon: 'transformacao_100', emoji: '💥', turns: 4, mods: { damageBonus: 13, moveDelta: 2, magicResist: 0.35, damageResist: 0.2, critChance: 0.1, dodgeDelta: 0.1 } },
+    minLevel: 46, after: 'transformacao_80',
   },
 
   // ---- Grimório da Árvore do Mundo (LENDÁRIO) ----
