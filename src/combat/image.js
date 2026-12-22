@@ -6,6 +6,7 @@ const { DIRECTIONS, formatCoord } = require('./grid');
 const { currentPlayer, checkStep } = require('./battle');
 const { listStatus, hasActive } = require('./effects');
 const { getAbility } = require('./abilities');
+const { cenarioDoCanal } = require('./cenarios');
 const { loadEffectIcon } = require('./effectIcons');
 
 // Medidas lógicas das imagens, convertidas para pixels reais por SCALE. O mapa e o painel são
@@ -862,7 +863,7 @@ async function renderMapImage(battle, { aim = null } = {}) {
   const ctx = canvas.getContext('2d');
   // As coordenadas só aparecem na hora de escolher o setor inicial; depois somem
   const scenery = sceneryOf(battle);
-  const mapArt = (scenery && getAbility(scenery).mapArt) || battle.dungeon?.mapArt; // cada masmorra tem o próprio chão
+  const mapArt = (scenery && getAbility(scenery).mapArt) || battle.dungeon?.mapArt || cenarioDoCanal(battle.channelId); // cada masmorra e cada canal de RP têm o próprio chão
   const ground = (mapArt && await loadFile(mapArt)) || await loadArt('battle_map');
   ctx.drawImage(background(L, battle.phase === 'placement', ground, mapArt), 0, 0);
   ctx.scale(SCALE, SCALE);
