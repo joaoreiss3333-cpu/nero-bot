@@ -135,7 +135,7 @@
         'São **5 rodadas** de **15 segundos**. Em cada uma, vários **alvos de papel** voam pela tela e você tem esse tempo para **acertar o máximo que conseguir**.',
         '🎯 **Clique (ou toque) no alvo** para atirar. **Quanto mais perto do centro, mais pontos**: na mosca vale 10, depois 7, 4 e 2 na borda. O alvo acertado some e volta logo depois.',
         '⏱️ Há um **pequeno intervalo entre os disparos** (o anel verde na mira mostra a recarga): atirar sem pensar não adianta.',
-        '⚡ A cada rodada há **mais alvos, menores e mais rápidos**. Seus pontos de pontaria viram a nota da fase (nota cheia a partir de 70 por rodada).',
+        '⚡ A cada rodada há **mais alvos, menores e mais rápidos**. Os pontos de cada tiro **somam direto na nota da fase**, sem teto: quem acerta mais e mais no centro ganha mais.',
       ],
       parede: [
         'Cada candidato tem a **própria parede** de 15 blocos e **5 rodadas** para derrubar o máximo dela. Em cada rodada você escolhe **uma magia do seu grimório** (ou respira para recuperar mana).',
@@ -435,7 +435,7 @@
     cena.addEventListener('pointerdown', e => { if (V?.ph?.kind !== 'tiro' || (e.pointerType === 'mouse' && e.button !== 0)) return; const p = paraCampo(e); tiro.px = p.sx; tiro.py = p.sy; tiro.vis = true; atirar(p); });
     function montarResultadoTiro() {
       const ph = V.ph, r = ph.resultado.por[V.eu], t = el('p', 'ex-dica');
-      t.append(md(`🎯 **${r?.acertos ?? 0}** acerto(s) em ${r?.tiros ?? 0} disparo(s) · ${r?.raw ?? 0} ponto(s) de pontaria → **+${r?.pontos ?? 0} pts** na nota (nota cheia a partir de ${ph.ref}).`));
+      t.append(md(`🎯 **${r?.acertos ?? 0}** acerto(s) em ${r?.tiros ?? 0} disparo(s) → **+${r?.pontos ?? 0} pts** na nota.`));
       ctrl.append(t);
     }
 
@@ -485,8 +485,8 @@
       // painel de pontaria
       const ver = Math.max(tiro.raw, ph.eu.raw);
       ctx.textAlign = 'left'; ctx.font = `26px ${FONT}`; ctx.lineWidth = 5; ctx.strokeStyle = '#000'; ctx.lineJoin = 'round';
-      const hud = `ACERTOS ${Math.max(tiro.acertos, ph.eu.acertos)}  ·  PONTARIA ${ver}/${ph.ref}`;
-      ctx.strokeText(hud, 14, 34); ctx.fillStyle = ver >= ph.ref ? '#7dff8f' : '#f2c94c'; ctx.fillText(hud, 14, 34);
+      const hud = `ACERTOS ${Math.max(tiro.acertos, ph.eu.acertos)}  ·  PONTOS ${ver}`;
+      ctx.strokeText(hud, 14, 34); ctx.fillStyle = '#f2c94c'; ctx.fillText(hud, 14, 34);
       // a mira que acompanha o mouse (com o anel de recarga)
       if (ph.stage === 'jogo' && tiro.vis && t >= ph.t0) {
         const rec = clamp((performance.now() - tiro.last) / ph.recarga, 0, 1), cx = tiro.px, cy = tiro.py;

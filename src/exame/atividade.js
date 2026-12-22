@@ -46,7 +46,6 @@ const TIRO_MS = TIME.tround; // tempo de cada rodada
 const COOLDOWN_MS = 330;     // intervalo mínimo entre dois disparos do mesmo candidato (senão era só apertar sem parar)
 const RESPAWN_MS = 1_400;    // o alvo acertado some desse jeito e volta depois, para sempre ter o que acertar
 const RINGS = [[0.2, 10], [0.5, 7], [0.8, 4], [1, 2]]; // [até que fração do raio, pontos]
-const TIRO_REF = 70;         // acertos que somam isso numa rodada dão a nota cheia (T.MAX_POINTS); abaixo disso é proporcional
 const rand = (a, b) => a + Math.random() * (b - a);
 
 // Os alvos da rodada: cada um percorre uma curva (duas senoides) dentro do campo
@@ -131,7 +130,7 @@ function phaseView(S, userId) {
     const mine = ph.state.get(userId);
     return {
       ...out, round: ph.round, rounds: TIRO.length, t0: ph.t0, duracao: TIRO_MS, raio: ph.cfg.r, campo: FIELD, alvos: ph.targets,
-      recarga: COOLDOWN_MS, volta: RESPAWN_MS, ref: TIRO_REF, max: T.MAX_POINTS,
+      recarga: COOLDOWN_MS, volta: RESPAWN_MS,
       eu: { raw: mine?.raw ?? 0, acertos: mine?.hits ?? 0, tiros: mine?.shots ?? 0, baixos: Object.fromEntries([...(mine?.down ?? [])]) },
       jogadores: [...S.players.values()].map(p => ({ id: p.id, name: p.name, acertos: ph.state.get(p.id)?.hits ?? 0, raw: ph.state.get(p.id)?.raw ?? 0 })),
       resultado: showResult ? { por: Object.fromEntries([...S.players.values()].map(p => {
@@ -213,7 +212,10 @@ function acao(userId, body = {}) {
       const [tx, ty] = targetPos(tg, ph.t0, at), d = Math.hypot(tx - x, ty - y);
       if (d <= ph.cfg.r && (!best || d < best.d)) best = { i, d };
     });
-    if (best) { st.raw += ringPoints(best.d / ph.cfg.r); st.hits++; st.down.set(best.i, at + RESPAWN_MS); }
+    if (best) {
+      st.raw += ringPoints(best.d / ph.cfg.r); st.hits++; st.down.set(best.i, at + RESPAWN_MS);
+      me.parts.tiro = me.t.points + st.raw; refresh(me); // a nota sobe ao vivo: os pontos são só a soma dos tiros
+    }
     return ok();
   }
 
@@ -294,7 +296,7 @@ async function runTiro(S) {
     if (S.cancelled) return false;
     for (const p of S.players.values()) {
       const st = ph.state.get(p.id);
-      st.pontos = Math.round(T.MAX_POINTS * clamp(st.raw / TIRO_REF, 0, 1));
+      st.pontos = st.raw; // sem teto nem número fixo: vale o que cada um acertou
       p.t.points += st.pontos; p.t.hits += st.hits;
       p.parts.tiro = p.t.points; refresh(p);
     }
