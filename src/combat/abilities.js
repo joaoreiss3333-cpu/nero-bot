@@ -381,8 +381,9 @@ const abilities = {
   // Grimório do demônio Liebe (trevo de 5 folhas): sozinho, sem outro grimório. As espadas saem do próprio grimório, sem gastar mana
   // (gastam um pouco de energia); as técnicas e as formas usam mana. As espadas são golpes físicos (não são `magic`: funcionam até Selado).
   // Escala de atributo da raridade (2x). Sem `ranks`: são 14 magias.
-  // Árvore: Espada Matadora -> { Defesa com Espada -> Furacão Negro }, { Katana }, { Habitadora -> Corte Negro, Chicote },
-  //         { Destruidora }, { Divisor Negro -> Estocada do Touro -> Meteorito Negro }, { Forma Negra -> Berserk, União Demoníaca }.
+  // Árvore (4 colunas, em cadeias para não ficar larga): Espada Matadora -> { Defesa com Espada -> Furacão Negro },
+  //         { Katana -> Habitadora -> Corte Negro -> Chicote }, { Destruidora -> Divisor Negro -> Estocada do Touro -> Meteorito Negro },
+  //         { Forma Negra -> Berserk -> União Demoníaca }.
   // As três formas dividem a mesma ativa (`forma_antimagia`): usar outra forma troca a anterior, nunca somam. Cada uma mostra o próprio ícone (`icon`).
   espada_matadora_de_demonios: {
     id: 'espada_matadora_de_demonios', name: 'Espada Matadora de Demônios', description: 'Saca do grimório uma enorme espada que corta magia com a lâmina e a reflete com a borda; contra qualquer outra coisa, bate como uma lâmina cega. Golpe corpo a corpo que não gasta mana.', actionText: 'Espada Matadora de Demônios', gif: 'antimagia_espada_matadora_de_demonios.gif', grimoire: 'antimagia',
@@ -397,7 +398,7 @@ const abilities = {
   espada_habitadora_do_demonio: {
     id: 'espada_habitadora_do_demonio', name: 'Espada Habitadora do Demônio', description: 'Saca do grimório a espada que absorve a magia de quem ela fere. Ataque de médio alcance que suga a mana do alvo para você e não gasta mana.', actionText: 'Espada Habitadora do Demônio', gif: 'antimagia_espada_habitadora_do_demonio.gif', grimoire: 'antimagia',
     type: 'attack', range: 3, damage: [8, 12], attribute: 'magiaAtaque', energyCost: 14, cooldown: 2, drainMana: 15,
-    minLevel: 12, after: 'espada_matadora_de_demonios',
+    minLevel: 14, after: 'katana_assassina_de_demonio',
   },
   espada_destruidora_de_demonios: {
     id: 'espada_destruidora_de_demonios', name: 'Espada Destruidora de Demônios', description: 'Saca do grimório a espada que corta a relação de causa e efeito da magia, absorvendo seus efeitos. Golpe corpo a corpo que apaga as magias ativas do alvo e tira de você os efeitos negativos.', actionText: 'Espada Destruidora de Demônios', gif: 'antimagia_espada_destruidora_de_demonios.gif', grimoire: 'antimagia',
@@ -418,7 +419,7 @@ const abilities = {
   divisor_negro: {
     id: 'divisor_negro', name: 'Divisor Negro', description: 'Condensa a Anti Magia nas bordas da Espada Matadora de Demônios e estende a lâmina várias vezes além do tamanho normal. Um único golpe que cobre uma área larga à sua frente, sem gastar mana.', actionText: 'Divisor Negro', gif: 'antimagia_divisor_negro.gif', grimoire: 'antimagia',
     type: 'attack', range: 2, damage: [12, 17], attribute: 'magiaAtaque', energyCost: 20, cooldown: 2,
-    minLevel: 18, after: 'espada_matadora_de_demonios',
+    minLevel: 18, after: 'espada_destruidora_de_demonios',
   },
   corte_negro: {
     id: 'corte_negro', name: 'Corte Negro', description: 'Enche a Espada Habitadora do Demônio de Anti Magia e a balança, soltando cortes voadores que derrubam o oponente e podem deixá-lo inconsciente. Ataque de médio alcance em linha que empurra e pode atordoar.', actionText: 'Corte Negro', gif: 'antimagia_corte_negro.gif', grimoire: 'antimagia', magic: true,
@@ -429,7 +430,7 @@ const abilities = {
   chicote_de_anti_magia: {
     id: 'chicote_de_anti_magia', name: 'Chicote de Anti-Magia', description: 'Faz brotar da Espada Matadora de Demônios um chicote de Anti Magia que persegue o alvo à distância e golpeia com força. Ataque de médio alcance difícil de esquivar.', actionText: 'Chicote de Anti-Magia', gif: 'antimagia_chicote_de_anti_magia.gif', grimoire: 'antimagia', magic: true,
     type: 'attack', range: 4, damage: [13, 18], attribute: 'magiaAtaque', manaCost: 28, cooldown: 2, dodgePenalty: 0.3,
-    minLevel: 22, after: 'espada_habitadora_do_demonio',
+    minLevel: 22, after: 'corte_negro',
   },
   estocada_do_touro: {
     id: 'estocada_do_touro', name: 'Estocada do Touro', description: 'Lança-se no ar com as duas espadas lado a lado e voa em linha reta, sem poder mudar de rota. Perfura quem estiver à frente, apaga as magias ativas deles e leva você até o fim do avanço.', actionText: 'Estocada do Touro', gif: 'antimagia_estocada_do_touro.gif', grimoire: 'antimagia', magic: true,
@@ -459,7 +460,7 @@ const abilities = {
     id: 'uniao_demoniaca', name: 'União Demoníaca', description: 'Estabelece uma união com Liebe e a Anti Magia toma o corpo todo, com chifres, asas e revestimento negro. Ação bônus: enorme aumento de força, velocidade e controle, com o maior bônus de dano, movimento e proteção do grimório.', actionText: 'União Demoníaca', gif: 'antimagia_uniao_demoniaca.gif', grimoire: 'antimagia', magic: true,
     type: 'bonus', attribute: 'magiaReforco', manaCost: 70, cooldown: 7,
     active: { id: 'forma_antimagia', icon: 'uniao_demoniaca', emoji: '🌑', turns: 4, mods: { damageBonus: 12, moveDelta: 2, magicResist: 0.4, damageResist: 0.15, dodgeDelta: 0.15, critChance: 0.1 } },
-    minLevel: 42, after: 'forma_negra',
+    minLevel: 42, after: 'forma_berserk',
   },
 
   // ---- Grimório da Árvore do Mundo (LENDÁRIO) ----
