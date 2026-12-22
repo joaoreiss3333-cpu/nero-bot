@@ -9,7 +9,9 @@ const text = content => new TextDisplayBuilder().setContent(content);
 function menuPayload(userId) {
   const profile = getProfile(userId);
   const left = kind => R.remaining(profile, kind);
-  const line = (emoji, name, kind, what) => `${emoji} **${name}** — ${what}\n-# Até **${R.xpFor(profile.level, kind)} XP** no seu nível · restam **${left(kind)}/${R.T[kind].perDay}** hoje`;
+  // Treino da concentração em andamento (a Atividade foi fechada no meio) ainda pode ser reaberto, mesmo sem treinos sobrando
+  const open = kind => left(kind) > 0 || (kind === 'concentracao' && require('./concentracao').status(userId).emAndamento);
+  const line = (emoji, name, kind, what) => `${emoji} **${name}** — ${what}\n-# ${open(kind) ? (R.xpFor(profile.level, kind) ? `Até **${R.xpFor(profile.level, kind)} XP** no seu nível · disponível hoje` : 'Você está no nível máximo: não rende mais XP · disponível hoje') : '✅ **Esgotado** por hoje: volte amanhã'}`;
   const c = new ContainerBuilder().setAccentColor(0xf2c94c)
     .addTextDisplayComponents(text('## 🥋 Campo de Treino\nTreinar rende um pouco de XP, mas bem menos que masmorras e missões. O que cada treino rende cresce junto com o seu nível.'))
     .addSeparatorComponents(new SeparatorBuilder())
@@ -19,8 +21,8 @@ function menuPayload(userId) {
     )
     .addSeparatorComponents(new SeparatorBuilder())
     .addActionRowComponents(new ActionRowBuilder().addComponents(
-      new ButtonBuilder().setCustomId(`tr:m:${userId}:c`).setLabel('Concentração').setEmoji('🧘').setStyle(ButtonStyle.Primary), // sempre aberto: quem já treinou pode reabrir para ver o resultado e a Atividade avisa
-      new ButtonBuilder().setCustomId(`tr:m:${userId}:s`).setLabel('Sombra').setEmoji('🌑').setStyle(ButtonStyle.Danger).setDisabled(!left('sombra')),
+      new ButtonBuilder().setCustomId(`tr:m:${userId}:c`).setLabel('Concentração').setEmoji('🧘').setStyle(ButtonStyle.Primary).setDisabled(!open('concentracao')),
+      new ButtonBuilder().setCustomId(`tr:m:${userId}:s`).setLabel('Sombra').setEmoji('🌑').setStyle(ButtonStyle.Danger).setDisabled(!open('sombra')),
     ));
   return { components: [c], flags: MessageFlags.IsComponentsV2, attachments: [], files: [], allowedMentions: { parse: [] } };
 }

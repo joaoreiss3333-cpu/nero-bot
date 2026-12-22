@@ -199,8 +199,10 @@
       const gl = x.createRadialGradient(cw / 2, ch / 2, 0, cw / 2, ch / 2, Math.max(cw, ch) * 0.6);
       gl.addColorStop(0, 'rgba(43,58,138,.4)'); gl.addColorStop(1, 'rgba(43,58,138,0)');
       x.fillStyle = gl; x.fillRect(0, 0, cw, ch);
-      x.strokeStyle = 'rgba(140,165,255,.07)'; x.lineWidth = 2;
-      for (let r = 70; r < Math.max(cw, ch); r += 62) { x.beginPath(); x.arc(cw / 2, ch / 2, r, 0, 7); x.stroke(); }
+      x.fillStyle = 'rgba(242,201,76,.045)'; // linhas de velocidade saindo do centro
+      for (let k = 0; k < 46; k++) { const a = (k / 46) * Math.PI * 2 + rnd() * 0.1, w = 0.012 + rnd() * 0.03, R2 = Math.max(cw, ch); x.beginPath(); x.moveTo(cw / 2, ch / 2); x.lineTo(cw / 2 + Math.cos(a - w) * R2, ch / 2 + Math.sin(a - w) * R2); x.lineTo(cw / 2 + Math.cos(a + w) * R2, ch / 2 + Math.sin(a + w) * R2); x.fill(); }
+      x.fillStyle = 'rgba(0,0,0,.35)'; // retícula (pontos de mangá) nos cantos
+      for (let py = 0; py < ch; py += 9) for (let px = (py / 9) % 2 ? 4.5 : 0; px < cw; px += 9) { const dd = Math.hypot(px - cw / 2, py - ch / 2) / Math.hypot(cw / 2, ch / 2); if (dd > 0.62) { x.beginPath(); x.arc(px, py, (dd - 0.55) * 2.6, 0, 7); x.fill(); } }
       const v = x.createRadialGradient(cw / 2, ch / 2, ch * 0.35, cw / 2, ch / 2, ch * 0.95);
       v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(0,0,0,.55)');
       x.fillStyle = v; x.fillRect(0, 0, cw, ch);
@@ -222,40 +224,71 @@
     ctx.save(); ctx.globalAlpha = a; ctx.fillStyle = g; ctx.fillRect(x - r, y - r, r * 2, r * 2); ctx.restore();
   }
 
-  function lightOrb(o, sc, now) {
-    const { x, y } = o;
-    glow(x, y, R * 2.6 * sc, '#f2c94c', 0.6 * Math.min(1, sc));
-    ctx.save(); ctx.translate(x, y); ctx.scale(sc, sc);
-    ctx.strokeStyle = 'rgba(242,201,76,.65)'; ctx.lineWidth = 0.45; ctx.setLineDash([1.6, 2.2]); ctx.lineDashOffset = -now / 70;
-    ctx.beginPath(); ctx.arc(0, 0, R * 1.38, 0, 7); ctx.stroke(); ctx.setLineDash([]);
-    ctx.strokeStyle = 'rgba(255,255,255,.18)'; ctx.lineWidth = 0.3; ctx.beginPath(); ctx.arc(0, 0, R * 1.7, 0, 7); ctx.stroke();
-    for (let k = 0; k < 3; k++) { // faíscas em volta
-      const a = now / 600 + (k * Math.PI * 2) / 3 + o.id;
-      ctx.fillStyle = 'rgba(255,246,200,.9)'; ctx.beginPath(); ctx.arc(Math.cos(a) * R * 1.7, Math.sin(a) * R * 1.7, 0.5, 0, 7); ctx.fill();
+  // Folha de trevo em forma de coração, apontando para cima, com a ponta na origem
+  function folha(sz) {
+    ctx.moveTo(0, 0);
+    ctx.bezierCurveTo(-sz * 0.55, -sz * 0.25, -sz * 0.78, -sz * 0.98, -sz * 0.32, -sz * 0.98);
+    ctx.bezierCurveTo(-sz * 0.12, -sz * 0.98, 0, -sz * 0.82, 0, -sz * 0.66);
+    ctx.bezierCurveTo(0, -sz * 0.82, sz * 0.12, -sz * 0.98, sz * 0.32, -sz * 0.98);
+    ctx.bezierCurveTo(sz * 0.78, -sz * 0.98, sz * 0.55, -sz * 0.25, 0, 0);
+    ctx.closePath();
+  }
+  function trevo(folhas, sz, rot, fill, line, lw) {
+    ctx.save(); ctx.rotate(rot); ctx.lineJoin = 'round';
+    for (let k = 0; k < folhas; k++) {
+      ctx.save(); ctx.rotate((k * Math.PI * 2) / folhas); ctx.beginPath(); folha(sz);
+      if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+      if (line) { ctx.strokeStyle = line; ctx.lineWidth = lw; ctx.stroke(); }
+      ctx.restore();
     }
-    const g = ctx.createRadialGradient(-R * 0.3, -R * 0.35, R * 0.1, 0, 0, R);
-    g.addColorStop(0, '#fff'); g.addColorStop(0.45, '#fff2b0'); g.addColorStop(1, '#d9a21b');
-    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, R, 0, 7); ctx.fill();
-    ctx.strokeStyle = 'rgba(120,80,0,.7)'; ctx.lineWidth = 0.35; ctx.stroke();
-    ctx.fillStyle = 'rgba(255,255,255,.8)'; ctx.beginPath(); ctx.ellipse(-R * 0.33, -R * 0.4, R * 0.24, R * 0.13, -0.7, 0, 7); ctx.fill();
     ctx.restore();
   }
 
+  // Bolinha de luz: esfera de mana em ouro, contorno preto grosso de mangá e um trevo de quatro folhas
+  function lightOrb(o, sc, now) {
+    const { x, y } = o;
+    glow(x, y, R * 2.6 * sc, '#f2c94c', 0.5 * Math.min(1, sc));
+    ctx.save(); ctx.translate(x, y); ctx.scale(sc, sc);
+    ctx.strokeStyle = 'rgba(242,201,76,.8)'; ctx.lineWidth = 0.5; ctx.setLineDash([1.8, 2]); ctx.lineDashOffset = -now / 70;
+    ctx.beginPath(); ctx.arc(0, 0, R * 1.4, 0, 7); ctx.stroke(); ctx.setLineDash([]);
+    for (let k = 0; k < 3; k++) { // faíscas de mana
+      const a = now / 600 + (k * Math.PI * 2) / 3 + o.id;
+      ctx.fillStyle = '#fff3b8'; ctx.beginPath(); ctx.arc(Math.cos(a) * R * 1.75, Math.sin(a) * R * 1.75, 0.55, 0, 7); ctx.fill();
+    }
+    const g = ctx.createRadialGradient(-R * 0.3, -R * 0.35, R * 0.1, 0, 0, R);
+    g.addColorStop(0, '#fffbe0'); g.addColorStop(0.5, '#f6d35c'); g.addColorStop(1, '#b9831c');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, R, 0, 7); ctx.fill();
+    ctx.strokeStyle = '#a97a1e'; ctx.lineWidth = 0.5; ctx.beginPath(); ctx.arc(0, 0, R * 0.8, 0, 7); ctx.stroke(); // aro de ouro velho
+    ctx.strokeStyle = '#000'; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(0, 0, R, 0, 7); ctx.stroke(); // contorno grosso
+    ctx.translate(0, R * 0.04);
+    trevo(4, R * 0.5, now / 2500, '#8a5a0c', '#000', 0.4);
+    ctx.fillStyle = '#ffe9a0'; ctx.beginPath(); ctx.arc(0, 0, R * 0.1, 0, 7); ctx.fill();
+    ctx.translate(0, -R * 0.04);
+    ctx.fillStyle = 'rgba(255,255,255,.9)'; ctx.beginPath(); ctx.ellipse(-R * 0.45, -R * 0.5, R * 0.2, R * 0.1, -0.7, 0, 7); ctx.fill();
+    ctx.restore();
+  }
+
+  // Bolinha preta: antimagia. Esfera negra com contorno de chamas dentadas e um trevo de cinco folhas pálido
   function darkOrb(o, sc, now) {
     const { x, y } = o;
-    glow(x, y, R * 2.4 * sc, '#7b3fe4', (0.45 + 0.15 * Math.sin(now / 130 + o.id)) * Math.min(1, sc));
+    glow(x, y, R * 2.5 * sc, '#c4143a', (0.4 + 0.15 * Math.sin(now / 130 + o.id)) * Math.min(1, sc));
     ctx.save(); ctx.translate(x, y); ctx.scale(sc, sc);
-    for (let k = 0; k < 6; k++) { // fumaça escura em volta
-      const a = (k * Math.PI * 2) / 6 + now / 900, rr = R * (1.2 + 0.18 * Math.sin(now / 280 + k * 1.7 + o.id));
-      ctx.fillStyle = 'rgba(70,30,140,.5)'; ctx.beginPath(); ctx.arc(Math.cos(a) * rr, Math.sin(a) * rr, 1.1 + 0.4 * Math.sin(now / 200 + k), 0, 7); ctx.fill();
+    const pts = 12; // chama dentada em volta, girando devagar
+    ctx.beginPath();
+    for (let k = 0; k < pts * 2; k++) {
+      const a = (k * Math.PI) / pts + now / 1400, rr = k % 2 ? R * 1.12 : R * (1.5 + 0.22 * Math.sin(now / 150 + k * 2 + o.id));
+      ctx[k ? 'lineTo' : 'moveTo'](Math.cos(a) * rr, Math.sin(a) * rr);
     }
-    ctx.strokeStyle = 'rgba(123,63,228,.55)'; ctx.lineWidth = 0.45; ctx.beginPath(); ctx.arc(0, 0, R * 1.35, 0, 7); ctx.stroke();
+    ctx.closePath(); ctx.fillStyle = '#4a0a24'; ctx.fill();
+    ctx.strokeStyle = '#000'; ctx.lineWidth = 0.9; ctx.lineJoin = 'miter'; ctx.stroke();
+    ctx.strokeStyle = '#d3213f'; ctx.lineWidth = 0.35; ctx.stroke();
     const g = ctx.createRadialGradient(-R * 0.25, -R * 0.3, R * 0.1, 0, 0, R);
-    g.addColorStop(0, '#2a2a38'); g.addColorStop(0.6, '#07070c'); g.addColorStop(1, '#000');
+    g.addColorStop(0, '#34303f'); g.addColorStop(0.6, '#0a0810'); g.addColorStop(1, '#000');
     ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, R, 0, 7); ctx.fill();
-    ctx.strokeStyle = '#9a6cff'; ctx.lineWidth = 0.45; ctx.stroke();
-    ctx.strokeStyle = 'rgba(190,160,255,.55)'; ctx.lineWidth = 0.55; ctx.lineCap = 'round';
-    ctx.beginPath(); ctx.arc(0, 0, R * 0.72, Math.PI * 1.05, Math.PI * 1.45); ctx.stroke();
+    ctx.strokeStyle = '#000'; ctx.lineWidth = 1; ctx.stroke();
+    ctx.strokeStyle = '#8c1530'; ctx.lineWidth = 0.35; ctx.beginPath(); ctx.arc(0, 0, R * 0.86, 0, 7); ctx.stroke();
+    trevo(5, R * 0.52, -now / 3000, '#1c1626', '#e9dcff', 0.45);
+    ctx.fillStyle = '#d3213f'; ctx.beginPath(); ctx.arc(0, 0, R * 0.1, 0, 7); ctx.fill();
     ctx.restore();
   }
 
@@ -277,9 +310,9 @@
   }
 
   function text(str, x, y, size, color, { align = 'center', font = "'Pirata One', Georgia, serif", alpha = 1, shadow = true } = {}) {
-    ctx.save(); ctx.globalAlpha = alpha; ctx.font = `${size}px ${font}`; ctx.fillStyle = color; ctx.textAlign = align; ctx.textBaseline = 'alphabetic';
-    if (shadow) { ctx.shadowColor = 'rgba(0,0,0,.85)'; ctx.shadowBlur = 4; }
-    ctx.fillText(str, x, y); ctx.restore();
+    ctx.save(); ctx.globalAlpha = alpha; ctx.font = `${size}px ${font}`; ctx.textAlign = align; ctx.textBaseline = 'alphabetic';
+    if (shadow) { ctx.lineJoin = 'round'; ctx.lineWidth = Math.max(0.5, size * 0.2); ctx.strokeStyle = '#000'; ctx.strokeText(str, x, y); }
+    ctx.fillStyle = color; ctx.fillText(str, x, y); ctx.restore();
   }
 
   function hud(t, now) {
@@ -311,8 +344,7 @@
 
     const t = now - G.localStart;
     // a arena
-    ctx.strokeStyle = 'rgba(160,180,255,.14)'; ctx.lineWidth = 0.35;
-    ctx.beginPath(); ctx.roundRect(3, 21, W - 6, H - 24, 4); ctx.stroke();
+    ctx.beginPath(); ctx.roundRect(3, 21, W - 6, H - 24, 3); ctx.strokeStyle = '#000'; ctx.lineWidth = 1.2; ctx.stroke(); ctx.strokeStyle = 'rgba(201,150,42,.55)'; ctx.lineWidth = 0.4; ctx.stroke();
     hud(t, now);
 
     for (const o of G.orbs) {

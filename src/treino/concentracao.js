@@ -34,20 +34,43 @@ const shuffle = list => { const a = [...list]; for (let i = a.length - 1; i > 0;
 // Pontos de um toque pela rapidez (segundos desde o toque anterior, ou desde que a bolinha apareceu)
 const pointsFor = seconds => Math.max(MIN_PTS, Math.min(1, 1 - (1 - MIN_PTS) * (seconds - FAST_S) / (SLOW_S - FAST_S)));
 
-// Posições espalhadas (nunca coladas) e o momento em que cada bolinha aparece
+// Posições espalhadas (as de luz nunca coladas) e o momento em que cada bolinha aparece.
+// Cada preta nasce COLADA numa de luz (a uma distância de nada), no mesmo instante: é isso que dá o perigo de errar o toque.
+const NEAR = { min: 14.5, max: 17.5 }; // distância do centro da preta ao centro da luz vizinha
 function placeOrbs(cfg) {
-  const kinds = shuffle([...Array(cfg.whites).fill('luz'), ...Array(cfg.blacks).fill('sombra')]);
   const orbs = [];
-  kinds.forEach((kind, i) => {
+  const inside = (x, y) => x >= FIELD.pad && x <= FIELD.w - FIELD.pad && y >= FIELD.top + FIELD.pad / 2 && y <= FIELD.h - FIELD.pad;
+  for (let i = 0; i < cfg.whites; i++) {
     let x, y;
     for (let tries = 0; tries < 300; tries++) {
       x = rand(FIELD.pad, FIELD.w - FIELD.pad);
       y = rand(FIELD.top + FIELD.pad / 2, FIELD.h - FIELD.pad);
       if (orbs.every(o => Math.hypot(o.x - x, o.y - y) >= FIELD.minDist)) break;
     }
-    orbs.push({ id: i, kind, x: +x.toFixed(1), y: +y.toFixed(1), at: i === 0 ? Math.round(rand(0, 300)) : Math.round(rand(0, SPREAD_MS)), state: null });
-  });
-  return orbs;
+    orbs.push({ kind: 'luz', x, y, at: i === 0 ? Math.round(rand(0, 300)) : Math.round(rand(0, SPREAD_MS)) });
+  }
+  const whites = orbs.slice();
+  for (let i = 0; i < cfg.blacks; i++) {
+    const hosts = shuffle(whites.map((_, k) => k)); // prefere uma luz que ainda não tem preta ao lado
+    hosts.sort((p, q) => orbs.filter(o => o.host === p).length - orbs.filter(o => o.host === q).length);
+    let best = null;
+    for (const h of hosts) {
+      const w = whites[h];
+      for (let tries = 0; tries < 80; tries++) {
+        const ang = rand(0, Math.PI * 2), d = rand(NEAR.min, NEAR.max);
+        const x = w.x + Math.cos(ang) * d, y = w.y + Math.sin(ang) * d;
+        if (inside(x, y) && orbs.every(o => Math.hypot(o.x - x, o.y - y) >= NEAR.min - 0.5)) { best = { x, y, host: h, at: Math.max(0, w.at + Math.round(rand(-200, 300))) }; break; }
+      }
+      if (best) break;
+    }
+    if (!best) { // sem lugar perto de nenhuma: cai num ponto qualquer, longe
+      let x = rand(FIELD.pad, FIELD.w - FIELD.pad), y = rand(FIELD.top + FIELD.pad / 2, FIELD.h - FIELD.pad);
+      for (let tries = 0; tries < 200; tries++) { if (orbs.every(o => Math.hypot(o.x - x, o.y - y) >= FIELD.minDist - 4)) break; x = rand(FIELD.pad, FIELD.w - FIELD.pad); y = rand(FIELD.top + FIELD.pad / 2, FIELD.h - FIELD.pad); }
+      best = { x, y, host: -1, at: Math.round(rand(0, SPREAD_MS)) };
+    }
+    orbs.push({ kind: 'sombra', ...best });
+  }
+  return shuffle(orbs).map((o, id) => ({ id, kind: o.kind, x: +o.x.toFixed(1), y: +o.y.toFixed(1), at: o.at, state: null }));
 }
 
 function startWave(s, delay) {
