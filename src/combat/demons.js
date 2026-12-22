@@ -30,7 +30,6 @@ const DEMONS = {
     title: 'Demônio da Proteção de Maldição',
     power: 'Proteção de Maldição',
     scale: 1.85,
-    soon: true, // as magias ainda não foram definidas
     story: 'A demônia das maldições e da morte, de olhos que nunca piscam. Quem a carrega ganha uma proteção feita de maldição.',
   },
 };

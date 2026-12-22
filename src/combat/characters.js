@@ -89,6 +89,8 @@ function learnBlocker(profile, ability) {
   if (ability.demon) { if (ability.demon !== profile.demon) return 'você ainda não tem o poder demoníaco dela'; }
   else if (ability.grimoire !== profile.grimoire) return 'não pertence ao seu grimório';
   if (ability.spirit && ability.spirit !== profile.spirit) return 'você ainda não tem o espírito dela';
+  // Femcantações da Megicula: dependem de corpos sacrificados no RP (a staff registra o total em `profile.sacrifices`)
+  if (ability.requiresSacrifice && (profile.sacrifices ?? 0) < ability.requiresSacrifice) return `precisa de ${ability.requiresSacrifice} corpo(s) sacrificado(s) no RP (a staff registra)`;
   // magia de outra árvore que precisa estar aprendida antes (ex: o Vestido da Valquíria Sagrado pede o Vestido da Valquíria comum)
   if (ability.requiresLearned && !profile.learned.includes(ability.requiresLearned)) return `aprenda antes **${getAbility(ability.requiresLearned).name}**, do seu grimório`;
   const step = nextStep(profile, ability);

@@ -85,6 +85,7 @@ const instintoSelvagem = (turns, icon) => ({
 
 // Base das magias do poder demoníaco de Lúcifero (demons.js): `grimoire` é um id de poder (não está na estante) e `demon` as liga à ficha
 const LUCIFERO = { grimoire: 'gravidade', demon: 'lucifero', attributeScale: 1.85, magic: true };
+const MEGICULA = { grimoire: 'maldicao', demon: 'megicula', attributeScale: 1.85, magic: true };
 
 const abilities = {
   soco: { id: 'soco', name: 'Soco', description: 'Um golpe físico simples, corpo a corpo. Gasta energia, não mana.', actionText: 'um Soco', gif: 'soco.gif', type: 'attack', range: 1, damage: [2, 4], attribute: 'forca', energyCost: 10 },
@@ -551,6 +552,46 @@ const abilities = {
     type: 'bonus', attribute: 'magiaReforco', manaCost: 80, cooldown: 7,
     active: { id: 'transformacao_lucifero', icon: 'transformacao_100', emoji: '💥', turns: 4, mods: { damageBonus: 13, moveDelta: 2, magicResist: 0.35, damageResist: 0.2, critChance: 0.1, dodgeDelta: 0.1 } },
     minLevel: 46, after: 'transformacao_80',
+  },
+
+  // ---- Poder demoníaco de MEGICULA: Proteção de Maldição (aba "Demônio" da árvore) ----
+  // Runas e maldições: prende e enfraquece o inimigo, corrompe as magias que vêm contra você, explode quem foi marcado e regenera o
+  // corpo. As duas Femcantações dependem de sacrifícios feitos no RP (`requiresSacrifice`, a staff registra em /grimorio).
+  // Escala 1,85 (entre o lendário e o mítico). Árvore: Mundo em Decadência -> { Vida Explosiva }, { Maldição da Carne Incessante ->
+  // Femcantação Malévola 1 -> Femcantação Malévola 2 }; 5 magias + 3 ranks = 8 nós.
+  mundo_em_decadencia: {
+    ...MEGICULA, id: 'mundo_em_decadencia', name: 'Mundo em Decadência', description: 'Solta inúmeros fios de runas que desmontam as magias do oponente, enrolam-se nele para prendê-lo e aplicam maldições; enquanto dura, os círculos de runas lançados contra você são corrompidos e enfraquecidos, mas magias muito fortes ou rápidas não são anuladas por completo. Ataque de médio alcance que prende, apaga uma magia ativa do alvo e protege você contra magia.', actionText: 'Mundo em Decadência', gif: 'maldicao_mundo_em_decadencia.gif',
+    type: 'attack', range: 4, damage: [8, 12], attribute: 'magiaMaldicao', manaCost: 30, cooldown: 3, dispels: 1,
+    applies: [{ effect: 'preso', turns: 1 }, { effect: 'envenenado', turns: 3, chance: 0.6 }],
+    active: { emoji: '🕸️', turns: 3, mods: { magicResist: 0.3 } }, // só reduz: golpes muito fortes ou rápidos ainda passam
+    minLevel: 8, // raiz da árvore
+    // Rank II: a corrupção das runas é mais forte
+    ranks: [{ minLevel: 22, damage: [11, 16], active: { emoji: '🕸️', turns: 3, mods: { magicResist: 0.42 } } }],
+  },
+  vida_explosiva: {
+    ...MEGICULA, id: 'vida_explosiva', name: 'Vida Explosiva', description: 'Detona o poder de demônio que ele mesmo colocou no alvo: dois círculos mágicos aparecem em volta de uma massa escura na barriga dele, o corpo incha com a magia acumulada, brilha e explode. Ataque de longo alcance de grande dano, que atinge também quem estiver colado no alvo.', actionText: 'Vida Explosiva', gif: 'maldicao_vida_explosiva.gif',
+    type: 'attack', range: 7, damage: [24, 32], attribute: 'magiaMaldicao', manaCost: 58, cooldown: 4, splash: { radius: 1, share: 0.5 },
+    minLevel: 18, after: 'mundo_em_decadencia',
+    ranks: [{ minLevel: 30, damage: [30, 40], manaCost: 64 }],
+  },
+  maldicao_da_carne_incessante: {
+    ...MEGICULA, id: 'maldicao_da_carne_incessante', name: 'Maldição da Carne Incessante', description: 'Amaldiçoa o próprio corpo para regenerá-lo em altíssima velocidade: membros cortados e feridas graves se refazem em instantes, e atacar qualquer parte que não seja o ponto vital é quase inútil. Ação bônus só em você, que cura na hora e regenera a cada turno.', actionText: 'Maldição da Carne Incessante', gif: 'maldicao_maldicao_da_carne_incessante.gif',
+    type: 'bonus', attribute: 'magiaMaldicao', manaCost: 40, cooldown: 4, heal: [14, 20],
+    active: { emoji: '🩹', turns: 3, regen: { hp: 8 }, mods: { damageResist: 0.12 } },
+    minLevel: 14, after: 'mundo_em_decadencia',
+    ranks: [{ minLevel: 26, heal: [20, 28], active: { emoji: '🩹', turns: 3, regen: { hp: 12 }, mods: { damageResist: 0.18 } } }],
+  },
+  femcantacao_malevola_1: {
+    ...MEGICULA, id: 'femcantacao_malevola_1', name: 'Femcantação Malévola — 1º Estágio', description: 'O demônio passa a dividir metade do corpo do hospedeiro; como está fisicamente dentro dele, o hospedeiro fica muito mais difícil de matar. Ação bônus que reduz muito o dano recebido. Exige um corpo sacrificado no RP.', actionText: 'Femcantação Malévola (1º Estágio)', gif: 'maldicao_femcantacao_malevola_1.gif',
+    type: 'bonus', attribute: 'magiaMaldicao', manaCost: 60, cooldown: 6, requiresSacrifice: 1,
+    active: { id: 'femcantacao_malevola', icon: 'femcantacao_malevola_1', emoji: '👁️', turns: 4, mods: { damageResist: 0.3, magicResist: 0.2 } },
+    minLevel: 28, after: 'maldicao_da_carne_incessante',
+  },
+  femcantacao_malevola_2: {
+    ...MEGICULA, id: 'femcantacao_malevola_2', name: 'Femcantação Malévola — 2º Estágio', description: 'O demônio consegue se manifestar parcialmente fora do corpo do hospedeiro: o poder fica muito maior e ele ganha acesso aos atributos mágicos dos dois magos cujas almas estão ligadas à maldição. Ação bônus que aumenta muito o dano das magias e a proteção. Exige dois corpos sacrificados no RP (contando o do 1º Estágio, ambos de jogadores).', actionText: 'Femcantação Malévola (2º Estágio)', gif: 'maldicao_femcantacao_malevola_2.gif',
+    type: 'bonus', attribute: 'magiaMaldicao', manaCost: 90, cooldown: 8, requiresSacrifice: 2,
+    active: { id: 'femcantacao_malevola', icon: 'femcantacao_malevola_2', emoji: '👁️', turns: 4, mods: { damageResist: 0.4, magicResist: 0.3, magicPct: 0.35, damageBonus: 6 } },
+    minLevel: 40, after: 'femcantacao_malevola_1',
   },
 
   // ---- Grimório da Árvore do Mundo (LENDÁRIO) ----

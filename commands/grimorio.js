@@ -16,7 +16,9 @@ module.exports = {
     .addIntegerOption(o => o.setName('trevos').setDescription('Folhas do trevo do grimório (sem escolher: mantém o atual, ou 3)')
       .addChoices(...CLOVER_COUNTS.map(n => ({ name: cloverName(n), value: n }))))
     .addStringOption(o => o.setName('demonio').setDescription('Poder demoníaco (só vale com trevo de 5 folhas; o normal é sortear no spin de trevo)')
-      .addChoices(...Object.values(DEMONS).map(d => ({ name: `${d.name} (${d.power})`, value: d.id })), { name: 'Nenhum (remover)', value: 'nenhum' })),
+      .addChoices(...Object.values(DEMONS).map(d => ({ name: `${d.name} (${d.power})`, value: d.id })), { name: 'Nenhum (remover)', value: 'nenhum' }))
+    .addIntegerOption(o => o.setName('sacrificios').setDescription('Corpos sacrificados no RP (libera as Femcantações Malévolas da Megicula; total, não soma)')
+      .setMinValue(0).setMaxValue(2)),
 
   async autocomplete(interaction) {
     const focused = interaction.options.getFocused().toLowerCase();
@@ -50,6 +52,8 @@ module.exports = {
     const wanted = interaction.options.getString('demonio');
     if (wanted === 'nenhum') dropDemon(profile);
     else if (wanted) { profile.clovers = 5; grantDemon(profile, wanted); } // o poder demoníaco só existe com 5 folhas
+    const sacrifices = interaction.options.getInteger('sacrificios');
+    if (sacrifices !== null) profile.sacrifices = sacrifices;
     save();
     const spells = Object.values(abilities).filter(a => a.grimoire === grimoire.id);
     const list = spells.length
