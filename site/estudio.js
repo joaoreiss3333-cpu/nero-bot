@@ -52,17 +52,13 @@ const CAMPOS = {
   inimigos: { tipo: 'inimigo', vazio: () => ({ nome: '', nivel: 3, papel: 'combate', golpe: '', imagemUrl: '' }) },
 };
 
-// NPCs separados por local, na ordem dos canais do Discord. Quem aparece em dois locais fica nos dois; sem local, no fim.
+// NPCs separados por local. O servidor descobre o local pela descrição (src/missions/lugares.js); sem local fica no fim.
 function estPorLocal(lista) {
-  const canais = EST.opcoes.canais ?? [];
-  const ordem = new Map(canais.map((c, i) => [c.id, i]));
-  const ids = [...new Set(lista.flatMap(p => p.locais ?? []))].sort((a, b) => (ordem.get(a) ?? Infinity) - (ordem.get(b) ?? Infinity) || a.localeCompare(b));
-  const grupos = ids.map(id => {
-    const c = canais[ordem.get(id)];
-    return { nome: c ? `${c.categoria ? `${c.categoria} · ` : ''}${c.nome}` : `Canal ${id}`, npcs: lista.filter(p => p.locais?.includes(id)) };
-  });
+  const ordem = nome => { const i = (EST.opcoes.lugares ?? []).indexOf(nome); return i < 0 ? 999 : i; };
+  const nomes = [...new Set(lista.flatMap(p => p.locais ?? []))].sort((a, b) => ordem(a) - ordem(b) || a.localeCompare(b, 'pt-BR'));
+  const grupos = nomes.map(nome => ({ nome, npcs: lista.filter(p => p.locais?.includes(nome)) }));
   const semLocal = lista.filter(p => !p.locais?.length);
-  return semLocal.length ? [...grupos, { nome: 'Sem local fixo', npcs: semLocal }] : grupos;
+  return semLocal.length ? [...grupos, { nome: 'Sem local', npcs: semLocal }] : grupos;
 }
 
 async function estPecas(rota, aberto = null) {

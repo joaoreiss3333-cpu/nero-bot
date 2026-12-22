@@ -3,6 +3,7 @@
 const express = require('express');
 const { PermissionFlagsBits } = require('discord.js');
 const store = require('../missions/store');
+const { ORDEM, lugaresDoNpc } = require('../missions/lugares');
 const { lerMissao, PAPEIS } = require('../missions/validador');
 const { passo } = require('../missions/simulador');
 const ia = require('../missions/ia');
@@ -56,6 +57,7 @@ function canaisDoServidor(client) {
 function opcoes(client) {
   return {
     canais: canaisDoServidor(client),
+    lugares: ORDEM,
     esquadroes: SQUADS.map(s => ({ id: s.id, nome: s.name })),
     categorias: T.CATEGORIAS, ranks: T.RANKS, faixas: T.FAIXA_DO_RANK, papeis: PAPEIS, tiposDeEtapa: T.TIPOS_DE_ETAPA, limites: T.LIMITES,
     itens: Object.entries(ITEMS).map(([id, i]) => ({ id, nome: i.name, emoji: i.emoji, categoria: CATEGORIES[i.category]?.name ?? i.category })).sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR')),
@@ -129,7 +131,10 @@ function mount(app, client) {
 
   // ---- NPCs e inimigos ----
   for (const [rota, tipo, lista] of [['npcs', 'persona', () => store.personas()], ['inimigos', 'inimigo', () => store.inimigos()]]) {
-    r.get(`/${rota}`, (req, res) => ok(res, { [rota]: lista().map(p => ({ ...p, usos: store.usosDaPeca(tipo, p.id), ...(tipo === 'persona' ? { locais: store.locaisDaPersona(p.id) } : {}) })) }));
+    r.get(`/${rota}`, (req, res) => {
+      const canais = tipo === 'persona' ? canaisDoServidor(client) : [];
+      ok(res, { [rota]: lista().map(p => ({ ...p, usos: store.usosDaPeca(tipo, p.id), ...(tipo === 'persona' ? { locais: lugaresDoNpc(p, store.locaisDaPersona(p.id), canais) } : {}) })) });
+    });
     r.post(`/${rota}`, (req, res) => {
       const out = store.salvarPeca(tipo, req.body?.dados ?? {}, req.user.id);
       return out.ok ? ok(res, { peca: out.peca }) : erro(res, 422, 'Confira os campos.', { erros: out.erros });
