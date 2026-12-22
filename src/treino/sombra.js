@@ -54,7 +54,7 @@ function introPayload(userId, profile) {
   const T = R.T.sombra;
   const c = new ContainerBuilder().setAccentColor(ACCENT)
     .addTextDisplayComponents(text([
-      '## 🌑 Treinamento de Sombra',
+      '## 👻 Treinamento de Sombra',
       `Você enfrenta **uma cópia sua**: ela tem as **mesmas magias** que você e luta sozinha, mas é um pouco mais fraca (**${Math.round(T.power * 100)}%** da sua vida e dos seus atributos, sem itens).`,
       '🏆 **Vencer** rende XP. 💀 **Perder** não rende nada (e o treino do dia é gasto).',
       '-# É uma batalha de verdade, no canal: mova-se, ataque e reaja como sempre. Fugir também gasta o treino.',
@@ -62,7 +62,7 @@ function introPayload(userId, profile) {
     ].join('\n')))
     .addSeparatorComponents(new SeparatorBuilder())
     .addActionRowComponents(new ActionRowBuilder().addComponents(
-      new ButtonBuilder().setCustomId(`tr:go:${userId}:s`).setLabel('Enfrentar minha sombra').setEmoji('🌑').setStyle(ButtonStyle.Danger),
+      new ButtonBuilder().setCustomId(`tr:go:${userId}:s`).setLabel('Enfrentar minha sombra').setEmoji('👻').setStyle(ButtonStyle.Danger),
       new ButtonBuilder().setCustomId(`tr:b:${userId}`).setLabel('Voltar').setStyle(ButtonStyle.Secondary),
     ));
   return { components: [c], flags: MessageFlags.IsComponentsV2, attachments: [], files: [], allowedMentions: { parse: [] } };
@@ -96,17 +96,17 @@ async function start(interaction) {
     resolve: () => clearTimeout(battle.idleTimer),
     // O texto que fecha o painel final: a vitória rende XP, a derrota não rende nada
     outcome: team => {
-      if (team !== 0) return '🌑 A sua sombra levou a melhor desta vez. Sem XP: tente de novo quando quiser.';
+      if (team !== 0) return '👻 A sua sombra levou a melhor desta vez. Sem XP: tente de novo quando quiser.';
       const p = getProfile(userId);
       const text = R.giveXp(p, R.xpFor(p.level, 'sombra'));
       save();
-      return `🌑 **Você venceu a própria sombra!**\n${text}`;
+      return `👻 **Você venceu a própria sombra!**\n${text}`;
     },
   };
   const first = currentPlayer(battle);
   battle.message = await interaction.editReply(asEdit(await panelPayload(
     battle,
-    `🌑 Uma sombra se levanta diante de **${name}**, com o mesmo rosto e as mesmas magias. ${first.npc ? 'Ela ataca primeiro.' : 'Você tem a iniciativa.'}`,
+    `👻 Uma sombra se levanta diante de **${name}**, com o mesmo rosto e as mesmas magias. ${first.npc ? 'Ela ataca primeiro.' : 'Você tem a iniciativa.'}`,
   )));
   armIdle(battle);
   if (first.npc) require('../dungeon/ai').runEnemyTurn(battle, 3000);

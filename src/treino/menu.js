@@ -17,12 +17,12 @@ function menuPayload(userId) {
     .addSeparatorComponents(new SeparatorBuilder())
     .addTextDisplayComponents(
       text(line('🧘', 'Treinamento de Concentração', 'concentracao', 'uma Atividade: toque as bolinhas de luz o mais rápido que puder e fuja das pretas.')),
-      text(line('🌑', 'Treinamento de Sombra', 'sombra', 'vença uma cópia sua, com as mesmas magias e um pouco mais fraca.')),
+      text(line('👻', 'Treinamento de Sombra', 'sombra', 'vença uma cópia sua, com as mesmas magias e um pouco mais fraca.')),
     )
     .addSeparatorComponents(new SeparatorBuilder())
     .addActionRowComponents(new ActionRowBuilder().addComponents(
       new ButtonBuilder().setCustomId(`tr:m:${userId}:c`).setLabel('Concentração').setEmoji('🧘').setStyle(ButtonStyle.Primary).setDisabled(!open('concentracao')),
-      new ButtonBuilder().setCustomId(`tr:m:${userId}:s`).setLabel('Sombra').setEmoji('🌑').setStyle(ButtonStyle.Danger).setDisabled(!open('sombra')),
+      new ButtonBuilder().setCustomId(`tr:m:${userId}:s`).setLabel('Sombra').setEmoji('👻').setStyle(ButtonStyle.Danger).setDisabled(!open('sombra')),
     ));
   return { components: [c], flags: MessageFlags.IsComponentsV2, attachments: [], files: [], allowedMentions: { parse: [] } };
 }
