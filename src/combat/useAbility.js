@@ -17,6 +17,7 @@ const { getProfile, save } = require('./profiles');
 const { usesLeft, spendUse } = require('./equipment');
 const { distance } = require('./grid');
 const terreno = require('./terreno');
+const ash = require('./armadilhas');
 
 const DIRECTION_OPTIONS = [
   { label: 'Cima', value: 'up', emoji: '⬆️' },
@@ -164,7 +165,8 @@ async function use(interaction, battle, me, ability, foe) {
   if (ability.area && !inArea.length && !summonsInArea.length) return stop(interaction, `Nenhum inimigo dentro da área de **${ability.name}** (${ability.area.radius} casas).`);
   // Checagem própria da habilidade antes de gastar mana (ex: a Cópia precisa de uma magia para copiar)
   const opts = { copyId: picks.copy ?? null };
-  const blocked = ability.canUse?.(battle, me, foe, opts);
+  const blocked = ability.canUse?.(battle, me, foe, opts)
+    ?? (ability.trap ? ash.motivoPlantar(battle, me, picks.cursor) : null); // alguém pode ter entrado na casa da armadilha
   if (blocked) return stop(interaction, blocked);
   startActions(battle); // antes de usar: um transporte reabre o movimento logo abaixo
   battle.turn[slot] = true;
@@ -184,7 +186,13 @@ async function use(interaction, battle, me, ability, foe) {
   const lines = [];
   const foes = enemiesOf(battle, me);
   const before = foes.map(e => e.hp);
-  if (ability.use) lines.push(ability.use(battle, me, foe, opts));
+  // Magia escondida (armadilhas.js): o canal só fica sabendo que foi "algo em segredo"; o resto vai só para quem usou
+  let secret = '';
+  if (ability.hidden) {
+    const r = ability.trap ? ash.plantar(battle, me, ability, picks.cursor) : { publico: ash.textoEscondido(me), privado: ability.use(battle, me, foe, opts) };
+    lines.push(r.publico);
+    secret = `\n${r.privado}`;
+  } else if (ability.use) lines.push(ability.use(battle, me, foe, opts));
   // Linhagem: o que acontece quando a magia fere (roubo de vida, mana de volta, veneno)
   const hurt = foes.filter((e, i) => e.hp < before[i]);
   lines.push(...lineageHit(me, hurt, foes.reduce((sum, e, i) => sum + Math.max(0, before[i] - e.hp), 0), ability));
@@ -206,10 +214,10 @@ async function use(interaction, battle, me, ability, foe) {
   if (itemLine) lines.push(itemLine);
   const text = lines.join('\n') || `${me.name} usou **${ability.name}**.`;
   if (onEnemy) battle.ending = true;
-  await answer(interaction, `✅ Você usou **${ability.name}**.${onEnemy ? ' Seu turno acabou.' : ''}`);
+  await answer(interaction, `✅ Você usou **${ability.name}**.${onEnemy ? ' Seu turno acabou.' : ''}${secret}`);
   // O GIF roda até o fim antes do resultado aparecer; enquanto isso os botões ficam travados
   return closeTurn(battle, async () => {
-    await playAction(channel, me.name, ability);
+    await playAction(channel, me.name, ability.hidden ? ash.ESCONDIDA : ability); // escondida: sem nome e sem GIF
     if (battle.over) return;
     if (onEnemy) return passTurn(battle, [text, ...collectFallen(battle)].join('\n'));
     return battle.message.edit(asEdit(await panelPayload(battle, text)));
@@ -233,7 +241,10 @@ async function handleAim(interaction, battle, me, id, action) {
   }
   const cells = cellsFor(battle, me, ability, choice.cursor);
   const hits = hitsIn(battle, me, cells);
-  if (!canConfirm(battle, me, ability, choice.cursor, hits)) return interaction.reply({ content: 'Não há ninguém nessa mira.', ephemeral: true });
+  if (!canConfirm(battle, me, ability, choice.cursor, hits)) {
+    const why = ability.trap ? require('./armadilhas').motivoPlantar(battle, me, choice.cursor) : 'Não há ninguém nessa mira.';
+    return interaction.reply({ content: why, ephemeral: true });
+  }
   choice.picks.cells = cells; // a partir daqui a mira está travada (clique duplo não usa duas vezes)
   choice.picks.cursor = choice.cursor;
   // Magias que agem numa pessoa só (ex: teleportar o inimigo) pegam quem está na casa mirada

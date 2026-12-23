@@ -7,6 +7,7 @@ const { describeEffects, getMods } = require('./effects');
 const { actionRow } = require('./actionMenu');
 const { renderMapImage, renderPanelImage } = require('./image');
 const { EMBED_COLOR } = require('./config');
+const { getAbility } = require('./abilities');
 
 const btn = (id, style = ButtonStyle.Secondary) => new ButtonBuilder().setCustomId(id).setStyle(style);
 const spacer = id => btn(id).setLabel('·').setDisabled(true);
@@ -26,6 +27,10 @@ function controlRows(battle) {
       // Só quem lidera o grupo tenta fugir, e isso gasta o turno
       btn('flee').setLabel('Fugir').setEmoji('🚪').setDisabled(cur.id !== fleeLeader(battle, cur)),
       btn('end', ButtonStyle.Primary).setLabel('Encerrar turno').setEmoji('⏭️'),
+      // Armadilhas de cinzas: aparece sempre que alguém da luta tem magias de armadilha (aparecer só com armadilha
+      // plantada entregaria o segredo). Qualquer um clica; cada um vê só as que enxerga.
+      ...(battle.players.some(p => p.abilities?.some(id => getAbility(id)?.hidden))
+        ? [btn('trp').setLabel('Armadilhas').setEmoji('🪤')] : []),
     ),
   ];
 }

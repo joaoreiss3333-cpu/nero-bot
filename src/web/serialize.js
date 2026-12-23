@@ -202,6 +202,8 @@ function boostedBy(a) {
     .filter(e => e.to !== 'self').map(e => getEffect(e.effect)?.school).filter(Boolean));
   if (schools.has('magiaMaldicao')) out.push(`O dano por turno fica mais forte com ${ATTRIBUTES.magiaMaldicao}`);
   if (a.summon) out.push(`A vida das invocações cresce com ${ATTRIBUTES.magiaCriacao}`);
+  if (a.trap) out.push(`Com ${ATTRIBUTES.magiaArmadilha}, fica mais difícil pular fora da armadilha`);
+  if (a.ward?.kind === 'circulo') out.push(`Com ${ATTRIBUTES.magiaArmadilha}, o círculo falha menos e aguenta magias mais fortes`);
   if ((a.active?.mods || a.alsoActive || a.allyActive?.mods) && a.attribute !== 'magiaCriacao') out.push(`O buff fica mais forte com ${a.attribute === 'forca' ? ATTRIBUTES.forca : ATTRIBUTES.magiaReforco}`); // veículos e objetos de Criação não crescem
   return out;
 }

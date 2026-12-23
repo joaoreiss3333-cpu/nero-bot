@@ -13,7 +13,7 @@ const slug = name => name.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
 
 const NAMES_BY_RARITY = {
   comum: ['Fogo', 'Água', 'Vento', 'Terra', 'Plantas', 'Gelo', 'Fumaça', 'Névoa', 'Corrente', 'Pedra'],
-  raro: ['Relâmpago', 'Veneno', 'Areia', 'Cerejeira', 'Aço', 'Fios', 'Espelho', 'Algodão'],
+  raro: ['Relâmpago', 'Veneno', 'Areia', 'Cerejeira', 'Aço', 'Fios', 'Espelho', 'Algodão', 'Cinzas'],
   epico: ['Mercúrio', 'Roseira', 'Espaço', 'Sangue', 'Corte', 'Cópia', 'Fera'],
   lendario: ['Escuridão', 'Sonhos', 'Árvore do Mundo', 'Luz', 'Pintura'],
   mitico: ['Tempo', 'Estelar', ['Anti Magia', 'antimagia']],

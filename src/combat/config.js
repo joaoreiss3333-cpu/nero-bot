@@ -53,7 +53,7 @@ module.exports = {
   // Dano = valor sorteado no intervalo da habilidade + atributo * multiplicador (um multiplicador por atributo)
   // O número principal de cada magia (dano, cura) cresce com o atributo dela (`attribute`). Ataque rende mais no dano; as magias
   // de Restrição, Maldição e Criação têm o forte no efeito/invocação, então o dano delas cresce menos por ponto.
-  DAMAGE_PER_POINT: { forca: 1, armasBrancas: 1, magiaAtaque: 1.25, magiaCura: 1, magiaRestricao: 0.9, magiaMaldicao: 0.9, magiaCriacao: 1 }, // 1 ponto de Força = +1 de dano
+  DAMAGE_PER_POINT: { forca: 1, armasBrancas: 1, magiaAtaque: 1.25, magiaCura: 1, magiaRestricao: 0.9, magiaMaldicao: 0.9, magiaCriacao: 1, magiaArmadilha: 1 }, // 1 ponto de Força = +1 de dano
   // Partes das magias que crescem com um atributo mágico, seja qual for o atributo principal da magia:
   // Atributos exigidos para comprar uma magia (ou um rank) na árvore. O atributo principal da magia precisa de
   // nível mínimo × perLevel, arredondado para múltiplos de `roundTo` (no mínimo `min`). Magias de Restrição/Maldição que
@@ -66,6 +66,14 @@ module.exports = {
     reinforcementPerPoint: 0.005,            // Reforço: números dos buffs × (1 + 0,5% por ponto): 100 pontos = +50%
     reinforcementResistCap: 0.6,             // redução de dano de um buff nunca passa disso
     creationHpPerPoint: 0.01,                // Criação: vida das invocações × (1 + 1% por ponto): 100 pontos = o dobro
+  },
+  // Magias de Armadilha (src/combat/armadilhas.js). A Magia de Armadilha de quem plantou cresce a cada ponto, rendendo cada vez
+  // menos (pontos / (pontos + half)): com `half` 60, 60 pontos = metade do máximo.
+  ARMADILHA: {
+    maxTraps: 4,                 // armadilhas de chão de uma pessoa ao mesmo tempo (a mais antiga some)
+    half: 60,
+    dodge: { base: 0.2, dexterity: 0.3, trapCut: 0.8 }, // chance de quem pisa pular fora: base + Destreza, cortada em até 80% pela Armadilha
+    breakPerPoint: 0.003,        // círculo de contra-ataque: cada ponto aguenta +0,3% da vida máxima antes de quebrar
   },
   // Defesa (Bloqueio e afins) absorve um valor sorteado no intervalo da habilidade + atributo × multiplicador, como um ataque ao contrário.
   // Os multiplicadores são ~metade dos de ataque: uma defesa absorve cerca de metade de um golpe de atributo igual.

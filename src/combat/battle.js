@@ -672,6 +672,14 @@ function movePlayer(battle, player, dir) {
   // pode tirar o movimento que sobrou
   const logs = terreno.aoEntrar(battle, player, dir);
   if (battle.traps && !player.npc) logs.push(require('../dungeon/traps').spring(battle, player));
+  // Armadilhas de cinzas escondidas (armadilhas.js): pegam qualquer um, criatura ou jogador. Quem chama o movimento de uma
+  // criatura não mostra o log, então ele espera em `battle.trapNews` e sai no próximo painel (passTurn).
+  const ash = require('./armadilhas').aoPisar(battle, player);
+  if (ash) {
+    step.fired = ash.abilities; // o painel mostra o GIF da armadilha que disparou
+    if (player.npc) (battle.trapNews ??= []).push(...ash.lines);
+    else logs.push(ash.lines.join('\n'));
+  }
   step.dest = player.pos; // o gelo pode ter feito escorregar
   step.log = logs.filter(Boolean).join('\n');
   if (step.log) {
@@ -763,6 +771,17 @@ function resolveAttack(attacker, defender, attack, reaction, battle, guardian = 
   if (spellResist > 0) log += `\n🛡️ As proteções de ${defender.name} reduziram o dano em ${Math.round(resist * 100)}%.`; // só a Resistência não avisa (todo golpe teria a linha)
   if (blood > 0) log += `\n🧬 ${lineage.perkSource(defender, 'damageResist', 'magicResist').replace(/^o/, 'O')} segurou parte do golpe.`;
   if (vuln > 1) log += `\n💧 ${defender.name} está vulnerável a esse elemento (dano x${+vuln.toFixed(2)}).`;
+
+  // Círculo de contra-ataque escondido (Contra-ataque dos Fracos, armadilhas.js): dispara sozinho contra magias, no lugar da reação
+  const ash = require('./armadilhas');
+  const circulo = !reaction && !guardian && ash.circuloContra(defender, attack);
+  let depoisDoCirculo = null;
+  if (circulo) {
+    const r = ash.dispararCirculo(attacker, defender, attack, damage, circulo);
+    damage = r.damage;
+    depoisDoCirculo = r.depois;
+    log += `\n${r.lines.join('\n')}`;
+  }
 
   if (reaction) {
     if (attack.piercesDarkness && reaction.grimoire === 'escuridao') {
@@ -891,6 +910,7 @@ function resolveAttack(attacker, defender, attack, reaction, battle, guardian = 
   }
   defender.hp = Math.max(0, defender.hp - damage);
   log += `\n❤️ ${defender.name} sofreu **${damage}** de dano.`;
+  if (depoisDoCirculo) log += `\n${depoisDoCirculo().join('\n')}`; // Armadilha Corporal: o golpe entrou, agora volta em dobro
   if (damage > 0) {
     const lines = lineageHit(attacker, [defender], damage, attack);
     const drained = siphon(defender, attack, damage);
@@ -952,6 +972,12 @@ function resolveAttack(attacker, defender, attack, reaction, battle, guardian = 
       fx.removeEffect(defender, id);
       const def = fx.getEffect(id);
       lines.push(attack.removesText?.(defender, { ...def, emoji: fx.emojiOf(id) }) ?? `${fx.emojiOf(id)} **${def.name}** de ${defender.name} acabou.`);
+    }
+    // `escalates` (Cinzas Destruidoras Alegres): os efeitos pioram a cada vez que ESTA magia acerta o mesmo alvo
+    if (attack.escalates) {
+      defender.hitCounts ??= {};
+      const n = defender.hitCounts[attack.id] = (defender.hitCounts[attack.id] ?? 0) + 1;
+      lines.push(...fx.applyAbilityEffects({ applies: attack.escalates[Math.min(n, attack.escalates.length) - 1] }, attacker, defender));
     }
     if (attack.senseText) lines.push(attack.senseText(attacker, defender)); // `senseText` (Corrente Constritora): quem prende sente a magia do alvo
     const activeLine = fx.applyAbilityActive(attack, attacker); // ex: a Garra de Urso acende o Instinto Selvagem em quem bateu

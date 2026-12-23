@@ -33,7 +33,8 @@ function shapeOf(ability) {
 const SHAPE_NAMES = { single: 'um alvo', line: 'em linha', cone: 'em cone', burst: 'em explosão', around: 'em volta de você' };
 
 // Golpes que agem no inimigo são mirados; o resto (curas, buffs) é usado direto
-const needsAim = ability => (ability.type === 'attack' || !!ability.usesAttack) && (needsTarget(ability) || !!ability.area);
+// Armadilhas de cinzas (`trap`) também usam a mira, para escolher a casa onde ficam escondidas
+const needsAim = ability => !!ability.trap || ((ability.type === 'attack' || !!ability.usesAttack) && (needsTarget(ability) || !!ability.area));
 
 // Até onde a mira vai (a Escuridão encurta a visão)
 // (no alto de uma árvore, telhado ou pedra, golpes de longe alcançam mais: terreno.js)
@@ -80,6 +81,7 @@ function hitsIn(battle, me, cells) {
 
 // Dá para confirmar o golpe com essa mira?
 function canConfirm(battle, me, ability, cursor, hits) {
+  if (ability.trap) return !require('./armadilhas').motivoPlantar(battle, me, cursor); // casa vazia, sem outra armadilha
   if (ability.type === 'attack') return hits.foes.length + hits.summons.length > 0;
   if (ability.area) return hits.foes.length > 0 || (!!ability.damage && hits.summons.length > 0);
   return hits.foes.some(e => key(e.pos) === key(cursor)); // as outras magias agem em quem está na casa mirada

@@ -11,6 +11,8 @@ const { formatCoord, distance } = require('./grid');
 const { hitsIn, shapeOf } = require('./aim');
 const { fleeChance } = require('../dungeon/rules');
 const { ACTION_TIMEOUT_MS } = require('./config');
+const { circuloContra } = require('./armadilhas');
+const { trapsView } = require('./aimView');
 
 const ephemeral = (interaction, content) => interaction.reply({ content, ephemeral: true });
 
@@ -34,6 +36,8 @@ async function finishIfWon(battle, text) {
 
 // Congela o painel atual (sem botões) e abre o painel do próximo jogador (ou encerra, se um time ganhou).
 async function passTurn(battle, text) {
+  // Criaturas que pisaram em armadilhas de cinzas durante o movimento (battle.trapNews, ver movePlayer)
+  if (battle.trapNews?.length) { text = [...battle.trapNews, text].filter(Boolean).join('\n'); battle.trapNews = []; }
   await battle.message.edit(asEdit(await panelPayload(battle, text, { frozen: true })));
   if (await finishIfWon(battle, '')) return;
   const end = nextTurn(battle);
@@ -131,9 +135,11 @@ async function nextInVolley(battle, text) {
       continue;
     }
     const guards = guardOptions(battle, defender, attack).length;
+    // Círculo de contra-ataque escondido (armadilhas.js): dispara sozinho, sem pedir reação
+    const circulo = !!circuloContra(defender, attack);
     // Criaturas da masmorra não reagem; e quem não consegue usar nenhuma reação também leva direto
-    if (!guards && (((battle.dungeon || battle.shadow) && defender.npc) || abilitiesOf(defender, 'reaction').every(a => reactionBlock(defender, a, attack)))) {
-      const reaction = battle.shadow && defender.npc ? require('../treino/sombra').reactionFor(defender, attack) : null; // a sombra às vezes esquiva ou defende
+    if (circulo || (!guards && (((battle.dungeon || battle.shadow) && defender.npc) || abilitiesOf(defender, 'reaction').every(a => reactionBlock(defender, a, attack))))) {
+      const reaction = !circulo && battle.shadow && defender.npc ? require('../treino/sombra').reactionFor(defender, attack) : null; // a sombra às vezes esquiva ou defende
       lines.push(resolveAttack(me, defender, attack, reaction, battle).log, ...collectFallen(battle));
       continue;
     }
@@ -226,8 +232,9 @@ async function endTurn(battle, me, interaction) {
     return passTurn(battle, `⏭️ ${me.name} encerrou o turno.\n${decoy.emoji ?? '🎭'} ${me.name} foi enganado: **${attack.name}** acertou ${decoy.name} em vez de ${defender.name}!\n${hitSummon(battle, me, decoy, attack)}`);
   }
 
-  // Criaturas da masmorra não reagem: o golpe sai direto, sem um painel de reação no meio
-  if (battle.dungeon && defender.npc && !guardOptions(battle, defender, attack).length) {
+  // Criaturas da masmorra não reagem: o golpe sai direto, sem um painel de reação no meio.
+  // O mesmo quando o alvo tem um círculo de contra-ataque escondido (armadilhas.js): ele dispara sozinho.
+  if ((battle.dungeon && defender.npc && !guardOptions(battle, defender, attack).length) || circuloContra(defender, attack)) {
     await interaction.deferUpdate();
     const result = resolveAttack(me, defender, attack, null, battle);
     return passTurn(battle, [`⏭️ ${me.name} encerrou o turno.`, result.log, ...collectFallen(battle)].join('\n'));
@@ -268,6 +275,8 @@ async function handleButton(interaction) {
 
   const [kind, arg, arg2] = interaction.customId.split(':');
   if (battle.dungeon) require('../dungeon/run').awake(battle);
+  // Armadilhas de cinzas: qualquer um da luta pode olhar, a qualquer hora; cada um vê só as que enxerga
+  if (kind === 'trp') return interaction.reply(await trapsView(battle, me));
 
   // Reação do defensor
   if (battle.pending) {
@@ -302,8 +311,17 @@ async function handleButton(interaction) {
     const result = movePlayer(battle, me, arg);
     if (result.error) return ephemeral(interaction, result.error);
     const unlocked = battle.turn.phase === 'action' ? ' Movimento esgotado.' : '';
-    const trap = result.log ? `\n${result.log}` : ''; // pisou numa armadilha da masmorra
-    return interaction.update(asEdit(await panelPayload(battle, `🏃 ${me.name} foi para **${formatCoord(me.pos)}**.${unlocked}${trap}`)));
+    const trap = result.log ? `\n${result.log}` : ''; // pisou numa armadilha da masmorra ou de cinzas
+    const text = `🏃 ${me.name} foi para **${formatCoord(me.pos)}**.${unlocked}${trap}`;
+    if (!result.fired) return interaction.update(asEdit(await panelPayload(battle, text)));
+    // Armadilha de cinzas: agora todos descobrem qual era (o GIF roda antes do resultado; os botões ficam travados)
+    battle.ending = true;
+    try {
+      await interaction.deferUpdate();
+      for (const ability of result.fired) await playAction(battle.message.channel, 'A armadilha', ability);
+      if (await finishIfWon(battle, text)) return;
+      return await interaction.editReply(asEdit(await panelPayload(battle, text)));
+    } finally { battle.ending = false; }
   }
 
   // Recuperar mana e energia no lugar do turno inteiro

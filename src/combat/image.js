@@ -764,8 +764,9 @@ function drawNumber(ctx, L, p) {
 
 // Símbolo de uma armadilha mágica que já disparou (dungeon/traps.js): o círculo mágico do anime (anel duplo com runas,
 // um quadrado inscrito e selos pequenos entre os dois), em branco, com o brilho na cor do elemento
+// `trap.color` (armadilhas de cinzas, armadilhas.js) troca a cor do brilho
 function drawTrap(ctx, L, trap) {
-  const { color } = require('../dungeon/traps').TRAPS[trap.type];
+  const color = trap.color ?? require('../dungeon/traps').TRAPS[trap.type].color;
   const { x, y } = cellCenter(L, trap);
   const r = Math.min(L.cellW, L.cellH) * 0.56; // passa um pouco da casa, para os detalhes aparecerem
   const TAU = Math.PI * 2;
@@ -858,7 +859,8 @@ async function drawAreaArts(ctx, L, battle) {
 }
 
 // `aim` ({ cells, cursor }): a janela da mira, com as casas do golpe em vermelho
-async function renderMapImage(battle, { aim = null } = {}) {
+// `viewer`: jogador que está vendo o mapa só para ele (mira, botão Armadilhas): as armadilhas de cinzas que ele enxerga aparecem
+async function renderMapImage(battle, { aim = null, viewer = null } = {}) {
   const L = layoutOf(battle);
   const canvas = createCanvas(px(L.mapW), px(L.mapH));
   const ctx = canvas.getContext('2d');
@@ -918,6 +920,11 @@ async function renderMapImage(battle, { aim = null } = {}) {
       ctx.strokeRect(o.x + 3, o.y + 3, L.cellW - 5, L.cellH - 5);
     }
     for (const trap of battle.traps ?? []) if (trap.sprung) drawTrap(ctx, L, trap); // por baixo das peças
+    // Armadilhas de cinzas: as que já dispararam ficam à mostra para todos (cinza escuro, como as da masmorra); as escondidas
+    // só aparecem no mapa de quem plantou ou recebeu a Revelação do Covarde (cinza claro), nunca no painel do canal
+    const ash = require('./armadilhas');
+    for (const trap of ash.disparadas(battle)) drawTrap(ctx, L, { ...trap, color: '#6f6f6f' });
+    if (viewer) for (const trap of ash.visiveisPara(battle, viewer)) drawTrap(ctx, L, { ...trap, color: '#c8c8c8' });
     for (const s of battle.summons ?? []) {
       const owner = battle.players.find(p => p.id === s.ownerId);
       drawSummon(ctx, L, s, owner, owner?.team ?? 0, s.icon ? await loadSummonIcon(s.icon) : null);

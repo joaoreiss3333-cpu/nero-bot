@@ -3115,6 +3115,90 @@ const abilities = {
     pierceText: '🗡️ A lâmina de luz cortou parte da defesa.',
     minLevel: 18, after: 'chicote_de_luz_do_julgamento',
   },
+
+  // ---- Grimório das Cinzas (RARO) ----
+  // Magias de Armadilha (src/combat/armadilhas.js): escondidas. Plantar gasta a ação bônus e o canal só vê "algo em segredo";
+  // o nome e o GIF aparecem quando a armadilha dispara. As escondidas (`hidden`) custam a mesma mana, para a barra não entregar
+  // qual foi usada. As duas últimas (correntes e balas) são Maldição. 9 magias: sem ranks. Escala de atributo da raridade (1,15x).
+  // `trap`: fica numa casa e dispara em quem pisar ({ emoji, text, applies }); `ward`: círculo no corpo que devolve magias.
+  // Árvore: Amarração -> { Fosso -> Mina -> Ativação Total }, { Revelação do Covarde -> Cinzas Destruidoras Alegres -> Formação
+  //         de Absorção }, { Contra-ataque dos Fracos -> Armadilha Corporal }.
+  // Círculo de cinzas escondido no chão: quem encosta fica amarrado
+  armadilha_de_amarracao: {
+    id: 'armadilha_de_amarracao', name: 'Armadilha de Amarração', description: 'Desenha escondido no chão um círculo de cinzas que amarra quem encosta nele. Ação bônus secreta: escolha uma casa a até 4; quem pisar nela fica Preso.', actionText: 'Armadilha de Amarração', gif: 'cinzas_amarracao.gif', grimoire: 'cinzas', magic: true,
+    type: 'bonus', attribute: 'magiaArmadilha', manaCost: 22, range: 4, hidden: true,
+    trap: { emoji: '🪢', text: p => `Fios de cinza saltaram do chão e amarraram ${p.name}`, applies: [{ effect: 'preso', turns: 2, to: 'enemy' }] },
+    minLevel: 4, // raiz da árvore das Cinzas
+  },
+  // Buraco escondido que se abre embaixo de quem pisa
+  armadilha_de_fosso: {
+    id: 'armadilha_de_fosso', name: 'Armadilha de Fosso', description: 'Prepara escondido um círculo de cinzas que abre um buraco e derruba quem pisa nele. Ação bônus secreta: quem pisar na casa leva dano e fica Atordoado (perde o resto do turno).', actionText: 'Armadilha de Fosso', gif: 'cinzas_fosso.gif', grimoire: 'cinzas', magic: true,
+    type: 'bonus', attribute: 'magiaArmadilha', manaCost: 22, range: 4, hidden: true, damage: [8, 12],
+    trap: { emoji: '🕳️', text: p => `O chão se abriu e ${p.name} caiu num fosso de cinzas`, applies: [{ effect: 'atordoado', turns: 1, to: 'enemy' }] },
+    minLevel: 8, after: 'armadilha_de_amarracao',
+  },
+  // Mina de cinzas: um feitiço de ataque simples que dispara num ponto escolhido, paralisa e envenena
+  armadilha_mina: {
+    id: 'armadilha_mina', name: 'Armadilha Mina', description: 'Esconde num ponto do chão um feitiço de ataque de cinzas que explode quando alguém pisa. Ação bônus secreta: quem pisar leva dano, fica Paralisado e Envenenado.', actionText: 'Armadilha Mina', gif: 'cinzas_mina.gif', grimoire: 'cinzas', magic: true,
+    type: 'bonus', attribute: 'magiaArmadilha', manaCost: 22, range: 4, hidden: true, damage: [12, 17], cooldown: 2,
+    trap: {
+      emoji: '💥', text: p => `A mina de cinzas explodiu embaixo de ${p.name}`,
+      applies: [{ effect: 'paralisado', turns: 2, to: 'enemy' }, { effect: 'envenenado', turns: 3, stacks: 2, power: 1, to: 'enemy' }],
+    },
+    minLevel: 16, after: 'armadilha_de_fosso',
+  },
+  // Todas as armadilhas escondidas disparam juntas: paralisam e cegam os inimigos perto delas
+  armadilha_de_cinzas_ativacao_total: {
+    id: 'armadilha_de_cinzas_ativacao_total', name: 'Armadilha de Cinzas: Ativação Total', description: 'Ativa de uma vez todas as armadilhas que espalhou escondido pelo campo, que paralisam e cegam os inimigos em volta. Gasta o ataque: cada armadilha sua explode e os inimigos a até 1 casa dela levam dano, ficam Paralisados e com Cegueira.', actionText: 'Armadilha de Cinzas: Ativação Total', gif: 'cinzas_ativacao_total.gif', grimoire: 'cinzas', magic: true,
+    type: 'bonus', usesAttack: true, attribute: 'magiaArmadilha', manaCost: 35, cooldown: 3, damage: [5, 8],
+    burst: { radius: 1, applies: [{ effect: 'paralisado', turns: 2, to: 'enemy' }, { effect: 'cegueira', turns: 2, power: 0.4, to: 'enemy' }] },
+    canUse: (battle, me) => (require('./armadilhas').trapsOf(battle, me).length ? null : 'Você não tem nenhuma armadilha plantada no campo.'),
+    use: (battle, me) => require('./armadilhas').ativarTodas(battle, me, abilities.armadilha_de_cinzas_ativacao_total).join(NL),
+    minLevel: 22, after: 'armadilha_mina',
+  },
+  // Círculo de contra-ataque desenhado antes: devolve a magia com o dobro da força (pode falhar ou quebrar)
+  contra_ataque_dos_fracos: {
+    id: 'contra_ataque_dos_fracos', name: 'Contra-ataque dos Fracos', description: 'Desenha antes um círculo mágico que absorve a magia que bate no usuário e a devolve a quem lançou com o dobro da força, com os mesmos efeitos. Ação bônus secreta: dispara sozinho na próxima magia que te acertar; pode falhar, e uma magia forte demais quebra o círculo.', actionText: 'Contra-ataque dos Fracos', gif: 'cinzas_contra_ataque_dos_fracos.gif', grimoire: 'cinzas', magic: true,
+    type: 'bonus', attribute: 'magiaArmadilha', manaCost: 22, cooldown: 3, hidden: true,
+    ward: { kind: 'circulo', mult: 2, fail: 0.3, breakAt: 0.2 }, // falha 30% (cai com a Armadilha); aguenta até 20% da vida máxima (+0,3% por ponto)
+    use: (battle, me) => require('./armadilhas').armarCirculo(me, abilities.contra_ataque_dos_fracos),
+    minLevel: 12, after: 'armadilha_de_amarracao',
+  },
+  // O mesmo círculo, escondido na pele: o golpe entra inteiro e só então volta em dobro
+  contra_ataque_armadilha_corporal: {
+    id: 'contra_ataque_armadilha_corporal', name: 'Contra-ataque dos Fracos: Armadilha Corporal', description: 'Desenha o círculo de contra-ataque na própria pele, escondido sob a roupa, e deixa o golpe chegar de propósito como isca. Ação bônus secreta: na próxima magia que te acertar, você leva o golpe inteiro e ele volta com o dobro da força em quem lançou; nunca falha nem quebra.', actionText: 'Contra-ataque dos Fracos: Armadilha Corporal', gif: 'cinzas_contra_ataque_corporal.gif', grimoire: 'cinzas', magic: true,
+    type: 'bonus', attribute: 'magiaArmadilha', manaCost: 22, cooldown: 4, hidden: true,
+    ward: { kind: 'corpo', mult: 2 },
+    use: (battle, me) => require('./armadilhas').armarCirculo(me, abilities.contra_ataque_armadilha_corporal),
+    minLevel: 24, after: 'contra_ataque_dos_fracos',
+  },
+  // Fios de cinza nos aliados: eles passam a ver (e a não cair em) as armadilhas
+  revelacao_do_covarde: {
+    id: 'revelacao_do_covarde', name: 'Revelação do Covarde', description: 'Encosta fios de cinza nos aliados, que passam a enxergar onde estão todas as armadilhas espalhadas. Ação bônus: aliados a até 3 casas veem suas armadilhas até o fim da luta e não caem nelas.', actionText: 'Revelação do Covarde', gif: 'cinzas_revelacao_do_covarde.gif', grimoire: 'cinzas', magic: true,
+    type: 'bonus', attribute: 'magiaArmadilha', manaCost: 15, cooldown: 2,
+    use: (battle, me) => require('./armadilhas').revelar(battle, me, 3),
+    minLevel: 10, after: 'armadilha_de_amarracao',
+  },
+  // Balas de cinza amaldiçoada: cada acerto no mesmo alvo apaga mais um sentido
+  cinzas_destruidoras_alegres: {
+    id: 'cinzas_destruidoras_alegres', name: 'Cinzas Destruidoras Alegres', description: 'Com o grimório aberto, junta cinzas em esferas e as atira como balas que carregam uma maldição sobre os cinco sentidos. Ataque de longo alcance: cada acerto no mesmo alvo piora, de Enfraquecido para Lentidão e, do terceiro em diante, Cegueira e Escuridão.', actionText: 'Cinzas Destruidoras Alegres', gif: 'cinzas_destruidoras_alegres.gif', grimoire: 'cinzas', magic: true,
+    type: 'attack', range: 5, damage: [7, 11], attribute: 'magiaMaldicao', manaCost: 24, cooldown: 1,
+    // `escalates`: efeitos conforme quantas vezes ESTA magia já acertou o alvo na luta (a última lista vale dali em diante)
+    escalates: [
+      [{ effect: 'enfraquecido', turns: 3 }],
+      [{ effect: 'enfraquecido', turns: 3 }, { effect: 'lentidao', turns: 2 }],
+      [{ effect: 'enfraquecido', turns: 3 }, { effect: 'cegueira', turns: 2, power: 0.4 }, { effect: 'escuridao', turns: 2 }],
+    ],
+    minLevel: 14, after: 'revelacao_do_covarde',
+  },
+  // Correntes de cinza amaldiçoada que se dividem: sugam a mana de vários alvos e os fazem definhar
+  formacao_de_absorcao_de_cinzas: {
+    id: 'formacao_de_absorcao_de_cinzas', name: 'Formação de Absorção de Cinzas', description: 'Com o grimório aberto, solta correntes de cinza amaldiçoada que se dividem entre vários alvos, sugam a mana deles e os fazem definhar. Ataque de longo alcance em área: suga mana do alvo principal para você e deixa todos os atingidos Envenenados.', actionText: 'Formação de Absorção de Cinzas', gif: 'cinzas_formacao_de_absorcao.gif', grimoire: 'cinzas', magic: true,
+    type: 'attack', range: 5, damage: [9, 13], attribute: 'magiaMaldicao', manaCost: 38, cooldown: 3,
+    splash: { radius: 2, share: 0.6 }, splashApplies: true, drainMana: 15,
+    applies: [{ effect: 'envenenado', turns: 3, stacks: 2, power: 1, to: 'enemy' }],
+    minLevel: 26, after: 'cinzas_destruidoras_alegres',
+  },
 };
 
 const TYPE_LABEL = { attack: 'Ataque', bonus: 'Ação bônus', reaction: 'Reação', passive: 'Passiva' };

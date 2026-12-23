@@ -17,6 +17,7 @@ const MAGIC_ATTRIBUTES = {
   magiaReforco: 'Magia de Reforço',
   magiaRestricao: 'Magia de Restrição',
   magiaMaldicao: 'Magia de Maldição',
+  magiaArmadilha: 'Magia de Armadilha', // armadilhas escondidas (Grimório das Cinzas, src/combat/armadilhas.js)
 };
 const ATTRIBUTES = { ...PHYSICAL_ATTRIBUTES, ...MAGIC_ATTRIBUTES };
 const isMagicAttr = attr => attr in MAGIC_ATTRIBUTES;
