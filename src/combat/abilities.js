@@ -3145,7 +3145,7 @@ const abilities = {
       emoji: '💥', text: p => `A mina de cinzas explodiu embaixo de ${p.name}`,
       applies: [{ effect: 'paralisado', turns: 2, to: 'enemy' }, { effect: 'envenenado', turns: 3, stacks: 2, power: 1, to: 'enemy' }],
     },
-    minLevel: 16, after: 'armadilha_de_fosso',
+    minLevel: 12, after: 'armadilha_de_fosso',
   },
   // Todas as armadilhas escondidas disparam juntas: paralisam e cegam os inimigos perto delas
   armadilha_de_cinzas_ativacao_total: {
@@ -3162,7 +3162,7 @@ const abilities = {
     type: 'bonus', attribute: 'magiaArmadilha', manaCost: 22, cooldown: 3, hidden: true,
     ward: { kind: 'circulo', mult: 2, fail: 0.3, breakAt: 0.2 }, // falha 30% (cai com a Armadilha); aguenta até 20% da vida máxima (+0,3% por ponto)
     use: (battle, me) => require('./armadilhas').armarCirculo(me, abilities.contra_ataque_dos_fracos),
-    minLevel: 12, after: 'armadilha_de_amarracao',
+    minLevel: 16, after: 'armadilha_de_amarracao', // sai num nível acima da Mina: é a mais forte das duas
   },
   // O mesmo círculo, escondido na pele: o golpe entra inteiro e só então volta em dobro
   contra_ataque_armadilha_corporal: {
