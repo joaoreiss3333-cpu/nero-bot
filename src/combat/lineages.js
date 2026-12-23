@@ -111,7 +111,7 @@ const LIST = [
     { reach: 1 }, ['+1 de alcance em teleportes e magias em aliados']),
   L('caseus', 'Caseus', 'comum', [Cr, D], [], 'Hamon',
     { summonHp: 0.1 }, ['Invocações com 10% mais vida']),
-  L('ideale', 'Ideale', 'comum', [M, D], ['fogo'], 'Zora e Zara',
+  L('ideale', 'Ideale', 'comum', [M, D], ['fogo', 'cinzas'], 'Zora e Zara',
     { blockReflect: 0.1 }, ['Ao bloquear, devolve 10% do dano absorvido']),
   L('tium', 'Tium', 'comum', [D, A], ['pedra'], 'Siren',
     { damageResist: 0.05 }, ['Recebe 5% menos dano']),

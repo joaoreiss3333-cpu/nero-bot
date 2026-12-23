@@ -185,6 +185,8 @@ async function pageGuide(current) {
         <tr><td><b>Magia de Restrição</b></td><td>Dano das magias de Restrição (as que prendem, travam ou atrapalham). Os efeitos delas duram o que a magia diz.</td></tr>
         <tr><td><b>Magia de Maldição</b></td><td>Efeitos que tiram vida a cada turno (Sangramento, Queimadura, Envenenado): mais chance de pegar
           e mais dano por turno (+${pct(g.parts.cursePowerPerPoint * 100)} com 100 pontos).</td></tr>
+        <tr><td><b>Magia de Armadilha</b></td><td>Dano das armadilhas escondidas e dos círculos de contra-ataque. Também deixa as armadilhas mais difíceis de escapar
+          e os círculos mais difíceis de falhar ou quebrar.</td></tr>
       </table>
       ${callout('info', 'Atributo principal', `Cada magia tem um atributo principal, que aumenta o número dela (dano, cura ou absorção). Além disso, Criação, Reforço
          e Maldição melhoram essas partes de <b>qualquer</b> magia sua: um ataque que causa sangramento também sangra mais com Maldição.`)}
