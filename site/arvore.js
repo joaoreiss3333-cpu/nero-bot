@@ -23,6 +23,8 @@ function showTree(full) {
 
 // Espaço extra depois da 1ª coluna, para os nós não taparem o rosto do personagem do fundo
 const FIRST_COL_GAP = { estelar: 80, salamandra: 90 };
+// Espaço vazio ANTES da 1ª coluna, quando a árvore enche a imagem e o rosto cairia embaixo da 1ª coluna (Cinzas: 3 colunas x 4 linhas)
+const LEFT_GAP = { cinzas: 190 };
 
 const nodeKey = (id, r) => (r === 1 ? id : `${id}#${r}`);
 
@@ -88,7 +90,10 @@ function renderTree(tree) {
   tree.byId = Object.fromEntries(tree.abilities.map(a => [a.id, a]));
   tree.nodes = buildNodes(tree.abilities);
   const nodeByKey = Object.fromEntries(tree.nodes.map(n => [n.key, n]));
-  const { pos, kids, width, height } = layoutTree(tree.nodes, FIRST_COL_GAP[tree.grimoire.id], !!tree.grimoire.treeArt);
+  const laid = layoutTree(tree.nodes, FIRST_COL_GAP[tree.grimoire.id], !!tree.grimoire.treeArt);
+  const leftGap = tree.grimoire.treeArt ? LEFT_GAP[tree.grimoire.id] ?? 0 : 0;
+  for (const p of Object.values(laid.pos)) p.x += leftGap;
+  const { pos, kids, height } = laid, width = laid.width + leftGap;
   tree.kids = kids;
   if (!nodeByKey[selectedId]) {
     selectedId = (tree.nodes.find(n => stateOf(n, tree) === 'available') || tree.nodes.find(n => !n.parent) || tree.nodes[0])?.key;
