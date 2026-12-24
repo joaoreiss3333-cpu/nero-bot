@@ -560,7 +560,7 @@ const abilities = {
 
   // ---- Poder demoníaco de MEGICULA: Proteção de Maldição (aba "Demônio" da árvore) ----
   // Runas e maldições: prende e enfraquece o inimigo, corrompe as magias que vêm contra você, explode quem foi marcado e regenera o
-  // corpo. As duas Femcantações dependem de sacrifícios feitos no RP (`requiresSacrifice`, a staff registra em /grimorio).
+  // corpo. As duas Femcantações dependem de sacrifícios feitos no RP (`requiresSacrifice`, a staff registra com /sacrificio).
   // Escala 1,85 (entre o lendário e o mítico). Árvore: Mundo em Decadência -> { Vida Explosiva }, { Maldição da Carne Incessante ->
   // Femcantação Malévola 1 -> Femcantação Malévola 2 }; 5 magias + 3 ranks = 8 nós.
   mundo_em_decadencia: {
