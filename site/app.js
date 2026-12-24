@@ -155,7 +155,7 @@ async function pageGuide(current) {
     ['progressao', 'Progressão', `
       <p>O nível máximo é <b>${g.maxLevel}</b>. Cada nível dá <b>${g.pointsPerLevel}</b> pontos de atributo físico
          (você começa com ${g.startingPoints}) e <b>${g.magicPointsPerLevel}</b> de atributo mágico (começa com ${g.magicStartingPoints}).
-         Os pontos mágicos ficam guardados até você receber o grimório na cerimônia. Você ganha <b>${g.skillPointsStart}</b> ponto de habilidade no nível 1
+         Os pontos mágicos ficam guardados até você receber o grimório na cerimônia. No nível ${g.maxLevel} dá para deixar no máximo <b>3 atributos físicos e 3 mágicos</b>. Os pontos de habilidade são outra coisa: só servem para comprar magias na árvore. Você ganha <b>${g.skillPointsStart}</b> ponto de habilidade no nível 1
          e mais <b>1 a cada nível</b>: no nível ${g.maxLevel} dá para completar a árvore de qualquer grimório.</p>
       <h3 style="margin-top:1.2em">Vida, mana e energia</h3>
       <p>Vida: <b>${g.hp.base}</b> no nível 1, +<b>${g.hp.perLevel}</b> por nível.<br>
