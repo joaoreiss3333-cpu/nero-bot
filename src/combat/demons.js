@@ -3,7 +3,7 @@
 //   liebe    -> Anti Magia: vira o grimório da pessoa (grimório mítico `antimagia`); o grimório antigo fica guardado em `profile.formerGrimoire`
 //   lucifero -> Gravidade: uma árvore própria ao lado do grimório (aba "Demônio" na árvore do site), com as magias `demon: 'lucifero'`
 //   megicula -> Proteção de Maldição: idem, mas as magias ainda não foram definidas
-// As magias do demônio escalam entre um grimório lendário (1,4) e um mítico (1,55): `scale` abaixo. Elas contam como do grimório da pessoa
+// As magias do demônio escalam entre um grimório lendário (1,52) e um mítico (1,75): `scale` abaixo. Elas contam como do grimório da pessoa
 // para as folhas do trevo (5 folhas = 4 folhas, clovers.js), mas não recebem bônus de linhagem nem de espírito.
 //
 // Números provisórios (balanceamento fica para a revisão geral).
@@ -21,7 +21,7 @@ const DEMONS = {
     name: 'Lúcifero',
     title: 'Rei dos Demônios',
     power: 'Gravidade',
-    scale: 1.48, // força das magias dele: entre o lendário (1,4) e o mítico (1,55)
+    scale: 1.63, // força das magias dele: entre o lendário (1,52) e o mítico (1,75)
     story: 'O Rei dos Demônios, senhor da gravidade. Esmaga, suspende e arremessa tudo ao redor, e abre buracos negros que dobram até o espaço-tempo.',
   },
   megicula: {
@@ -29,7 +29,7 @@ const DEMONS = {
     name: 'Megicula',
     title: 'Demônio da Proteção de Maldição',
     power: 'Proteção de Maldição',
-    scale: 1.48,
+    scale: 1.63,
     story: 'A demônia das maldições e da morte, de olhos que nunca piscam. Quem a carrega ganha uma proteção feita de maldição.',
   },
 };

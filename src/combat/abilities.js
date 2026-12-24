@@ -88,8 +88,8 @@ const instintoSelvagem = (turns, icon) => ({
 });
 
 // Base das magias do poder demoníaco de Lúcifero (demons.js): `grimoire` é um id de poder (não está na estante) e `demon` as liga à ficha
-const LUCIFERO = { grimoire: 'gravidade', demon: 'lucifero', attributeScale: 1.48, magic: true };
-const MEGICULA = { grimoire: 'maldicao', demon: 'megicula', attributeScale: 1.48, magic: true };
+const LUCIFERO = { grimoire: 'gravidade', demon: 'lucifero', attributeScale: 1.63, magic: true };
+const MEGICULA = { grimoire: 'maldicao', demon: 'megicula', attributeScale: 1.63, magic: true };
 
 const abilities = {
   soco: { id: 'soco', name: 'Soco', description: 'Um golpe físico simples, corpo a corpo. Gasta energia, não mana.', actionText: 'um Soco', gif: 'soco.gif', type: 'attack', range: 1, damage: [2, 4], attribute: 'forca', attributeWeight: 1, energyCost: 10 },
@@ -156,11 +156,11 @@ const abilities = {
   // Muitas esferas pequenas de longe: atravessam paredes e algumas defesas (ignora o Bloqueio), dano baixo e barato
   esferas_do_tempo: {
     id: 'esferas_do_tempo', name: 'Esferas do Tempo', description: 'Lança pequenas esferas em grande quantidade, capazes de atravessar estruturas, paredes e alguns poderes. Ataque de longo alcance, barato e que ignora o Bloqueio.', actionText: 'Esferas do Tempo', gif: 'tempo_esferas_do_tempo.gif', grimoire: 'tempo', magic: true,
-    type: 'attack', range: 5, damage: [6, 9], attribute: 'magiaAtaque', manaCost: 14, ignoreBlock: true,
+    type: 'attack', range: 5, damage: [8, 12], attribute: 'magiaAtaque', manaCost: 14, ignoreBlock: true,
     minLevel: 2, // raiz da árvore do Tempo
     // Rank II: mais esferas
     ranks: [
-      { minLevel: 12, damage: [9, 13], manaCost: 17 },
+      { minLevel: 12, damage: [11, 16], manaCost: 17 },
     ],
   },
   // Esquiva que acompanha golpes velozes: a velocidade do ataque (dodgePenalty) não atrapalha. Por ser mítica, um pouco acima
@@ -177,19 +177,19 @@ const abilities = {
   // Feixe de luz rebatido por Chrono Stasis até acertar: muito difícil de esquivar
   raio_refletor_do_tempo: {
     id: 'raio_refletor_do_tempo', name: 'Raio Refletor do Tempo', description: 'Solta um feixe de luz e cria Chrono Stasis pelo caminho para refletir o feixe de volta na direção do alvo até acertar. Ataque de longo alcance muito difícil de esquivar.', actionText: 'Raio Refletor do Tempo', gif: 'tempo_raio_refletor_do_tempo.gif', grimoire: 'tempo', magic: true,
-    type: 'attack', range: 5, damage: [8, 12], attribute: 'magiaAtaque', manaCost: 17, dodgePenalty: 0.35,
+    type: 'attack', range: 5, damage: [10, 15], attribute: 'magiaAtaque', manaCost: 17, dodgePenalty: 0.35,
     minLevel: 4, after: 'esferas_do_tempo',
   },
   // A magia de ataque mais forte do servidor. Dano bem acima do Soco e deixa o alvo Paralisado (imóvel e sem reação, ainda pode atacar)
   chrono_stasis: {
     id: 'chrono_stasis', name: 'Chrono Stasis', description: 'Prende o alvo numa esfera com um anel de algarismos romanos, onde ele revive o mesmo instante em loop. Causa dano e deixa o alvo Paralisado: não se move nem reage, mas ainda pode atacar.', actionText: 'Chrono Stasis', gif: 'chrono_stasis.gif', grimoire: 'tempo', magic: true,
-    type: 'attack', range: 3, damage: [12, 18], attribute: 'magiaRestricao', manaCost: 28,
+    type: 'attack', range: 3, damage: [14, 20], attribute: 'magiaRestricao', manaCost: 28,
     minLevel: 6, after: 'raio_refletor_do_tempo', applies: [{ effect: 'paralisado', turns: 2 }], cooldown: 3,
     // O Paralisado (imóvel + sem reação) é o que a faz forte, então o dano sobe pouco por rank e o controle é limitado por recarga:
     // 2 turnos dão no máximo UM golpe livre; nunca dá para encadear uma paralisia na outra.
     ranks: [
-      { minLevel: 15, damage: [15, 21] },
-      { minLevel: 26, damage: [18, 26], manaCost: 31, applies: [{ effect: 'paralisado', turns: 3 }], cooldown: 4 },
+      { minLevel: 15, damage: [18, 25] },
+      { minLevel: 26, damage: [22, 30], manaCost: 31, applies: [{ effect: 'paralisado', turns: 3 }], cooldown: 4 },
     ],
   },
   // Captura a magia inimiga: ela é anulada por completo (sem prender o atacante: anular magia já é forte). Só funciona contra magia.
@@ -399,7 +399,7 @@ const abilities = {
   // As três formas dividem a mesma ativa (`forma_antimagia`): usar outra forma troca a anterior, nunca somam. Cada uma mostra o próprio ícone (`icon`).
   espada_matadora_de_demonios: {
     id: 'espada_matadora_de_demonios', name: 'Espada Matadora de Demônios', description: 'Saca do grimório uma enorme espada que corta magia, mas bate como uma lâmina cega contra qualquer outra coisa. Golpe corpo a corpo, sem gastar mana, que causa +30% de dano em quem mantém uma magia ativa.', actionText: 'Espada Matadora de Demônios', gif: 'antimagia_espada_matadora_de_demonios.gif', grimoire: 'antimagia',
-    type: 'attack', range: 1, damage: [7, 10], attribute: 'armasBrancas', energyCost: 14, vsActiveBonus: 0.3,
+    type: 'attack', range: 1, damage: [9, 14], attribute: 'armasBrancas', energyCost: 14, vsActiveBonus: 0.3,
     minLevel: 8, // raiz da árvore
   },
   katana_assassina_de_demonio: {
@@ -409,7 +409,7 @@ const abilities = {
   },
   espada_habitadora_do_demonio: {
     id: 'espada_habitadora_do_demonio', name: 'Espada Habitadora do Demônio', description: 'Saca do grimório a espada que absorve a magia de quem ela fere. Ataque de médio alcance, sem mana, que suga a mana do alvo e apaga uma magia ativa dele.', actionText: 'Espada Habitadora do Demônio', gif: 'antimagia_espada_habitadora_do_demonio.gif', grimoire: 'antimagia',
-    type: 'attack', range: 3, damage: [8, 12], attribute: 'armasBrancas', energyCost: 20, cooldown: 2, drainMana: 14, dispels: 1,
+    type: 'attack', range: 3, damage: [11, 16], attribute: 'armasBrancas', energyCost: 20, cooldown: 2, drainMana: 14, dispels: 1,
     minLevel: 12, after: 'espada_matadora_de_demonios',
   },
   espada_destruidora_de_demonios: {
@@ -479,7 +479,7 @@ const abilities = {
 
   // ---- Poder demoníaco de Lúcifero: Gravidade (trevo de 5 folhas) ----
   // Árvore própria na aba "Demônio" da árvore do site (não é um grimório da estante). Escala de atributo entre o lendário (1,7) e o
-  // mítico (2): `attributeScale` 1,85 (demons.js). As folhas do trevo também fortalecem estas magias. Sem `ranks`: são 13 magias.
+  // mítico (2): `attributeScale` 1,63 (demons.js). As folhas do trevo também fortalecem estas magias. Sem `ranks`: são 13 magias.
   // Atributos: esmagar/prender = Restrição, objetos de pedra = Criação, pedras e árvores arremessadas = Ataque, o soco pesado = Força,
   // defesa = Defesa, esquiva sem atributo, transformações = Reforço.
   // Árvore (4 colunas): Presença do Rei Demônio -> { Luta Interna Pesada -> Gladiador de Combate Pesado },
@@ -767,12 +767,12 @@ const abilities = {
   // Garras de aura no braço: corpo a corpo; no rank a aura se estende e lança cortes no ar (mais alcance)
   garra_de_urso: {
     id: 'garra_de_urso', name: 'Garra de Urso', description: 'Envolve os braços numa aura alaranjada em forma de garras de urso, aumentando muito a força dos golpes. Ataque corpo a corpo que acende o Instinto Selvagem em você; no rank II, a aura se estende e alcança mais longe.', actionText: 'Garra de Urso', gif: 'fera_garra_de_urso.gif', grimoire: 'fera', magic: true,
-    type: 'attack', range: 1, damage: [9, 13], attribute: 'magiaAtaque', manaCost: 14,
+    type: 'attack', range: 1, damage: [11, 15], attribute: 'magiaAtaque', manaCost: 14,
     active: instintoSelvagem(2, 'garra_de_urso'),
     minLevel: 6, // raiz da árvore da Fera
     // Rank II: mais dano e a aura alcança 2 casas
     ranks: [
-      { minLevel: 16, damage: [12, 17], range: 2 },
+      { minLevel: 16, damage: [13, 18], range: 2 },
     ],
   },
   // Aura de guepardo: ativa de velocidade (casas extras por alguns turnos, já no turno atual) e acende o Instinto Selvagem
@@ -916,7 +916,7 @@ const abilities = {
   // Corte poderoso disparado da lâmina do antebraço: média distância e faz sangrar
   foice_da_morte: {
     id: 'foice_da_morte', name: 'Foice da Morte', description: 'Com a lâmina de mana no antebraço, dispara um corte poderoso, forte o bastante para partir rocha. Atinge de média distância e faz o alvo sangrar.', actionText: 'Foice da Morte', gif: 'corte_foice_da_morte.gif', grimoire: 'corte', magic: true,
-    type: 'attack', range: 3, damage: [10, 15], attribute: 'magiaMaldicao', manaCost: 17,
+    type: 'attack', range: 3, damage: [11, 16], attribute: 'magiaMaldicao', manaCost: 17,
     applies: [{ effect: 'sangramento', turns: 2, stacks: 1, power: 2 }],
     minLevel: 6, // raiz da árvore do Corte
     // Rank II: mais dano. Rank III: mais dano e o corte abre um sangramento mais fundo.
@@ -2562,24 +2562,24 @@ const abilities = {
   // Luz de quatro estrelas num feixe só: médio alcance, mais forte que o disparo de uma estrela
   quartile_hasta: {
     id: 'quartile_hasta', name: 'Quartile Hasta', description: 'Junta a luz de quatro estrelas num único feixe, maior e mais forte que o disparo de uma estrela só. Ataque de médio alcance.', actionText: 'Quartile Hasta', gif: 'estelar_quartile_hasta.gif', grimoire: 'estelar', magic: true, element: 'estelar',
-    type: 'attack', range: 3, damage: [8, 12], attribute: 'magiaAtaque', manaCost: 13,
+    type: 'attack', range: 3, damage: [9, 14], attribute: 'magiaAtaque', manaCost: 13,
     minLevel: 4, // raiz da árvore Estelar
     // Rank II e III: feixe mais concentrado, mais dano
     ranks: [
-      { minLevel: 14, damage: [10, 15] },
-      { minLevel: 24, damage: [13, 18] },
+      { minLevel: 14, damage: [12, 17] },
+      { minLevel: 24, damage: [15, 21] },
     ],
   },
   // Linha de luz estelar ligando quatro estrelas, balançada como chicote: longo alcance, corta defesas e deixa o alvo sangrando
   quartile_flagellum: {
     id: 'quartile_flagellum', name: 'Quartile Flagellum', description: 'Estende da mão uma linha de luz estelar que liga quatro estrelas e a balança como um chicote, tão fina e afiada que corta pessoas e paredes com facilidade. Ataque de longo alcance que corta as defesas (o Bloqueio segura bem menos) e deixa o alvo Sangrando.', actionText: 'Quartile Flagellum', gif: 'estelar_quartile_flagellum.gif', grimoire: 'estelar', magic: true, element: 'estelar',
-    type: 'attack', range: 5, damage: [10, 15], attribute: 'magiaMaldicao', manaCost: 20, cooldown: 2, pierceBlock: 0.4,
+    type: 'attack', range: 5, damage: [12, 18], attribute: 'magiaMaldicao', manaCost: 20, cooldown: 2, pierceBlock: 0.4,
     pierceText: '✨ A linha de luz cortou a defesa como se fosse papel.',
     applies: [{ effect: 'sangramento', turns: 3, stacks: 2, to: 'enemy' }],
     minLevel: 12, after: 'quartile_hasta',
     // Rank II: chicote mais longo e afiado
     ranks: [
-      { minLevel: 26, damage: [13, 19] },
+      { minLevel: 26, damage: [16, 23] },
     ],
   },
   // Quatro estrelas em retângulo ligadas por feixes de luz: barreira que segura até magia reforçada por demônio, e protege aliados

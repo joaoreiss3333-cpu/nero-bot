@@ -4,7 +4,7 @@
 //   2) vantagens (`perks`): poderes próprios (tabela PERKS abaixo).
 //   3) afinidade (`affinity`: ids de grimórios): se o grimório do personagem for um deles, as magias dele ganham mais escala
 //      de atributo e mais força (RARITIES.affinity). Ajuda mais os grimórios fracos: o Fogo (comum, escala 1) nas mãos de um
-//      Vermillion (lendária) chega a uma magia épica (escala 1,25).
+//      Vermillion (lendária) chega a uma magia épica (escala 1,32).
 // Os números são um primeiro chute: entram no balanceamento geral.
 //
 // PERKS:
@@ -25,11 +25,11 @@
 //   summonHp      invocações com mais vida
 
 const RARITIES = {
-  comum: { name: 'Comum', chance: 65, bonus: [8, 4], affinity: { scale: 0.06, power: 0.04 } },
-  raro: { name: 'Rara', chance: 22, bonus: [12, 8], affinity: { scale: 0.1, power: 0.05 } },
-  epico: { name: 'Épica', chance: 9.5, bonus: [16, 10], affinity: { scale: 0.14, power: 0.07 } },
-  lendario: { name: 'Lendária', chance: 3, bonus: [20, 14], affinity: { scale: 0.18, power: 0.08 } },
-  mitico: { name: 'Mítica', chance: 0.5, bonus: [24, 18], affinity: { scale: 0.22, power: 0.1 } },
+  comum: { name: 'Comum', chance: 65, bonus: [8, 4], affinity: { scale: 0.07, power: 0.04 } },
+  raro: { name: 'Rara', chance: 22, bonus: [12, 8], affinity: { scale: 0.12, power: 0.05 } },
+  epico: { name: 'Épica', chance: 9.5, bonus: [16, 10], affinity: { scale: 0.17, power: 0.07 } },
+  lendario: { name: 'Lendária', chance: 3, bonus: [20, 14], affinity: { scale: 0.22, power: 0.08 } },
+  mitico: { name: 'Mítica', chance: 0.5, bonus: [24, 18], affinity: { scale: 0.27, power: 0.1 } },
 };
 
 const fs = require('fs');

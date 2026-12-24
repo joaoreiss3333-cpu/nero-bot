@@ -92,7 +92,7 @@ module.exports = {
   // Os multiplicadores são ~metade dos de ataque: uma defesa absorve cerca de metade de um golpe de atributo igual.
   // Multiplicador do número INTEIRO da magia (dano, cura, bloqueio, invocação) por raridade do grimório (a habilidade pode sobrescrever com `attributeScale`).
   // Soco e habilidades sem grimório usam 1. O dano base e os efeitos também mudam de magia para magia.
-  RARITY_SCALE: { comum: 1, raro: 1.12, epico: 1.25, lendario: 1.4, mitico: 1.55 },
+  RARITY_SCALE: { comum: 1, raro: 1.15, epico: 1.32, lendario: 1.52, mitico: 1.75 },
   // Trevos do grimório (clovers.js): multiplicam a força INTEIRA das magias do próprio grimório (valor sorteado + atributo).
   // 4 e 5 folhas têm a mesma força; o de 5 se diferencia pela magia de demônio.
   CLOVER_MULT: { 3: 1, 4: 1.15, 5: 1.15 },
