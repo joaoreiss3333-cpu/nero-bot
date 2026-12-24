@@ -6,6 +6,11 @@ const { getProfile, save } = require('../src/combat/profiles');
 const { allRecipes, recipeOf, craftCheck, craft, ingredientsText, intelligence } = require('../src/combat/crafting');
 const { RARITIES } = require('../src/combat/items');
 
+// O que o item faz (material não faz nada sozinho). O bônus de cada um está na descrição, em items.js.
+const effectOf = item => (item.category === 'material' ? '' : `${item.description}${item.food ? ` +${item.food.hunger} de saciedade.` : ''}`);
+// O Discord aceita até 100 letras em cada opção
+const short = text => (text.length > 100 ? `${text.slice(0, 99)}…` : text);
+
 module.exports = {
   data: new SlashCommandBuilder()
     .setName('criar')
@@ -15,8 +20,10 @@ module.exports = {
   async autocomplete(interaction) {
     const typed = interaction.options.getFocused().toLowerCase();
     return interaction.respond(allRecipes()
-      .map(r => ({ name: `${r.item.emoji} ${r.item.name} (${RARITIES[r.item.rarity].name})`, value: r.id }))
-      .filter(c => c.name.toLowerCase().includes(typed)).slice(0, 25));
+      .map(r => ({ name: short(`${r.item.emoji} ${r.item.name} (${RARITIES[r.item.rarity].name})${effectOf(r.item) && ` · ${effectOf(r.item)}`}`), value: r.id }))
+      .filter(c => c.name.toLowerCase().includes(typed))
+      // quem tem a palavra no nome vem antes de quem só tem no efeito (dá para buscar por 'cura', 'esquiva'...)
+      .sort((a, b) => b.name.split(' · ')[0].toLowerCase().includes(typed) - a.name.split(' · ')[0].toLowerCase().includes(typed)).slice(0, 25));
   },
 
   async execute(interaction) {
@@ -25,18 +32,21 @@ module.exports = {
 
     if (id) {
       const r = craft(profile, id);
-      if (!r.ok) return interaction.reply(fail(r.reason));
+      if (!r.ok) {
+        const wanted = recipeOf(id)?.item;
+        return interaction.reply(fail(`${wanted && effectOf(wanted) ? `${wanted.emoji} **${wanted.name}**: ${effectOf(wanted)}\n\n` : ''}${r.reason}`));
+      }
       save();
       require('../src/missions/eventos').registrar(interaction.user.id, 'criar'); // missões diárias/semanais
       const { item } = r.recipe;
       return interaction.reply(say(`## 🔨 Fabricação
-Você fabricou ${item.emoji} **${item.name}** ×${r.made} ${RARITIES[item.rarity].emoji} *${RARITIES[item.rarity].name}*.`));
+Você fabricou ${item.emoji} **${item.name}** ×${r.made} ${RARITIES[item.rarity].emoji} *${RARITIES[item.rarity].name}*.${effectOf(item) && `\n${effectOf(item)}`}`));
     }
 
     const lines = allRecipes().map(r => {
       const { missing, intNeeded } = craftCheck(profile, r);
       const status = intNeeded ? `🧠 exige ${intNeeded} de Inteligência` : missing.length ? '❌ faltam ingredientes' : '✅ pode fabricar';
-      return `${r.item.emoji} **${r.item.name}**${r.qty > 1 ? ` ×${r.qty}` : ''} ${RARITIES[r.item.rarity].emoji} — ${status}\n-# ${ingredientsText(r)} · Inteligência ${r.minInt}+`;
+      return `${r.item.emoji} **${r.item.name}**${r.qty > 1 ? ` ×${r.qty}` : ''} ${RARITIES[r.item.rarity].emoji} — ${status}${effectOf(r.item) && `\n${effectOf(r.item)}`}\n-# ${ingredientsText(r)} · Inteligência ${r.minInt}+`;
     });
     const head = `## 🔨 Receitas\n-# Sua Inteligência: ${intelligence(profile)}`;
     // As receitas não cabem numa mensagem só: vão em partes, com folga para os emojis desenhados

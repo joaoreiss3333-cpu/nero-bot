@@ -437,7 +437,7 @@ function itemImage(item) {
 const publicItem = item => ({
   id: item.id, name: item.name, emoji: item.emoji ?? null, image: itemImage(item), description: item.description ?? '', value: item.value ?? 0,
   rarity: item.rarity, rarityName: ITEM_RARITIES[item.rarity].name, rarityEmoji: ITEM_RARITIES[item.rarity].emoji,
-  hunger: item.food?.hunger ?? null,
+  hunger: item.food?.hunger ?? null, category: item.category, slot: item.slot ?? null,
 });
 
 // As lojas do servidor, com vendedor e o que vendem

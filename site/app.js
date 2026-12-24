@@ -132,6 +132,29 @@ const CHAPTER_ICONS = ['flag', 'sword', 'helm', 'globe']; // um por capítulo, n
 const callout = (kind, title, body) => `<aside class="callout ${kind}">${ICONS[{ tip: 'star', warn: 'sword', info: 'scroll' }[kind]]}<div><strong>${title}</strong><p>${body}</p></div></aside>`;
 
 // Tabela longa que começa fechada, para a seção não virar um paredão
+// Receitas do guia, separadas por tipo. O que se usa mostra o que faz; material só mostra a receita.
+const RECIPE_GROUPS = [
+  ['Armas', i => i.slot === 'arma'],
+  ['Acessórios', i => i.slot && i.slot !== 'arma'],
+  ['Consumíveis', i => i.category === 'consumivel'],
+  ['Comidas', i => i.category === 'comida'],
+  ['Materiais e componentes', i => i.category === 'material'],
+  ['Caixas e outros', () => true],
+];
+function recipeGroups(recipes) {
+  const order = ['comum', 'incomum', 'raro', 'epico', 'lendario', 'mitico'];
+  const left = [...recipes].sort((a, b) => order.indexOf(a.item.rarity) - order.indexOf(b.item.rarity));
+  return RECIPE_GROUPS.map(([title, test]) => {
+    const list = left.filter(r => test(r.item));
+    list.forEach(r => left.splice(left.indexOf(r), 1));
+    if (!list.length) return '';
+    const effect = i => (i.category === 'material' ? '' : `<br>${esc(i.description)}${i.hunger ? ` <b>+${i.hunger} de saciedade.</b>` : ''}`);
+    return fold(`${title} (${list.length})`, `<table><tr><th>Item${title.startsWith('Materiais') ? '' : ' e o que faz'}</th><th>Ingredientes</th><th>Inteligência</th></tr>
+      ${list.map(r => `<tr><td>${emojiImg(r.item.emoji)} <b>${esc(r.item.name)}</b>${r.qty > 1 ? ` ×${r.qty}` : ''} <small class="muted">· ${esc(r.item.rarityName)}</small>${effect(r.item)}</td>
+        <td>${r.ingredients.map(i => `${emojiImg(i.emoji)} ${esc(i.name)} ×${i.qty}${i.future ? ' <small class="muted">(masmorras futuras)</small>' : ''}`).join(', ')}</td><td>${r.minInt}+</td></tr>`).join('')}</table>`);
+  }).join('');
+}
+
 const fold = (title, body) => `<details class="fold"><summary>${title}</summary>${body}</details>`;
 
 async function pageGuide(current) {
@@ -306,9 +329,8 @@ async function pageGuide(current) {
          ingrediente do próximo, e o novo já entra equipado. Os materiais marcados como <b>masmorras futuras</b> ainda não caem em lugar nenhum.</p>
       <table><tr><th>Raridade</th><th>Inteligência mínima</th></tr>
         ${g.rarities.length ? Object.entries(mi).map(([id, n]) => `<tr><td>${esc({ comum: 'Comum', incomum: 'Incomum', raro: 'Raro', epico: 'Épico', lendario: 'Lendário' }[id])}</td><td>${n}</td></tr>`).join('') : ''}</table>
-      ${fold(`Receitas (${w.recipes.length})`, `<table><tr><th>Item</th><th>Ingredientes</th><th>Inteligência</th></tr>
-        ${w.recipes.map(r => `<tr><td>${emojiImg(r.item.emoji)} <b>${esc(r.item.name)}</b>${r.qty > 1 ? ` ×${r.qty}` : ''} <small class="muted">· ${esc(r.item.rarityName)}</small></td>
-          <td>${r.ingredients.map(i => `${emojiImg(i.emoji)} ${esc(i.name)} ×${i.qty}${i.future ? ' <small class="muted">(masmorras futuras)</small>' : ''}`).join(', ')}</td><td>${r.minInt}+</td></tr>`).join('')}</table>`)}
+      <h3 style="margin-top:1.2em">O que cada item faz e como fabricar</h3>
+      ${recipeGroups(w.recipes)}
       <h3 style="margin-top:1.2em">Lojas e moedas</h3>
       <p>A moeda do jogo é a <b>${esc(w.currency.name)}</b> ${emojiImg(w.currency.emoji)}. Venda qualquer item com <code>/vender</code> (as lojas pagam ${Math.round(w.sellRate * 100)}% do valor)
          e compre no Discord, com <code>/loja</code> e <code>/feira</code>, no canal de cada uma.</p>`; })()],
