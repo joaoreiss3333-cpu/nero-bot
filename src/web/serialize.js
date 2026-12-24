@@ -460,11 +460,6 @@ function worldGuide() {
     })),
     hunger: { max: C.HUNGER_MAX, messagesPerPoint: C.HUNGER_MESSAGES_PER_POINT, states: C.HUNGER_STATES.map(([from, name, loss]) => ({ from, name, penalty: hunger.penaltyText(loss) })) },
     craftMinInt: C.CRAFT_MIN_INT,
-    // o que é exclusivo de cada masmorra
-    dungeons: Object.values(require('../dungeon/dungeons').DUNGEONS).map(d => ({
-      name: d.name, emoji: d.emoji, minLevel: d.minLevel,
-      materials: require('../dungeon/fontes').exclusivosDe(d).map(publicItem), gear: require('../dungeon/fontes').equipamentosDe(d).map(publicItem),
-    })),
     recipes: crafting.allRecipes().map(r => ({
       item: publicItem(r.item), qty: r.qty, minInt: r.minInt,
       ingredients: Object.entries(r.ingredients).map(([id, n]) => ({ ...publicItem(getItem(id)), qty: n, future: !!getItem(id).future })),

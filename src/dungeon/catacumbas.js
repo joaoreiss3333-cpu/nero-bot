@@ -136,18 +136,15 @@ module.exports = {
     ] },
     raro: { rolls: 3, table: [
       ['cristal_lapidado', 20, 2, 3], ['mithril', 18, 1, 2], ['perola_rio', 12, 2, 3], ['nucleo_arcano', 11, 1, 1],
-      ['broche_magico', 6, 1, 1], ['cajado_magico', 3, 1, 1], ['propriedades_especiais', 3, 1, 1], ['essencia_estelar', 3, 1, 1],
-      ['colar_rei_afogado', 1, 1, 1],
+      ['broche_magico', 6, 1, 1], ['cajado_magico', 1, 1, 1], ['propriedades_especiais', 3, 1, 1], ['essencia_estelar', 3, 1, 1],
     ] },
     reliquia: { rolls: 2, table: [
       ['nucleo_arcano', 20, 1, 1], ['mithril', 20, 2, 3], ['essencia_estelar', 10, 1, 1], ['propriedades_especiais', 12, 1, 1],
-      ['cajado_magico', 6, 1, 1], ['urna_sugadora', 2, 1, 1], ['colar_rei_afogado', 1, 1, 1], ['foice_coveiro', 1, 1, 1],
-      ['cetro_bibliotecario', 1, 1, 1],
+      ['cajado_magico', 1, 1, 1],
     ] },
     tesouro: { rolls: 4, table: [
       ['mithril', 21, 2, 4], ['cristal_lapidado', 18, 2, 4], ['nucleo_arcano', 15, 1, 1], ['essencia_estelar', 10, 1, 1],
-      ['liga_mithril', 10, 1, 1], ['propriedades_especiais', 7, 1, 1], ['cajado_arcano', 2, 1, 1], ['urna_sugadora', 2, 1, 1],
-      ['colar_rei_afogado', 1, 1, 1], ['foice_coveiro', 1, 1, 1], ['cetro_bibliotecario', 1, 1, 1],
+      ['liga_mithril', 10, 1, 1], ['propriedades_especiais', 7, 1, 1],
     ] },
   },
 

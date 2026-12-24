@@ -125,17 +125,15 @@ module.exports = {
     ] },
     raro: { rolls: 3, table: [
       ['seiva_dourada', 20, 2, 3], ['cristal_lapidado', 18, 2, 3], ['mithril', 18, 1, 2], ['nucleo_arcano', 12, 1, 1],
-      ['broche_magico', 6, 1, 1], ['cajado_magico', 3, 1, 1], ['propriedades_especiais', 3, 1, 1], ['essencia_estelar', 4, 1, 1],
-      ['coroa_esporos', 1, 1, 1],
+      ['broche_magico', 6, 1, 1], ['cajado_magico', 1, 1, 1], ['propriedades_especiais', 3, 1, 1], ['essencia_estelar', 4, 1, 1],
     ] },
     reliquia: { rolls: 2, table: [
       ['nucleo_arcano', 19, 1, 2], ['mithril', 19, 2, 3], ['essencia_estelar', 11, 1, 1], ['propriedades_especiais', 12, 1, 1],
-      ['cajado_magico', 6, 1, 1], ['cabine_eilia', 2, 1, 1], ['coroa_esporos', 1, 1, 1], ['cajado_raizes', 1, 1, 1],
+      ['cajado_magico', 1, 1, 1],
     ] },
     tesouro: { rolls: 4, table: [
       ['mithril', 19, 2, 4], ['cristal_lapidado', 18, 2, 4], ['nucleo_arcano', 15, 1, 2], ['essencia_estelar', 11, 1, 1],
-      ['liga_mithril', 11, 1, 2], ['propriedades_especiais', 7, 1, 1], ['cajado_arcano', 2, 1, 1], ['cabine_eilia', 2, 1, 1],
-      ['coroa_esporos', 1, 1, 1], ['cajado_raizes', 1, 1, 1],
+      ['liga_mithril', 11, 1, 2], ['propriedades_especiais', 7, 1, 1],
     ] },
   },
 

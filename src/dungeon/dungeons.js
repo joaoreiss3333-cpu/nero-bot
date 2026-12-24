@@ -306,8 +306,8 @@ const RUINAS = {
     ] },
     raro: { rolls: 3, table: [
       ['poeira_mana', 18, 2, 4], ['barra_ferro', 14, 1, 2], ['cristal_arcano', 14, 1, 2], ['seiva_dourada', 12, 1, 1],
-      ['perola_rio', 9, 1, 1], ['bola_fumaca', 8, 1, 1], ['varinha', 4, 1, 1], ['faca_paralisadora', 2, 1, 1],
-      ['espada_antiga', 2, 1, 1],
+      ['perola_rio', 9, 1, 1], ['bola_fumaca', 8, 1, 1], ['varinha', 1.5, 1, 1], ['faca_paralisadora', 0.5, 1, 1],
+      ['espada_antiga', 0.5, 1, 1],
     ] },
     cristais: { rolls: 2, table: [
       ['poeira_mana', 60, 2, 4], ['cristal_arcano', 40, 1, 2],
@@ -648,16 +648,16 @@ const CRISTAIS = {
     raro: { rolls: 3, table: [
       ['cristal_arcano', 18, 2, 3], ['poeira_mana', 14, 2, 5], ['cristal_lapidado', 13, 1, 2], ['barra_ferro', 10, 1, 2],
       ['seiva_dourada', 8, 1, 1], ['perola_rio', 8, 1, 1], ['broche_magico', 5, 1, 1], ['mithril', 4, 1, 1],
-      ['pedras_de_mago', 2, 1, 1], ['colar_reforco_magico', 2, 1, 1], ['aneis_aumento_magia', 2, 1, 1],
-      ['bracelete_prismatico', 2, 1, 1], ['nucleo_arcano', 2, 1, 1],
+      ['pedras_de_mago', 0.5, 1, 1], ['colar_reforco_magico', 0.5, 1, 1], ['aneis_aumento_magia', 0.5, 1, 1],
+      ['bracelete_prismatico', 0.5, 1, 1], ['nucleo_arcano', 2, 1, 1],
     ] },
     cristais: { rolls: 2, table: [
       ['poeira_mana', 40, 3, 5], ['cristal_arcano', 40, 2, 3], ['cristal_lapidado', 20, 1, 2],
     ] },
     tesouro: { rolls: 4, table: [
       ['cristal_lapidado', 26, 2, 3], ['mithril', 18, 1, 2], ['nucleo_arcano', 9, 1, 1], ['cristal_arcano', 14, 3, 5],
-      ['broche_magico', 8, 1, 1], ['pedras_de_mago', 4, 1, 1], ['cajado_magico', 4, 1, 1], ['propriedades_especiais', 4, 1, 1],
-      ['bracelete_prismatico', 3, 1, 1], ['varinha_prismatica', 1, 1, 1], ['sifao_magico', 1, 1, 1],
+      ['broche_magico', 8, 1, 1], ['pedras_de_mago', 0.5, 1, 1], ['cajado_magico', 1, 1, 1], ['propriedades_especiais', 4, 1, 1],
+      ['bracelete_prismatico', 0.5, 1, 1],
       ['essencia_estelar', 1, 1, 1],
     ] },
   },

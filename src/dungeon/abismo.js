@@ -350,18 +350,16 @@ module.exports = {
     ] },
     raro: { rolls: 3, table: [
       ['cristal_lapidado', 20, 1, 3], ['mithril', 16, 1, 2], ['nucleo_arcano', 9, 1, 1], ['seiva_dourada', 9, 1, 2],
-      ['perola_rio', 8, 1, 2], ['barra_ferro', 10, 2, 4], ['broche_magico', 6, 1, 1], ['cajado_magico', 3, 1, 1],
-      ['propriedades_especiais', 3, 1, 1], ['essencia_estelar', 2, 1, 1], ['anel_brasa', 1, 1, 1],
+      ['perola_rio', 8, 1, 2], ['barra_ferro', 10, 2, 4], ['broche_magico', 6, 1, 1], ['cajado_magico', 1, 1, 1],
+      ['propriedades_especiais', 3, 1, 1], ['essencia_estelar', 2, 1, 1],
     ] },
     reliquia: { rolls: 2, table: [
       ['nucleo_arcano', 20, 1, 1], ['mithril', 22, 1, 2], ['essencia_estelar', 8, 1, 1], ['propriedades_especiais', 12, 1, 1],
-      ['cajado_magico', 6, 1, 1], ['escorpiao_magico', 1, 1, 1], ['anel_brasa', 1, 1, 1], ['lamina_obsidiana', 1, 1, 1],
-      ['cajado_vulcanico', 1, 1, 1],
+      ['cajado_magico', 1, 1, 1], ['escorpiao_magico', 1, 1, 1],
     ] },
     tesouro: { rolls: 4, table: [
       ['mithril', 22, 2, 3], ['cristal_lapidado', 18, 2, 4], ['nucleo_arcano', 15, 1, 1], ['essencia_estelar', 9, 1, 1],
-      ['liga_mithril', 9, 1, 1], ['propriedades_especiais', 7, 1, 1], ['cajado_arcano', 2, 1, 1], ['escorpiao_magico', 1, 1, 1],
-      ['anel_brasa', 1, 1, 1], ['lamina_obsidiana', 1, 1, 1], ['cajado_vulcanico', 1, 1, 1],
+      ['liga_mithril', 9, 1, 1], ['propriedades_especiais', 7, 1, 1], ['escorpiao_magico', 1, 1, 1],
     ] },
   },
 
