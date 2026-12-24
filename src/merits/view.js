@@ -2,7 +2,7 @@
 // releem os dados a cada clique: não guardam nada em memória, então não expiram nem quebram quando o bot reinicia.
 const {
   ContainerBuilder, TextDisplayBuilder, SeparatorBuilder, SeparatorSpacingSize, SectionBuilder, ThumbnailBuilder,
-  ActionRowBuilder, ButtonBuilder, ButtonStyle, MessageFlags, StringSelectMenuBuilder,
+  ActionRowBuilder, ButtonBuilder, ButtonStyle, MessageFlags, StringSelectMenuBuilder, AttachmentBuilder,
 } = require('discord.js');
 const fs = require('fs');
 const path = require('path');
@@ -12,6 +12,7 @@ const ranks = require('./ranks');
 const { roster, squadOf } = require('./members');
 const { allProfiles } = require('../combat/profiles');
 const { itemIcon } = require('../combat/emojiSkin');
+const { createCanvas, loadImage } = require('@napi-rs/canvas');
 
 // Emblema de cada esquadrão: assets/esquadroes/<id>.png (ex.: touros_negros.png). Sem a imagem, usa o ícone do cargo, se houver.
 // O Discord busca a imagem pelo endereço público dela no GitHub (anexar o arquivo na mensagem não mostrava o emblema).
@@ -22,7 +23,7 @@ function emblem(squadId) {
   return fs.existsSync(file) ? `${EMBLEM_URL}/${squadId}.png` : null;
 }
 
-const MEMBERS_PER_PAGE = 5;
+const MEMBERS_PER_PAGE = 15; // uma linha por pessoa (o menu "Ver um cavaleiro" aceita até 25)
 const ENTRIES_PER_PAGE = 5;
 const SEASONS_PER_PAGE = 4;
 const ROMAN = ['I', 'II', 'III'];
@@ -80,6 +81,31 @@ function rankingLines(list, counts) {
 function memberCounts(r) {
   if (r.error) return null;
   return Object.fromEntries(Object.entries(r.squads).map(([id, s]) => [id, s.configured ? s.members.length : null]));
+}
+
+// O rosto de um cavaleiro: o retrato da ficha do personagem, reduzido e anexado na mensagem; sem ficha, o avatar do Discord.
+// Devolve { url, file } (file = o anexo que precisa ir junto, ou null).
+const FACE = 256;
+const faces = new Map(); // userId -> { key, png } (o retrato só é reduzido de novo se o arquivo mudar)
+async function faceOf(member, userId) {
+  const avatar = { url: member?.displayAvatarURL({ size: FACE }) ?? null, file: null };
+  const src = allProfiles()[userId]?.portraitUrl;
+  if (!src) return avatar;
+  try {
+    const key = /^https?:/.test(src) ? src : `${src}:${fs.statSync(src).mtimeMs}`;
+    if (faces.get(userId)?.key !== key) {
+      const img = await loadImage(src);
+      const side = Math.min(img.width, img.height); // quadrado do alto da imagem, onde fica o rosto
+      const canvas = createCanvas(FACE, FACE);
+      canvas.getContext('2d').drawImage(img, (img.width - side) / 2, 0, side, side, 0, 0, FACE, FACE);
+      faces.set(userId, { key, png: canvas.toBuffer('image/png') });
+    }
+    const name = `retrato_${userId}.png`;
+    return { url: `attachment://${name}`, file: new AttachmentBuilder(faces.get(userId).png, { name }) };
+  } catch (err) {
+    console.error(`[estrelas] retrato de ${userId}:`, err.message);
+    return avatar;
+  }
 }
 
 // ---------- Telas ----------
@@ -142,7 +168,7 @@ async function squadPage(guild, squadId, page) {
   const role = cfg.roleId ? guild.roles.cache.get(cfg.roleId) : null;
 
   // Identificação
-  const names = ms => ms.map(m => m.displayName).join(', ');
+  const names = ms => ms.map(m => allProfiles()[m.id]?.name ?? m.displayName).join(', ');
   const ident = [
     `## ${squad.name}`,
     season
@@ -176,7 +202,7 @@ async function squadPage(guild, squadId, page) {
       ? recent.map(e => `${signed(e.amount)} · ${cut(entryTitle(e), 60)} · ${ts(e.at)}`).join('\n')
       : '-# Nenhuma estrela registrada ainda.'}`));
 
-  // Integrantes (com avatar)
+  // Integrantes: nome do personagem, rank e estrelas (a foto fica no /cavaleiro)
   // Capitão e vice na frente; os outros, de quem tem mais estrelas para quem tem menos
   const post = x => (x.role === 'capitao' ? 0 : x.role === 'vice' ? 1 : 2);
   const members = (!r.error && cfg.roleId ? [...info.members] : [])
@@ -185,15 +211,10 @@ async function squadPage(guild, squadId, page) {
   const p = Math.min(Math.max(page, 0), pages - 1);
   let shown = [];
   if (members.length) {
-    c.addSeparatorComponents(sep())
-      .addTextDisplayComponents(text(`### Integrantes${pages > 1 ? ` · página ${p + 1} de ${pages}` : ''}`));
     shown = members.slice(p * MEMBERS_PER_PAGE, (p + 1) * MEMBERS_PER_PAGE);
-    for (const { member, role } of shown) {
-      const tag = `${POSTS[role] ? ` · ${POSTS[role]}` : ''}\n🎖️ ${ranks.rankOf(member.id).name} · ⭐ ${store.personalStars(member.id)}`;
-      c.addSectionComponents(new SectionBuilder()
-        .addTextDisplayComponents(text(`**${member.displayName}**${tag}`))
-        .setThumbnailAccessory(new ThumbnailBuilder().setURL(member.displayAvatarURL({ size: 128 }))));
-    }
+    const lines = shown.map(({ member, role }) => `**${cut(allProfiles()[member.id]?.name ?? member.displayName, 40)}**${POSTS[role] ? ` (${POSTS[role]})` : ''} · 🎖️ ${ranks.rankOf(member.id).name} · ⭐ ${store.personalStars(member.id)}`);
+    c.addSeparatorComponents(sep())
+      .addTextDisplayComponents(text(`### Integrantes${pages > 1 ? ` · página ${p + 1} de ${pages}` : ''}\n${lines.join('\n')}`));
   }
   const conflicts = r.conflicts.filter(x => x.squads.includes(squadId));
   if (conflicts.length) {
@@ -205,7 +226,7 @@ async function squadPage(guild, squadId, page) {
       .setCustomId('mr:kn').setPlaceholder('Ver um cavaleiro')
       .addOptions(shown.map(({ member }) => {
         const rank = ranks.rankOf(member.id);
-        return { label: cut(member.displayName, 100), description: rank.name, value: member.id, emoji: itemIcon(`rank_${rank.group}`, '🎖️') };
+        return { label: cut(allProfiles()[member.id]?.name ?? member.displayName, 100), description: rank.name, value: member.id, emoji: itemIcon(`rank_${rank.group}`, '🎖️') };
       }))));
   }
   c.addActionRowComponents(row(
@@ -218,8 +239,12 @@ async function squadPage(guild, squadId, page) {
 
 // ---------- O cavaleiro (/cavaleiro): rank, estrelas e esquadrão de uma pessoa ----------
 const POSTS = { capitao: 'Capitão', vice: 'Vice-capitão' };
-const BAR = 12;
-const bar = share => { const n = Math.max(0, Math.min(BAR, Math.floor(share * BAR))); return `${'▰'.repeat(n)}${'▱'.repeat(BAR - n)}`; };
+// Barra do degrau: 1 quadradinho por estrela até 12; em degraus maiores, 10 quadradinhos divididos por igual
+function bar(done, total) {
+  const size = total <= 12 ? total : 10;
+  const n = Math.max(0, Math.min(size, Math.floor((done / total) * size)));
+  return `${'▰'.repeat(n)}${'▱'.repeat(size - n)}`;
+}
 
 async function knightPage(guild, userId) {
   const member = await guild.members.fetch(userId).catch(() => null);
@@ -229,7 +254,7 @@ async function knightPage(guild, userId) {
   const rank = ranks.rankOf(userId);
   const name = allProfiles()[userId]?.name ?? member?.displayName ?? 'Desconhecido';
   const knight = squad || title; // sem esquadrão (e sem título), ainda não é Cavaleiro Mágico
-  const avatar = member?.displayAvatarURL({ size: 256 });
+  const face = await faceOf(member, userId);
 
   const head = [`-# Registro dos Cavaleiros Mágicos do Reino Clover\n## ${name}`];
   if (knight) {
@@ -238,15 +263,18 @@ async function knightPage(guild, userId) {
   } else head.push('Ainda não é Cavaleiro Mágico: precisa entrar em um esquadrão.');
   head.push(`**Estrelas:** ⭐ ${stars}`);
   const c = container();
-  if (avatar) c.addSectionComponents(new SectionBuilder().addTextDisplayComponents(text(head.join('\n'))).setThumbnailAccessory(new ThumbnailBuilder().setURL(avatar)));
+  if (face.url) c.addSectionComponents(new SectionBuilder().addTextDisplayComponents(text(head.join('\n'))).setThumbnailAccessory(new ThumbnailBuilder().setURL(face.url)));
   else c.addTextDisplayComponents(text(head.join('\n')));
 
   if (knight) {
     const next = ranks.nextOf(rank);
     const lines = [];
     if (next) {
+      // Só o que conta deste rank para o próximo (o total fica lá em cima)
       const missing = next.stars - stars;
-      lines.push('### Próximo rank', `🎖️ ${next.name}`, `${bar((stars - rank.stars) / (next.stars - rank.stars))} **${stars}** de ${next.stars} estrelas`);
+      const step = next.stars - rank.stars;
+      const done = Math.min(step, stars - rank.stars);
+      lines.push('### Próximo rank', `🎖️ ${next.name}`, `${bar(done, step)} **${done}** de ${step} estrelas`);
       if (missing > 0) lines.push(`-# ${missing === 1 ? 'Falta 1 estrela' : `Faltam ${missing} estrelas`}.${next === ranks.GRAO ? ' Depois, a nomeação é da staff.' : ''}`);
       else lines.push('-# Já tem as estrelas: falta a nomeação da staff.');
     } else lines.push(rank === ranks.REI_MAGO ? '### O topo do Reino Clover\nSó existe um Rei Mago.' : '### O rank mais alto dos cavaleiros\nAcima dele, só o Rei Mago.');
@@ -263,7 +291,7 @@ async function knightPage(guild, userId) {
     ...(squad ? [btn(`mr:sq:${squad.id}:0`, squad.name, ButtonStyle.Primary, '🛡️')] : []),
     btn(`mr:ranks:${userId}`, 'Todos os ranks', ButtonStyle.Secondary, '📖'),
   ));
-  return message(c);
+  return face.file ? { ...message(c), files: [face.file] } : message(c);
 }
 
 // A escada inteira, do topo para baixo. `userId`: marca onde a pessoa está (e o botão volta para ela)
