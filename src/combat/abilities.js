@@ -1335,7 +1335,7 @@ const abilities = {
     applies: [{ effect: 'paralisado', turns: 2, to: 'enemy' }],
     minLevel: 28, after: 'escudo_de_mercurio',
     use(battle, user, foe) {
-      return [`⭐ ${user.name} prendeu ${foe.name} na **Estrela de Prata da Execução**: as barras dispararam lanças de prata (**${hitWithMagic(this, user, foe)}** de dano).`, ...fx.onHit(foe)].join(NL);
+      return [`✴️ ${user.name} prendeu ${foe.name} na **Estrela de Prata da Execução**: as barras dispararam lanças de prata (**${hitWithMagic(this, user, foe)}** de dano).`, ...fx.onHit(foe)].join(NL);
     },
   },
 
