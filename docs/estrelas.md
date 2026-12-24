@@ -36,6 +36,9 @@ O `/estrelas` (abaixo) fica escondido de quem não tem "Gerenciar Servidor". Se 
 
 `/estrelas configurar ver` mostra tudo o que está configurado.
 
+## Colocar alguém num esquadrão (staff)
+`/setaresquadrao jogador esquadrao [posto]`: dá os cargos do esquadrão e tira os do antigo. `posto` pode ser integrante, vice-capitão ou capitão. Com `esquadrao:Nenhum`, a pessoa sai. As estrelas pessoais continuam com ela.
+
 ## Dar e tirar estrelas (staff)
 - `/estrelas adicionar esquadrao justificativa [atividade] [quantidade] [participantes] [codigo]`
   - Com `atividade`, o valor vem da tabela. Quando a atividade tem faixa (ex.: 3 a 5), informe a `quantidade`.

@@ -99,4 +99,41 @@ async function squadOfUser(client, userId) {
 
 const forget = guildId => cache.delete(guildId); // depois de mudar a configuração dos cargos
 
-module.exports = { roster, forget, squadOf, squadOfUser };
+// Põe a pessoa em `squadId` (null = em nenhum) no `post` 'integrante' | 'vice' | 'capitao', trocando só os cargos de esquadrão.
+// Confere tudo antes de mexer. Devolve { changed } ou { error } (texto).
+async function setSquad(guild, member, squadId, post = 'integrante') {
+  await guild.roles.fetch(); // os cargos de agora: algum pode ter sido apagado
+  const cfg = squadId ? store.squadConfig(squadId) : {};
+  const want = [];
+  if (squadId) {
+    const name = store.getSquad(squadId).name;
+    const needed = [['cargo', 'o cargo', cfg.roleId]];
+    if (post === 'capitao') needed.push(['capitao', 'o cargo de capitão', cfg.captainRoleId]);
+    if (post === 'vice') needed.push(['vice', 'o cargo de vice-capitão', cfg.viceRoleId]);
+    for (const [option, label, id] of needed) {
+      if (!id || !guild.roles.cache.has(id)) {
+        return { error: `${label} de **${name}** ${id ? 'foi apagado do servidor' : 'ainda não foi ligado'}. Ligue com \`/estrelas configurar esquadrao\` (opção \`${option}\`).` };
+      }
+      want.push(id);
+    }
+  }
+  const all = new Set(store.SQUADS.flatMap(s => { const c = store.squadConfig(s.id); return [c.roleId, c.captainRoleId, c.viceRoleId]; }).filter(Boolean));
+  const add = want.filter(id => !member.roles.cache.has(id));
+  const remove = [...all].filter(id => member.roles.cache.has(id) && !want.includes(id));
+  if (!add.length && !remove.length) return { changed: false };
+  const stuck = [...add, ...remove].map(id => guild.roles.cache.get(id)).find(r => r && !r.editable);
+  if (stuck) return { error: `não consigo mexer no cargo **${stuck.name}**. O cargo do bot precisa ficar acima dele e ter "Gerenciar cargos".` };
+  try {
+    if (add.length) await member.roles.add(add, 'Esquadrão definido pela staff');
+    if (remove.length) await member.roles.remove(remove, 'Esquadrão definido pela staff');
+  } catch (err) {
+    console.error('[estrelas] troca de esquadrão:', err.message);
+    return { error: 'o Discord recusou a troca de cargos. Confira os cargos da pessoa e tente de novo.' };
+  } finally {
+    forget(guild.id);
+    byUser.delete(member.id);
+  }
+  return { changed: true };
+}
+
+module.exports = { setSquad, roster, forget, squadOf, squadOfUser };
