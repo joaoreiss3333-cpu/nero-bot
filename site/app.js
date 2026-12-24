@@ -124,12 +124,14 @@ const GUIDE_CHAPTERS = [
   ['Batalha', [['combate', 'Turnos, ações e golpes básicos'], ['efeitos', 'Debuffs e magias ativas'], ['parties', 'Lutar em grupo']]],
   ['Seu mago', [['grimorios', 'Cerimônia, raridades e trevos'], ['linhagens', 'Sangue, vantagens e afinidade'], ['tracos', 'Qualidades e a lista completa'], ['espiritos', 'Silph, Salamandra e Undine'], ['demonios', 'Trevo de 5 folhas e poder demoníaco']]],
   ['Mundo', [['mundo', 'Coleta, pesca e caça'], ['fome', 'Saciedade e comida'], ['itens', 'Raridades, receitas e moedas']]],
+  ['Aventura', [['masmorras', 'Salas, chefes e recompensas'], ['missoes', 'História, eventos, diárias e semanais'], ['treinos', 'Concentração e sombra']]],
+  ['Cavaleiros Mágicos', [['exame', 'As quatro fases da admissão'], ['esquadroes', 'Estrelas, temporadas e ranks']]],
 ];
 
-const CHAPTER_ICONS = ['flag', 'sword', 'helm', 'globe']; // um por capítulo, na mesma ordem
+const CHAPTER_ICONS = ['flag', 'sword', 'helm', 'globe', 'chest', 'crest']; // um por capítulo, na mesma ordem
 
-// Caixa de dica, aviso ou informação dentro do guia
-const callout = (kind, title, body) => `<aside class="callout ${kind}">${ICONS[{ tip: 'star', warn: 'sword', info: 'scroll' }[kind]]}<div><strong>${title}</strong><p>${body}</p></div></aside>`;
+// Caixa de dica, aviso ou informação dentro do guia (dica = classe "dica": "tip" é o balão escondido do perfil)
+const callout = (kind, title, body) => `<aside class="callout ${kind === 'tip' ? 'dica' : kind}">${ICONS[{ tip: 'star', warn: 'sword', info: 'scroll' }[kind]]}<div><strong>${title}</strong><p>${body}</p></div></aside>`;
 
 // Tabela longa que começa fechada, para a seção não virar um paredão
 // Receitas do guia, separadas por tipo. O que se usa mostra o que faz; material só mostra a receita.
@@ -345,16 +347,159 @@ async function pageGuide(current) {
     ['parties', 'Parties', `
       <p>Monte um grupo de até <b>${g.partyMaxSize}</b> jogadores com <code>/party criar</code> e <code>/party convidar</code>.
          Em party, o líder desafia e todos lutam juntos. O mapa cresce com o número de jogadores.</p>`],
+    // Bot ainda na versão antiga (sem g.adventure): o guia abre sem os capítulos novos, em vez de dar erro
+    ...(!g.adventure ? [] : [
+    ['masmorras', 'Masmorras', (() => { const d = g.adventure.dungeons; const bold = t => esc(t).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>'); return `
+      <p>Uma masmorra é uma expedição de <b>1 a ${g.partyMaxSize}</b> jogadores: salas, escolhas, lutas e um chefe no fim. É de lá que saem os materiais dos equipamentos mais fortes. Você pode explorar <b>uma masmorra por dia</b>, seja qual for (vira à meia-noite, horário de Brasília).</p>
+      <h3>Como entrar</h3>
+      <ol>
+        <li>Vá ao canal da masmorra e use <code>/explorar masmorra</code>. Abre um grupo com ${g.partyMaxSize} vagas.</li>
+        <li>Quem quiser ir junto clica em <b>Entrar</b>. Não precisa estar em party, mas cada um precisa do nível mínimo.</li>
+        <li>Quem abriu o grupo (👑) clica em <b>Começar</b>. O grupo tem ${d.lobbyMin} minutos para partir.</li>
+        <li>O bot cria um tópico só para a expedição, e tudo acontece lá dentro.</li>
+      </ol>
+      <h3>As masmorras</h3>
+      <table><tr><th>Masmorra</th><th>Nível mínimo</th><th>O lugar</th></tr>
+        ${d.list.map(x => `<tr><td>${emojiImg(x.emoji)} <b>${esc(x.name)}</b></td><td>${x.minLevel}</td><td>${bold(x.description)}</td></tr>`).join('')}</table>
+      <p>As criaturas acompanham o nível do grupo: se vocês forem mais fortes que a masmorra, elas também serão. Quanto mais gente, mais fortes elas ficam.</p>
+      <h3>O caminho até o chefe</h3>
+      <p>Nas três primeiras masmorras, cada sala tem 2 ou 3 portas, e cada porta dá uma pista do que há atrás. O grupo vota:
+         vence a maioria e, no empate, decide quem lidera. Cada votação dura ${d.voteSec} segundos. Você pode encontrar:</p>
+      <ul>
+        <li><b>Lutas</b> comuns e de <b>elite</b> (mais difíceis e com mais XP).</li>
+        <li><b>Baús</b>: podem ter itens, uma armadilha ou um monstro disfarçado. Examinar usa a Inteligência do melhor do grupo, e é só um palpite.</li>
+        <li><b>Eventos</b> e <b>pedidos de ajuda</b>: escolhas com risco. Muitas usam os seus atributos, e nem todo mundo que pede ajuda é honesto.</li>
+        <li><b>Descanso</b>: devolve ${pct(d.rest.hp)} da vida, ${pct(d.rest.mana)} da mana e ${pct(d.rest.energy)} da energia.</li>
+      </ul>
+      <p>Três delas têm regras próprias:</p>
+      <ul>
+        <li><b>Abismo Incandescente</b>: o calor tira vida a cada sala nova. Quanto mais Resistência, menos dói.</li>
+        <li><b>Catacumbas Úmidas</b>: não tem portas, tem um mapa. Achem os três selos para abrir a tumba do chefe. A maré sobe a cada passo e, quando está alta, atrapalha nas lutas e machuca.</li>
+        <li><b>Santuário das Raízes Esquecidas</b>: vocês passam por três raízes e a floresta reage às suas escolhas. Se ela confiar em vocês, ajuda; se ficar furiosa, luta contra. O chefe também depende disso.</li>
+      </ul>
+      ${callout('warn', 'A vida não volta sozinha', `Vida, mana e energia continuam de uma sala para outra. Vencer uma luta devolve ${pct(d.afterFight.mana)} da mana e ${pct(d.afterFight.energy)} da energia, mas nada de vida.
+         Também há armadilhas escondidas no chão das lutas: a Destreza ajuda a escapar delas.`)}
+      <h3>Recompensas</h3>
+      <ul>
+        <li>O XP e os itens só são entregues <b>se o chefe cair</b>. Cada um recebe os seus próprios itens.</li>
+        <li>Quem cai numa luta fica fora do resto da expedição e recebe <b>${pct(d.fallenShare)}</b> das recompensas, se o grupo vencer.</li>
+        <li>Se todos caírem, fugirem ou abandonarem, ninguém leva nada. A exploração do dia é gasta do mesmo jeito.</li>
+        <li>Cada masmorra tem material que <b>só cai nela</b>. As receitas fortes misturam materiais de várias, então vale voltar às mais fáceis (veja <a href="#/guia/itens">Itens e fabricação</a>).</li>
+      </ul>
+      ${callout('info', 'Fugir e ficar parado', `Só quem lidera pode tentar fugir, no próprio turno. A Destreza média do grupo aumenta a chance, que vai até ${pct(d.flee.max)} (no chefe, cai pela metade). Quem demora mais de ${d.turnMin} minutos perde o turno,
+         e a expedição é abandonada se ninguém responder ${d.maxIdle} vezes seguidas.`)}`; })()],
+    ['missoes', 'Missões', (() => { const q = g.adventure.quests; const coin = `${esc(g.world.currency.name)} ${emojiImg(g.world.currency.emoji)}`;
+      const list = l => `<table><tr><th>Missão</th><th>Objetivo</th></tr>${l.map(m => `<tr><td>${emojiImg(m.emoji)} <b>${esc(m.name)}</b></td><td>${esc(m.goal)}</td></tr>`).join('')}</table>`; return `
+      <p>O painel <code>/missoes</code> reúne tudo: <b>Diárias</b>, <b>Semanais</b>, <b>História</b>, <b>Eventos</b> e as que estão <b>Em andamento</b>. Algumas missões não aparecem nele: você precisa ir até o lugar certo e procurar.</p>
+      <h3>Onde pegar</h3>
+      <table><tr><th>Onde</th><th>Como</th></tr>
+        <tr><td><b>Painel</b></td><td><code>/missoes</code>, em qualquer canal, nas abas História e Eventos. Os eventos só abrem quando a staff libera.</td></tr>
+        <tr><td><b>Com um personagem</b></td><td>Vá ao canal onde ele está (um vilarejo, por exemplo) e use <code>/procurar</code>. Não precisa ter esquadrão.</td></tr>
+        <tr><td><b>No mural do esquadrão</b></td><td><code>/procurar</code> no canal do CT do seu esquadrão. Só os integrantes veem, e o seu rank limita quais você pode pegar (veja <a href="#/guia/esquadroes">Esquadrões e ranks</a>).</td></tr></table>
+      <p>As missões têm rank, de <b>D</b> (mais simples) a <b>S</b>. Algumas pedem um nível, e as repetíveis têm um tempo de espera. A recompensa aparece antes de você aceitar.</p>
+      <h3>O que acontece numa missão</h3>
+      <ul>
+        <li><b>Conversar</b>: clique em <b>Falar com…</b> e responda com <code>/falar</code>. Em algumas conversas você precisa convencer a pessoa, então pense no que vai dizer.</li>
+        <li><b>Ir até um lugar</b>: escreva uma mensagem no canal pedido. Isso já conta como chegada. Pode haver prazo.</li>
+        <li><b>Entregar</b>: junte os itens e clique em <b>Entregar</b>.</li>
+        <li><b>Lutar</b>: clique em <b>Enfrentar</b>. É uma batalha normal, com o grupo todo.</li>
+        <li><b>Decidir</b>: o grupo vota. A escolha pode mudar a história e a recompensa.</li>
+      </ul>
+      ${callout('tip', 'Em grupo', `Em party, só o líder aceita a missão, e entra junto quem cumprir os requisitos. Quem chegar depois pode entrar pela aba Em andamento.`)}
+      ${callout('info', 'Perdeu o painel da missão?', `Na aba Em andamento, abra a missão e clique em <b>Reenviar o painel aqui</b>. É lá também que você pode abandoná-la.`)}
+      <h3>Diárias e semanais</h3>
+      <p>Você recebe <b>${q.perPeriod.diaria} diárias</b> e <b>${q.perPeriod.semanal} semanais</b> sorteadas. O progresso conta sozinho enquanto você joga.</p>
+      <table><tr><th>Tipo</th><th>Recompensa de cada uma</th><th>Quando troca</th></tr>
+        <tr><td><b>Diária</b></td><td>${q.reward.diaria.xp} XP e ${q.reward.diaria.moeda} ${coin}</td><td>Meia-noite (horário de Brasília)</td></tr>
+        <tr><td><b>Semanal</b></td><td>${q.reward.semanal.xp} XP e ${q.reward.semanal.moeda} ${coin}</td><td>Na virada de sábado para domingo</td></tr></table>
+      ${callout('warn', 'Não esqueça de resgatar', `Terminou? Clique em <b>Resgatar</b> na aba. O que não for resgatado antes da troca se perde.`)}
+      <p>Os duelos só contam a partir de ${q.pvp.rodadasMinimas} rodadas, e vencer o mesmo adversário vale no máximo ${q.pvp.mesmoParPorDia} vezes por dia.</p>
+      ${fold(`Diárias que podem sair (${q.daily.length})`, list(q.daily))}
+      ${fold(`Semanais que podem sair (${q.weekly.length})`, list(q.weekly))}`; })()],
+    ['treinos', 'Treinos', (() => { const t = g.adventure.training; const day = n => (n === 1 ? '1 vez por dia' : `${n} vezes por dia`); return `
+      <p>Use <code>/treinar</code> para ganhar um pouco de XP todo dia. Rende menos que masmorras e missões, mas é rápido e o ganho acompanha o seu nível.</p>
+      <table><tr><th>Treino</th><th>XP</th><th>Limite</th></tr>
+        <tr><td>${emojiImg('🧘')} <b>Concentração</b></td><td>Até ${pct(t.concentracao.xpShare)} do XP que o seu nível pede, conforme a nota</td><td>${day(t.concentracao.perDay)}</td></tr>
+        <tr><td>${emojiImg('👻')} <b>Sombra</b></td><td>${pct(t.sombra.xpShare)} do XP que o seu nível pede, se vencer</td><td>${day(t.sombra.perDay)}</td></tr></table>
+      <p>Os dois limites são separados e voltam à meia-noite (horário de Brasília).</p>
+      <h3>Concentração</h3>
+      <p>É um minijogo que abre dentro do Discord. São 6 ondas de até 8 segundos, cada vez mais difíceis.</p>
+      <ul>
+        <li>Toque nas <b>bolinhas de luz</b> o mais rápido que puder: quanto mais rápido, mais pontos.</li>
+        <li>Não toque nas <b>pretas</b>, que nascem coladas nas de luz. Cada uma corta 15% da nota.</li>
+        <li>No fim sai o seu conceito, de D a S. Quanto maior a nota, mais XP.</li>
+      </ul>
+      ${callout('info', 'Não abriu?', `Entre num canal de voz do servidor e tente de novo. Se fechar no meio, dá para voltar pelo <code>/treinar</code>, mas o tempo continua correndo.`)}
+      <h3>Sombra</h3>
+      <p>Uma batalha de verdade contra uma cópia sua, que joga sozinha. Ela tem as mesmas magias, mas só <b>${pct(t.sombra.power)}</b> da sua vida e dos seus atributos, e não usa itens.</p>
+      ${callout('warn', 'Só a vitória rende XP', `Perder, fugir ou ficar 10 minutos sem agir gasta o treino do dia e não rende nada. Recupere a <a href="#/guia/fome">saciedade</a> antes: a fome enfraquece você nas batalhas.`)}`; })()],
+    ['exame', 'Exame de Admissão', (() => { const x = g.adventure.exam; return `
+      <p>O Exame de Admissão é a prova para se tornar um Cavaleiro Mágico. A <b>staff</b> marca o dia, inscreve os candidatos e inicia o exame. Para participar, você precisa ter a ficha aprovada.</p>
+      <p>São quatro fases, e os pontos se somam do começo ao fim. As três primeiras acontecem numa janela que abre dentro do Discord, pelo botão <b>Abrir o Exame</b>; a última é no canal.</p>
+      ${callout('tip', 'Antes de começar', `Entre num canal de voz do servidor, se o Discord pedir, e abra o exame assim que o botão aparecer: são cerca de 4 minutos de espera. Cada fase explica as regras antes de valer.`)}
+      <h3>1ª fase: a vassoura</h3>
+      <p>São <b>${x.broomRounds} rajadas de vento</b>. Em cada uma, você faz duas escolhas e confirma:</p>
+      <ul>
+        <li><b>Inclinação</b>: incline para o lado de onde o vento sopra. Se ele virar no meio da rajada, vale o lado final.</li>
+        <li><b>Mana</b>: vento forte pede mais mana. O ar pesado pede um pouco mais, e o leve, um pouco menos.</li>
+      </ul>
+      <p>Todos começam no chão e sobem conforme acertam. Cair tira pontos, e terminar no alto dá bônus. A sua mana precisa durar até a última rajada, então economize.</p>
+      <h3>2ª fase: o tiro ao alvo</h3>
+      <p>São <b>5 rodadas de 15 segundos</b>. Clique nos alvos que voam pela tela: na mosca vale 10 pontos, e depois 7, 4 e 2 na borda. A cada rodada há mais alvos, menores e mais rápidos.
+         Há um pequeno intervalo entre os disparos, então mire antes de clicar.</p>
+      <h3>3ª fase: a Parede Rúnica</h3>
+      <p>Você tem <b>${x.wallRounds} rodadas</b> para derrubar uma parede de 15 blocos com as magias do seu grimório, uma por rodada.</p>
+      <ul>
+        <li>O bloco que brilha é o <b>ponto fraco</b>. Quebre-o e a parede inteira passa a levar mais dano.</li>
+        <li>Blocos com <b>armadura rúnica</b> levam metade do dano, a não ser que a magia ignore bloqueio.</li>
+        <li>A parede se regenera um pouco a cada rodada. Magias de Restrição travam isso, as de Maldição continuam rachando e as invocações batem sozinhas.</li>
+        <li>Sem mana? <b>Respirar</b> gasta a rodada e devolve ${pct(x.breath)} dela.</li>
+      </ul>
+      <p>Vale até ${x.wall.wall} pontos pelo quanto você quebrar, mais ${x.wall.weak} pelo ponto fraco e ${x.wall.perRoundLeft} por rodada que sobrar se a parede cair inteira.</p>
+      <h3>4ª fase: o x1</h3>
+      <p>Um duelo de verdade contra outro candidato. Use <code>/x1</code> no canal do exame para escolher o adversário, que precisa aceitar. Você tem 3 minutos; quem ficar sem par é sorteado. Os duelos acontecem um de cada vez.</p>
+      <table><tr><th>Resultado</th><th>Pontos</th></tr>
+        <tr><td>Vitória</td><td>${x.duel.win}</td></tr><tr><td>Ficou sem adversário (folga)</td><td>${x.duel.bye}</td></tr>
+        <tr><td>Empate</td><td>${x.duel.draw}</td></tr><tr><td>Derrota</td><td>${x.duel.loss}</td></tr></table>
+      <p>Um duelo que passa de 20 minutos termina, e vence quem tiver mais vida, em %.</p>
+      ${callout('info', 'Quem passa?', `No fim sai a classificação com a soma das quatro fases. Quem anuncia os aprovados é a staff.`)}`; })()],
+    ['esquadroes', 'Esquadrões e ranks', (() => { const k = g.adventure.knights; const ord = ['5ª', '4ª', '3ª', '2ª', '1ª'];
+      const badge = r => `<img class="emoji-img" src="/img/emojis/rank_${r.id}.png" alt="" loading="lazy" onerror="this.remove()"> <b>${esc(r.name)}</b>`;
+      const upTo = r => (r.missions.length > 1 ? `${r.missions[0]} a ${r.missions.at(-1)}` : r.missions[0]); return `
+      <p>Os Cavaleiros Mágicos do Reino Clover se dividem em <b>${k.squads.length} esquadrões</b>. Existem dois placares de estrelas: o do <b>esquadrão</b>, que é de todos os integrantes, e o <b>seu</b>, que define o seu rank.</p>
+      <div class="squad-list">${k.squads.map(s => `<span><img src="/img/esquadroes/${esc(s.id)}.png" alt="" loading="lazy" onerror="this.remove()">${esc(s.name)}</span>`).join('')}</div>
+      <table><tr><th></th><th>Estrelas do esquadrão</th><th>Suas estrelas</th></tr>
+        <tr><td><b>De onde vêm</b></td><td>Missões que dão estrelas, eventos e feitos registrados pela staff</td><td>Missões do mural do esquadrão que dão estrelas</td></tr>
+        <tr><td><b>Para que servem</b></td><td>A posição do esquadrão no ranking</td><td>Subir de rank</td></tr>
+        <tr><td><b>Zeram?</b></td><td>O ranking recomeça a cada temporada, mas o histórico fica</td><td>Nunca</td></tr>
+        <tr><td><b>Onde ver</b></td><td><code>/esquadrao</code></td><td><code>/cavaleiro</code></td></tr></table>
+      ${callout('info', 'Estrelas são prestígio', `Elas não deixam ninguém mais forte na batalha. O que o rank muda são as missões que você pode pegar.`)}
+      <h3>Como ganhar estrelas</h3>
+      <ol>
+        <li>No canal do CT do seu esquadrão, use <code>/procurar</code> para ver o mural.</li>
+        <li>Escolha uma missão que dê estrelas. Só as de rank C para cima podem dar, e a quantidade aparece na recompensa.</li>
+        <li>Conclua, sozinho ou com uma party do mesmo esquadrão. <b>Cada participante</b> ganha todas as estrelas da missão, sem dividir.</li>
+      </ol>
+      <p>O esquadrão ganha a mesma quantidade, se houver uma temporada em andamento. Uma missão comum dá estrelas uma vez para cada pessoa e uma vez para o esquadrão; a repetível dá a cada conclusão.</p>
+      <h3>Ranks dos Cavaleiros Mágicos</h3>
+      <p>Todo cavaleiro começa como <b>Júnior 5ª Classe</b> e sobe até a 1ª antes de passar ao rank seguinte. Até Sênior 1ª Classe, a subida é automática.</p>
+      <table><tr><th>Rank</th>${ord.map(o => `<th>${o}</th>`).join('')}<th>Missões do mural</th></tr>
+        ${k.ranks.map(r => `<tr><td>${badge(r)}</td>${r.stars.length ? r.stars.map(n => `<td>${n}</td>`).join('') : `<td colspan="5">${r.id === 'grao' ? `${k.graoStars} estrelas e a nomeação da staff` : 'Escolhido pela staff: só existe um'}</td>`}<td>${upTo(r)}</td></tr>`).join('')}</table>
+      <p class="muted">Os números são o total de estrelas que você precisa ter para chegar a cada classe.</p>
+      <h3>Temporadas</h3>
+      <p>A staff abre e encerra as temporadas. No fim, a classificação e o esquadrão campeão ficam guardados para sempre, e a disputa recomeça. Em <code>/esquadrao</code> você vê o ranking, os integrantes, as conquistas e o histórico de cada um.</p>`; })()],
+    ]),
   ];
   const byId = Object.fromEntries(sections.map(([id, title, body]) => [id, { id, title, body }]));
+  const chapters = GUIDE_CHAPTERS.filter(([, list]) => list.every(([id]) => byId[id]));
   const art = id => `--art:url('/img/g_${id}.jpg')`;
-  const order = GUIDE_CHAPTERS.flatMap(([, list]) => list.map(([id]) => id));
+  const order = chapters.flatMap(([, list]) => list.map(([id]) => id));
   const section = byId[current];
 
   if (!section) {
     $app.innerHTML = `
       ${bannerArt('b_estante', 'Manual do cavaleiro mágico', 'Guia', 'Escolha um assunto. Se você acabou de chegar, comece pelo primeiro.')}
-      ${GUIDE_CHAPTERS.map(([chapter, list], c) => `
+      ${chapters.map(([chapter, list], c) => `
         <section class="chapter c${c}">
           <h2 class="section-title"><span class="emblem">${ICONS[CHAPTER_ICONS[c]]}</span>${chapter}</h2>
           <div class="topics">${list.map(([id, summary]) => `
@@ -366,12 +511,12 @@ async function pageGuide(current) {
   }
 
   const i = order.indexOf(section.id);
-  const chapterName = GUIDE_CHAPTERS.find(([, list]) => list.some(([id]) => id === section.id))[0];
+  const chapterName = chapters.find(([, list]) => list.some(([id]) => id === section.id))[0];
   const step = (id, label, cls, icon) => (id ? `<a class="btn ${cls}" href="#/guia/${id}"><small>${icon} ${label}</small>${byId[id].title}</a>` : '');
   $app.innerHTML = `
     <div class="crumbs"><a href="#/guia">Guia</a> › <span>${chapterName}</span> › <span>${byId[section.id].title}</span></div>
     <div class="guide">
-      <details class="toc" ${window.innerWidth > 900 ? 'open' : ''}><summary>Assuntos do guia</summary><nav aria-label="Assuntos do guia">${GUIDE_CHAPTERS.map(([chapter, list], c) => `
+      <details class="toc" ${window.innerWidth > 900 ? 'open' : ''}><summary>Assuntos do guia</summary><nav aria-label="Assuntos do guia">${chapters.map(([chapter, list], c) => `
         <span class="toc-group">${ICONS[CHAPTER_ICONS[c]]} ${chapter}</span>
         ${list.map(([id]) => `<a href="#/guia/${id}"${id === section.id ? ' class="active" aria-current="page"' : ''}>${byId[id].title}</a>`).join('')}`).join('')}</nav></details>
       <div>

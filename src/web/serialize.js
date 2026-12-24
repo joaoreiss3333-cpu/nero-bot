@@ -17,6 +17,13 @@ const { learnCost, learnBlocker, nextStep, rankOf, attributeRequirements, spirit
 const { ATTRIBUTES, isMagicAttr, xpToNext, maxHp, maxMana, maxEnergy, speed, capFor } = require('../combat/progression');
 const C = require('../combat/config');
 const { grimoireImagePath } = require('../combat/profileView');
+const { DUNGEONS } = require('../dungeon/dungeons');
+const Q = require('../missions/quests-config');
+const ranks = require('../merits/ranks');
+const { SQUADS } = require('../merits/store');
+const broom = require('../exame/vassoura');
+const wall = require('../exame/parede');
+const { POINTS: DUEL_POINTS } = require('../exame/duelo');
 
 
 const fs = require('fs');
@@ -499,6 +506,30 @@ const traitCatalog = () => Object.entries(traits.RARITIES).map(([id, r]) => ({
   id, name: r.name, chance: traits.chanceText(id), traits: Object.values(traits.traits).filter(t => t.rarity === id).map(publicTrait),
 }));
 
+// Masmorras, missões, treinos, esquadrões e exame, para o guia
+function adventureGuide() {
+  const D = C.DUNGEON;
+  const quest = ({ emoji, nome, objetivo }) => ({ emoji, name: nome, goal: objetivo });
+  return {
+    dungeons: {
+      list: Object.values(DUNGEONS).map(d => ({ name: d.name, emoji: d.emoji, minLevel: d.minLevel, description: d.description })),
+      lobbyMin: D.LOBBY_MS / 60_000, voteSec: D.VOTE_MS / 1000, turnMin: D.TURN_MS / 60_000, maxIdle: D.MAX_IDLE,
+      fallenShare: D.FALLEN_SHARE, afterFight: D.AFTER_FIGHT, rest: D.REST, flee: D.FLEE,
+    },
+    quests: {
+      perPeriod: Q.SORTEIO, reward: Q.RECOMPENSA, pvp: Q.PVP,
+      daily: Q.DIARIAS.map(quest), weekly: Q.SEMANAIS.map(quest),
+    },
+    training: C.TREINO,
+    knights: {
+      squads: SQUADS.map(q => ({ id: q.id, name: q.name })),
+      ranks: Object.entries(ranks.GROUPS).map(([id, r]) => ({ id, name: r.name, missions: r.missions, stars: ranks.LADDER.filter(l => l.group === id).map(l => l.stars) })),
+      graoStars: ranks.GRAO_STARS,
+    },
+    exam: { broomRounds: broom.ROUNDS, wallRounds: wall.ROUNDS, wall: wall.POINTS, breath: wall.BREATH, duel: DUEL_POINTS },
+  };
+}
+
 // Números do jogo para o guia (sempre iguais ao config.js)
 function guide() {
   return {
@@ -533,6 +564,7 @@ function guide() {
     demons: Object.values(demons.DEMONS).map(d => publicDemon(d)),
     lineages: lineageCatalog().map(({ lineages, ...r }) => ({ ...r, count: lineages.length })),
     world: worldGuide(),
+    adventure: adventureGuide(),
     basics: ['soco', 'chute', 'esquiva', 'bloqueio'].map(id => publicAbility(abilities[id])),
   };
 }
