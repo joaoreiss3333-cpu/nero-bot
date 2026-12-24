@@ -9,6 +9,7 @@ const {
 const store = require('../src/merits/store');
 const view = require('../src/merits/view');
 const members = require('../src/merits/members');
+const ranks = require('../src/merits/ranks');
 
 const CONFIRM_MS = 10 * 60 * 1000;
 const pending = new Map(); // token -> { userId, kind, req, expires }
@@ -81,6 +82,35 @@ function remover(interaction) {
   const res = store.validate(req);
   if (res.error) return ephemeral(interaction, res.error);
   return askConfirm(interaction, 'entry', req, `Remover estrelas?\n${previewEntry(req, res.entry)}`, 'Remover');
+}
+
+// Estrelas e títulos de uma pessoa (rank de Cavaleiro Mágico)
+const TITLES = { grao: 'Grão Cavaleiro Mágico', rei_mago: 'Rei Mago', nenhum: 'nenhum título' };
+function titleError(req) {
+  if (req.title === 'grao' && store.personalStars(req.user) < ranks.GRAO_STARS) {
+    return `Para ser Grão Cavaleiro Mágico são ${ranks.GRAO_STARS} estrelas, e <@${req.user}> tem ${store.personalStars(req.user)}.`;
+  }
+  if (req.title === 'nenhum' ? !store.titleOf(req.user) : store.titleOf(req.user) === req.title) return `<@${req.user}> já está assim.`;
+  return null;
+}
+function cavaleiro(interaction, sub) {
+  const o = interaction.options;
+  const target = o.getUser('jogador');
+  if (target.bot) return ephemeral(interaction, 'Bots não são Cavaleiros Mágicos.');
+  const user = target.id;
+  if (sub === 'estrelas') {
+    const req = { user, amount: o.getInteger('quantidade'), reason: o.getString('justificativa').trim() };
+    const total = store.personalStars(user) + req.amount;
+    if (!req.amount) return ephemeral(interaction, 'A quantidade não pode ser zero.');
+    if (total < 0) return ephemeral(interaction, `<@${user}> só tem ${store.personalStars(user)} estrela(s).`);
+    return askConfirm(interaction, 'personal', req,
+      `${req.amount > 0 ? 'Dar' : 'Tirar'} estrelas de cavaleiro?\n<@${user}>: ${store.personalStars(user)} → **${total}** (${ranks.byStars(total).name})\nJustificativa: ${req.reason}\n-# Só mexe na carreira da pessoa, não no esquadrão.`, 'Confirmar');
+  }
+  const req = { user, title: o.getString('titulo') };
+  const error = titleError(req);
+  if (error) return ephemeral(interaction, error);
+  const old = req.title === 'rei_mago' && store.reiMago();
+  return askConfirm(interaction, 'title', req, `<@${user}> passa a ter: **${TITLES[req.title]}**.${old ? `\n<@${old}> deixa de ser o Rei Mago.` : ''}`, 'Confirmar');
 }
 
 function historico(interaction) {
@@ -179,6 +209,17 @@ async function handleMeritConfirm(interaction) {
     if (res.error) return done(`Nada foi alterado: ${res.error}`);
     return done(`Registrado como **#${res.entry.id}**.\n${previewEntry(p.req, res.entry)}`);
   }
+  if (p.kind === 'personal') {
+    const res = store.recordPersonal(p.req, interaction.user.id);
+    if (res.error) return done(`Nada foi alterado: ${res.error}`);
+    return done(`<@${p.req.user}> agora tem **${store.personalStars(p.req.user)}** estrelas: **${ranks.rankOf(p.req.user).name}**.`);
+  }
+  if (p.kind === 'title') {
+    const error = titleError(p.req);
+    if (error) return done(`Nada foi alterado: ${error}`);
+    store.setTitle(p.req.user, p.req.title === 'nenhum' ? null : p.req.title);
+    return done(`<@${p.req.user}> agora é **${ranks.rankOf(p.req.user).name}**.`);
+  }
   if (p.kind === 'start') {
     const res = store.startSeason(p.req.name, interaction.user.id);
     if (res.error) return done(`Nada foi alterado: ${res.error}`);
@@ -215,6 +256,15 @@ module.exports = {
       .addIntegerOption(o => o.setName('corrige').setDescription('Número do registro (#) que está sendo corrigido').setMinValue(1)))
     .addSubcommand(s => s.setName('historico').setDescription('Staff: consulta todos os registros de estrelas')
       .addStringOption(o => squadOpt(o, false)))
+    .addSubcommandGroup(g => g.setName('cavaleiro').setDescription('Staff: estrelas e títulos de uma pessoa')
+      .addSubcommand(s => s.setName('estrelas').setDescription('Dá (ou tira, com número negativo) estrelas pessoais')
+        .addUserOption(o => o.setName('jogador').setDescription('Quem').setRequired(true))
+        .addIntegerOption(o => o.setName('quantidade').setDescription('Quantas (negativo tira)').setRequired(true).setMinValue(-store.MAX_PERSONAL).setMaxValue(store.MAX_PERSONAL))
+        .addStringOption(o => o.setName('justificativa').setDescription('Por quê (aparece no /cavaleiro)').setRequired(true).setMinLength(5).setMaxLength(200)))
+      .addSubcommand(s => s.setName('titulo').setDescription('Nomeia Grão Cavaleiro Mágico ou Rei Mago (ou tira o título)')
+        .addUserOption(o => o.setName('jogador').setDescription('Quem').setRequired(true))
+        .addStringOption(o => o.setName('titulo').setDescription('Qual título').setRequired(true).addChoices(
+          { name: 'Grão Cavaleiro Mágico', value: 'grao' }, { name: 'Rei Mago (só um)', value: 'rei_mago' }, { name: 'Nenhum (volta ao rank das estrelas)', value: 'nenhum' }))))
     .addSubcommandGroup(g => g.setName('temporada').setDescription('Temporadas de estrelas')
       .addSubcommand(s => s.setName('ver').setDescription('Mostra a temporada atual e as anteriores'))
       .addSubcommand(s => s.setName('iniciar').setDescription('Staff: inicia uma nova temporada')
@@ -243,6 +293,7 @@ module.exports = {
     if (group === 'temporada') return temporada(interaction, sub);
     if (group === 'configurar') return configurar(interaction, sub);
     if (!isStaff(interaction)) return ephemeral(interaction, 'Só a staff pode usar esse comando. Para ver as estrelas, use `/esquadrao`.');
+    if (group === 'cavaleiro') return cavaleiro(interaction, sub);
     if (sub === 'adicionar') return adicionar(interaction);
     if (sub === 'remover') return remover(interaction);
     if (sub === 'historico') return historico(interaction);

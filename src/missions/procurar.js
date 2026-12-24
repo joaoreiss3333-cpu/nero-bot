@@ -30,7 +30,7 @@ function doCanal(interaction) {
     if (o.tipo === 'MURAL' && esquadraoDoMural && (!o.esquadrao || o.esquadrao === esquadraoDoMural)) {
       // quem não é do esquadrão dono do mural não vê as missões dele
       if (squad?.id !== esquadraoDoMural) continue;
-      lista.push({ ...p, fonte: 'MURAL', motivo: runtime.bloqueio(uid, p.id) ?? Origem.bloqueioDeOrigem(meta, { canalId, squad, murais }) });
+      lista.push({ ...p, fonte: 'MURAL', motivo: runtime.bloqueio(uid, p.id) ?? Origem.bloqueioDeOrigem(meta, { canalId, userId: uid, squad, murais }) });
     }
   }
   return { lista, esquadraoDoMural, squad };
@@ -83,7 +83,7 @@ function detalhe(interaction, id) {
   const abertura = persona ? `**${persona.nome}**\n${persona.titulo ? `-# ${persona.titulo}\n` : ''}${m.oferta || m.descricao}` : (m.oferta || m.descricao);
   return container(m.nome, [
     abertura,
-    `**Rank** ${m.rank}${m.nivelMinimo ? ` · **Nível** ${m.nivelMinimo}${m.nivelMaximo ? `–${m.nivelMaximo}` : '+'}` : ''}${m.repetivel ? ` · 🔁 repetível (a cada ${m.repetivel.cooldownHoras} h)` : ''}\n**Recompensa** ${recompensaTexto(p.json.recompensa)}\n-# ${Object.keys(p.json.etapas).length} etapas · a party do líder entra junto${p.fonte === 'MURAL' ? ' (só integrantes do esquadrão)' : ''}`,
+    `**Rank** ${m.rank}${m.nivelMinimo ? ` · **Nível** ${m.nivelMinimo}${m.nivelMaximo ? `–${m.nivelMaximo}` : '+'}` : ''}${m.repetivel ? ` · 🔁 repetível (a cada ${m.repetivel.cooldownHoras} h)` : ''}\n**Recompensa** ${recompensaTexto(p.json.recompensa, m)}\n-# ${Object.keys(p.json.etapas).length} etapas · a party do líder entra junto${p.fonte === 'MURAL' ? ' (só integrantes do esquadrão)' : ''}`,
     p.motivo ? `⛔ ${p.motivo}` : '',
   ], [new ActionRowBuilder().addComponents(botao(`ms:ace:${p.id}`, 'Aceitar missão', ButtonStyle.Success, Boolean(p.motivo)), botao('ms:loc:lista', '← Voltar'))], persona);
 }

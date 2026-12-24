@@ -373,7 +373,7 @@ function estDesenhar() {
           </div>
           <div class="panel"><h3>Recompensa</h3>
             <div class="est-linha">${lbl('XP', num('recompensa.xp', r.xp, 'min="0"'), `faixa provisória do rank ${m.rank}: ${faixa.xp.join(' a ')}`)}${lbl('Moeda', num('recompensa.moeda', r.moeda, 'min="0"'), `faixa: ${faixa.moeda.join(' a ')}`)}</div>
-            ${(EST.opcoes.ranksComEstrelas ?? []).includes(m.rank) ? `<div class="est-linha">${lbl('⭐ Estrelas do esquadrão', `<input data-p="recompensa.estrelas" data-num="1" data-opt="1" type="number" min="0" max="${EST.opcoes.maxEstrelas}" value="${esc(r.estrelas ?? '')}">`, 'opcional; vão para o esquadrão de quem aceitar a missão')}</div>` : ''}
+            ${(EST.opcoes.ranksComEstrelas ?? []).includes(m.rank) ? `<div class="est-linha">${lbl('⭐ Estrelas do esquadrão', `<input data-p="recompensa.estrelas" data-num="1" data-opt="1" type="number" min="0" max="${EST.opcoes.maxEstrelas}" value="${esc(r.estrelas ?? '')}">`, 'opcional; vão para o esquadrão de quem aceitar. No mural, cada participante também ganha (rank de cavaleiro)')}</div>` : ''}
             ${estItensDaEtapa('recompensa', r.itens, 'Itens de prêmio (opcional)')}
           </div>
           <div class="panel"><h3>Etapas <small class="muted">${Object.keys(ed.json.etapas).length}</small></h3>

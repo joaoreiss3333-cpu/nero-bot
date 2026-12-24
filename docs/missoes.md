@@ -48,7 +48,8 @@ No Estúdio, em "A missão" → **Onde se pega**:
 - **No mural do CT de um esquadrão:** só integrantes do esquadrão veem e pegam, no canal do CT, com `/procurar`. Dá para deixar para todos os esquadrões (cada um no seu mural) ou para um esquadrão só.
   - A staff registra o canal do mural com `/missaoadm mural` (esquadrão + canal; sem canal, tira o mural). Cada esquadrão tem um canal só.
   - Qualquer integrante pode aceitar, sozinho ou em party (só entram na party quem for do esquadrão). A missão é **de cada um**: quando um conclui, ela continua aberta para os outros.
-  - **Patente:** quem pode pegar missão de rank alto vai depender do rank dentro dos Cavaleiros Mágicos, que ainda não foi definido. Por enquanto qualquer integrante pega qualquer rank. Quando os ranks existirem, a regra entra só em `patentePodeRank` (`src/missions/origem.js`).
+  - **Patente:** o rank de Cavaleiro Mágico limita as missões: Júnior pega D e C, Intermediário até B, Sênior até A, Grão Cavaleiro Mágico e Rei Mago até S. Vale para cada membro da party. A regra está em `src/merits/ranks.js` (ver `docs/estrelas.md`).
+  - **Estrelas:** as do mural vão para o esquadrão e também para cada participante.
 
 ## Missões diárias e semanais
 

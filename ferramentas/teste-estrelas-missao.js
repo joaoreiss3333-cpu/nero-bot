@@ -65,8 +65,23 @@ const pontos = () => meritos.totals()?.touros_negros ?? meritos.standings().find
   await jogar(pessoa('900000000000000001', 'cargo1'), 'mis_rep');
   await jogar(pessoa('900000000000000001', 'cargo1'), 'mis_rep');
   assert.strictEqual(pontos(), 14, 'a repetível paga a cada conclusão');
+
+  // Mural: as estrelas também vão para cada participante, mesmo sem temporada, uma vez só por missão
+  const eu = '900000000000000001';
+  assert.strictEqual(meritos.personalStars(eu), 0, 'missão fora do mural não dá estrela pessoal');
+  store.extras().murais = { touros_negros: '111111111111111111' };
+  publicar('mis_mural', missao('C', 6, { origem: { tipo: 'MURAL' } }));
+  const t = await jogar(pessoa(eu, 'cargo1'), 'mis_mural');
+  assert.match(t, /ganhou \*\*6\*\* \(total: 6\)/); assert.match(t, /Júnior 4ª Classe\*\*: Jogador 1 subiu de rank/);
+  const outro = await jogar(pessoa('900000000000000002', 'cargo1'), 'mis_mural');
+  assert.match(outro, /já tinha ganhado/); assert.match(outro, /\(total: 6\)/, 'o esquadrão não ganha de novo, mas a pessoa ganha a dela');
+  publicar('mis_b', missao('B', 6, { origem: { tipo: 'MURAL' } }));
+  await assert.rejects(jogar(pessoa(eu, 'cargo1'), 'mis_b'), /precisa ser Intermediário/);
+  meritos.setSquadRoles('touros_negros', { roleId: 'cargo1' });
+  const antes = pontos();
   await runtime.pagarPendentes?.();
-  assert.strictEqual(pontos(), 14, 'reiniciar não paga de novo');
+  assert.strictEqual(meritos.personalStars(eu), 6, 'reiniciar não paga a pessoa de novo');
+  assert.strictEqual(pontos(), antes); assert.strictEqual(antes, 20);
   console.log('estrelas nas missões: tudo certo');
   process.exit();
 })().catch(e => { console.error(e); process.exit(1); });

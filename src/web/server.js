@@ -11,6 +11,8 @@ const { learn } = require('../combat/characters');
 const { inAnyBattle } = require('../combat/battle');
 const view = require('./serialize');
 const { squadOfUser } = require('../merits/members');
+const meritos = require('../merits/store');
+const ranks = require('../merits/ranks');
 
 const ROOT = path.join(__dirname, '..', '..');
 
@@ -38,7 +40,7 @@ function start(client) {
     const squad = await squadOfUser(client, req.user.id).catch(() => null); // pelos cargos no Discord
     const emblem = squad && fs.existsSync(path.join(ROOT, 'assets', 'esquadroes', `${squad.id}.png`)) ? `/img/esquadroes/${squad.id}.png` : null;
     const podeEstudio = await require('./estudio').isStaff(client, req.user.id).catch(() => false); // o botão é vitrine: quem barra é o servidor
-    res.json({ ...view.playerProfile(getProfile(req.user.id), req.user), squad: squad && { ...squad, emblem }, podeEstudio });
+    res.json({ ...view.playerProfile(getProfile(req.user.id), req.user), squad: squad && { ...squad, emblem }, knight: squad || meritos.titleOf(req.user.id) ? ranks.publicKnight(req.user.id) : null, podeEstudio });
   });
 
   // Aparência do personagem (a imagem da ficha); sem ficha com imagem, o avatar do Discord

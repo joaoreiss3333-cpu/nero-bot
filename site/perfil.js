@@ -144,7 +144,8 @@ async function pagePerfil() {
         <div class="text">
           <small>${ICONS.flag} Esquadrão</small>
           <div class="gname">${p.squad ? esc(p.squad.name) : 'Sem esquadrão'}</div>
-          ${p.squad ? `<span class="tag">${role}</span>` : '<p>Quando você entrar em um esquadrão, ele aparece aqui.</p>'}
+          ${p.knight ? `<p><img src="/img/emojis/rank_${esc(p.knight.group)}.png" alt="" style="width:1.6em;height:1.6em;vertical-align:middle"> <b>${esc(p.knight.rank)}</b><br>⭐ ${p.knight.stars}${p.knight.next ? ` de ${p.knight.next.stars} para ${esc(p.knight.next.name)}` : ''}</p>` : ''}
+          ${p.squad ? `<span class="tag">${role}</span>` : p.knight ? '' : '<p>Quando você entrar em um esquadrão, ele aparece aqui.</p>'}
         </div>
       </div>
     </div>`;

@@ -5,6 +5,24 @@ Como em Black Clover, cada esquadrão ganha **estrelas** pelos seus feitos: são
 ## Para os jogadores
 - `/esquadrao`: ranking da temporada, página de cada esquadrão (integrantes, capitão, vice, conquistas, últimas atividades), histórico e temporadas. Tudo é navegado por botões, que não expiram.
 - `/esquadrao esquadrao:<nome>`: vai direto para a página daquele esquadrão.
+- `/cavaleiro [jogador]`: o rank de Cavaleiro Mágico, as estrelas e o esquadrão de uma pessoa, e quanto falta para subir.
+
+## Ranks dos Cavaleiros Mágicos
+Cada pessoa tem as próprias estrelas, separadas das do esquadrão. Elas vêm **só das missões do mural** do esquadrão que têm estrelas: o esquadrão ganha uma vez por missão, e **cada participante** também ganha a mesma quantidade (uma vez por missão; na repetível, a cada conclusão). Não dependem de temporada e nunca zeram.
+
+| Rank | Estrelas (5ª → 1ª Classe) | Missões do mural |
+|---|---|---|
+| Júnior | 0 · 5 · 12 · 20 · 30 | D e C |
+| Intermediário | 40 · 60 · 85 · 115 · 150 | até B |
+| Sênior | 190 · 235 · 285 · 340 · 400 | até A |
+| Grão Cavaleiro Mágico | 500 + nomeação da staff | até S |
+| Rei Mago | escolhido pela staff (um só) | até S |
+
+Até Sênior 1ª Classe a subida é automática. Os números são provisórios e ficam em `src/merits/ranks.js`. O rank não vira cargo no Discord.
+
+Staff:
+- `/estrelas cavaleiro estrelas jogador quantidade justificativa`: dá (ou tira, com número negativo) estrelas pessoais.
+- `/estrelas cavaleiro titulo jogador titulo`: nomeia Grão Cavaleiro Mágico ou Rei Mago, ou tira o título.
 
 O `/estrelas` (abaixo) fica escondido de quem não tem "Gerenciar Servidor". Se configurarem um cargo de staff, liberem o comando para ele em **Configurações do servidor → Integrações → (o bot) → /estrelas**.
 
@@ -21,7 +39,7 @@ O `/estrelas` (abaixo) fica escondido de quem não tem "Gerenciar Servidor". Se 
 ## Dar e tirar estrelas (staff)
 - `/estrelas adicionar esquadrao justificativa [atividade] [quantidade] [participantes] [codigo]`
   - Com `atividade`, o valor vem da tabela. Quando a atividade tem faixa (ex.: 3 a 5), informe a `quantidade`.
-  - `participantes`: mencione quem participou. Só fica registrado; não existe ranking individual.
+  - `participantes`: mencione quem participou. Só fica registrado: não dá estrelas pessoais (para isso, `/estrelas cavaleiro estrelas`).
   - `codigo` (ex.: `missao-42`): o mesmo código não dá estrelas duas vezes ao mesmo esquadrão.
 - `/estrelas remover esquadrao justificativa [quantidade] [corrige]`
   - `corrige:<número do registro>` desfaz um registro errado da temporada atual. O original continua no histórico, marcado como corrigido.

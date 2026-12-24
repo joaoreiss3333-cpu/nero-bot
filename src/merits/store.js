@@ -34,7 +34,8 @@ const ACTIVITIES = [
 
 const MAX_AMOUNT = 100; // teto de um único registro, contra erro de digitação
 
-const empty = () => ({ version: 1, config: { staffRoleId: null, rewardTitle: null, values: {}, squads: {} }, seasons: [], entries: [], nextEntryId: 1 });
+const empty = () => ({ version: 1, config: { staffRoleId: null, rewardTitle: null, values: {}, squads: {} }, seasons: [], entries: [], nextEntryId: 1,
+  personal: [], nextPersonalId: 1, titles: { grao: [], reiMago: null } });
 
 let data = empty();
 let broken = false; // arquivo existe mas não deu para ler: nada é gravado, para não apagar o que está lá
@@ -209,7 +210,43 @@ function record(req, by) {
   return { entry };
 }
 
+// ---------- Estrelas pessoais (a carreira de cada Cavaleiro Mágico: ranks.js) ----------
+// Independem de temporada e nunca zeram. Registro: { id, user, amount, code, reason, squad, by, at }; o total é a soma.
+const personalStars = userId => data.personal.reduce((n, e) => (e.user === userId ? n + e.amount : n), 0);
+const personalEntries = userId => data.personal.filter(e => e.user === userId).reverse(); // mais novo primeiro
+const MAX_PERSONAL = 1000; // teto de um único registro da staff
+
+// `code` (ex.: missao-<id>): a mesma missão não paga a mesma pessoa duas vezes. Devolve { entry }, { duplicate } ou { error }.
+function recordPersonal({ user, amount, code = null, reason, squad = null }, by) {
+  if (!Number.isInteger(amount) || !amount || Math.abs(amount) > MAX_PERSONAL) return { error: `A quantidade precisa ficar entre 1 e ${MAX_PERSONAL}.` };
+  if (code && data.personal.some(e => e.user === user && e.code === code)) return { duplicate: true };
+  if (personalStars(user) + amount < 0) return { error: `Essa pessoa só tem ${personalStars(user)} estrela(s).` };
+  const entry = { id: data.nextPersonalId++, user, amount, code, reason, squad, by, at: new Date().toISOString() };
+  data.personal.push(entry);
+  try {
+    save();
+  } catch (err) {
+    data.personal.pop();
+    data.nextPersonalId--;
+    return { error: `Não foi possível salvar: ${err.message}` };
+  }
+  return { entry };
+}
+
+// Títulos dados pela staff: 'grao' (vários), 'rei_mago' (um só no reino) ou null
+const titleOf = userId => (data.titles.reiMago === userId ? 'rei_mago' : data.titles.grao.includes(userId) ? 'grao' : null);
+const reiMago = () => data.titles.reiMago;
+// Virar Rei Mago não apaga o título de Grão: quem deixa o cargo volta a ser o que era. null tira os dois.
+function setTitle(userId, title) {
+  if (title !== 'rei_mago' && data.titles.reiMago === userId) data.titles.reiMago = null;
+  if (title === 'rei_mago') data.titles.reiMago = userId;
+  if (title === 'grao' && !data.titles.grao.includes(userId)) data.titles.grao.push(userId);
+  if (title === null) data.titles.grao = data.titles.grao.filter(id => id !== userId);
+  save();
+}
+
 module.exports = {
+  personalStars, personalEntries, recordPersonal, titleOf, reiMago, setTitle, MAX_PERSONAL,
   SQUADS, ACTIVITIES, MAX_AMOUNT, FILE,
   getSquad, squadConfig, config, activity, activities,
   setSquadRoles, setActivityValue, setStaffRole, setRewardTitle,

@@ -23,6 +23,7 @@ const { say, fail } = require('../combat/ui');
 const Origem = require('./origem');
 const { squadOf } = require('../merits/members');
 const meritos = require('../merits/store');
+const ranks = require('../merits/ranks');
 
 const COR = 0xb8893a; // missões: dourado velho (a cor da história)
 const PAUSA_MS = 900; // respiro entre as mensagens de uma mesma transição
@@ -187,11 +188,32 @@ function pagarUm(cena, missao, userId) {
   return linhas;
 }
 
+// Estrelas pessoais: missão do MURAL dá as mesmas estrelas a cada participante, para o rank de Cavaleiro Mágico (merits/ranks.js).
+// Não dependem de temporada. O código impede pagar a mesma pessoa duas vezes (a repetível vale a cada conclusão).
+// Devolve { linhas, falhou }.
+function darEstrelasPessoais(cena, missao, estrelas) {
+  const linhas = [];
+  let falhou = false;
+  if (Origem.origemDe(missao.meta).tipo !== 'MURAL') return { linhas, falhou };
+  const code = missao.meta.repetivel ? `missao-${cena.missaoId}-${cena.id}` : `missao-${cena.missaoId}`;
+  for (const user of cena.membros) {
+    const antes = ranks.rankOf(user);
+    const r = meritos.recordPersonal({ user, amount: estrelas, code, squad: cena.esquadrao, reason: `${missao.meta.nome} (rank ${missao.meta.rank})` }, cliente?.user?.id ?? null);
+    if (r.error) { console.error(`[missões] estrelas de ${user} na cena ${cena.id}: ${r.error}`); falhou = true; }
+    if (!r.entry) continue;
+    linhas.push(`⭐ **${nomeDe(user)}** ganhou **${estrelas}** (total: ${meritos.personalStars(user)})`);
+    const agora = ranks.rankOf(user);
+    if (agora !== antes) linhas.push(`🎖️ **${agora.name}**: ${nomeDe(user)} subiu de rank!`);
+  }
+  return { linhas, falhou };
+}
+
 // Estrelas do Esquadrão: vão uma vez só para o esquadrão de quem aceitou a missão. O código do registro impede dar em dobro:
 // missão comum vale uma vez por esquadrão; a repetível vale a cada vez que é concluída. Devolve o texto do cartão (ou null).
 function darEstrelas(cena, missao) {
   const { estrelas } = R.recompensaFinal(missao, cena.estado);
   if (!estrelas || cena.estrelasResolvidas) return null;
+  const pessoais = darEstrelasPessoais(cena, missao, estrelas);
   let linha;
   if (!cena.esquadrao) linha = '-# ⭐ Sem estrelas: quem aceitou a missão não está em um esquadrão.';
   else if (!meritos.activeSeason()) linha = '-# ⭐ Sem estrelas: não há temporada ativa.';
@@ -204,14 +226,15 @@ function darEstrelas(cena, missao) {
       const r = meritos.record({ op: 'adicionar', squad: cena.esquadrao, amount: estrelas, code, reason: `Missão concluída: ${missao.meta.nome} (rank ${missao.meta.rank})`, participants: cena.membros }, cliente?.user?.id ?? null);
       if (r.error) {
         console.error(`[missões] estrelas da cena ${cena.id}: ${r.error}`);
-        return '-# ⭐ Não consegui registrar as estrelas agora: avise a staff.'; // fica em aberto: tenta de novo quando o bot reiniciar
+        return ['-# ⭐ Não consegui registrar as estrelas do esquadrão agora: avise a staff.', ...pessoais.linhas].join('\n'); // fica em aberto: tenta de novo quando o bot reiniciar
       }
       linha = `⭐ **${nome}** ganhou **${estrelas}** ${estrelas === 1 ? 'estrela' : 'estrelas'}!`;
     }
   }
+  if (pessoais.falhou) return [linha, '-# ⭐ Não consegui registrar as estrelas de alguém: avise a staff.', ...pessoais.linhas].join('\n'); // idem
   cena.estrelasResolvidas = true;
   store.salvar();
-  return linha;
+  return [linha, ...pessoais.linhas].join('\n');
 }
 
 async function concluir(cena, missao) {
@@ -304,7 +327,7 @@ async function aceitar(interaction, missaoId) {
   // Onde se pega: NPC no canal certo, ou mural do esquadrão (só integrantes dele, cada um com a sua missão)
   const murais = store.extras().murais ?? {};
   const meta = pub.json.meta;
-  const motivoDoLugar = Origem.bloqueioDeOrigem(meta, { canalId: interaction.channelId, squad: squadOf(interaction.member), murais });
+  const motivoDoLugar = Origem.bloqueioDeOrigem(meta, { canalId: interaction.channelId, userId: interaction.user.id, squad: squadOf(interaction.member), murais });
   if (motivoDoLugar) return interaction.reply(fail(motivoDoLugar));
   let permitidos = null;
   if (Origem.origemDe(meta).tipo === 'MURAL') {
@@ -312,7 +335,7 @@ async function aceitar(interaction, missaoId) {
     for (const id of getParty(interaction.user.id)?.members ?? []) {
       const m = await interaction.guild?.members.fetch(id).catch(() => null);
       const s = squadOf(m);
-      if (s && !Origem.bloqueioDeOrigem(meta, { canalId: interaction.channelId, squad: s, murais })) permitidos.add(id);
+      if (s && !Origem.bloqueioDeOrigem(meta, { canalId: interaction.channelId, userId: id, squad: s, murais })) permitidos.add(id);
     }
   }
   const g = grupoDe(interaction.user.id, missaoId, permitidos);
@@ -343,6 +366,8 @@ async function entrarNaCena(interaction, cenaId) {
   if (o.tipo === 'MURAL') {
     const s = squadOf(interaction.member);
     if (!s || (o.esquadrao && o.esquadrao !== s.id)) return interaction.reply(fail('Essa é uma missão de mural: só integrantes do esquadrão entram.'));
+    const semPatente = Origem.bloqueioDePatente(uid, c.missao.meta.rank);
+    if (semPatente) return interaction.reply(fail(semPatente));
   }
   await naCena(cenaId, async () => { const f = carregar(cenaId); f.cena.membros.push(uid); store.salvar(); });
   return interaction.reply(say(`✅ Você entrou na missão **${c.missao.meta.nome}**. Ela segue de onde o grupo está.`, { ephemeral: true }));

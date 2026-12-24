@@ -30,6 +30,10 @@ function demonIcon(emoji, after) {
   return m ? custom.get("demon_" + m[1].toLowerCase().replace("ú", "u")) : null;
 }
 
+// A insígnia de cada rank de Cavaleiro Mágico (assets/emojis/rank_<grupo>.png) no lugar do 🎖️ que vem antes do nome do rank
+const RANK_NAME = [[/^ \**Júnior\b/, 'rank_junior'], [/^ \**Intermediário\b/, 'rank_intermediario'], [/^ \**Sênior\b/, 'rank_senior'], [/^ \**Grão Cavaleiro\b/, 'rank_grao'], [/^ \**Rei Mago\b/, 'rank_rei_mago']];
+const rankIcon = (emoji, after) => (keyOf(emoji) === '1f396' ? custom.get(RANK_NAME.find(([re]) => re.test(after.slice(0, 30)))?.[1]) : null);
+
 // Nomes das peças de roupa, do maior para o menor ("Calça do Asta Evoluído" antes de "Calça do Asta")
 let pieces = null;
 function pieceIcon(emoji, after) {
@@ -47,7 +51,7 @@ const LIMITS = { content: 2000, textDisplays: 4000, title: 256, description: 409
 function skinText(text, budget) {
   return text.split(CODE).map((part, i) => (i % 2 ? part : part.replace(EMOJI, (match, at) => {
     const after = part.slice(at + match.length);
-    const e = pieceIcon(match, after) ?? fiveLeaf(match, after) ?? demonIcon(match, after) ?? custom.get(keyOf(match));
+    const e = pieceIcon(match, after) ?? fiveLeaf(match, after) ?? demonIcon(match, after) ?? rankIcon(match, after) ?? custom.get(keyOf(match));
     if (!e) return match;
     const markup = `<:${e.name}:${e.id}>`;
     const cost = markup.length - match.length;

@@ -41,10 +41,11 @@ function montar({ titulo, blocos, linhas = [], aba }) {
 
 const select = (id, placeholder, opcoes) => new ActionRowBuilder().addComponents(new StringSelectMenuBuilder().setCustomId(id).setPlaceholder(placeholder).addOptions(opcoes.slice(0, 25)));
 
-const recompensaTexto = r => [
+// `meta`: missão do mural também dá as estrelas a cada participante (rank de Cavaleiro Mágico)
+const recompensaTexto = (r, meta = null) => [
   r.xp ? `✨ ${r.xp} XP` : '', r.moeda ? fmt(r.moeda) : '',
   ...(r.itens ?? []).map(i => `${getItem(i.itemId)?.emoji ?? '📦'} ${i.qtd}x ${getItem(i.itemId)?.name ?? i.itemId}`),
-  r.estrelas ? `⭐ ${r.estrelas} ${r.estrelas === 1 ? 'estrela' : 'estrelas'} para o esquadrão` : '',
+  r.estrelas ? `⭐ ${r.estrelas} ${r.estrelas === 1 ? 'estrela' : 'estrelas'} para o esquadrão${meta?.origem?.tipo === 'MURAL' ? ' e para cada participante' : ''}` : '',
 ].filter(Boolean).join(' · ') || 'nenhuma';
 
 // ---------------- Abas de história (HISTORIA e EVENTO) ----------------
@@ -84,7 +85,7 @@ function detalhe(p, aba) {
     titulo: m.nome,
     blocos: [
       `${m.descricao}`,
-      `**Rank** ${m.rank}${m.nivelMinimo ? ` · **Nível** ${m.nivelMinimo}${m.nivelMaximo ? `–${m.nivelMaximo}` : '+'}` : ''}${m.repetivel ? ` · 🔁 repetível (a cada ${m.repetivel.cooldownHoras} h)` : ''}\n**Recompensa** ${recompensaTexto(p.json.recompensa)}\n-# ${objetivos} etapas · a party do líder entra junto`,
+      `**Rank** ${m.rank}${m.nivelMinimo ? ` · **Nível** ${m.nivelMinimo}${m.nivelMaximo ? `–${m.nivelMaximo}` : '+'}` : ''}${m.repetivel ? ` · 🔁 repetível (a cada ${m.repetivel.cooldownHoras} h)` : ''}\n**Recompensa** ${recompensaTexto(p.json.recompensa, m)}\n-# ${objetivos} etapas · a party do líder entra junto`,
       p.motivo ? `⛔ ${p.motivo}` : '',
     ],
     linhas: [new ActionRowBuilder().addComponents(botao(`ms:ace:${p.id}`, 'Aceitar missão', ButtonStyle.Success, Boolean(p.motivo)), botao(`ms:aba:${aba}`, '← Voltar'))],
@@ -108,7 +109,7 @@ registrarAba('andamento', {
           titulo: c.missao.meta.nome,
           blocos: [
             obj.map(o => `${o.feito ? '✅ ~~' : '⬜ '}${o.texto}${o.feito ? '~~' : ''}`).join('\n') || 'Sem objetivos ainda.',
-            `**Grupo** ${c.cena.membros.map(id => getProfile(id).name ?? 'Aventureiro').join(', ')}\n**Recompensa** ${recompensaTexto(c.missao.recompensa)}`,
+            `**Grupo** ${c.cena.membros.map(id => getProfile(id).name ?? 'Aventureiro').join(', ')}\n**Recompensa** ${recompensaTexto(c.missao.recompensa, c.missao.meta)}`,
           ],
           linhas: [new ActionRowBuilder().addComponents(
             botao(`ms:rep:${c.cena.id}`, '📍 Reenviar o painel aqui', ButtonStyle.Primary),

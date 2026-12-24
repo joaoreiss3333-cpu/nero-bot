@@ -5,6 +5,7 @@
 //          `esquadrao` vazio = o mural de qualquer esquadrão tem essa missão; com id = só daquele esquadrão.
 // Aqui só há regras puras (sem Discord): o runtime e o /procurar chamam estas funções.
 const { SQUADS } = require('../merits/store');
+const ranks = require('../merits/ranks');
 
 const TIPOS = ['LIVRE', 'NPC', 'MURAL'];
 const CANAL = /^\d{15,25}$/;
@@ -24,25 +25,22 @@ function validar(origem, existePersona) {
   return erros;
 }
 
-// Patente: quem pode pegar missão de rank alto. A staff ainda vai definir os ranks dos Cavaleiros Mágicos (ver docs/missoes.md),
-// então por enquanto qualquer integrante pega qualquer rank. Quando houver patentes, a regra entra SÓ aqui.
-// `squad` = { id, name, role } (de merits/members.squadOf).
-function patentePodeRank(squad, rankDaMissao) { // eslint-disable-line no-unused-vars
-  return true;
-}
+// Patente: o rank de Cavaleiro Mágico (merits/ranks.js) limita as missões do mural. Júnior pega D e C; Intermediário, até B;
+// Sênior, até A; Grão Cavaleiro Mágico e Rei Mago, até S. Texto do motivo, ou null se pode.
+const bloqueioDePatente = (userId, rankDaMissao) => ranks.missionBlock(userId, rankDaMissao);
 
 // Por que a pessoa não pode pegar a missão DAQUI (texto) ou null.
-//   canalId: canal onde ela está; squad: esquadrão dela ({id,name,role} ou null); murais: { esquadraoId: canalId }
-function bloqueioDeOrigem(meta, { canalId, squad, murais }) {
+//   canalId: canal onde ela está; userId: quem é; squad: esquadrão dela ({id,name,role} ou null); murais: { esquadraoId: canalId }
+function bloqueioDeOrigem(meta, { canalId, userId, squad, murais }) {
   const o = origemDe(meta);
   if (o.tipo === 'NPC') return canalId === o.canalId ? null : 'Essa missão se pega com o NPC, no lugar dele (use `/procurar` lá).';
   if (o.tipo === 'MURAL') {
     if (!squad) return 'Missão de mural: só para integrantes de um esquadrão.';
     if (o.esquadrao && o.esquadrao !== squad.id) return 'Essa missão é de outro esquadrão.';
     if (murais?.[squad.id] !== canalId) return 'Essa missão se pega no mural do CT do seu esquadrão (use `/procurar` lá).';
-    if (!patentePodeRank(squad, meta.rank)) return 'Sua patente ainda não dá acesso a missões desse rank.';
+    return bloqueioDePatente(userId, meta.rank);
   }
   return null;
 }
 
-module.exports = { TIPOS, origemDe, validar, patentePodeRank, bloqueioDeOrigem };
+module.exports = { TIPOS, origemDe, validar, bloqueioDePatente, bloqueioDeOrigem };

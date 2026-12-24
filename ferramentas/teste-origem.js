@@ -153,8 +153,21 @@ function publica(id, json) {
     assert.equal(runtime.bloqueio(U3, 'mural_geral'), null, 'outro integrante ainda pode pegar: não esgota para ele');
   });
 
-  await teste('a patente ainda não limita (os ranks dos cavaleiros não foram definidos)', () => {
-    assert.equal(Origem.patentePodeRank({ id: 'touros_negros', role: null }, 'S'), true);
+  await teste('o rank de Cavaleiro Mágico limita as missões do mural', async () => {
+    const meritos = require('../src/merits/store'), ranks = require('../src/merits/ranks');
+    const pode = r => !Origem.bloqueioDePatente('patente', r);
+    assert.deepEqual(['D', 'C', 'B', 'A', 'S'].map(pode), [true, true, false, false, false], 'Júnior: D e C');
+    assert.match(Origem.bloqueioDePatente('patente', 'A'), /precisa ser Sênior \(você é Júnior 5ª Classe\)/);
+    meritos.recordPersonal({ user: 'patente', amount: 40, reason: 'teste' }, 'staff');
+    assert.deepEqual(['C', 'B', 'A'].map(pode), [true, true, false], 'Intermediário: até B');
+    meritos.recordPersonal({ user: 'patente', amount: 460, reason: 'teste' }, 'staff');
+    assert.equal(ranks.rankOf('patente').name, 'Sênior 1ª Classe', '500 estrelas sem nomeação não viram Grão');
+    assert.ok(pode('A') && !pode('S'));
+    meritos.setTitle('patente', 'grao');
+    assert.ok(pode('S') && ranks.rankOf('patente') === ranks.GRAO);
+    meritos.setTitle('patente', 'rei_mago'); meritos.setTitle('outro', 'rei_mago');
+    assert.equal(ranks.rankOf('patente'), ranks.GRAO, 'só um Rei Mago: o antigo volta a ser Grão');
+    assert.equal(ranks.rankOf('outro'), ranks.REI_MAGO);
   });
 
   console.log(`\n${ok} testes passaram${process.exitCode ? ' (com falhas acima)' : ''}.`);
