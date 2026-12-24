@@ -2,7 +2,7 @@
 const fs = require('fs');
 const path = require('path');
 const {
-  newProfile, skillPointsForLevel, pointsForLevel, magicPointsForLevel, PHYSICAL_ATTRIBUTES, MAGIC_ATTRIBUTES,
+  newProfile, BALANCE, capFor, skillPointsForLevel, pointsForLevel, magicPointsForLevel, PHYSICAL_ATTRIBUTES, MAGIC_ATTRIBUTES,
 } = require('./progression');
 
 const FILE = path.join(__dirname, '..', '..', 'data', 'players.json');
@@ -33,6 +33,28 @@ function migrateMagicAttributes(p) {
 }
 if (Object.values(profiles).map(migrateMagicAttributes).some(Boolean)) save();
 
+// Fichas de antes do balanceamento geral (2026-12-24, sem a marca `balance`): o teto dos atributos caiu, então o que passa dele
+// volta para o saldo, e o jogador distribui de novo. Fichas com mais pontos do que o nível dá (testes da staff) ficam como estão.
+// Os pontos de habilidade passam a ser os do nível novo menos o que já foi gasto (nunca menos do que a pessoa já tinha).
+function rebalance(p) {
+  if ((p.balance ?? 0) >= BALANCE) return false;
+  const level = p.level ?? 1;
+  for (const [keys, pool, total] of [[PHYSICAL_ATTRIBUTES, 'points', pointsForLevel(level)], [MAGIC_ATTRIBUTES, 'magicPoints', magicPointsForLevel(level)]]) {
+    const ids = Object.keys(keys);
+    if (ids.reduce((sum, k) => sum + (p.attrs[k] ?? 0), 0) > total) continue;
+    for (const k of ids) {
+      const extra = (p.attrs[k] ?? 0) - capFor(level);
+      if (extra <= 0) continue;
+      p.attrs[k] -= extra;
+      p[pool] = (p[pool] ?? 0) + extra;
+    }
+  }
+  const { spentSkillPoints } = require('./characters'); // aqui dentro para não criar dependência circular no carregamento
+  p.skillPoints = Math.max(p.skillPoints ?? 0, skillPointsForLevel(level) - spentSkillPoints(p));
+  p.balance = BALANCE;
+  return true;
+}
+
 // Grava num arquivo temporário e renomeia, para uma queda no meio não corromper as fichas
 function save() {
   fs.mkdirSync(path.dirname(FILE), { recursive: true });
@@ -62,6 +84,7 @@ function getProfile(userId) {
     profiles[userId].skillPoints = Math.max(0, skillPointsForLevel(profiles[userId].level) - spentSkillPoints(profiles[userId]));
     save();
   }
+  if (rebalance(profiles[userId])) save();
   return profiles[userId];
 }
 

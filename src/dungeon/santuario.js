@@ -17,7 +17,7 @@ module.exports = {
   name: 'Santuário das Raízes Esquecidas',
   emoji: '🌳',
   minLevel: 25,
-  power: { hp: 1.8, hit: 1.65 },
+  power: { hp: 1.7, hit: 1.55 },
   traps: { count: [3, 5], types: ['vinhas', 'vinhas', 'veneno', 'veneno', 'relampago', 'agua'] },
   engine: 'raizes',
   bossLoot: 'tesouro',

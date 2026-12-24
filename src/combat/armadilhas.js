@@ -67,9 +67,9 @@ function plantar(battle, me, ability, cell) {
 // Já tira a vida e retorna o dano.
 function ferir(owner, ability, alvo, range = ability.damage) {
   if (!range) return 0;
-  const raw = rollPower(owner, ability, range) * lineage.targetMult(owner, alvo);
+  const raw = rollPower(owner, ability, range) * fx.holdMult(owner, alvo) * lineage.targetMult(owner, alvo);
   const m = fx.getMods(alvo);
-  const resist = Math.min(C.DAMAGE_RESIST_CAP, m.damageResist + m.magicResist + (alvo.attrs?.resistencia ?? 0) * C.RESIST_PER_POINT + lineage.incomingResist(alvo, ability));
+  const resist = Math.min(C.DAMAGE_RESIST_CAP, m.damageResist + m.magicResist + fx.bodyResist(alvo) + lineage.incomingResist(alvo, ability));
   const dmg = Math.max(1, Math.round(raw * (1 - resist)));
   alvo.hp = Math.max(0, alvo.hp - dmg);
   return dmg;
@@ -78,7 +78,7 @@ function ferir(owner, ability, alvo, range = ability.damage) {
 // Chance de quem pisou pular fora: a base + a Destreza dele, menos o que a Magia de Armadilha de quem plantou esconde
 function chanceDeEscapar(vitima, owner) {
   const d = vitima.attrs?.destreza ?? 0;
-  const base = A().dodge.base + curva(d, A().dodge.dexterity, 3 * (vitima.level ?? 1));
+  const base = A().dodge.base + curva(d, A().dodge.dexterity, vitima.level ?? 1);
   return Math.max(0, base * (1 - curva(pontos(owner), A().dodge.trapCut, A().half)));
 }
 
@@ -102,7 +102,7 @@ function aoPisar(battle, player) {
   if (dmg && player.hp <= 0) { player.hp = 1; dmg = vida - 1; }
   if (dmg) lines.push(`${ability.trap.emoji} ${ability.trap.text(player)} (**${dmg}** de dano).`);
   else lines.push(`${ability.trap.emoji} ${ability.trap.text(player)}.`);
-  if (player.hp > 0) lines.push(...fx.applyAbilityEffects({ applies: ability.trap.applies }, owner, player));
+  if (player.hp > 0) lines.push(...fx.applyAbilityEffects({ ...ability, applies: ability.trap.applies }, owner, player));
   return { lines, abilities: [ability], owner };
 }
 
@@ -139,13 +139,14 @@ function dispararCirculo(attacker, defender, attack, damage, circulo) {
     const out = [`↩️ A magia voltou com o dobro da força: ${attacker.name} sofreu **${back}** de dano.`];
     // A cópia mantém os efeitos da magia original: quem lançou sofre o que ela faria no alvo
     const efeitos = (attack.applies ?? []).filter(e => e.to !== 'self');
-    if (efeitos.length) out.push(...fx.applyAbilityEffects({ applies: efeitos }, defender, attacker));
+    if (efeitos.length) out.push(...fx.applyAbilityEffects({ ...attack, applyChance: undefined, applies: efeitos }, defender, attacker));
     return out;
   };
   if (w.kind === 'corpo') {
     // Isca: o golpe entra inteiro no corpo, e só então o círculo devolve
     lines.push(`🩸 ${defender.name} deixou o golpe chegar de propósito...`);
-    return { damage, lines, depois: () => (damage > 0 ? devolver(damage) : [`🌫️ O golpe não passou da pele: o círculo de ${defender.name} não teve o que devolver.`]) };
+    // Devolve até o limite do círculo: um golpe gigante não volta inteiro em dobro
+    return { damage, lines, depois: () => (damage > 0 ? devolver(Math.min(damage, limiteDoCirculo(defender, w))) : [`🌫️ O golpe não passou da pele: o círculo de ${defender.name} não teve o que devolver.`]) };
   }
   if (Math.random() < chanceDeFalhar(defender, w)) {
     lines.push(`💨 O círculo foi desenhado com pressa e falhou: a magia passou direto.`);
@@ -183,7 +184,7 @@ function ativarTodas(battle, me, ability) {
   for (const e of pegos) {
     const dmg = ferir(me, ability, e);
     lines.push(`🌫️ ${e.name} foi pego pela explosão de cinzas (**${dmg}** de dano).`);
-    if (e.hp > 0) lines.push(...fx.applyAbilityEffects({ applies: ability.burst.applies }, me, e));
+    if (e.hp > 0) lines.push(...fx.applyAbilityEffects({ ...ability, applies: ability.burst.applies }, me, e));
   }
   return lines;
 }

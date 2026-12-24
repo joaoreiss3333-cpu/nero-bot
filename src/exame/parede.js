@@ -9,7 +9,7 @@
 // Os números são provisórios (balanceamento fica para a revisão geral).
 const B = require('../combat/battle');
 const { ic } = require('./paredeIcons');
-const { rollPower, attributeBonus, powerOf } = require('../combat/clovers');
+const { rollPower, attributeBonus, scaleOf, powerOf, valueOf } = require('../combat/clovers');
 
 const COLS = 5, ROWS = 3, ROUNDS = 5;
 const BLOCK_HP = 30; // vida de cada bloco (a parede inteira: 15 × 30 = 450)
@@ -97,12 +97,14 @@ function optionsFor(c) {
   }
   return out;
 }
+// Quanto um buff aumenta o golpe: dano das magias + dano de tudo
+const boostOf = a => (a.active?.mods?.magicPct ?? 0) + (a.active?.mods?.damagePct ?? 0);
 function kindOfAbility(a, all) {
   if (a.type === 'reaction' || a.hpCost) return null;
   if (a.damage && (a.type === 'attack' || a.type === 'bonus')) return 'hit';
   if (a.summon && !a.summon.onlyWhile) return 'summon';
   if (a.restoreMana) return 'mana';
-  if (a.active?.mods?.magicPct > 0) return 'boost';
+  if (boostOf(a) > 0) return 'boost';
   if (a.active && all.some(x => x.requiresActive === a.id)) return 'prep';
   return null;
 }
@@ -112,13 +114,13 @@ const usable = o => o.affordable && o.cooldown <= 0;
 function describe(c, o) {
   const a = o.ability;
   if (o.kind === 'hit') {
-    const lo = Math.round((a.damage[0] + attributeBonus(c.player, a)) * powerOf(c.player, a, 'damage'));
-    const hi = Math.round((a.damage[1] + attributeBonus(c.player, a)) * powerOf(c.player, a, 'damage'));
+    const lo = valueOf(c.player, a, a.damage[0], a.damage);
+    const hi = valueOf(c.player, a, a.damage[1], a.damage);
     return `dano ${lo === hi ? lo : `${lo}-${hi}`}${a.splash || a.area ? ' · área' : ''}${a.ignoreBlock ? ' · fura armadura' : ''}${a.attribute === 'magiaMaldicao' ? ' · racha depois' : ''}${a.attribute === 'magiaRestricao' ? ' · trava a regeneração' : ''}`;
   }
   if (o.kind === 'summon') return `invoca ${a.summon.count ?? 1}, bate sozinho todo turno`;
   if (o.kind === 'mana') return `devolve ~${Math.round(mid(a.restoreMana))} de mana`;
-  if (o.kind === 'boost') return `próximo golpe +${Math.round(a.active.mods.magicPct * 100)}%`;
+  if (o.kind === 'boost') return `próximo golpe +${Math.round(boostOf(a) * 100)}%`;
   return 'prepara outra magia';
 }
 
@@ -154,7 +156,7 @@ function playRound(c, choice, roundsLeft, opts = {}) {
       if (a.attribute === 'magiaRestricao') wall.hold = HOLD_TURNS + 1;
       lines.push(`${o.emoji ?? ic('golpe')} **${a.name}**: **${r.removed}** de dano${boosted ? ' (reforçado)' : ''}${target !== wall.mark ? ` · mirou na linha ${rowOf(target) + 1}, coluna ${colOf(target) + 1}` : ''}${r.blocks ? ` · ${r.blocks} bloco${r.blocks > 1 ? 's' : ''} caíram` : ''}${r.markBroken ? ` · ${ic('fraco')} ponto fraco quebrado!` : ''}${a.attribute === 'magiaMaldicao' ? ' · a rachadura continua' : ''}${a.attribute === 'magiaRestricao' ? ' · a parede travou' : ''}`);
     } else if (o.kind === 'summon') {
-      const per = (mid(a.summon.damage ?? [2, 4]) * (a.summon.count ?? 1) + attributeBonus(c.player, a) * 0.3) * SUMMON_MULT;
+      const per = (mid(a.summon.damage ?? [2, 4]) * (a.summon.count ?? 1) + attributeBonus(c.player, a) * 0.3) * scaleOf(c.player, a) * powerOf(c.player, a, 'damage') * SUMMON_MULT;
       c.summons.push(Math.max(1, Math.round(per)));
       lines.push(`${o.emoji ?? ic('criacao')} **${a.name}**: invocou ${a.summon.count ?? 1}, que bate${(a.summon.count ?? 1) > 1 ? 'm' : ''} na parede todo turno`);
     } else if (o.kind === 'mana') {
@@ -162,7 +164,7 @@ function playRound(c, choice, roundsLeft, opts = {}) {
       c.mana += got;
       lines.push(`${o.emoji ?? ic('cura')} **${a.name}**: recuperou **${got}** de mana`);
     } else if (o.kind === 'boost') {
-      c.boost = Math.max(c.boost, a.active.mods.magicPct);
+      c.boost = Math.max(c.boost, boostOf(a));
       lines.push(`${o.emoji ?? ic('reforco')} **${a.name}**: o próximo golpe sai ${Math.round(c.boost * 100)}% mais forte`);
     } else {
       c.actives[a.id] = true;

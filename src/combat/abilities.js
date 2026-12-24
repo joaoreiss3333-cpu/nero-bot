@@ -39,8 +39,9 @@
 //   gif        -> URL do GIF, ou nome de um arquivo da pasta assets/gifs (ex: 'soco.gif').
 //                 Sem GIF, o aviso aparece só com o título.
 //   gifDurationMs -> quanto o jogo espera esse GIF rodar (padrão: ACTION_GIF_WAIT_MS)
+const C = require('./config');
 const fx = require('./effects');
-const { rollPower } = require('./clovers');
+const { rollPower, rollRange } = require('./clovers');
 const lineage = require('./lineages');
 const { distance } = require('./grid');
 const NL = '\n';
@@ -55,11 +56,14 @@ function rollMagic(ability, user) {
   return rollPower(user, ability, ability.damage) + fx.getMods(user).damageBonus;
 }
 
+// Mana que uma magia devolve: a mana máxima cresce pouco com o nível, então ela não usa a conta da cura, só +1% por ponto
+const rollMana = (user, ability) => Math.round(rollRange(ability.restoreMana) * (1 + (user.attrs?.[ability.attribute] ?? 0) * C.SPELL_PART_BONUS.manaPerPoint));
+
 // Dano de uma magia de ação bônus (sem reação): o dano bruto vezes `mult`, menos as resistências do alvo.
 // Já tira a vida do alvo e retorna o dano causado.
 function hitWithMagic(ability, user, foe, mult = 1) {
-  const raw = rollMagic(ability, user) * lineage.targetMult(user, foe);
-  const resist = Math.min(0.9, fx.getMods(foe).damageResist + fx.getMods(foe).magicResist + lineage.incomingResist(foe, ability));
+  const raw = rollMagic(ability, user) * fx.holdMult(user, foe) * lineage.targetMult(user, foe);
+  const resist = Math.min(C.DAMAGE_RESIST_CAP, fx.getMods(foe).damageResist + fx.getMods(foe).magicResist + fx.bodyResist(foe) + lineage.incomingResist(foe, ability));
   if (Math.random() < (lineage.perksOf(foe).fate ?? 0)) return 0; // o destino (Enoteca) tirou o alvo do caminho
   const dmg = Math.max(1, Math.round(raw * mult * (1 - resist)));
   foe.hp = Math.max(0, foe.hp - dmg);
@@ -80,40 +84,40 @@ function hitSummonsInArea(ability, battle, user, radius) {
 // `icon`: o ícone que aparece na lista de efeitos (o da magia que acendeu; sem ele, o do próprio Instinto Selvagem)
 const instintoSelvagem = (turns, icon) => ({
   id: 'instinto_selvagem', name: 'Instinto Selvagem', emoji: '🐺', turns, ...(icon && { icon }),
-  mods: { damageBonus: 3, moveDelta: 1 }, lowHpMods: { damageBonus: 3 },
+  mods: { damagePct: 0.12, moveDelta: 1 }, lowHpMods: { damagePct: 0.12 },
 });
 
 // Base das magias do poder demoníaco de Lúcifero (demons.js): `grimoire` é um id de poder (não está na estante) e `demon` as liga à ficha
-const LUCIFERO = { grimoire: 'gravidade', demon: 'lucifero', attributeScale: 1.85, magic: true };
-const MEGICULA = { grimoire: 'maldicao', demon: 'megicula', attributeScale: 1.85, magic: true };
+const LUCIFERO = { grimoire: 'gravidade', demon: 'lucifero', attributeScale: 1.48, magic: true };
+const MEGICULA = { grimoire: 'maldicao', demon: 'megicula', attributeScale: 1.48, magic: true };
 
 const abilities = {
-  soco: { id: 'soco', name: 'Soco', description: 'Um golpe físico simples, corpo a corpo. Gasta energia, não mana.', actionText: 'um Soco', gif: 'soco.gif', type: 'attack', range: 1, damage: [2, 4], attribute: 'forca', energyCost: 10 },
-  chute: { id: 'chute', name: 'Chute', description: 'Um chute corpo a corpo, um pouco mais forte que o Soco. Gasta mais energia, não mana.', actionText: 'um Chute', gif: 'chute.gif', type: 'attack', range: 1, damage: [3, 5], attribute: 'forca', energyCost: 14 },
+  soco: { id: 'soco', name: 'Soco', description: 'Um golpe físico simples, corpo a corpo. Gasta energia, não mana.', actionText: 'um Soco', gif: 'soco.gif', type: 'attack', range: 1, damage: [2, 4], attribute: 'forca', attributeWeight: 1, energyCost: 10 },
+  chute: { id: 'chute', name: 'Chute', description: 'Um chute corpo a corpo, um pouco mais forte que o Soco. Gasta mais energia, não mana.', actionText: 'um Chute', gif: 'chute.gif', type: 'attack', range: 1, damage: [3, 5], attribute: 'forca', attributeWeight: 1.2, energyCost: 14 },
 
   // Golpes do javali da caçada (/cacar): só ele usa
-  javali_chifrada: { id: 'javali_chifrada', name: 'Chifrada', description: 'O javali enfia as presas no alvo. Corpo a corpo, pode causar sangramento.', actionText: 'uma Chifrada', type: 'attack', range: 1, damage: [2, 4], attribute: 'forca', energyCost: 0, gifDurationMs: 2500,
+  javali_chifrada: { id: 'javali_chifrada', name: 'Chifrada', description: 'O javali enfia as presas no alvo. Corpo a corpo, pode causar sangramento.', actionText: 'uma Chifrada', type: 'attack', range: 1, damage: [2, 4], attribute: 'forca', attributeWeight: 0.7, energyCost: 0, gifDurationMs: 2500,
     applies: [{ effect: 'sangramento', turns: 2, stacks: 1, power: 1, chance: 0.25 }] },
-  javali_investida: { id: 'javali_investida', name: 'Investida', description: 'O javali dá uma cabeçada com todo o peso do corpo. Corpo a corpo.', actionText: 'uma Investida', type: 'attack', range: 1, damage: [3, 5], attribute: 'forca', energyCost: 0, cooldown: 3, gifDurationMs: 2500 },
+  javali_investida: { id: 'javali_investida', name: 'Investida', description: 'O javali dá uma cabeçada com todo o peso do corpo. Corpo a corpo.', actionText: 'uma Investida', type: 'attack', range: 1, damage: [3, 5], attribute: 'forca', attributeWeight: 0.7, energyCost: 0, cooldown: 3, gifDurationMs: 2500 },
 
-  esquiva: { id: 'esquiva', name: 'Esquiva', description: 'Reação: tenta sair do caminho e evitar todo o dano do ataque. A Destreza aumenta a chance. Só dá para usar uma vez por rodada.', type: 'reaction', kind: 'dodge', chance: 0.5, energyCost: 15, cooldown: 1, emoji: '💨', gif: 'esquiva.gif' }, // 50% (+ Destreza) de evitar todo o dano
-  bloqueio: { id: 'bloqueio', name: 'Bloqueio', description: 'Reação: segura o golpe e absorve parte do dano. A Resistência aumenta o quanto você absorve.', type: 'reaction', kind: 'block', absorb: [1, 2], attribute: 'resistencia', energyCost: 10, emoji: '🛡️', gif: 'bloqueio.gif' }, // absorve um valor sorteado (1-2) + Resistência × 0,5
+  esquiva: { id: 'esquiva', name: 'Esquiva', description: 'Reação: tenta sair do caminho e evitar todo o dano do ataque. A Destreza aumenta a chance. Só dá para usar uma vez por rodada, e não funciona contra golpes em área (cone, explosão ou em volta).', type: 'reaction', kind: 'dodge', chance: 0.4, notVsArea: true, energyCost: 20, cooldown: 1, emoji: '💨', gif: 'esquiva.gif' }, // 40% (+ Destreza) de evitar todo o dano
+  bloqueio: { id: 'bloqueio', name: 'Bloqueio', description: 'Reação: segura o golpe e absorve parte do dano. A Resistência aumenta o quanto você absorve.', type: 'reaction', kind: 'block', absorb: [3, 5], attribute: 'resistencia', attributeWeight: 1, energyCost: 10, emoji: '🛡️', gif: 'bloqueio.gif' }, // absorve um valor sorteado (3-5) + Resistência
 
   // ---- Itens (equipment.js). `item`: de qual item vem; `consumes`: gasta um uso dele; `once`: uma vez por batalha ----
-  corte_katana: { id: 'corte_katana', item: 'katana', name: 'Corte de Katana', description: 'Um corte de katana, corpo a corpo. Usa Armas Brancas.', actionText: 'um Corte de Katana', gif: 'corte_katana.gif', type: 'attack', range: 1, damage: [4, 6], attribute: 'armasBrancas', energyCost: 16 },
-  bloqueio_katana: { id: 'bloqueio_katana', item: 'katana', name: 'Bloqueio de Katana', description: 'Reação: apara o golpe com a lâmina e segura 30% do dano.', actionText: 'Bloqueio de Katana', gif: 'bloqueio_katana.gif', type: 'reaction', kind: 'block', share: 0.3, energyCost: 12, emoji: '🗡️' },
-  golpe_faca: { id: 'golpe_faca', item: 'faca_paralisadora', name: 'Golpe Paralisador', description: 'Uma facada fraca, com 15% de chance de paralisar e envenenar.', actionText: 'um Golpe Paralisador', gif: 'golpe_faca.gif', type: 'attack', range: 1, damage: [1, 3], attribute: 'armasBrancas', energyCost: 12, cooldown: 2,
-    applyChance: 0.15, applies: [{ effect: 'paralisado', turns: 1 }, { effect: 'envenenado', turns: 3 }] },
+  corte_katana: { id: 'corte_katana', item: 'katana', name: 'Corte de Katana', description: 'Um corte de katana, corpo a corpo. Usa Armas Brancas.', actionText: 'um Corte de Katana', gif: 'corte_katana.gif', type: 'attack', range: 1, damage: [4, 6], attribute: 'armasBrancas', attributeWeight: 0.9, energyCost: 16 },
+  bloqueio_katana: { id: 'bloqueio_katana', item: 'katana', name: 'Bloqueio de Katana', description: 'Reação: apara o golpe com a lâmina e segura 35% do dano.', actionText: 'Bloqueio de Katana', gif: 'bloqueio_katana.gif', type: 'reaction', kind: 'block', share: 0.35, energyCost: 12, emoji: '🗡️' },
+  golpe_faca: { id: 'golpe_faca', item: 'faca_paralisadora', name: 'Golpe Paralisador', description: 'Uma facada fraca, com 30% de chance de paralisar e envenenar.', actionText: 'um Golpe Paralisador', gif: 'golpe_faca.gif', type: 'attack', range: 1, damage: [1, 3], attribute: 'armasBrancas', attributeWeight: 0.6, energyCost: 12, cooldown: 2,
+    applyChance: 0.3, applies: [{ effect: 'paralisado', turns: 1 }, { effect: 'envenenado', turns: 3 }] },
   usar_bola_fumaca: { id: 'usar_bola_fumaca', noAnnounce: true, item: 'bola_fumaca', consumes: true, once: true, name: 'Bola de Fumaça', description: 'Cega os inimigos a até 2 casas por 2 turnos.', type: 'bonus', usesAttack: true, energyCost: 0, area: { radius: 2 },
-    applies: [{ effect: 'cegueira', turns: 2, power: 0.25, to: 'enemy' }] },
+    applies: [{ effect: 'cegueira', turns: 2, power: 0.4, to: 'enemy' }] },
   usar_propriedades: { id: 'usar_propriedades', item: 'propriedades_especiais', consumes: true, once: true, name: 'Propriedades Especiais +α', description: '+20% no dano das magias por 3 turnos.', gif: 'propriedades_especiais.gif', type: 'bonus', energyCost: 0,
     active: { turns: 3, mods: { magicPct: 0.2 }, emoji: '🪡' } },
-  usar_escorpiao: { id: 'usar_escorpiao', item: 'escorpiao_magico', consumes: true, once: true, name: 'Escorpião Mágico', description: '+35% no dano das magias por 3 turnos; depois -15% por 2 turnos.', gif: 'escorpiao_magico.gif', type: 'bonus', energyCost: 0,
-    active: { turns: 3, mods: { magicPct: 0.35 }, emoji: '🦂', then: { id: 'ressaca_escorpiao', name: 'Ressaca do Escorpião', emoji: '🦂', turns: 2, mods: { magicPct: -0.15 } } } },
-  usar_pocao_vida: { id: 'usar_pocao_vida', noAnnounce: true, item: 'pocao_vida', consumes: true, once: true, name: 'Poção de Vida', description: 'Recupera 25% da sua vida.', type: 'bonus', energyCost: 0,
+  usar_escorpiao: { id: 'usar_escorpiao', item: 'escorpiao_magico', consumes: true, once: true, name: 'Escorpião Mágico', description: '+40% no dano das magias por 3 turnos; depois -15% por 2 turnos.', gif: 'escorpiao_magico.gif', type: 'bonus', energyCost: 0,
+    active: { turns: 3, mods: { magicPct: 0.4 }, emoji: '🦂', then: { id: 'ressaca_escorpiao', name: 'Ressaca do Escorpião', emoji: '🦂', turns: 2, mods: { magicPct: -0.15 } } } },
+  usar_pocao_vida: { id: 'usar_pocao_vida', noAnnounce: true, item: 'pocao_vida', consumes: true, once: true, name: 'Poção de Vida', description: 'Recupera 30% da sua vida.', type: 'bonus', energyCost: 0,
     canUse: (battle, user) => (user.hp < user.maxHp ? null : 'Sua vida já está cheia.'),
     use(battle, user) {
-      const healed = Math.min(user.maxHp - user.hp, Math.round(user.maxHp * 0.25));
+      const healed = Math.min(user.maxHp - user.hp, Math.round(user.maxHp * 0.3));
       user.hp += healed;
       return `🍷 ${user.name} bebeu a poção: ❤️ +${healed} de vida.`;
     } },
@@ -130,9 +134,9 @@ const abilities = {
       delete user.effects.envenenado;
       return `💊 ${user.name} tomou o antídoto e o veneno passou.`;
     } },
-  usar_cabine_eilia: { id: 'usar_cabine_eilia', item: 'cabine_eilia', once: true, name: 'Cabine de Eilia', description: 'Cura 25% da vida sua ou de um aliado a até 2 casas.', actionText: 'Cabine de Eilia', gif: 'cabine_eilia.gif', type: 'bonus', energyCost: 0, allyRange: 2,
+  usar_cabine_eilia: { id: 'usar_cabine_eilia', item: 'cabine_eilia', once: true, name: 'Cabine de Eilia', description: 'Cura 30% da vida sua ou de um aliado a até 2 casas.', actionText: 'Cabine de Eilia', gif: 'cabine_eilia.gif', type: 'bonus', energyCost: 0, allyRange: 2,
     use(battle, user, target) {
-      const healed = Math.min(target.maxHp - target.hp, Math.round(target.maxHp * 0.25));
+      const healed = Math.min(target.maxHp - target.hp, Math.round(target.maxHp * 0.3));
       target.hp += healed;
       return `🏥 A Cabine de Eilia cuidou de ${target.name}: ❤️ +${healed} de vida.`;
     } },
@@ -152,11 +156,11 @@ const abilities = {
   // Muitas esferas pequenas de longe: atravessam paredes e algumas defesas (ignora o Bloqueio), dano baixo e barato
   esferas_do_tempo: {
     id: 'esferas_do_tempo', name: 'Esferas do Tempo', description: 'Lança pequenas esferas em grande quantidade, capazes de atravessar estruturas, paredes e alguns poderes. Ataque de longo alcance, barato e que ignora o Bloqueio.', actionText: 'Esferas do Tempo', gif: 'tempo_esferas_do_tempo.gif', grimoire: 'tempo', magic: true,
-    type: 'attack', range: 5, damage: [6, 9], attribute: 'magiaAtaque', manaCost: 16, ignoreBlock: true,
+    type: 'attack', range: 5, damage: [6, 9], attribute: 'magiaAtaque', manaCost: 20, ignoreBlock: true,
     minLevel: 2, // raiz da árvore do Tempo
     // Rank II: mais esferas
     ranks: [
-      { minLevel: 12, damage: [9, 13] },
+      { minLevel: 12, damage: [9, 13], manaCost: 24 },
     ],
   },
   // Esquiva que acompanha golpes velozes: a velocidade do ataque (dodgePenalty) não atrapalha. Por ser mítica, um pouco acima
@@ -184,15 +188,15 @@ const abilities = {
     // O Paralisado (imóvel + sem reação) é o que a faz forte, então o dano sobe pouco por rank e o controle é limitado por recarga:
     // 2 turnos dão no máximo UM golpe livre; nunca dá para encadear uma paralisia na outra.
     ranks: [
-      { minLevel: 15, damage: [17, 24] },
-      { minLevel: 26, damage: [23, 32], manaCost: 45, applies: [{ effect: 'paralisado', turns: 3 }], cooldown: 4 },
+      { minLevel: 15, damage: [15, 21] },
+      { minLevel: 26, damage: [18, 26], manaCost: 45, applies: [{ effect: 'paralisado', turns: 3 }], cooldown: 4 },
     ],
   },
   // Captura a magia inimiga: ela é anulada por completo (sem prender o atacante: anular magia já é forte). Só funciona contra magia.
   // O rank 2 só a deixa mais barata.
   chrono_stasis_grigora: {
     id: 'chrono_stasis_grigora', name: 'Chrono Stasis Grigora', description: 'Toma o controle da mana ao redor e captura com Chrono Stasis qualquer feitiço inimigo, até os mais rápidos. Reação que anula por completo uma magia lançada contra você.', actionText: 'Chrono Stasis Grigora', gif: 'chrono_stasis_grigora.gif', grimoire: 'tempo',
-    type: 'reaction', kind: 'capture', attribute: 'magiaDefesa', onlyVsMagic: true, manaCost: 35, emoji: '🕰️',
+    type: 'reaction', kind: 'capture', attribute: 'magiaDefesa', onlyVsMagic: true, manaCost: 35, cooldown: 2, emoji: '🕰️',
     minLevel: 12, after: 'chrono_stasis',
   },
   // Desfaz um ferimento voltando o tempo dele: só devolve o dano recente (nada de vida nova), até o limite do tempo guardado.
@@ -279,7 +283,7 @@ const abilities = {
   // O portal também devolve a magia inimiga ao lançador (metade do dano; nunca mata)
   fallen_angel_gate_reflexo: {
     id: 'fallen_angel_gate_reflexo', name: 'Fallen Angel Gate: Reflexo', description: 'Reação contra magia: o portal engole o feitiço inimigo e devolve parte do dano para quem lançou.', actionText: 'Fallen Angel Gate: Reflexo', gif: 'espaco_fallen_angel_gate_reflexo.gif', grimoire: 'espaco',
-    type: 'reaction', kind: 'reflect', attribute: 'magiaDefesa', reflect: 0.5, onlyVsMagic: true, manaCost: 45, emoji: '🌀',
+    type: 'reaction', kind: 'reflect', attribute: 'magiaDefesa', reflect: 0.5, onlyVsMagic: true, manaCost: 45, cooldown: 2, emoji: '🌀',
     minLevel: 14, after: 'fallen_angel_gate',
   },
   // Barreira esférica ao redor do alvo: ele não consegue se mover por 2 turnos (ainda reage e ataca)
@@ -297,7 +301,7 @@ const abilities = {
   // Domina a mana do lançador: anula a magia e ainda drena a mana dele. É a magia mais forte do Espaço (topo da árvore), só contra magia
   spatial_mana_domination: {
     id: 'spatial_mana_domination', name: 'Spatial Mana Domination', description: 'Reação contra magia: domina a mana de quem lançou, anula o feitiço e ainda drena a mana dele.', actionText: 'Spatial Mana Domination', gif: 'espaco_spatial_mana_domination.gif', grimoire: 'espaco',
-    type: 'reaction', kind: 'capture', attribute: 'magiaDefesa', onlyVsMagic: true, drainMana: 35, manaCost: 45, emoji: '⬛',
+    type: 'reaction', kind: 'capture', attribute: 'magiaDefesa', onlyVsMagic: true, drainMana: 35, manaCost: 45, cooldown: 2, emoji: '⬛',
     minLevel: 38, after: 'fallen_angel_gate_reflexo',
   },
   // Leva todos os inimigos para um cubo vermelho: o cenário vira o cubo e, por 4 turnos, eles não se movem e ficam mais fáceis de acertar
@@ -334,19 +338,19 @@ const abilities = {
   // Lua Negra: magia ativa que apaga parte da magia recebida e libera o Impulso da Morte (que a consome).
   lamina_negra: {
     id: 'lamina_negra', name: 'Lâmina Negra Imbuída em Trevas', description: 'Cobre a espada de escuridão e a transforma numa lâmina mais longa. Um corte que alcança mais longe que um golpe comum.', actionText: 'Lâmina Negra Imbuída em Trevas', gif: 'escuridao_lamina_negra.gif', grimoire: 'escuridao', magic: true, element: 'trevas',
-    type: 'attack', range: 2, damage: [8, 12], attribute: 'magiaAtaque', manaCost: 22, // a lâmina longa dá alcance 2, mas é o golpe mais fraco
+    type: 'attack', range: 2, damage: [9, 14], attribute: 'magiaAtaque', manaCost: 18, // a lâmina longa dá alcance 2, mas é o golpe mais fraco
     minLevel: 8, // raiz da árvore da Escuridão
   },
   // Onda de escuridão afiada que voa até o alvo (alcance longo)
   corte_da_escuridao: {
     id: 'corte_da_escuridao', name: 'Corte da Escuridão Imbuído em Trevas', description: 'Canaliza a escuridão na espada e a libera num corte afiado que voa até o oponente. Atinge de longe e cega o alvo com a Escuridão.', actionText: 'Corte da Escuridão Imbuído em Trevas', gif: 'escuridao_corte_da_escuridao.gif', grimoire: 'escuridao', magic: true, element: 'trevas',
-    type: 'attack', range: 4, damage: [10, 15], attribute: 'magiaAtaque', manaCost: 32, applies: [{ effect: 'escuridao', turns: 1 }], // a escuridão cega o alvo por 1 turno
+    type: 'attack', range: 4, damage: [11, 16], attribute: 'magiaAtaque', manaCost: 28, applies: [{ effect: 'escuridao', turns: 1 }], // a escuridão cega o alvo por 1 turno
     minLevel: 12, after: 'lamina_negra',
   },
   // Vários cortes desordenados: dano menor, mas difíceis de esquivar
   corte_selvagem: {
     id: 'corte_selvagem', name: 'Corte Selvagem Imbuído em Trevas', description: 'Balança a espada imbuída em trevas de forma desordenada, soltando vários cortes de escuridão. Difícil de esquivar, cega o alvo e atinge quem estiver colado nele.', actionText: 'Corte Selvagem Imbuído em Trevas', gif: 'escuridao_corte_selvagem.gif', grimoire: 'escuridao', magic: true, element: 'trevas',
-    type: 'attack', range: 3, damage: [9, 13], attribute: 'magiaAtaque', manaCost: 38, cooldown: 2, dodgePenalty: 0.3, splash: { radius: 1, share: 0.5 }, applies: [{ effect: 'escuridao', turns: 2 }], // os cortes desordenados também pegam quem está colado no alvo
+    type: 'attack', range: 3, damage: [12, 17], attribute: 'magiaAtaque', manaCost: 38, cooldown: 2, dodgePenalty: 0.3, splash: { radius: 1, share: 0.5 }, applies: [{ effect: 'escuridao', turns: 2 }], // os cortes desordenados também pegam quem está colado no alvo
     minLevel: 18, after: 'corte_da_escuridao',
   },
   // Barra descendente que corta até magia espacial: ignora Bloqueio e derruba as defesas do Espaço (Reflexo e Captura)
@@ -358,7 +362,7 @@ const abilities = {
   // Esfera oca de escuridão: a defesa mais forte do grimório (absorve como um bloqueio mágico)
   casulo_negro: {
     id: 'casulo_negro', name: 'Casulo Negro', description: 'Cria uma esfera oca de escuridão ao seu redor. Reação que absorve boa parte do golpe recebido.', actionText: 'Casulo Negro', gif: 'escuridao_casulo_negro.gif', grimoire: 'escuridao',
-    type: 'reaction', kind: 'block', absorb: [5, 9], attribute: 'magiaDefesa', manaCost: 30, emoji: '⚫',
+    type: 'reaction', kind: 'block', absorb: [8, 12], attribute: 'magiaDefesa', manaCost: 30, emoji: '⚫',
     minLevel: 14, after: 'lamina_negra',
   },
   // Lado cego da lâmina: afasta o alvo do corpo a corpo (sem dano)
@@ -395,22 +399,22 @@ const abilities = {
   // As três formas dividem a mesma ativa (`forma_antimagia`): usar outra forma troca a anterior, nunca somam. Cada uma mostra o próprio ícone (`icon`).
   espada_matadora_de_demonios: {
     id: 'espada_matadora_de_demonios', name: 'Espada Matadora de Demônios', description: 'Saca do grimório uma enorme espada que corta magia, mas bate como uma lâmina cega contra qualquer outra coisa. Golpe corpo a corpo, sem gastar mana, que causa +30% de dano em quem mantém uma magia ativa.', actionText: 'Espada Matadora de Demônios', gif: 'antimagia_espada_matadora_de_demonios.gif', grimoire: 'antimagia',
-    type: 'attack', range: 1, damage: [7, 10], attribute: 'armasBrancas', energyCost: 10, vsActiveBonus: 0.3,
+    type: 'attack', range: 1, damage: [7, 10], attribute: 'armasBrancas', energyCost: 14, vsActiveBonus: 0.3,
     minLevel: 8, // raiz da árvore
   },
   katana_assassina_de_demonio: {
     id: 'katana_assassina_de_demonio', name: 'Katana Assassina de Demônio', description: 'Saca do grimório uma katana cujo fio corta magia e solta cortes voadores de Anti Magia. Ataque de curto e médio alcance, sem mana, que ignora as proteções mágicas do alvo e corta defesas de captura e reflexo.', actionText: 'Katana Assassina de Demônio', gif: 'antimagia_katana_assassina_de_demonio.gif', grimoire: 'antimagia',
-    type: 'attack', range: 3, damage: [8, 12], attribute: 'armasBrancas', energyCost: 12, cutsMagic: true,
+    type: 'attack', range: 3, damage: [8, 12], attribute: 'armasBrancas', energyCost: 20, cutsMagic: true,
     minLevel: 20, after: 'espada_destruidora_de_demonios',
   },
   espada_habitadora_do_demonio: {
     id: 'espada_habitadora_do_demonio', name: 'Espada Habitadora do Demônio', description: 'Saca do grimório a espada que absorve a magia de quem ela fere. Ataque de médio alcance, sem mana, que suga a mana do alvo e apaga uma magia ativa dele.', actionText: 'Espada Habitadora do Demônio', gif: 'antimagia_espada_habitadora_do_demonio.gif', grimoire: 'antimagia',
-    type: 'attack', range: 3, damage: [8, 12], attribute: 'armasBrancas', energyCost: 14, cooldown: 2, drainMana: 20, dispels: 1,
+    type: 'attack', range: 3, damage: [8, 12], attribute: 'armasBrancas', energyCost: 20, cooldown: 2, drainMana: 20, dispels: 1,
     minLevel: 12, after: 'espada_matadora_de_demonios',
   },
   espada_destruidora_de_demonios: {
     id: 'espada_destruidora_de_demonios', name: 'Espada Destruidora de Demônios', description: 'Saca do grimório a espada que corta a relação de causa e efeito da magia, absorvendo seus efeitos. Golpe corpo a corpo que apaga as magias ativas do alvo e tira de você os efeitos negativos.', actionText: 'Espada Destruidora de Demônios', gif: 'antimagia_espada_destruidora_de_demonios.gif', grimoire: 'antimagia',
-    type: 'attack', range: 1, damage: [10, 14], attribute: 'armasBrancas', energyCost: 16, cooldown: 3, dispels: true, cleansesSelf: true,
+    type: 'attack', range: 1, damage: [10, 14], attribute: 'armasBrancas', energyCost: 24, cooldown: 3, dispels: true, cleansesSelf: true,
     minLevel: 16, after: 'espada_habitadora_do_demonio',
   },
   defesa_com_espada: {
@@ -426,7 +430,7 @@ const abilities = {
   },
   divisor_negro: {
     id: 'divisor_negro', name: 'Divisor Negro', description: 'Condensa a Anti Magia nas bordas da Espada Matadora de Demônios e estende a lâmina várias vezes além do tamanho normal. Um único golpe que cobre uma área larga à frente, sem gastar mana, e corta as proteções mágicas do alvo.', actionText: 'Divisor Negro', gif: 'antimagia_divisor_negro.gif', grimoire: 'antimagia',
-    type: 'attack', range: 2, damage: [12, 17], attribute: 'armasBrancas', energyCost: 20, cutsMagic: true, cooldown: 2,
+    type: 'attack', range: 2, damage: [12, 17], attribute: 'armasBrancas', energyCost: 28, cutsMagic: true, cooldown: 2,
     minLevel: 22, after: 'katana_assassina_de_demonio',
   },
   corte_negro: {
@@ -457,19 +461,19 @@ const abilities = {
   forma_negra: {
     id: 'forma_negra', name: 'Forma Negra', description: 'Canaliza a Anti Magia por todo o corpo, revestindo-o de energia negra que aumenta sua força e velocidade e destrói as magias que chegam perto. Ação bônus: mais dano, mais movimento e proteção contra magia por alguns turnos.', actionText: 'Forma Negra', gif: 'antimagia_forma_negra.gif', grimoire: 'antimagia', magic: true,
     type: 'bonus', attribute: 'forca', manaCost: 30, cooldown: 4,
-    active: { id: 'forma_antimagia', icon: 'forma_negra', emoji: '⚫', turns: 4, mods: { damageBonus: 4, moveDelta: 1, magicResist: 0.25 } },
+    active: { id: 'forma_antimagia', icon: 'forma_negra', emoji: '⚫', turns: 4, mods: { damagePct: 0.15, moveDelta: 1, magicResist: 0.25 } },
     minLevel: 20, after: 'espada_matadora_de_demonios',
   },
   forma_berserk: {
     id: 'forma_berserk', name: 'Forma Berserk', description: 'Perde o controle da Anti Magia, que consome uma parte muito maior do corpo e deixa a aparência monstruosa. Ação bônus: o poder sobe muito, mas os movimentos ficam descontrolados e você erra mais golpes e esquiva menos.', actionText: 'Forma Berserk', gif: 'antimagia_forma_berserk.gif', grimoire: 'antimagia', magic: true,
     type: 'bonus', attribute: 'forca', manaCost: 45, cooldown: 5,
-    active: { id: 'forma_antimagia', icon: 'forma_berserk', emoji: '😈', turns: 3, mods: { damageBonus: 9, moveDelta: 2, magicResist: 0.25, missChance: 0.2, dodgeDelta: -0.2 } },
+    active: { id: 'forma_antimagia', icon: 'forma_berserk', emoji: '😈', turns: 3, mods: { damagePct: 0.3, moveDelta: 2, magicResist: 0.25, missChance: 0.2, dodgeDelta: -0.2 } },
     minLevel: 32, after: 'forma_negra',
   },
   uniao_demoniaca: {
     id: 'uniao_demoniaca', name: 'União Demoníaca', description: 'Estabelece uma união com Liebe e a Anti Magia toma o corpo todo, com chifres, asas e revestimento negro. Ação bônus: enorme aumento de força, velocidade e controle, com o maior bônus de dano, movimento e proteção do grimório.', actionText: 'União Demoníaca', gif: 'antimagia_uniao_demoniaca.gif', grimoire: 'antimagia', magic: true,
     type: 'bonus', attribute: 'forca', manaCost: 70, cooldown: 7,
-    active: { id: 'forma_antimagia', icon: 'uniao_demoniaca', emoji: '🌑', turns: 4, mods: { damageBonus: 12, moveDelta: 2, magicResist: 0.4, damageResist: 0.15, dodgeDelta: 0.15, critChance: 0.1 } },
+    active: { id: 'forma_antimagia', icon: 'uniao_demoniaca', emoji: '🌑', turns: 4, mods: { damagePct: 0.35, moveDelta: 2, magicResist: 0.4, damageResist: 0.15, dodgeDelta: 0.15, critChance: 0.1 } },
     minLevel: 42, after: 'forma_berserk',
   },
 
@@ -538,19 +542,19 @@ const abilities = {
   transformacao_50: {
     ...LUCIFERO, id: 'transformacao_50', name: 'Transformação Demoníaca 50%', description: 'Libera 50% do poder demoníaco: chifres curvos e asas de morcego de substância negra surgem, as pupilas viram fendas e a marca do rosto se expande. Ação bônus: mais dano, mais movimento e proteção contra magia por alguns turnos.', actionText: 'Transformação Demoníaca 50%', gif: 'gravidade_transformacao_50.gif',
     type: 'bonus', attribute: 'magiaReforco', manaCost: 35, cooldown: 4,
-    active: { id: 'transformacao_lucifero', icon: 'transformacao_50', emoji: '😈', turns: 4, mods: { damageBonus: 4, moveDelta: 1, magicResist: 0.15 } },
+    active: { id: 'transformacao_lucifero', icon: 'transformacao_50', emoji: '😈', turns: 4, mods: { damagePct: 0.15, moveDelta: 1, magicResist: 0.15 } },
     minLevel: 22, after: 'presenca_do_rei_demonio',
   },
   transformacao_80: {
     ...LUCIFERO, id: 'transformacao_80', name: 'Transformação Demoníaca 80%', description: 'Libera 80% do poder demoníaco: mais dois chifres, a substância negra cobre metade do rosto e quase todo o corpo, e surgem uma cauda e um segundo par de asas. Ação bônus: o poder sobe bastante, com mais dano, movimento e proteção.', actionText: 'Transformação Demoníaca 80%', gif: 'gravidade_transformacao_80.gif',
     type: 'bonus', attribute: 'magiaReforco', manaCost: 55, cooldown: 5,
-    active: { id: 'transformacao_lucifero', icon: 'transformacao_80', emoji: '🌑', turns: 4, mods: { damageBonus: 8, moveDelta: 2, magicResist: 0.25, damageResist: 0.1 } },
+    active: { id: 'transformacao_lucifero', icon: 'transformacao_80', emoji: '🌑', turns: 4, mods: { damagePct: 0.22, moveDelta: 2, magicResist: 0.25, damageResist: 0.1 } },
     minLevel: 34, after: 'transformacao_50',
   },
   transformacao_100: {
     ...LUCIFERO, id: 'transformacao_100', name: 'Transformação Demoníaca 100%', description: 'Libera 100% do poder demoníaco: a substância escura cobre quase todo o corpo, asas e chifres crescem, marcas de fratura correm pelas asas e uma coroa negra se funde à cabeça. Ação bônus com o maior bônus de dano, movimento, proteção e crítico do poder.', actionText: 'Transformação Demoníaca 100%', gif: 'gravidade_transformacao_100.gif',
     type: 'bonus', attribute: 'magiaReforco', manaCost: 80, cooldown: 7,
-    active: { id: 'transformacao_lucifero', icon: 'transformacao_100', emoji: '💥', turns: 4, mods: { damageBonus: 13, moveDelta: 2, magicResist: 0.35, damageResist: 0.2, critChance: 0.1, dodgeDelta: 0.1 } },
+    active: { id: 'transformacao_lucifero', icon: 'transformacao_100', emoji: '💥', turns: 4, mods: { damagePct: 0.3, moveDelta: 2, magicResist: 0.35, damageResist: 0.2, critChance: 0.1, dodgeDelta: 0.1 } },
     minLevel: 46, after: 'transformacao_80',
   },
 
@@ -577,9 +581,9 @@ const abilities = {
   maldicao_da_carne_incessante: {
     ...MEGICULA, id: 'maldicao_da_carne_incessante', name: 'Maldição da Carne Incessante', description: 'Amaldiçoa o próprio corpo para regenerá-lo em altíssima velocidade: membros cortados e feridas graves se refazem em instantes, e atacar qualquer parte que não seja o ponto vital é quase inútil. Ação bônus só em você, que cura na hora e regenera a cada turno.', actionText: 'Maldição da Carne Incessante', gif: 'maldicao_maldicao_da_carne_incessante.gif',
     type: 'bonus', attribute: 'magiaMaldicao', manaCost: 40, cooldown: 4, heal: [14, 20],
-    active: { emoji: '🩹', turns: 3, regen: { hp: 8 }, mods: { damageResist: 0.12 } },
+    active: { emoji: '🩹', turns: 3, regen: { hpPct: 0.04 }, mods: { damageResist: 0.12 } },
     minLevel: 14, after: 'mundo_em_decadencia',
-    ranks: [{ minLevel: 26, heal: [20, 28], active: { emoji: '🩹', turns: 3, regen: { hp: 12 }, mods: { damageResist: 0.18 } } }],
+    ranks: [{ minLevel: 26, heal: [20, 28], active: { emoji: '🩹', turns: 3, regen: { hpPct: 0.06 }, mods: { damageResist: 0.18 } } }],
   },
   femcantacao_malevola_1: {
     ...MEGICULA, id: 'femcantacao_malevola_1', name: 'Femcantação Malévola — 1º Estágio', description: 'O demônio passa a dividir metade do corpo do hospedeiro; como está fisicamente dentro dele, o hospedeiro fica muito mais difícil de matar. Ação bônus que reduz muito o dano recebido. Exige um corpo sacrificado no RP.', actionText: 'Femcantação Malévola (1º Estágio)', gif: 'maldicao_femcantacao_malevola_1.gif',
@@ -590,7 +594,7 @@ const abilities = {
   femcantacao_malevola_2: {
     ...MEGICULA, id: 'femcantacao_malevola_2', name: 'Femcantação Malévola — 2º Estágio', description: 'O demônio consegue se manifestar parcialmente fora do corpo do hospedeiro: o poder fica muito maior e ele ganha acesso aos atributos mágicos dos dois magos cujas almas estão ligadas à maldição. Ação bônus que aumenta muito o dano das magias e a proteção. Exige dois corpos sacrificados no RP (contando o do 1º Estágio, ambos de jogadores).', actionText: 'Femcantação Malévola (2º Estágio)', gif: 'maldicao_femcantacao_malevola_2.gif',
     type: 'bonus', attribute: 'magiaMaldicao', manaCost: 90, cooldown: 8, requiresSacrifice: 2,
-    active: { id: 'femcantacao_malevola', icon: 'femcantacao_malevola_2', emoji: '👁️', turns: 4, mods: { damageResist: 0.4, magicResist: 0.3, magicPct: 0.35, damageBonus: 6 } },
+    active: { id: 'femcantacao_malevola', icon: 'femcantacao_malevola_2', emoji: '👁️', turns: 4, mods: { damageResist: 0.4, magicResist: 0.3, magicPct: 0.35 } },
     minLevel: 40, after: 'femcantacao_malevola_1',
   },
 
@@ -603,7 +607,7 @@ const abilities = {
   // Semente atirada de perto: fura as defesas (ignora o Bloqueio), vira uma árvore que engole o alvo e suga a mana dele
   semente_de_mistilteinn: {
     id: 'semente_de_mistilteinn', name: 'Semente de Mistilteinn', description: 'Atira da mão uma semente mágica que fura as defesas do inimigo e, segundos depois, vira uma árvore que o engole e suga a mana dele para a Grande Árvore Mistilteinn. Curto alcance: ignora o Bloqueio, enraíza o alvo e rouba a mana dele.', actionText: 'Semente de Mistilteinn', gif: 'arvore_semente_de_mistilteinn.gif', grimoire: 'arvore_do_mundo', magic: true, element: 'planta',
-    type: 'attack', range: 2, damage: [8, 12], attribute: 'magiaRestricao', manaCost: 26, cooldown: 3, ignoreBlock: true, drainMana: 15,
+    type: 'attack', range: 2, damage: [9, 14], attribute: 'magiaRestricao', manaCost: 26, cooldown: 2, ignoreBlock: true, drainMana: 15,
     applies: [{ effect: 'preso', turns: 2 }],
     minLevel: 8, // raiz da árvore
     // Rank II: mais dano e suga mais. Rank III: a árvore prende por mais tempo.
@@ -701,8 +705,8 @@ const abilities = {
   // Névoa escura no mapa inteiro: puxa os inimigos para o mundo dos sonhos e deixa o Mundo do Glamour ativo em quem usou
   mundo_do_glamour: {
     id: 'mundo_do_glamour', name: 'Mundo do Glamour', description: 'Libera uma névoa escura que puxa todos os inimigos para um mundo de sonhos e muda o cenário da batalha: onde ficam Sonolentos e Vulneráveis às magias dos Sonhos. Enquanto ele estiver aberto, seus golpes não os acordam e as outras magias dos Sonhos ficam liberadas.', actionText: 'Mundo do Glamour', gif: 'sonhos_mundo_do_glamour.gif', grimoire: 'sonhos', magic: true,
-    type: 'bonus', attribute: 'magiaRestricao', usesAttack: true, manaCost: 45, cooldown: 5, area: { radius: 99 }, // 99: pega o mapa inteiro
-    applies: [{ effect: 'vulneravel', turns: 4, elements: { sonho: 1.25 }, to: 'enemy' }, { effect: 'sonolento', turns: 2, to: 'enemy' }],
+    type: 'bonus', attribute: 'magiaRestricao', usesAttack: true, manaCost: 35, cooldown: 5, area: { radius: 99 }, // 99: pega o mapa inteiro
+    applies: [{ effect: 'vulneravel', turns: 5, elements: { sonho: 1.35 }, to: 'enemy' }, { effect: 'sonolento', turns: 2, to: 'enemy' }],
     active: { emoji: '🌙', turns: 4 },
     mapArt: 'assets/ui/glamour_map.jpg', // enquanto está ativo, o chão da batalha vira este (image.js)
     minLevel: 8, // raiz da árvore dos Sonhos
@@ -710,14 +714,14 @@ const abilities = {
   // A imaginação ganha forma dentro do sonho e ataca o alvo (não o acorda)
   materializacao_dos_sonhos: {
     id: 'materializacao_dos_sonhos', name: 'Materialização dos Sonhos', description: 'Dentro do Mundo do Glamour, a imaginação ganha forma física em objetos, estruturas e criaturas que atacam o alvo. Só funciona com o Mundo do Glamour aberto e não acorda quem está dormindo.', actionText: 'Materialização dos Sonhos', gif: 'sonhos_materializacao_dos_sonhos.gif', grimoire: 'sonhos', magic: true, element: 'sonho',
-    type: 'attack', range: 4, damage: [10, 15], attribute: 'magiaAtaque', manaCost: 34, dodgePenalty: 0.15, keepsAsleep: true,
+    type: 'attack', range: 4, damage: [12, 17], attribute: 'magiaAtaque', manaCost: 30, dodgePenalty: 0.15, keepsAsleep: true,
     requiresActive: 'mundo_do_glamour',
     minLevel: 12, after: 'mundo_do_glamour',
   },
   // Dano baixo e muito sono: com o Mundo do Glamour, o alvo adormece rápido
   nevoa_do_sono: {
     id: 'nevoa_do_sono', name: 'Névoa do Sono', description: 'Manipula o mundo dos sonhos para encher o alvo de uma sonolência crescente. Causa pouco dano, mas deixa o alvo muito Sonolento, e com 3 acúmulos ele adormece.', actionText: 'Névoa do Sono', gif: 'sonhos_nevoa_do_sono.gif', grimoire: 'sonhos', magic: true, element: 'sonho',
-    type: 'attack', range: 4, damage: [5, 8], attribute: 'magiaRestricao', attributeScale: 0.85, manaCost: 36, cooldown: 2, keepsAsleep: true, // metade da escala lendária: o forte dela é o sono, não o dano
+    type: 'attack', range: 4, damage: [7, 11], attribute: 'magiaRestricao', manaCost: 36, cooldown: 2, keepsAsleep: true, // metade da escala lendária: o forte dela é o sono, não o dano
     applies: [{ effect: 'sonolento', turns: 2, stacks: 2 }],
     requiresActive: 'mundo_do_glamour',
     minLevel: 16, after: 'mundo_do_glamour',
@@ -734,7 +738,7 @@ const abilities = {
   // Fitas roxas prendem o alvo no sonho: imobilizado, com sono, e enquanto as fitas o prendem nenhum golpe o acorda
   fitas_do_sono_profundo: {
     id: 'fitas_do_sono_profundo', name: 'Fitas do Sono Profundo', description: 'Fitas roxas surgem e prendem o alvo no mundo dos sonhos, onde quem controla tudo é você: quanto mais ele luta, mais elas apertam e mais sono ele sente. O alvo fica Imobilizado e Sonolento e, enquanto as fitas o prendem, nenhum golpe o acorda.', actionText: 'Fitas do Sono Profundo', gif: 'sonhos_fitas_do_sono_profundo.gif', grimoire: 'sonhos', magic: true, element: 'sonho',
-    type: 'attack', range: 3, damage: [8, 12], attribute: 'magiaRestricao', manaCost: 42, cooldown: 3, keepsAsleep: true,
+    type: 'attack', range: 3, damage: [11, 16], attribute: 'magiaRestricao', manaCost: 42, cooldown: 3, keepsAsleep: true,
     applies: [{ effect: 'imobilizado', turns: 2, holdsSleep: true }, { effect: 'sonolento', turns: 2, stacks: 2 }],
     requiresActive: 'mundo_do_glamour',
     minLevel: 26, after: 'nevoa_do_sono',
@@ -828,7 +832,7 @@ const abilities = {
         fx.removeEffect(user, id);
         lines.push(`🩹 A ferida se fechou: **${fx.getEffect(id).name}** removido.`);
       }
-      lines.push(fx.setActive(user, { ...this.selfActive, regen: { hp: rollPower(user, this, [6, 9]) } }));
+      lines.push(fx.setActive(user, { ...this.selfActive, regen: { hp: Math.round(rollPower(user, this, this.heal) * C.SPELL_PART_BONUS.regenShare) } }));
       return lines.join(NL);
     },
     minLevel: 30, after: 'armadura_de_rinoceronte',
@@ -917,8 +921,8 @@ const abilities = {
     minLevel: 6, // raiz da árvore do Corte
     // Rank II: mais dano. Rank III: mais dano e o corte abre um sangramento mais fundo.
     ranks: [
-      { minLevel: 16, damage: [13, 18] },
-      { minLevel: 28, damage: [16, 22], applies: [{ effect: 'sangramento', turns: 3, stacks: 2, power: 2 }] },
+      { minLevel: 16, damage: [13, 18], manaCost: 27 },
+      { minLevel: 28, damage: [16, 22], manaCost: 32, applies: [{ effect: 'sangramento', turns: 3, stacks: 2, power: 2 }] },
     ],
   },
   // Enxurrada caótica de cortes voadores: difícil de esquivar, pega quem está colado no alvo e faz sangrar muito
@@ -968,8 +972,8 @@ const abilities = {
     minLevel: 6, // raiz da árvore do Sangue
     // Rank II: mais dano. Rank III: mais dano e drena mais vida.
     ranks: [
-      { minLevel: 16, damage: [14, 20] },
-      { minLevel: 28, damage: [18, 25], lifesteal: 0.35 },
+      { minLevel: 16, damage: [14, 20], manaCost: 26 },
+      { minLevel: 28, damage: [17, 23], manaCost: 32, lifesteal: 0.35 },
     ],
   },
   // Sangue cobre o chão e crucifixos prendem os inimigos ao redor (sem dano): imóveis, sem esquiva e sangrando
@@ -1039,7 +1043,7 @@ const abilities = {
       const cleared = fx.clearDebuffs(target);
       const lines = [`🩸 ${user.name} envolveu ${target === user ? 'a si mesmo' : target.name} num **Casulo de Sangue**: ❤️ +${healed} de vida.`];
       if (cleared.length) lines.push(`✨ A maldição se quebrou: removeu ${cleared.join(', ')}.`);
-      lines.push(fx.setActive(target, { id: 'transfusao', name: 'Transfusão', emoji: '💉', turns: 2, mods: { damageBonus: 4 } }));
+      lines.push(fx.setActive(target, { id: 'transfusao', name: 'Transfusão', emoji: '💉', turns: 2, mods: { damagePct: 0.15 } }));
       return lines.join(NL);
     },
   },
@@ -1056,14 +1060,14 @@ const abilities = {
     minLevel: 6, // raiz da árvore da Pintura
     // Rank II: mais dano. Rank III: mais dano e o fogo queima mais forte e por mais tempo.
     ranks: [
-      { minLevel: 16, damage: [13, 18] },
-      { minLevel: 28, damage: [16, 22], applies: [{ effect: 'queimadura', turns: 3, power: 3 }] },
+      { minLevel: 16, damage: [12, 17], manaCost: 27 },
+      { minLevel: 28, damage: [14, 20], manaCost: 32, applies: [{ effect: 'queimadura', turns: 3, power: 3 }] },
     ],
   },
   // Figura barbuda pintada: a magia inimiga contorna a figura e volta para quem a lançou (só contra magia; nunca mata)
   brincadeira_de_deus: {
     id: 'brincadeira_de_deus', name: 'Brincadeira de Deus', description: 'Com uma pincelada, cria uma grande figura barbuda: o feitiço disparado contra você se curva ao redor dela e volta para quem o lançou. Reação contra magia que devolve parte do dano ao atacante.', actionText: 'Brincadeira de Deus', gif: 'pintura_brincadeira_de_deus.gif', grimoire: 'pintura',
-    type: 'reaction', kind: 'reflect', attribute: 'magiaDefesa', reflect: 0.4, onlyVsMagic: true, manaCost: 40, emoji: '🧔',
+    type: 'reaction', kind: 'reflect', attribute: 'magiaDefesa', reflect: 0.4, onlyVsMagic: true, manaCost: 40, cooldown: 2, emoji: '🧔',
     minLevel: 12, after: 'deux_tempetes',
     // Rank II: a figura devolve mais da magia
     ranks: [
@@ -1073,18 +1077,18 @@ const abilities = {
   // A vouivre pintada solta uma explosão mágica na direção apontada: atinge também quem está perto do alvo
   vouivre_fantasma: {
     id: 'vouivre_fantasma', name: 'Urro Vívido do Dragão Vouivre Fantasma', description: 'Pinta uma vouivre, com cabeça e tronco de mulher, asas de morcego e cauda escamosa, que solta uma explosão mágica na direção do pincel. Atinge o alvo e também quem está perto dele.', actionText: 'Urro Vívido do Dragão Vouivre Fantasma', gif: 'pintura_vouivre_fantasma.gif', grimoire: 'pintura', magic: true,
-    type: 'attack', range: 4, damage: [14, 20], attribute: 'magiaAtaque', manaCost: 40, cooldown: 2,
+    type: 'attack', range: 4, damage: [13, 18], attribute: 'magiaAtaque', manaCost: 44, cooldown: 2,
     splash: { radius: 1, share: 0.5 },
     minLevel: 16, after: 'deux_tempetes',
     // Rank II: explosão maior e mais forte
     ranks: [
-      { minLevel: 32, damage: [18, 25], splash: { radius: 2, share: 0.5 } },
+      { minLevel: 32, damage: [15, 21], splash: { radius: 2, share: 0.5 } },
     ],
   },
   // Serpente de quatro cabeças: cada cabeça tem uma chance de aplicar um elemento (fogo, gelo, vento, veneno)
   lindworm_de_quatro_cabecas: {
     id: 'lindworm_de_quatro_cabecas', name: 'Lindworm de Quatro Cabeças', description: 'Pinta uma grande serpente de quatro cabeças, cada uma soltando uma explosão de um elemento diferente. Cada cabeça tem uma chance de deixar o alvo com Queimadura, Lentidão, Sufocamento ou Envenenado.', actionText: 'Lindworm de Quatro Cabeças', gif: 'pintura_lindworm_de_quatro_cabecas.gif', grimoire: 'pintura', magic: true,
-    type: 'attack', range: 4, damage: [18, 25], attribute: 'magiaMaldicao', manaCost: 52, cooldown: 3,
+    type: 'attack', range: 4, damage: [16, 22], attribute: 'magiaMaldicao', manaCost: 52, cooldown: 3,
     applies: [
       { effect: 'queimadura', turns: 2, power: 2, chance: 0.4 }, // cabeça de fogo
       { effect: 'lentidao', turns: 2, chance: 0.4 }, // cabeça de gelo
@@ -1194,7 +1198,7 @@ const abilities = {
   // Chicote longo de movimentos imprevisíveis: muito difícil de esquivar
   chicote_de_luz_do_julgamento: {
     id: 'chicote_de_luz_do_julgamento', name: 'Chicote de Luz do Julgamento', description: 'Manifesta um longo chicote de luz que se estende da mão, com movimentos imprevisíveis ao ser balançado, forte e veloz o bastante para destruir o teto de uma caverna. Alcance médio e muito difícil de esquivar.', actionText: 'Chicote de Luz do Julgamento', gif: 'luz_chicote_de_luz_do_julgamento.gif', grimoire: 'luz', magic: true,
-    type: 'attack', range: 3, damage: [12, 17], attribute: 'magiaAtaque', manaCost: 30, dodgePenalty: 0.3,
+    type: 'attack', range: 3, damage: [11, 15], attribute: 'magiaAtaque', manaCost: 34, dodgePenalty: 0.3,
     minLevel: 10, after: 'espada_de_luz_do_julgamento',
   },
   // Orbes ao redor disparam feixes finos: atinge o alvo e quem está perto dele
@@ -1212,7 +1216,7 @@ const abilities = {
   // Grãos de luz envolvem o ferimento e o curam
   particulas_de_cura_de_luz: {
     id: 'particulas_de_cura_de_luz', name: 'Partículas de Cura de Luz', description: 'Gera uma esfera de luz ao redor da parte ferida do corpo; pequenos grãos de luz envolvem a lesão e a curam. Ação bônus que recupera a sua vida.', actionText: 'Partículas de Cura de Luz', gif: 'luz_particulas_de_cura_de_luz.gif', grimoire: 'luz', magic: true,
-    type: 'bonus', manaCost: 35, cooldown: 3, heal: [12, 18], attribute: 'magiaCura',
+    type: 'bonus', manaCost: 35, cooldown: 4, heal: [12, 18], attribute: 'magiaCura',
     minLevel: 10, after: 'espada_de_luz_do_julgamento',
     use(battle, user) {
       const healed = Math.max(0, Math.min(user.maxHp - user.hp, rollPower(user, this, this.heal)));
@@ -1243,7 +1247,7 @@ const abilities = {
   // Avatar gigante de luz: por alguns turnos você bate mais forte e sofre menos dano (lento: recarga longa)
   monarca_absoluto: {
     id: 'monarca_absoluto', name: 'Monarca Absoluto do Brilho Sagrado', description: 'Emite luz do corpo e projeta uma imagem gigante de si mesmo. Por alguns turnos você causa mais dano e sofre menos; é lento para a Magia de Luz, então demora a recarregar.', actionText: 'Monarca Absoluto do Brilho Sagrado', gif: 'luz_monarca_absoluto.gif', grimoire: 'luz', magic: true,
-    type: 'bonus', attribute: 'magiaReforco', manaCost: 30, cooldown: 5, active: { name: 'Monarca Absoluto', emoji: '👑', turns: 3, mods: { damageBonus: 3, damageResist: 0.1 } },
+    type: 'bonus', attribute: 'magiaReforco', manaCost: 30, cooldown: 5, active: { name: 'Monarca Absoluto', emoji: '👑', turns: 3, mods: { damagePct: 0.12, damageResist: 0.1 } },
     minLevel: 10, after: 'espada_de_luz_do_julgamento',
   },
   // Coluna de luz enorme: alcance muito amplo, impossível de esquivar e a Escuridão não consegue absorvê-la
@@ -1264,8 +1268,8 @@ const abilities = {
     minLevel: 6, // raiz da árvore do Mercúrio
     // Rank II e III: esferas mais densas, mais dano
     ranks: [
-      { minLevel: 16, damage: [13, 18] },
-      { minLevel: 28, damage: [16, 22] },
+      { minLevel: 16, damage: [13, 18], manaCost: 26 },
+      { minLevel: 28, damage: [16, 22], manaCost: 31 },
     ],
   },
   // Lança de mercúrio arremessada de longe; no rank II várias lanças saem juntas
@@ -1333,12 +1337,12 @@ const abilities = {
   // Cordas de algodão prendem o alvo ao ambiente: suspenso no ar, sem se mover e sem esquivar
   lacos_de_ovelha: {
     id: 'lacos_de_ovelha', name: 'Laços de Ovelha', description: 'Cria várias cordas de algodão que envolvem o alvo e se prendem ao ambiente ao redor, deixando-o suspenso no ar. Causa pouco dano, mas o alvo fica sem se mover e sem esquivar.', actionText: 'Laços de Ovelha', gif: 'algodao_lacos_de_ovelha.gif', grimoire: 'algodao', magic: true,
-    type: 'attack', range: 3, damage: [6, 10], attribute: 'magiaRestricao', manaCost: 22, cooldown: 2,
+    type: 'attack', range: 3, damage: [7, 11], attribute: 'magiaRestricao', manaCost: 22, cooldown: 1,
     applies: [{ effect: 'imobilizado', turns: 1 }],
     minLevel: 4, // raiz da árvore do Algodão
     // Rank II: mais cordas, mais dano e o alvo fica preso por mais um turno
     ranks: [
-      { minLevel: 16, damage: [9, 13], applies: [{ effect: 'imobilizado', turns: 2 }] },
+      { minLevel: 16, damage: [11, 15], applies: [{ effect: 'imobilizado', turns: 2 }] },
     ],
   },
   // Um carneiro grande de algodão segura o golpe na barriga e lança de volta em alta velocidade
@@ -1383,7 +1387,7 @@ const abilities = {
     use(battle, user) {
       const lines = [`👨‍🍳 O Mestre Cozinheiro de ${user.name} serviu um prato cheio de mana.`];
       for (const p of alliesNear(battle, user, this.radius)) {
-        const got = Math.max(0, Math.min(p.maxMana - p.mana, rollPower(user, this, this.restoreMana)));
+        const got = Math.max(0, Math.min(p.maxMana - p.mana, rollMana(user, this)));
         p.mana += got;
         lines.push(`🍽️ ${p.name} comeu: 🔷 +${got} de mana.`);
       }
@@ -1425,7 +1429,7 @@ const abilities = {
     // Rank II: mais dano. Rank III: a bala de aço gira tão rápido que fura o Bloqueio e é mais difícil de esquivar.
     ranks: [
       { minLevel: 16, damage: [11, 16] },
-      { minLevel: 28, damage: [14, 20], ignoreBlock: true, dodgePenalty: 0.1, manaCost: 26, cooldown: 2 },
+      { minLevel: 28, damage: [14, 20], ignoreBlock: true, dodgePenalty: 0.1, manaCost: 26, cooldown: 1 },
     ],
   },
   // Muro de aço que brota do chão: segura muito, mas só cobre uma direção (golpes que se espalham passam pelos lados)
@@ -1661,7 +1665,7 @@ const abilities = {
     minLevel: 4, // raiz da árvore da Cerejeira
     // Rank II: mais pétalas, mais dano, e quase nada as segura
     ranks: [
-      { minLevel: 16, damage: [11, 16], pierceBlock: 0.65 },
+      { minLevel: 16, damage: [11, 16], manaCost: 27, pierceBlock: 0.65 },
     ],
   },
   // Nuvem de pétalas fofas para se locomover rápido: ativa que dá casas extras de movimento por alguns turnos
@@ -1691,7 +1695,7 @@ const abilities = {
     id: 'meus_belos_clones', name: 'Meus Belos Clones', description: 'Cria vários clones de pétalas parecidos com você, tão realistas que enganam até Cavaleiros Mágicos experientes, e que voam sozinhos. Ação bônus que invoca 3 clones frágeis no mapa: enquanto existirem, cada ataque contra você pode acertar um deles no lugar (15% por clone, até 45%).', actionText: 'Meus Belos Clones', gif: 'cerejeira_meus_belos_clones.gif', grimoire: 'cerejeira', magic: true,
     type: 'bonus', manaCost: 40, cooldown: 5, attribute: 'magiaCriacao',
     summon: {
-      count: 3, hp: 8, damage: [1, 3], share: 0.1, decoy: 0.15, label: 'Clone de Pétalas', look: 'espelho', emoji: '🌸', remains: 'pétalas',
+      count: 3, hp: 5, damage: [1, 3], share: 0.1, decoy: 0.15, label: 'Clone de Pétalas', look: 'espelho', emoji: '🌸', remains: 'pétalas',
       text: (owner, n, hp) => (n
         ? `🌸 ${owner.name} criou **${n} clone(s) de pétalas** idênticos a si, com ${hp} de vida cada. Quem atacar pode acabar acertando um deles.`
         : `🌸 As pétalas de ${owner.name} não encontraram espaço livre para formar os clones.`),
@@ -1700,7 +1704,7 @@ const abilities = {
     // Rank II: um clone a mais e mais resistentes (com 4 clones a chance de enganar chega ao limite de 50%)
     ranks: [
       { minLevel: 30, summon: {
-        count: 4, hp: 12, damage: [2, 4], share: 0.1, decoy: 0.15, label: 'Clone de Pétalas', look: 'espelho', emoji: '🌸', remains: 'pétalas',
+        count: 4, hp: 8, damage: [2, 4], share: 0.1, decoy: 0.15, label: 'Clone de Pétalas', look: 'espelho', emoji: '🌸', remains: 'pétalas',
         text: (owner, n, hp) => (n
           ? `🌸 ${owner.name} criou **${n} clone(s) de pétalas** idênticos a si, com ${hp} de vida cada. Quem atacar pode acabar acertando um deles.`
           : `🌸 As pétalas de ${owner.name} não encontraram espaço livre para formar os clones.`),
@@ -1755,7 +1759,7 @@ const abilities = {
     id: 'bonecos_de_fios', name: 'Bonecos de Fios', description: 'Constrói com os fios bonecos de vários formatos, capazes de imitar criaturas ou pessoas, para confundir os adversários e atrair a atenção deles. Ação bônus que invoca 2 bonecos frágeis no mapa: enquanto existirem, cada ataque contra você ou um aliado pode acertar um deles no lugar (15% por boneco).', actionText: 'Bonecos de Fios', gif: 'fios_bonecos_de_fios.gif', grimoire: 'fios', magic: true,
     type: 'bonus', manaCost: 35, cooldown: 5, attribute: 'magiaCriacao',
     summon: {
-      count: 2, hp: 10, damage: [1, 3], share: 0.1, decoy: 0.15, decoyTeam: true, label: 'Boneco de Fios', icon: 'boneco_de_fios.png', emoji: '🪆', remains: 'fios soltos',
+      count: 2, hp: 7, damage: [1, 3], share: 0.1, decoy: 0.15, decoyTeam: true, label: 'Boneco de Fios', icon: 'boneco_de_fios.png', emoji: '🪆', remains: 'fios soltos',
       text: (owner, n, hp) => (n
         ? `🪆 ${owner.name} costurou **${n} Boneco(s) de Fios**, com ${hp} de vida cada. Eles distraem os inimigos e atraem os golpes para si.`
         : `🪆 Os fios de ${owner.name} não encontraram espaço livre para formar os bonecos.`),
@@ -1764,7 +1768,7 @@ const abilities = {
     // Rank II: um boneco a mais e mais resistentes
     ranks: [
       { minLevel: 26, summon: {
-        count: 3, hp: 14, damage: [2, 4], share: 0.1, decoy: 0.15, decoyTeam: true, label: 'Boneco de Fios', icon: 'boneco_de_fios.png', emoji: '🪆', remains: 'fios soltos',
+        count: 3, hp: 9, damage: [2, 4], share: 0.1, decoy: 0.15, decoyTeam: true, label: 'Boneco de Fios', icon: 'boneco_de_fios.png', emoji: '🪆', remains: 'fios soltos',
         text: (owner, n, hp) => (n
           ? `🪆 ${owner.name} costurou **${n} Boneco(s) de Fios**, com ${hp} de vida cada. Eles distraem os inimigos e atraem os golpes para si.`
           : `🪆 Os fios de ${owner.name} não encontraram espaço livre para formar os bonecos.`),
@@ -1813,28 +1817,28 @@ const abilities = {
   botas_sagradas_do_relampago: {
     id: 'botas_sagradas_do_relampago', name: 'Botas Sagradas do Relâmpago', description: 'Calça botas de raio que aumentam o salto e a velocidade, deixam correr pela parede e reforçam os chutes. Por 3 turnos, contando com o atual, você anda 2 casas a mais, esquiva melhor e bate mais forte. O Ceranos só funciona com as Botas ativas. Não funciona imobilizado.', actionText: 'Botas Sagradas do Relâmpago', gif: 'relampago_botas_sagradas.gif', grimoire: 'relampago', magic: true,
     type: 'bonus', attribute: 'magiaReforco', manaCost: 28, cooldown: 4,
-    active: { emoji: '👢', turns: 3, mods: { moveDelta: 2, dodgeDelta: 0.1, damageBonus: 2 } },
+    active: { emoji: '👢', turns: 3, mods: { moveDelta: 2, dodgeDelta: 0.1, damagePct: 0.08 } },
     minLevel: 8, after: 'destruicao_do_relampago',
   },
   // Mãos e pés revestidos de raio, ricocheteando pelo lugar: quanto mais você andou no turno, mais forte o golpe
   demonio_do_trovao: {
     id: 'demonio_do_trovao', name: 'Demônio do Trovão', description: 'Reveste mãos e pés de raio e usa a velocidade para atacar ricocheteando pelo lugar; o embalo aumenta a força do golpe. Ataque de médio alcance, difícil de esquivar: cada casa que você andou neste turno soma +2 de dano (até +10).', actionText: 'Demônio do Trovão', gif: 'relampago_demonio_do_trovao.gif', grimoire: 'relampago', magic: true, element: 'relampago',
     type: 'attack', range: 3, damage: [9, 13], attribute: 'magiaAtaque', manaCost: 26, cooldown: 2, dodgePenalty: 0.15,
-    momentum: 2, momentumCap: 10,
+    momentum: 0.06, momentumCap: 0.3,
     minLevel: 12, after: 'botas_sagradas_do_relampago',
   },
   // Vira um raio disparado contra o alvo, com Botas e Luvas: longo alcance, atravessa defesas, muita mana; exige as Botas ativas
   ceranos: {
     id: 'ceranos', name: 'Ceranos', description: 'Com Botas e Luvas, cria cinco camadas de círculos de mana sob os pés e vira um raio disparado contra o alvo, atravessando defesas reforçadas. Ataque de longo alcance que ignora o Bloqueio e é difícil de esquivar, mas gasta muita mana e só funciona com as Botas Sagradas do Relâmpago ativas.', actionText: 'Ceranos', gif: 'relampago_ceranos.gif', grimoire: 'relampago', magic: true, element: 'relampago',
-    type: 'attack', range: 5, damage: [16, 22], attribute: 'magiaAtaque', manaCost: 55, cooldown: 3, ignoreBlock: true, dodgePenalty: 0.2,
+    type: 'attack', range: 5, damage: [16, 22], attribute: 'magiaAtaque', manaCost: 46, cooldown: 3, ignoreBlock: true, dodgePenalty: 0.2,
     requiresActive: 'botas_sagradas_do_relampago',
     minLevel: 24, after: 'botas_sagradas_do_relampago',
   },
   // Forma de Fera da Batalha: o corpo inteiro coberto de relâmpago, velocidade do raio e golpes que cortam
   fera_da_batalha_relampago: {
     id: 'fera_da_batalha_relampago', name: 'Fera da Batalha Relâmpago', description: 'Pega emprestada uma grande quantidade de mana natural e cobre o corpo inteiro de relâmpago: botas até as coxas, mãos com garras, chifres, cauda de raio e oito esferas flutuando nas costas. Nessa forma você se move na velocidade do relâmpago e seus golpes cortam até demônios. Por 3 turnos, contando com o atual: +3 casas, esquiva bem melhor e bate muito mais forte. Não funciona imobilizado.', actionText: 'Fera da Batalha Relâmpago', gif: 'relampago_fera_da_batalha.gif', grimoire: 'relampago', magic: true,
-    type: 'bonus', attribute: 'magiaReforco', manaCost: 70, cooldown: 6,
-    active: { emoji: '🐉', turns: 3, mods: { moveDelta: 3, dodgeDelta: 0.2, damageBonus: 7 } },
+    type: 'bonus', attribute: 'magiaReforco', manaCost: 55, cooldown: 6,
+    active: { emoji: '🐉', turns: 3, mods: { moveDelta: 3, dodgeDelta: 0.2, damagePct: 0.25 } },
     minLevel: 32, after: 'demonio_do_trovao',
   },
   // Relâmpago da palma da mão, incrivelmente rápido e que muda de direção para perseguir o alvo: longo alcance, quase impossível de esquivar
@@ -1859,7 +1863,7 @@ const abilities = {
   // Arco de raio com seis flechas grandes: longo alcance, atravessa barreiras (ignora o Bloqueio)
   navio_da_fenix_do_trovao: {
     id: 'navio_da_fenix_do_trovao', name: 'Navio de Batalha da Fênix do Trovão', description: 'Estende o braço direito e cria um grande arco de raio com seis flechas enormes, fortes o bastante para atravessar uma barreira mantida por cinquenta homens. Ataque de longo alcance, muito forte, que ignora o Bloqueio.', actionText: 'Navio de Batalha da Fênix do Trovão', gif: 'relampago_navio_da_fenix_do_trovao.gif', grimoire: 'relampago', magic: true, element: 'relampago',
-    type: 'attack', range: 5, damage: [18, 25], attribute: 'magiaAtaque', manaCost: 55, cooldown: 4, ignoreBlock: true,
+    type: 'attack', range: 5, damage: [18, 25], attribute: 'magiaAtaque', manaCost: 48, cooldown: 4, ignoreBlock: true,
     minLevel: 28, after: 'irial_astrauza',
   },
   // O raio supremo: matrizes de mana natural convertem a força vital em magia. Golpe mais forte do Relâmpago, mas custa vida
@@ -2124,7 +2128,7 @@ const abilities = {
   fumaca_grossa_do_eremita: {
     id: 'fumaca_grossa_do_eremita', name: 'Fumaça Grossa do Eremita', description: 'Solta uma fumaça que deixa você e as pessoas ao seu redor invisíveis, e ainda suprime a sua mana, para se aproximar sem ser notado. Ação bônus: por 2 turnos, contando com o atual, você esquiva muito mais e bate mais forte com golpes de surpresa, e até 4 aliados colados em você também.', actionText: 'Fumaça Grossa do Eremita', gif: 'fumaca_fumaca_grossa_do_eremita.gif', grimoire: 'fumaca', magic: true,
     type: 'bonus', attribute: 'magiaReforco', manaCost: 34, cooldown: 5,
-    active: { emoji: '🌫️', turns: 2, mods: { dodgeDelta: 0.25, damageBonus: 3 } }, activeAllies: 4,
+    active: { emoji: '🌫️', turns: 2, mods: { dodgeDelta: 0.25, damagePct: 0.1 } }, activeAllies: 4,
     minLevel: 20, after: 'locomotiva_do_vigario',
   },
 
@@ -2331,7 +2335,7 @@ const abilities = {
   // Mergulho coberto por um turbilhão de vento sobre o oponente: corpo a corpo, quanto mais você andou no turno, maior o impacto
   forca_do_vento: {
     id: 'forca_do_vento', name: 'Imperador do Vento Cortante: Força do Vento', description: 'Cobre o Imperador do Vento Cortante com um turbilhão de vento e mergulha sobre o oponente, desencadeando um grande impacto no corpo dele. Golpe corpo a corpo muito forte: cada casa que você andou neste turno soma dano (até +6).', actionText: 'Imperador do Vento Cortante: Força do Vento', gif: 'vento_forca_do_vento.gif', grimoire: 'vento', magic: true, element: 'vento',
-    type: 'attack', range: 1, damage: [15, 20], attribute: 'magiaAtaque', manaCost: 40, cooldown: 4, momentum: 2, momentumCap: 6,
+    type: 'attack', range: 1, damage: [15, 20], attribute: 'magiaAtaque', manaCost: 40, cooldown: 4, momentum: 0.06, momentumCap: 0.18,
     cost: 5, // o golpe mais forte do Imperador
     minLevel: 20, after: 'indisposicao',
   },
@@ -2452,7 +2456,7 @@ const abilities = {
   salamandra_mergulho_espiritual_fogo: {
     id: 'salamandra_mergulho_espiritual_fogo', name: 'Mergulho Espiritual: Fogo', description: 'Estabelece uma conexão profunda com a Salamandra e assimila a essência do espírito ao corpo, cercado por uma intensa aura de chamas. Aumenta bastante o poder mágico, a potência dos ataques e o controle sobre o fogo, e a aparência ganha traços do espírito. Ação bônus que liga o estado por 4 turnos: magias e dano bem mais fortes.', actionText: 'Mergulho Espiritual: Fogo', gif: 'salamandra_mergulho_espiritual_fogo.gif', gifDurationMs: 12_000, grimoire: 'fogo', spirit: 'salamandra', magic: true,
     type: 'bonus', attribute: 'magiaReforco', manaCost: 44, cooldown: 6,
-    active: { emoji: '🌋', turns: 4, mods: { magicPct: 0.3, damageBonus: 3, damageResist: 0.1 } },
+    active: { emoji: '🌋', turns: 4, mods: { magicPct: 0.3, damageResist: 0.1 } },
     minLevel: 24, after: 'salamandra_estagio_grande',
   },
 
@@ -2534,14 +2538,14 @@ const abilities = {
   undine_mergulho_espiritual_agua: {
     id: 'undine_mergulho_espiritual_agua', name: 'Mergulho Espiritual: Água', description: 'Estabelece uma conexão profunda com a Undine e assimila a essência do espírito ao corpo, envolto por uma intensa aura de água e mana. Aumenta bastante o poder mágico, o controle sobre a água e a capacidade ofensiva e defensiva, e a aparência ganha traços do espírito. Ação bônus que liga o estado por 4 turnos: magias e dano mais fortes e menos dano recebido.', actionText: 'Mergulho Espiritual: Água', gif: 'undine_mergulho_espiritual_agua.gif', gifDurationMs: 12_000, grimoire: 'agua', spirit: 'undine', magic: true,
     type: 'bonus', attribute: 'magiaReforco', manaCost: 44, cooldown: 6,
-    active: { emoji: '💧', turns: 4, mods: { magicPct: 0.3, damageBonus: 3, damageResist: 0.12 } },
+    active: { emoji: '💧', turns: 4, mods: { magicPct: 0.3, damageResist: 0.12 } },
     minLevel: 26, after: 'undine_santuario_ludico',
   },
   // O Vestido da Valquíria no Estágio Sagrado: o modo mais forte da Água, purifica e destrói a malícia (e demônios)
   undine_vestido_da_valquiria_sagrado: {
     id: 'undine_vestido_da_valquiria_sagrado', name: 'Vestido da Valquíria Sagrado', description: 'Com o grimório aberto, assimila a Undine ao corpo e à armadura: a tiara vira uma pequena coroa com um halo, os ornamentos das costas ganham penas e a lança fica mais suave, com uma proteção arredondada junto ao cabo. Por ser um feitiço do Estágio Sagrado, purifica a malícia e destrói demônios. Exige já ter aprendido o Vestido da Valquíria. Ação bônus que limpa Queimadura, Sangramento e Veneno e liga um modo por 3 turnos: você anda 4 casas a mais, esquiva mais, causa bem mais dano e sofre menos.', actionText: 'Vestido da Valquíria Sagrado', gif: 'undine_vestido_da_valquiria_sagrado.gif', gifDurationMs: 12_000, grimoire: 'agua', spirit: 'undine', magic: true, element: 'agua',
     type: 'bonus', attribute: 'magiaReforco', manaCost: 60, cooldown: 6, cleanses: ['queimadura', 'sangramento', 'envenenado'],
-    active: { name: 'Vestido da Valquíria Sagrado', emoji: '🌊', turns: 3, mods: { moveDelta: 4, dodgeDelta: 0.15, damageBonus: 7, damageResist: 0.18 } },
+    active: { name: 'Vestido da Valquíria Sagrado', emoji: '🌊', turns: 3, mods: { moveDelta: 4, dodgeDelta: 0.15, damagePct: 0.25, damageResist: 0.18 } },
     requiresLearned: 'vestido_da_valquiria',
     minLevel: 38, after: 'undine_mergulho_espiritual_agua',
     use(battle, user) {
@@ -2622,7 +2626,7 @@ const abilities = {
   // Espelho ampliado até o tamanho da magia: devolve o feitiço para quem lançou
   reflexao_completa: {
     id: 'reflexao_completa', name: 'Reflexão Completa', description: 'Salta na frente da magia que se aproxima com um espelho e o amplia até o tamanho dela, refletindo-a de volta para o conjurador. Reação contra magia: você não sofre dano e quem lançou recebe parte dele.', actionText: 'Reflexão Completa', gif: 'espelho_reflexao_completa.gif', grimoire: 'espelho', magic: true,
-    type: 'reaction', kind: 'reflect', attribute: 'magiaDefesa', reflect: 0.75, onlyVsMagic: true, manaCost: 48, emoji: '🪞',
+    type: 'reaction', kind: 'reflect', attribute: 'magiaDefesa', reflect: 0.6, onlyVsMagic: true, manaCost: 48, cooldown: 2, emoji: '🪞',
     minLevel: 30, after: 'raio_refletido',
   },
   // Espelhos refletem a luz uns nos outros: acerta o alvo e quem está entre os espelhos (perto dele)
@@ -2641,7 +2645,7 @@ const abilities = {
   // Espelho grande: raio enorme, mais dano e mais difícil de esquivar, mas gasta muita mana
   raio_de_reflexao_grande: {
     id: 'raio_de_reflexao_grande', name: 'Raio de Reflexão Grande', description: 'Manifesta um grande espelho e dispara dele um grande raio de luz no alvo. O espelho ampliado pede mais magia: dano alto, longo alcance e difícil de esquivar, mas custa caro.', actionText: 'Raio de Reflexão Grande', gif: 'espelho_raio_de_reflexao_grande.gif', grimoire: 'espelho', magic: true,
-    type: 'attack', range: 6, damage: [16, 23], attribute: 'magiaAtaque', manaCost: 46, cooldown: 3, dodgePenalty: 0.2,
+    type: 'attack', range: 6, damage: [14, 20], attribute: 'magiaAtaque', manaCost: 46, cooldown: 3, dodgePenalty: 0.2,
     minLevel: 18, after: 'raio_refletido',
   },
   // O reflexo sai do espelho: luta sozinho no mapa e repete as suas magias (mais dano); libera o Refrão de Reflexão Dupla
@@ -2649,7 +2653,7 @@ const abilities = {
     id: 'duplicata_real', name: 'Duplicata Real', description: 'Manifesta um espelho e invoca dele o seu reflexo, com tudo invertido. O clone usa as mesmas magias que você: aparece no mapa e luta sozinho até ser destruído, e enquanto ele existir seus golpes ficam mais fortes e o Refrão de Reflexão Dupla fica liberado.', actionText: 'Duplicata Real', gif: 'espelho_duplicata_real.gif', grimoire: 'espelho', magic: true,
     type: 'bonus', manaCost: 45, cooldown: 5, attribute: 'magiaCriacao',
     summon: {
-      count: 1, hp: 30, damage: [5, 8], share: 0.4, label: 'Reflexo', look: 'espelho', emoji: '🪞', linkedActive: { id: 'duplicata_real', name: 'Duplicata Real', emoji: '🪞', mods: { damageBonus: 4 } },
+      count: 1, hp: 30, damage: [5, 8], share: 0.4, label: 'Reflexo', look: 'espelho', emoji: '🪞', linkedActive: { id: 'duplicata_real', name: 'Duplicata Real', emoji: '🪞', mods: { damagePct: 0.12 } },
       text: (owner, n, hp) => (n
         ? `🪞 O reflexo de ${owner.name} saiu do espelho, com ${hp} de vida. Ele luta sozinho até ser destruído.`
         : `🪞 Não havia espaço livre para o reflexo de ${owner.name} sair do espelho.`),
@@ -2811,14 +2815,14 @@ const abilities = {
     id: 'ninho_do_dragao_do_mar', name: 'Ninho do Dragão do Mar', description: 'Agachado, com as mãos perto do chão, você ergue uma cúpula de redemoinhos de tamanho controlável, que segura várias perfurações de qualquer direção e da qual dá para sair atacando de surpresa. Reação de bloqueio muito forte, que segura até golpes que atravessam defesas, protege um aliado a até 3 casas e dá +4 de dano no próximo turno de quem estava dentro.', actionText: 'Ninho do Dragão do Mar', gif: 'agua_ninho_do_dragao_do_mar.gif', grimoire: 'agua', magic: true,
     type: 'reaction', kind: 'block', absorb: [13, 18], attribute: 'magiaDefesa', manaCost: 40, cooldown: 3, emoji: '🌀', guardsAllies: 3,
     cutsThrough: true, ignoresPierce: true,
-    active: { emoji: '🌀', turns: 1, mods: { damageBonus: 4 } },
+    active: { emoji: '🌀', turns: 1, mods: { damagePct: 0.15 } },
     minLevel: 28, after: 'berco_do_dragao_do_mar',
   },
   // Armadura de água com asas e jato e uma lança em espiral: modo ativo de velocidade, esquiva e dano, o mais forte da Água
   vestido_da_valquiria: {
     id: 'vestido_da_valquiria', name: 'Vestido da Valquíria', description: 'Com o grimório aberto, veste uma armadura de água com asas e um jato que o faz deslizar pelo ar, e empunha uma lança de água em espiral que fura outros feitiços. Ação bônus que liga um modo ativo por 3 turnos, contando com o atual: você anda 3 casas a mais, esquiva mais, causa mais dano e sofre menos.', actionText: 'Vestido da Valquíria', gif: 'agua_vestido_da_valquiria.gif', grimoire: 'agua', magic: true, element: 'agua',
     type: 'bonus', attribute: 'magiaReforco', manaCost: 50, cooldown: 5,
-    active: { name: 'Vestido da Valquíria', emoji: '🌊', turns: 3, mods: { moveDelta: 3, dodgeDelta: 0.12, damageBonus: 5, damageResist: 0.12 } },
+    active: { name: 'Vestido da Valquíria', emoji: '🌊', turns: 3, mods: { moveDelta: 3, dodgeDelta: 0.12, damagePct: 0.18, damageResist: 0.12 } },
     minLevel: 36, after: 'ninho_do_dragao_do_mar',
   },
 
@@ -2855,7 +2859,7 @@ const abilities = {
   polen_magico: {
     id: 'polen_magico', name: 'Pólen Mágico', description: 'Estende as mãos e faz brotar vinhas do corpo até o alvo, onde flores liberam um pólen que amplifica o poder mágico dele. Ação bônus em você ou num aliado a até 3 casas: mais dano e chance de crítico por 3 turnos.', actionText: 'Pólen Mágico', gif: 'plantas_polen_magico.gif', grimoire: 'plantas', magic: true,
     type: 'bonus', attribute: 'magiaReforco', manaCost: 26, cooldown: 4, allyRange: 3,
-    allyActive: { id: 'polen_magico', name: 'Pólen Mágico', emoji: '🌼', turns: 3, mods: { damageBonus: 5, critChance: 0.1 } },
+    allyActive: { id: 'polen_magico', name: 'Pólen Mágico', emoji: '🌼', turns: 3, mods: { damagePct: 0.2, critChance: 0.1 } },
     use(battle, user, target) {
       const who = target === user ? 'em si mesmo' : `em ${target.name}`;
       return [`🌼 ${user.name} espalhou o **Pólen Mágico** ${who}.`, fx.setActive(target, fx.boostActive(this.allyActive, user))].join(NL);
@@ -2932,22 +2936,22 @@ const abilities = {
   encarnacao_do_fogo_infernal: {
     id: 'encarnacao_do_fogo_infernal', name: 'Encarnação do Fogo Infernal', description: 'Assimila uma grande quantidade de Magia de Fogo no corpo, que brilha como se você tivesse virado a própria chama, com a força muito ampliada. Ação bônus: +10 de dano por 3 turnos.', actionText: 'Encarnação do Fogo Infernal', gif: 'fogo_encarnacao_do_fogo_infernal.gif', grimoire: 'fogo', magic: true,
     type: 'bonus', attribute: 'magiaReforco', manaCost: 42, cooldown: 5,
-    active: { emoji: '😈', turns: 3, mods: { damageBonus: 10 } },
-    minLevel: 18, after: 'calidos_brachium',
+    active: { emoji: '😈', turns: 3, mods: { damagePct: 0.3 } },
+    minLevel: 18, cost: 2, after: 'calidos_brachium',
   },
   // Rajadas de fogo vindas de várias direções
   calidos_brachium_barragem: {
     id: 'calidos_brachium_barragem', name: 'Calidos Brachium: Barragem', description: 'Toma o controle da mana ao redor e espanca o alvo com rajadas de fogo vindas de várias direções, num fluxo difícil de escapar ou defender. Ataque de médio alcance, difícil de esquivar e que passa por parte do Bloqueio.', actionText: 'Calidos Brachium: Barragem', gif: 'fogo_calidos_brachium_barragem.gif', grimoire: 'fogo', magic: true, element: 'fogo',
     type: 'attack', range: 3, damage: [16, 22], attribute: 'magiaAtaque', manaCost: 38, cooldown: 2, dodgePenalty: 0.3, pierceBlock: 0.35,
     pierceText: '🔥 As rajadas vieram por todos os lados e furaram a defesa.',
-    minLevel: 28, after: 'encarnacao_do_fogo_infernal',
+    minLevel: 28, cost: 3, after: 'encarnacao_do_fogo_infernal',
   },
   // Rajada de socos em chamas azuis: devastadora, mas cobra do corpo
   purgatorio_de_calidus_brachium: {
     id: 'purgatorio_de_calidus_brachium', name: 'Purgatório de Calidus Brachium', description: 'Toma o controle da mana ao redor e despeja toda a força numa rajada de socos que cobre a área de chamas azuis, capazes de incinerar pedra; o esforço piora ferimentos e pode deixar você indefeso. Ataque enorme em área com Queimadura; consome 8% da sua vida e pode deixar você Paralisado.', actionText: 'Purgatório de Calidus Brachium', gif: 'fogo_purgatorio_de_calidus_brachium.gif', grimoire: 'fogo', magic: true, element: 'fogo',
     type: 'attack', range: 3, damage: [24, 33], attribute: 'magiaMaldicao', manaCost: 62, cooldown: 5, hpCost: 0.08, splash: { radius: 2, share: 0.6 },
     applies: [{ effect: 'queimadura', turns: 3, power: 3, to: 'enemy' }, { effect: 'paralisado', turns: 2, chance: 0.5, to: 'self' }],
-    minLevel: 40, after: 'calidos_brachium_barragem',
+    minLevel: 40, cost: 3, after: 'calidos_brachium_barragem',
   },
   // Tornado de chamas saindo das palmas
   chamas_espirais: {
@@ -2976,7 +2980,7 @@ const abilities = {
       lines.push(...hitSummonsInArea(this, battle, user, this.area.radius));
       return lines.join(NL);
     },
-    minLevel: 36, after: 'chamas_espiral_profundas',
+    minLevel: 36, cost: 3, after: 'chamas_espiral_profundas',
   },
   // Palmas de leão de fogo ao redor do alvo, para imobilizá-lo
   leo_palma: {
@@ -2991,7 +2995,7 @@ const abilities = {
     type: 'attack', range: 3, damage: [8, 12], attribute: 'magiaRestricao', manaCost: 36, cooldown: 4,
     applies: [{ effect: 'preso', turns: 2, to: 'enemy' }, { effect: 'atordoado', turns: 1, chance: 0.4, to: 'enemy' }],
     ifBurning: [{ effect: 'atordoado', turns: 1, to: 'enemy' }],
-    minLevel: 16, after: 'leo_palma',
+    minLevel: 16, cost: 2, after: 'leo_palma',
   },
   // Corrente que liga os peitos: divide a mana e prende os dois frente a frente
   duelo_da_corrente_de_almas: {
@@ -3011,7 +3015,7 @@ const abilities = {
       lines.push(fx.applyEffect(foe, 'preso', { turns: this.soulChain }), fx.applyEffect(user, 'preso', { turns: this.soulChain + 1 }));
       return lines.join(NL);
     },
-    minLevel: 22, after: 'formacao_de_amarras_de_chamas',
+    minLevel: 22, cost: 3, after: 'formacao_de_amarras_de_chamas',
   },
   // Leopardo de fogo que obedece como uma criatura viva
   leopardo_da_luz_guia: {
@@ -3024,13 +3028,13 @@ const abilities = {
         ? `🐆 ${owner.name} manifestou um **Leopardo da Luz Guia**, com ${hp} de vida. Ele caça os inimigos até ser destruído.`
         : `🐆 As chamas de ${owner.name} não encontraram espaço livre para formar o leopardo.`),
     },
-    minLevel: 20, after: 'leo_palma',
+    minLevel: 20, cost: 2, after: 'leo_palma',
   },
   // Leão gigante de fogo que ruge uma explosão em área enorme
   leo_rugiens: {
     id: 'leo_rugiens', name: 'Leo Rugiens', description: 'Gera uma massa de fogo em forma de leão, grande o bastante para ser montado, e o comanda a soltar da boca uma explosão que incinera tudo no caminho. Ataque de médio alcance, muito forte, que atinge quem estiver até 2 casas do alvo.', actionText: 'Leo Rugiens', gif: 'fogo_leo_rugiens.gif', grimoire: 'fogo', magic: true, element: 'fogo',
     type: 'attack', range: 3, damage: [20, 28], attribute: 'magiaAtaque', manaCost: 56, cooldown: 4, splash: { radius: 2, share: 0.8 },
-    minLevel: 34, after: 'leopardo_da_luz_guia',
+    minLevel: 34, cost: 3, after: 'leopardo_da_luz_guia',
   },
   // Pilar de chamas em espiral que aguenta golpes velozes
   ignis_columna: {
@@ -3043,7 +3047,7 @@ const abilities = {
     id: 'cruz_de_chamas_brilhante', name: 'Cruz de Chamas Brilhante', description: 'Cria várias pequenas explosões que juntas formam uma grande cruz, que também serve de escudo. Ataque de médio alcance que atinge quem estiver colado no alvo e deixa a cruz protegendo você (reduz o dano recebido).', actionText: 'Cruz de Chamas Brilhante', gif: 'fogo_cruz_de_chamas_brilhante.gif', grimoire: 'fogo', magic: true, element: 'fogo',
     type: 'attack', range: 3, damage: [11, 16], attribute: 'magiaAtaque', manaCost: 30, cooldown: 2, splash: { radius: 1, share: 0.5 },
     active: { emoji: '✝️', turns: 2, mods: { damageResist: 0.2 } },
-    minLevel: 14, after: 'ignis_columna',
+    minLevel: 14, cost: 2, after: 'ignis_columna',
   },
   // Chuva de bolas de fogo que só explodem depois
   rajada_explosiva_de_bomba_relogio: {
@@ -3053,13 +3057,13 @@ const abilities = {
       (battle.bombs ??= []).push({ ownerId: user.id, name: this.name, element: this.element, pos: { ...foe.pos }, radius: this.bomb.radius, fuse: this.bomb.fuse, raw: rollMagic(this, user) });
       return `💣 ${user.name} fez chover bolas de fogo ao redor de ${foe.name}. A área marcada no mapa **explode no fim do próximo turno de ${user.name}**: saiam dela!`;
     },
-    minLevel: 22, after: 'cruz_de_chamas_brilhante',
+    minLevel: 22, cost: 3, after: 'cruz_de_chamas_brilhante',
   },
   // A maior explosão do Fogo
   bola_de_fogo_explosiva_gigantesca: {
     id: 'bola_de_fogo_explosiva_gigantesca', name: 'Bola de Fogo Explosiva Gigantesca', description: 'Concentra numa das mãos uma bola de fogo gigante e a lança no alvo; a explosão é capaz de destruir uma cidade. Ataque de curto alcance, o mais devastador do Fogo, que atinge quem estiver até 3 casas do alvo.', actionText: 'Bola de Fogo Explosiva Gigantesca', gif: 'fogo_bola_de_fogo_explosiva_gigantesca.gif', grimoire: 'fogo', magic: true, element: 'fogo',
     type: 'attack', range: 2, damage: [28, 38], attribute: 'magiaAtaque', manaCost: 70, cooldown: 5, splash: { radius: 3, share: 0.6 },
-    cost: 5,
+    cost: 4,
     minLevel: 42, after: 'rajada_explosiva_de_bomba_relogio',
   },
   // Velas flutuantes que cicatrizam as feridas de um grupo
@@ -3085,11 +3089,11 @@ const abilities = {
     use(battle, user, target) {
       const lines = [`🪶 ${user.name} acendeu o **Manto da Fênix**${target === user ? '' : ` e o dividiu com ${target.name}`}.`];
       for (const p of new Set([user, target])) {
-        lines.push(fx.setActive(p, { ...this.allyActive, regen: { ...this.allyActive.regen, hp: rollPower(user, this, this.heal) } }));
+        lines.push(fx.setActive(p, { ...this.allyActive, regen: { ...this.allyActive.regen, hp: Math.round(rollPower(user, this, this.heal) * C.SPELL_PART_BONUS.regenShare) } }));
       }
       return lines.join(NL);
     },
-    minLevel: 22, after: 'luz_santa_calmante',
+    minLevel: 22, cost: 2, after: 'luz_santa_calmante',
   },
   // Anel de chamas que trava a mira, avanço e um soco que atravessa; o calor deixado dentro explode depois
   calidus_brachium_sol_perfurante: {
@@ -3097,7 +3101,7 @@ const abilities = {
     type: 'attack', range: 5, damage: [22, 30], attribute: 'magiaAtaque', manaCost: 60, cooldown: 5, charge: true, pierceBlock: 0.5,
     pierceText: '☀️ O soco atravessou a defesa num feixe concentrado.',
     detonate: { share: 0.6, radius: 1 },
-    cost: 5,
+    cost: 4,
     minLevel: 46, after: 'purgatorio_de_calidus_brachium',
   },
   // Bolha de estrelas que leva você ou um aliado (e quem estiver colado) por cima de tudo até o ponto escolhido, e estoura.
@@ -3111,7 +3115,7 @@ const abilities = {
   // Espada grande de luz que se estica e muda de tamanho: cortes de longe, que pegam quem está perto do alvo
   espada_de_luz_alongada: {
     id: 'espada_de_luz_alongada', name: 'Espada de Luz Alongada', description: 'Manifesta uma grande espada de luz alongada, que muda de tamanho e abre cortes enormes a longas distâncias. Ataque de longo alcance que passa por parte do Bloqueio e também corta quem estiver colado no alvo.', actionText: 'Espada de Luz Alongada', gif: 'luz_espada_de_luz_alongada.gif', grimoire: 'luz', magic: true, element: 'luz',
-    type: 'attack', range: 5, damage: [14, 20], attribute: 'magiaAtaque', manaCost: 38, cooldown: 2, splash: { radius: 1, share: 0.5 }, pierceBlock: 0.25,
+    type: 'attack', range: 5, damage: [13, 18], attribute: 'magiaAtaque', manaCost: 38, cooldown: 2, splash: { radius: 1, share: 0.5 }, pierceBlock: 0.25,
     pierceText: '🗡️ A lâmina de luz cortou parte da defesa.',
     minLevel: 18, after: 'chicote_de_luz_do_julgamento',
   },
@@ -3159,16 +3163,16 @@ const abilities = {
   // Círculo de contra-ataque desenhado antes: devolve a magia com o dobro da força (pode falhar ou quebrar)
   contra_ataque_dos_fracos: {
     id: 'contra_ataque_dos_fracos', name: 'Contra-ataque dos Fracos', description: 'Desenha antes um círculo mágico que absorve a magia que bate no usuário e a devolve a quem lançou com o dobro da força, com os mesmos efeitos. Ação bônus secreta: dispara sozinho na próxima magia que te acertar; pode falhar, e uma magia forte demais quebra o círculo.', actionText: 'Contra-ataque dos Fracos', gif: 'cinzas_contra_ataque_dos_fracos.gif', grimoire: 'cinzas', magic: true,
-    type: 'bonus', attribute: 'magiaArmadilha', manaCost: 22, cooldown: 3, hidden: true,
-    ward: { kind: 'circulo', mult: 2, fail: 0.3, breakAt: 0.2 }, // falha 30% (cai com a Armadilha); aguenta até 20% da vida máxima (+0,3% por ponto)
+    type: 'bonus', attribute: 'magiaArmadilha', manaCost: 22, cooldown: 5, hidden: true,
+    ward: { kind: 'circulo', mult: 2, fail: 0.3, breakAt: 0.08 }, // falha 30% (cai com a Armadilha); aguenta até 20% da vida máxima (+0,3% por ponto)
     use: (battle, me) => require('./armadilhas').armarCirculo(me, abilities.contra_ataque_dos_fracos),
     minLevel: 16, after: 'armadilha_de_amarracao', // sai num nível acima da Mina: é a mais forte das duas
   },
   // O mesmo círculo, escondido na pele: o golpe entra inteiro e só então volta em dobro
   contra_ataque_armadilha_corporal: {
     id: 'contra_ataque_armadilha_corporal', name: 'Contra-ataque dos Fracos: Armadilha Corporal', description: 'Desenha o círculo de contra-ataque na própria pele, escondido sob a roupa, e deixa o golpe chegar de propósito como isca. Ação bônus secreta: na próxima magia que te acertar, você leva o golpe inteiro e ele volta com o dobro da força em quem lançou; nunca falha nem quebra.', actionText: 'Contra-ataque dos Fracos: Armadilha Corporal', gif: 'cinzas_contra_ataque_corporal.gif', grimoire: 'cinzas', magic: true,
-    type: 'bonus', attribute: 'magiaArmadilha', manaCost: 22, cooldown: 4, hidden: true,
-    ward: { kind: 'corpo', mult: 2 },
+    type: 'bonus', attribute: 'magiaArmadilha', manaCost: 22, cooldown: 6, hidden: true,
+    ward: { kind: 'corpo', mult: 2, breakAt: 0.08 },
     use: (battle, me) => require('./armadilhas').armarCirculo(me, abilities.contra_ataque_armadilha_corporal),
     minLevel: 24, after: 'contra_ataque_dos_fracos',
   },

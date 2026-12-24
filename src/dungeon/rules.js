@@ -70,7 +70,11 @@ function buildEnemy(dungeon, enemyId, { level, group, suffix = '', index = 0, gr
   const book = def.grimoires ? grimoire ?? pick(def.grimoires) : null;
   if (book) {
     spellsFor(book, def.kind).forEach((spell, i) => {
-      custom[spell.id] = { ...spell, damage: range((1 + 0.15 * i) * (spell.splash ? 0.85 : 1)) };
+      custom[spell.id] = {
+        ...spell, attributeScale: 1, // a raridade do grimório não multiplica: o dano da criatura já vem pronto
+        applies: spell.applies?.map(e => (['envenenado', 'sangramento', 'queimadura'].includes(e.effect) ? { ...e, power: Math.max(1, Math.round(H * 0.008 * (e.power ?? 1))) } : e)),
+        damage: range((1 + 0.15 * i) * (spell.splash ? 0.85 : 1)),
+      };
     });
   }
   if (def.summons) {
@@ -137,24 +141,24 @@ function encounter(dungeon, type, { fight, enemyId, level, group }) {
 // Chance de a fuga dar certo: `points` é a Destreza média do grupo
 const fleeChance = (points, level, boss) => {
   const F = D.FLEE;
-  const chance = Math.min(F.max, F.base + (F.max - F.base) * (points / (points + 3 * level)));
+  const chance = Math.min(F.max, F.base + (F.max - F.base) * (points / (points + level)));
   return boss ? chance * F.boss : chance;
 };
 
 // Leitura de intenção (baú, pessoa suspeita): a chance de acertar vai de 50% (puro palpite, o chão: abaixo disso o palpite
 // viraria pista ao contrário) a 90%, e sobe devagar a cada ponto
-const readChance = (points, level) => 0.5 + 0.4 * (points / (points + 6 * level));
+const readChance = (points, level) => 0.5 + 0.4 * (points / (points + 2 * level));
 // O que o explorador ACHA que é verdade (pode errar)
 const reading = (truth, points, level) => (Math.random() < readChance(points, level) ? truth : !truth);
 
 // Chance de saltar para fora de uma armadilha a tempo: sobe a cada ponto de Destreza
-const trapDodge = (points, level) => D.TRAP_DODGE.base + D.TRAP_DODGE.dexterity * (points / (points + 3 * level));
+const trapDodge = (points, level) => D.TRAP_DODGE.base + D.TRAP_DODGE.dexterity * (points / (points + level));
 
 // Calor de masmorra de lava: fração da vida que o explorador perde; a Resistência segura mais a cada ponto
-const heatDamage = (fraction, points, level) => fraction * (1 - 0.75 * (points / (points + 2 * level)));
+const heatDamage = (fraction, points, level) => fraction * (1 - 0.75 * (points / (points + 0.7 * level)));
 
 // Chance de um teste de atributo: sobe a cada ponto, rendendo cada vez menos
-const testChance = (points, level) => Math.min(0.95, 0.35 + 0.6 * (points / (points + 3 * level)));
+const testChance = (points, level) => Math.min(0.95, 0.35 + 0.6 * (points / (points + level)));
 
 // O que um jogador tira de um baú: { idDoItem: quantidade }
 function rollLoot(dungeon, kind) {

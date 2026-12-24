@@ -27,10 +27,10 @@ const { customEmoji, hasIcon } = require('./effectIcons');
 const { perksOf, perkSource } = require('./lineages');
 
 // `school`: o atributo mágico de quem aplica que fortalece o efeito (ver boostEntry):
-//   (os efeitos que prendem ou travam não crescem com atributo: a Magia de Restrição aumenta o dano das magias dela)
+//   'magiaRestricao' -> efeitos que prendem ou travam (mais chance de pegar e chance de durar +1 turno; o Atordoado só a de pegar)
 //   'magiaMaldicao'  -> só efeitos que tiram vida a cada turno (mais chance de pegar e mais dano por turno)
-//   sem school       -> o número vem fixo da magia (efeitos de prender/travar, Encharcado, Vulnerável)
-const M = 'magiaMaldicao';
+//   sem school       -> o número vem fixo da magia (Encharcado, Vulnerável...)
+const M = 'magiaMaldicao', Rs = 'magiaRestricao';
 const EFFECTS = {
   // Dano por turno
   sangramento: { name: 'Sangramento', emoji: '🩸', school: M, stackable: true, dot: 1, desc: 'Dano a cada turno; acumula.' },
@@ -38,23 +38,23 @@ const EFFECTS = {
   envenenado: { name: 'Envenenado', emoji: '☠️', school: M, stackable: true, dot: 1, desc: 'Dano a cada turno; acumula.' },
   // Elementais
   encharcado: { name: 'Encharcado', emoji: '💧', vulnerable: { relampago: 1.3, gelo: 1.3 }, desc: 'Leva mais dano de relâmpago e gelo; apaga a Queimadura.' },
-  congelado: { name: 'Congelado', emoji: '🧊', mods: { noMove: true, noDodge: true }, endsOnElement: 'fogo', desc: 'Não se move nem esquiva; o fogo descongela.' },
+  congelado: { name: 'Congelado', school: Rs, emoji: '🧊', mods: { noMove: true, noDodge: true }, endsOnElement: 'fogo', desc: 'Não se move nem esquiva; o fogo descongela.' },
   // Controle
-  preso: { name: 'Preso', emoji: '🌿', mods: { noMove: true }, desc: 'Não se move (ainda ataca e reage).' },
-  imobilizado: { name: 'Imobilizado', emoji: '⛓️', mods: { noMove: true, noDodge: true }, desc: 'Não se move nem esquiva.' },
-  paralisado: { name: 'Paralisado', emoji: '🕰️', mods: { noMove: true, noReact: true }, desc: 'Não se move nem reage (ainda ataca).' },
-  selado: { name: 'Selado', emoji: '🔒', mods: { noMagic: true }, desc: 'Não consegue usar magias (ainda usa golpes físicos e as reações básicas).' },
-  atordoado: { name: 'Atordoado', emoji: '💫', mods: { noAct: true, noMove: true, noReact: true, skipTurn: true }, desc: 'Perde o turno inteiro.' }, // +1 turno seria forte demais
+  preso: { name: 'Preso', school: Rs, emoji: '🌿', mods: { noMove: true }, desc: 'Não se move (ainda ataca e reage).' },
+  imobilizado: { name: 'Imobilizado', school: Rs, emoji: '⛓️', mods: { noMove: true, noDodge: true }, desc: 'Não se move nem esquiva.' },
+  paralisado: { name: 'Paralisado', school: Rs, emoji: '🕰️', mods: { noMove: true, noReact: true }, desc: 'Não se move nem reage (ainda ataca).' },
+  selado: { name: 'Selado', school: Rs, emoji: '🔒', mods: { noMagic: true }, desc: 'Não consegue usar magias (ainda usa golpes físicos e as reações básicas).' },
+  atordoado: { name: 'Atordoado', school: Rs, emoji: '💫', mods: { noAct: true, noMove: true, noReact: true, skipTurn: true }, desc: 'Perde o turno inteiro. Depois, não pode ser atordoado de novo até jogar um turno.' }, // +1 turno seria forte demais
   sonolento: {
     name: 'Sonolento', emoji: '😴', stackable: true, endsOnHit: true,
     mods: { oneAction: true }, stackMods: { 3: { noAct: true } }, // com 3 stacks o alvo dorme de vez
     desc: 'Só uma ação por turno; com 3 acúmulos dorme. Acorda ao levar um golpe.',
   },
-  lentidao: { name: 'Lentidão', emoji: '🐌', mods: { moveDelta: -1, dodgeDelta: -0.15 }, desc: 'Anda menos e esquiva menos.' },
+  lentidao: { name: 'Lentidão', school: Rs, emoji: '🐌', mods: { moveDelta: -1, dodgeDelta: -0.15 }, desc: 'Anda menos e esquiva menos.' },
   // Sentidos e energia
-  cegueira: { name: 'Cegueira', emoji: '🙈', mods: s => ({ missChance: s.power || 0.4 }), desc: 'Chance de errar os golpes (a força vem da magia).' },
+  cegueira: { name: 'Cegueira', school: Rs, emoji: '🙈', mods: s => ({ missChance: s.power || 0.4 }), desc: 'Chance de errar os golpes (a força vem da magia).' },
   escuridao: { name: 'Escuridão', emoji: '🌑', mods: { visionCap: 2 }, desc: 'Só enxerga alvos a até 2 casas.' },
-  sufocamento: { name: 'Sufocamento', emoji: '😮‍💨', drainEnergy: 5, mods: { energyCostMult: 1.5 }, desc: 'Perde energia a cada turno e os golpes custam mais.' },
+  sufocamento: { name: 'Sufocamento', school: Rs, emoji: '😮‍💨', drainEnergy: 5, mods: { energyCostMult: 1.5 }, desc: 'Perde energia a cada turno e os golpes custam mais.' },
   // Fraqueza
   enfraquecido: { name: 'Enfraquecido', emoji: '🥀', mods: { magicPct: -0.2 }, desc: 'As magias dele causam menos dano.' },
   vulneravel: { name: 'Vulnerável', emoji: '🎯', vulnerable: s => s.elements ?? {}, desc: 'Leva mais dano de um elemento (definido pela magia).' },
@@ -66,16 +66,32 @@ const attrOf = (player, attr) => player?.attrs?.[attr] ?? 0;
 // Bônus que rende cada vez menos (como a Destreza): max × pontos / (pontos + half)
 const diminishing = (points, { max, half }) => (points > 0 ? (max * points) / (points + half) : 0);
 
-// Entrada de `applies` fortalecida pelo atributo de quem aplica (só vale para efeitos no inimigo). Hoje só a Maldição:
-// a chance de pegar (`chance`) sobe e o dano por turno fica mais forte, a cada ponto.
-function boostEntry(entry, source) {
-  const def = EFFECTS[entry.effect];
-  const points = attrOf(source, def?.school);
-  if (!def?.school || points <= 0) return entry;
+// Efeitos que seguram o alvo no lugar: quem está assim leva mais dano (holdMult)
+const HOLDS = ['preso', 'imobilizado', 'paralisado', 'congelado'];
+// Quanto a mais `target` sofre por estar preso: +10%, e mais um pouco por ponto de Restrição de quem bate
+function holdMult(attacker, target) {
+  if (!HOLDS.some(id => hasEffect(target, id))) return 1;
   const B = C.SPELL_PART_BONUS;
+  return 1 + B.holdDamage + attrOf(attacker, Rs) * B.holdDamagePerPoint;
+}
+
+// Entrada de `applies` fortalecida pelo atributo de quem aplica (só vale para efeitos no inimigo), a cada ponto:
+//   Maldição: a chance de pegar sobe e o dano por turno fica mais forte (vezes a raridade da magia, `ability`)
+//   Restrição: a chance de pegar sobe, e o efeito ganha uma chance de durar +1 turno (`turnChance`; Atordoado não)
+// As magias das Cinzas usam a Magia de Armadilha no lugar das duas, se ela for maior.
+function boostEntry(entry, source, ability) {
+  const def = EFFECTS[entry.effect];
+  if (!def?.school) return entry;
+  const B = C.SPELL_PART_BONUS;
+  const points = Math.max(attrOf(source, def.school), ability?.grimoire === 'cinzas' ? attrOf(source, 'magiaArmadilha') : 0);
   const out = { ...entry };
   if (entry.chance !== undefined) out.chance = Math.min(1, entry.chance + diminishing(points, B.effectChance));
-  if (def.dot) out.power = Math.round((entry.power ?? def.dot) * (1 + points * B.cursePowerPerPoint));
+  if (def.dot) {
+    const base = entry.power ?? def.dot;
+    const { scaleOf, powerOf } = require('./clovers'); // aqui dentro: clovers.js depende deste arquivo
+    const mult = ability?.grimoire ? scaleOf(source, ability) * powerOf(source, ability, 'damage') : 1;
+    out.power = Math.max(1, Math.round((base + points * B.cursePowerPerPoint * base ** B.cursePowerExp) * mult));
+  } else if (def.school === Rs && entry.effect !== 'atordoado' && points > 0) out.turnChance = Math.min(1, points * B.holdTurnPerPoint);
   return out;
 }
 
@@ -89,8 +105,10 @@ function boostActive(spec, caster, attr = 'magiaReforco') { // `attr`: o atribut
   const B = C.SPELL_PART_BONUS;
   const mult = 1 + points * B.reinforcementPerPoint;
   const scale = mods => mods && Object.fromEntries(Object.entries(mods).map(([k, v]) => {
-    if (typeof v !== 'number' || v <= 0 || k === 'energyCostMult' || k === 'visionCap' || k === 'moveDelta') return [k, v];
+    if (typeof v !== 'number' || v <= 0 || k === 'energyCostMult' || k === 'visionCap' || k === 'moveDelta' || k === 'missChance') return [k, v];
     if (k === 'damageResist' || k === 'magicResist') return [k, Math.min(B.reinforcementResistCap, v * mult)];
+    if (k === 'damagePct' || k === 'magicPct') return [k, Math.min(B.reinforcementDamageCap, v * mult)];
+    if (k === 'dodgeDelta') return [k, Math.min(B.reinforcementDodgeCap, v * mult)];
     if (k === 'damageBonus') return [k, Math.round(v * mult)];
     return [k, v * mult];
   }));
@@ -111,7 +129,7 @@ const listStatus = player => [
 
 const NEUTRAL_MODS = () => ({
   moveDelta: 0, dodgeDelta: 0, damageBonus: 0, critChance: 0, missChance: 0, magicResist: 0, damageResist: 0, // magicResist: fração do dano de magia que o dono não sofre
-  visionCap: Infinity, energyCostMult: 1, magicPct: 0, // magicPct: fração a mais no dano das magias (itens)
+  visionCap: Infinity, energyCostMult: 1, magicPct: 0, damagePct: 0, // magicPct: fração a mais no dano das magias; damagePct: em qualquer golpe (os buffs)
   noMove: false, noAct: false, noReact: false, noDodge: false, noMagic: false, oneAction: false, skipTurn: false,
 });
 
@@ -171,9 +189,13 @@ function itemPct(user, ability, kind) {
   const gear = user.gear ?? {};
   if (kind === 'heal') return gear.healPct ?? 0;
   if (kind === 'block') return gear.blockPct ?? 0;
-  if (ability.magic || ability.grimoire) return (gear.magicPct ?? 0) + getMods(user).magicPct;
-  return gear.physicalPct ?? 0;
+  const mods = getMods(user);
+  if (ability.magic || ability.grimoire) return (gear.magicPct ?? 0) + mods.magicPct + mods.damagePct;
+  return (gear.physicalPct ?? 0) + mods.damagePct;
 }
+
+// Resistência (atributo): corta uma porcentagem de qualquer golpe recebido
+const bodyResist = p => attrOf(p, 'resistencia') * C.RESIST_PER_POINT;
 
 // Multiplicador de dano que o jogador sofre de um golpe de certo elemento (ex: Encharcado + relâmpago)
 function vulnerability(player, element) {
@@ -195,6 +217,7 @@ function applyEffect(player, id, { turns = 2, stacks = 1, power, elements, holds
   const def = EFFECTS[id];
   if (!def) return '';
   if (perksOf(player).immune?.includes(id)) return `🧬 ${perkSource(player, 'immune').replace(/^o/, 'O')} protege ${player.name}: **${def.name}** não pega.`;
+  if (id === 'atordoado' && player.stunGuard) return `💫 ${player.name} acabou de sair de um atordoamento e aguentou firme: não foi atordoado de novo.`;
   const active = effectsOf(player);
   let extra = '';
 
@@ -247,13 +270,14 @@ function applyAbilityEffects(ability, source, target, { hit = true, defaultTo = 
     const to = entry.to ?? defaultTo;
     if (to === 'enemy' && !hit) continue;
     const who = to === 'self' ? source : target;
-    let boosted = who !== source ? boostEntry(entry, source) : entry; // Restrição/Maldição só fortalecem o que vai no inimigo
+    let boosted = who !== source ? boostEntry(entry, source, ability) : entry; // Restrição/Maldição só fortalecem o que vai no inimigo
     // Linhagem: quem aplica pode esticar o efeito (Unsworth) e quem recebe pode encurtar (Bruxa). Atordoado não estica.
     if (who !== source) {
       const extra = (entry.effect === 'atordoado' ? 0 : perksOf(source).extendEffects ?? 0) - (perksOf(who).shortenEffects ?? 0);
       if (extra) boosted = { ...boosted, turns: Math.max(1, (boosted.turns ?? 2) + extra) };
     }
     if (boosted.chance !== undefined && Math.random() >= boosted.chance) continue;
+    if (boosted.turnChance && Math.random() < boosted.turnChance) boosted = { ...boosted, turns: (boosted.turns ?? 2) + 1 };
     const line = applyEffect(who, boosted.effect, boosted);
     if (line) lines.push(line);
   }
@@ -330,6 +354,7 @@ function endOfTurn(player) {
     if (mana > 0) { player.mana += mana; lines.push(`🎒 ${player.name} recuperou ${mana} de mana (equipamento).`); }
     if (hp > 0) { player.hp += hp; lines.push(`🎒 ${player.name} recuperou ${hp} de vida (equipamento).`); }
   }
+  player.stunGuard = false; // jogou o turno: pode ser atordoado de novo (se foi este turno que ele perdeu, volta a valer abaixo)
   for (const [id, state] of Object.entries({ ...effectsOf(player) })) {
     const def = EFFECTS[id];
     if (def.dot) {
@@ -345,13 +370,14 @@ function endOfTurn(player) {
     state.turns -= 1;
     if (state.turns <= 0) {
       removeEffect(player, id);
+      if (id === 'atordoado') player.stunGuard = true;
       lines.push(`✔️ **${def.name}** de ${player.name} acabou.`);
     }
   }
   for (const [id, a] of Object.entries({ ...activesOf(player) })) {
     // `regen` (Manto da Fênix): a ativa devolve vida e energia no fim de cada turno de quem a tem
     if (a.regen && player.hp > 0) {
-      const hp = Math.min(player.maxHp - player.hp, a.regen.hp ?? 0);
+      const hp = Math.min(player.maxHp - player.hp, (a.regen.hp ?? 0) + Math.round(player.maxHp * (a.regen.hpPct ?? 0)));
       const energy = Math.min(player.maxEnergy - player.energy, a.regen.energy ?? 0);
       player.hp += hp;
       player.energy += energy;
@@ -379,6 +405,6 @@ function describeEffects(player) {
 }
 
 module.exports = {
-  EFFECTS, canReach, getEffect, emojiOf, listStatus, hasEffect, hasActive, getMods, vulnerability, applyEffect, applyAbilityEffects, boostEntry, boostActive,
+  EFFECTS, canReach, getEffect, emojiOf, listStatus, hasEffect, hasActive, getMods, vulnerability, bodyResist, holdMult, applyEffect, applyAbilityEffects, boostEntry, boostActive,
   setActive, applyAbilityActive, addPct, chanceRound, itemPct, removeEffect, removeActive, clearDebuffs, onHit, endOfTurn, describeEffects,
 };

@@ -8,7 +8,7 @@ const { canReach } = require('./effects');
 const { panelPayload, asEdit } = require('./render');
 const { playAction } = require('./actions');
 const { formatCoord, distance } = require('./grid');
-const { hitsIn, shapeOf } = require('./aim');
+const { hitsIn, shapeOf, isWide } = require('./aim');
 const { fleeChance } = require('../dungeon/rules');
 const { ACTION_TIMEOUT_MS } = require('./config');
 const { circuloContra } = require('./armadilhas');
@@ -110,7 +110,7 @@ function strikeFor(attack, aim, target, first) {
   const shape = shapeOf(attack).kind;
   const cells = target.pos && !target.ownerId ? [target.pos] : footprint(target);
   const outer = shape === 'burst' && !!attack.splash && !cells.some(c => distance(c, aim.cursor) === 0);
-  const strike = { ...attack, splash: undefined, spread: shape !== 'single', share: outer ? attack.splash.share : 1 };
+  const strike = { ...attack, splash: undefined, spread: shape !== 'single', wide: isWide(attack), share: outer ? attack.splash.share : 1 };
   const others = (attack.applies ?? []).filter(e => e.to !== 'self');
   if (outer) {
     Object.assign(strike, { applies: attack.splashApplies ? others : [], push: undefined, displace: undefined, detonate: undefined, charge: undefined });

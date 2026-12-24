@@ -3,7 +3,7 @@ const { abilities, resolveAbility, typeLabel } = require('../combat/abilities');
 const { grimoires, getGrimoire, RARITIES } = require('../combat/grimoires');
 const spirits = require('../combat/spirits');
 const demons = require('../combat/demons');
-const { cloversOf } = require('../combat/clovers');
+const { cloversOf, rarityScale, attributeBonus } = require('../combat/clovers');
 const lineage = require('../combat/lineages');
 const traits = require('../combat/traits');
 const { CATEGORIES, RARITIES: ITEM_RARITIES, inventoryOf, getItem } = require('../combat/items');
@@ -14,7 +14,7 @@ const hunger = require('../combat/hunger');
 const { EFFECTS, getEffect } = require('../combat/effects');
 const activeName = id => abilities[id]?.name ?? id;
 const { learnCost, learnBlocker, nextStep, rankOf, attributeRequirements, spiritTree, demonTree } = require('../combat/characters');
-const { ATTRIBUTES, isMagicAttr, xpToNext, maxHp, maxMana, maxEnergy, speed } = require('../combat/progression');
+const { ATTRIBUTES, isMagicAttr, xpToNext, maxHp, maxMana, maxEnergy, speed, capFor } = require('../combat/progression');
 const C = require('../combat/config');
 const { grimoireImagePath } = require('../combat/profileView');
 
@@ -39,7 +39,10 @@ const treeArt = id => artUrl('arvores', `${id}.jpg`);
 // Os bônus de uma magia ativa, em frases curtas. Ex: "+6 de dano, -20% de dano recebido"
 function describeMods(mods = {}) {
   const out = [];
+  if (mods.damagePct) out.push(`+${Math.round(mods.damagePct * 100)}% de dano`);
+  if (mods.magicPct) out.push(`+${Math.round(mods.magicPct * 100)}% de dano das magias`);
   if (mods.damageBonus) out.push(`+${mods.damageBonus} de dano`);
+  if (mods.missChance) out.push(`${Math.round(mods.missChance * 100)}% de chance de errar`);
   if (mods.damageResist) out.push(`-${Math.round(mods.damageResist * 100)}% de dano recebido`);
   if (mods.magicResist) out.push(`-${Math.round(mods.magicResist * 100)}% de dano de magia recebido`);
   if (mods.moveDelta) out.push(`${mods.moveDelta > 0 ? '+' : ''}${mods.moveDelta} casa(s) de movimento`);
@@ -84,25 +87,34 @@ function describeApplied(e) {
   return `${fx.emoji} ${fx.name}${e.stacks > 1 ? ` x${e.stacks}` : ''}${e.effect === 'cegueira' && e.power ? ` (${Math.round(e.power * 100)}% de erro)` : ''}${e.elements ? ` a ${Object.entries(e.elements).map(([el, m]) => `${el} (+${Math.round((m - 1) * 100)}%)`).join(', ')}` : ''}${e.turns ? ` por ${e.turns} turno(s)` : ''}${e.chance ? ` (${Math.round(e.chance * 100)}%)` : ''}${e.holdsSleep ? ': enquanto durar, golpes não acordam o alvo' : ''}${e.to === 'self' ? ' em você' : ''}`;
 }
 
+// "Dano 16–23, +4,5 por ponto de Magia de Ataque": a base e o que cada ponto soma, já com a raridade do grimório
+function describeNumber(label, a, range, kind) {
+  const scale = rarityScale(a);
+  const per = attributeBonus({ attrs: { [a.attribute]: 1 } }, a, range, kind) * scale;
+  const num = n => String(Math.round(n * 10) / 10).replace('.', ',');
+  return `${label} ${Math.round(range[0] * scale)}–${Math.round(range[1] * scale)}${per ? `, +${num(per)} por ponto de ${ATTRIBUTES[a.attribute]}` : ''}`;
+}
+
 function details(a) {
   const out = [];
   if (a.attribute) out.push(`Atributo: ${ATTRIBUTES[a.attribute]}`); // o atributo principal da magia (o que aumenta o número dela)
-  if (a.damage) out.push(`Dano ${a.damage[0]}–${a.damage[1]}${a.attribute ? ` + ${ATTRIBUTES[a.attribute]}` : ''}`);
-  if (a.heal) out.push(`Cura ${a.heal[0]}–${a.heal[1]}${a.attribute ? ` + ${ATTRIBUTES[a.attribute]}` : ''}`);
-  if (a.absorb) out.push(`Absorve ${a.absorb[0]}–${a.absorb[1]}${a.attribute ? ` + ${ATTRIBUTES[a.attribute]}` : ''}`);
+  if (a.damage) out.push(describeNumber('Dano', a, a.damage, 'damage'));
+  if (a.heal) out.push(describeNumber(a.allyActive?.regen ? 'Recupera (dividido por turno)' : 'Cura', a, a.heal, 'heal'));
+  if (a.absorb) out.push(describeNumber('Absorve', a, a.absorb, 'block'));
   if (a.range) out.push(`Alcance ${a.range}`);
   if (a.targetRange) out.push(`Alcance ${a.targetRange}`);
   if (a.area) out.push(a.area.radius >= 99 ? 'Pega todos os inimigos' : a.area.atTarget ? `Área de ${a.area.radius} casa(s) em volta do alvo` : `Área de ${a.area.radius} casas`);
   if (a.radius) out.push(`Raio de ${a.radius} casas`);
   if (a.splash) out.push(`Respingo: ${Math.round(a.splash.share * 100)}% do dano a até ${a.splash.radius} casa(s) do alvo`);
   if (a.ignoreBlock) out.push('Ignora Bloqueio');
-  if (a.momentum) out.push(`Embalo: +${a.momentum} de dano por casa andada no turno${Number.isFinite(a.momentumCap) ? ` (até +${a.momentumCap})` : ''}`);
+  if (a.momentum) out.push(`Embalo: +${Math.round(a.momentum * 100)}% de dano por casa andada no turno${Number.isFinite(a.momentumCap) ? ` (até +${Math.round(a.momentumCap * 100)}%)` : ''}`);
   if (a.hpCost) out.push(`Consome ${Math.round(a.hpCost * 100)}% da sua vida máxima (nunca mata)`);
   if (a.pierceBlock) out.push(`Passa pelas brechas: o Bloqueio segura só ${Math.round((1 - a.pierceBlock) * 100)}% do normal`);
   if (a.cutsThrough) out.push('Funciona até contra golpes que ignoram Bloqueio');
   if (a.guardsAllies) out.push(`Também protege um aliado a até ${a.guardsAllies} casas que for atacado`);
   if (a.fateBonus) out.push(`+${Math.round(a.fateBonus * 100)}% de chance quando o golpe seria fatal`);
-  if (a.thorns) out.push(`Espinhos: ${a.thorns[0]}–${a.thorns[1]} de dano em quem atacar`);
+  if (a.thorns) out.push(`Espinhos: ${a.thorns[0]}–${a.thorns[1]} de dano em quem atacar (cresce com ${ATTRIBUTES[a.attribute]})`);
+  if (a.notVsArea) out.push('Não funciona contra golpes em área (cone, explosão ou em volta)');
   if (a.physicalBonus) out.push(`Absorve +${Math.round((a.physicalBonus - 1) * 100)}% contra ataques físicos`);
   if (a.weakVsSplash) out.push(`Só cobre uma direção: contra golpes em área absorve ${Math.round(a.weakVsSplash * 100)}%`);
   for (const [el, m] of Object.entries(a.elementBonus ?? {})) out.push(`Absorve +${Math.round((m - 1) * 100)}% contra magia de ${el === 'relampago' ? 'relâmpago' : el}`);
@@ -152,7 +164,7 @@ function details(a) {
   if (a.pull) out.push('Puxa o alvo para o seu lado (aliado: ação bônus; inimigo: gasta a ação de ataque)');
   if (a.summon) {
     const s = a.summon;
-    out.push(`Invoca ${s.label ? `${s.count}× ${s.label}` : `${s.count} clones`}, com ${s.hp} de vida cada, até serem destruídas`);
+    out.push(`Invoca ${s.label ? `${s.count}× ${s.label}` : `${s.count} clones`}, com ${Math.round(s.hp * (s.hp <= 1 ? 1 : rarityScale(a)))} de vida cada, até serem destruídas`);
     if (s.linkedActive) out.push(describeActive(s.linkedActive, a.name, { linked: true }));
     if (s.size > 1) out.push(`Ocupa ${s.size}×${s.size} casas no mapa`);
     if (s.push) out.push(`O impacto arremessa o alvo ${s.push} casas`);
@@ -201,7 +213,8 @@ function boostedBy(a) {
   const schools = new Set([...(a.applies ?? []), ...(a.summon?.applies ?? [])]
     .filter(e => e.to !== 'self').map(e => getEffect(e.effect)?.school).filter(Boolean));
   if (schools.has('magiaMaldicao')) out.push(`O dano por turno fica mais forte com ${ATTRIBUTES.magiaMaldicao}`);
-  if (a.summon) out.push(`A vida das invocações cresce com ${ATTRIBUTES.magiaCriacao}`);
+  if (schools.has('magiaRestricao')) out.push(`Com ${ATTRIBUTES.magiaRestricao}, os efeitos pegam mais fácil e podem durar 1 turno a mais`);
+  if (a.summon?.hp > 1) out.push(`A vida das invocações cresce com ${ATTRIBUTES.magiaCriacao}`);
   if (a.trap) out.push(`Com ${ATTRIBUTES.magiaArmadilha}, fica mais difícil pular fora da armadilha`);
   if (a.ward?.kind === 'circulo') out.push(`Com ${ATTRIBUTES.magiaArmadilha}, o círculo falha menos e aguenta magias mais fortes`);
   if ((a.active?.mods || a.alsoActive || a.allyActive?.mods) && a.attribute !== 'magiaCriacao') out.push(`O buff fica mais forte com ${a.attribute === 'forca' ? ATTRIBUTES.forca : ATTRIBUTES.magiaReforco}`); // veículos e objetos de Criação não crescem
@@ -371,6 +384,7 @@ function playerProfile(profile, user) {
     lineage: lineage.lineageOf(profile) ? publicLineage(lineage.lineageOf(profile)) : null,
     trait: traits.traitOf(profile) ? publicTrait(traits.traitOf(profile)) : null,
     attributeCap: C.ATTRIBUTE_CAP,
+    levelCap: capFor(profile.level), // teto no nível atual
     stats: { hp: Math.round(maxHp(profile.level) * (1 + (lineage.perksOf(profile).hpMax ?? 0))), mana: Math.round(maxMana(profile.level) * (1 + (lineage.perksOf(profile).manaMax ?? 0))), energy: Math.round(maxEnergy(profile.level) * (1 + (lineage.perksOf(profile).energyMax ?? 0))), speed: speed({ attrs: lineage.effectiveAttrs(profile) }) },
     spirit: spirits.spiritOf(profile) ? publicSpirit(spirits.spiritOf(profile), profile) : null,
     demon: demons.demonOf(profile) ? publicDemon(demons.demonOf(profile), profile) : null,
@@ -495,6 +509,7 @@ function guide() {
     magicStartingPoints: C.MAGIC_STARTING_POINTS,
     magicPointsPerLevel: C.MAGIC_POINTS_PER_LEVEL,
     parts: C.SPELL_PART_BONUS,
+    capOverLevel: C.ATTRIBUTE_CAP_OVER_LEVEL,
     skillPointsStart: C.SKILL_POINTS_START,
     skillPointsEvery: C.SKILL_POINTS_EVERY,
     movesPerTurn: C.MOVES_PER_TURN,

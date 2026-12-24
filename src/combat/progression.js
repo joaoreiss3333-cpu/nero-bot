@@ -26,7 +26,11 @@ const isMagicAttr = attr => attr in MAGIC_ATTRIBUTES;
 const pointsForLevel = level => C.STARTING_POINTS + (level - 1) * C.POINTS_PER_LEVEL;
 const magicPointsForLevel = level => C.MAGIC_STARTING_POINTS + (level - 1) * C.MAGIC_POINTS_PER_LEVEL;
 
+// Versão do balanceamento da ficha: as antigas (sem a marca) passam uma vez por rebalance() em profiles.js
+const BALANCE = 1;
+
 const newProfile = () => ({
+  balance: BALANCE,
   level: 1,
   xp: 0, // XP acumulado dentro do nível atual
   points: C.STARTING_POINTS, // pontos dos atributos físicos
@@ -68,10 +72,12 @@ const maxMana = level => fromSteps(C.MANA_STEPS, level);
 const maxEnergy = level => fromSteps(C.ENERGY_STEPS, level);
 const speed = profile => C.BASE_SPEED + profile.attrs.destreza;
 
+// Teto de cada atributo no nível: nível + 5, até o máximo do jogo
+const capFor = level => Math.min(C.ATTRIBUTE_CAP, level + C.ATTRIBUTE_CAP_OVER_LEVEL);
 // Pontos que ainda dá para colocar nesse atributo
-const roomFor = (profile, attr) => C.ATTRIBUTE_CAP - profile.attrs[attr];
+const roomFor = (profile, attr) => Math.max(0, capFor(profile.level) - profile.attrs[attr]);
 
 
 module.exports = {
-  ATTRIBUTES, PHYSICAL_ATTRIBUTES, MAGIC_ATTRIBUTES, isMagicAttr, pointsForLevel, magicPointsForLevel, newProfile, xpToNext, addXp, maxHp, maxMana, maxEnergy, speed, roomFor, skillPointsForLevel,
+  BALANCE, ATTRIBUTES, PHYSICAL_ATTRIBUTES, MAGIC_ATTRIBUTES, isMagicAttr, pointsForLevel, magicPointsForLevel, newProfile, xpToNext, addXp, maxHp, maxMana, maxEnergy, speed, capFor, roomFor, skillPointsForLevel,
 };

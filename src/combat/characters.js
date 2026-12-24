@@ -1,7 +1,7 @@
 // Habilidades que cada personagem possui (ids de abilities.js) e as estatísticas que vêm da ficha.
 // Por enquanto todo mundo usa o kit padrão. Para dar habilidades diferentes a um jogador,
 // adicione o ID do usuário do Discord em `kits`.
-const { getAbility, abilities, resolveAbility } = require('./abilities');
+const { getAbility, abilities } = require('./abilities');
 const C = require('./config');
 const { getProfile } = require('./profiles');
 const { maxHp, maxMana, maxEnergy, speed, ATTRIBUTES } = require('./progression');
@@ -43,9 +43,9 @@ function nextStep(profile, ability) {
 const depthOf = ability => (ability.after ? 1 + depthOf(getAbility(ability.after)) : 0);
 
 // Custo em pontos de habilidade do rank `rank` da magia. Quanto mais fundo na árvore, mais caro: raiz = 1, cada
-// nível abaixo +1. Cada rank acima do 1 custa o preço base + (rank - 1). `cost` na magia (ou no rank) sobrescreve.
+// nível abaixo +1, até LEARN_COST_MAX. Cada rank acima do 1 custa o preço base + (rank - 1). `cost` na magia (ou no rank) sobrescreve.
 function learnCost(ability, rank = 1) {
-  const base = ability.cost ?? depthOf(ability) + 1;
+  const base = ability.cost ?? Math.min(C.LEARN_COST_MAX, depthOf(ability) + 1);
   if (rank === 1) return base;
   return ability.ranks?.[rank - 2]?.cost ?? base + rank - 1;
 }
@@ -69,13 +69,7 @@ function attributeRequirements(ability, rank = 1) {
   const R = C.ATTRIBUTE_REQUIREMENTS;
   const round = n => Math.max(R.min, Math.round(n / R.roundTo) * R.roundTo);
   const level = spec?.minLevel ?? ability.minLevel ?? 1;
-  const main = round(level * R.perLevel);
-  const req = { [attr]: main };
-  // Restrição/Maldição que também causam dano pedem um pouco de Ataque
-  if (resolveAbility(ability, rank).damage && ['magiaRestricao', 'magiaMaldicao'].includes(attr)) {
-    req.magiaAtaque = round(main * R.secondaryShare);
-  }
-  return req;
+  return { [attr]: round(level * R.perLevel) };
 }
 
 // Atributos que faltam para `profile` cumprir `req`: [{ attr, need, have }]

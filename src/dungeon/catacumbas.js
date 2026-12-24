@@ -17,7 +17,7 @@ module.exports = {
   name: 'Catacumbas Úmidas',
   emoji: '💧',
   minLevel: 20,
-  power: { hp: 1.6, hit: 1.5 },
+  power: { hp: 1.55, hit: 1.5 },
   traps: { count: [3, 5], types: ['agua', 'agua', 'gelo', 'veneno', 'vinhas', 'relampago'] },
   map: { cols: 4, rows: 3 },
   bossLoot: 'tesouro',

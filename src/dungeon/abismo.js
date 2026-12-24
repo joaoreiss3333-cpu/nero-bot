@@ -21,7 +21,7 @@ module.exports = {
   name: 'Abismo Incandescente',
   emoji: '🌋',
   minLevel: 15,
-  power: { hp: 1.4, hit: 1.35 },
+  power: { hp: 1.35, hit: 1.3 },
   heat: 0.05,
   traps: { count: [3, 5], types: ['lava', 'lava', 'fogo', 'fogo', 'relampago', 'veneno', 'vinhas'] },
   bossLoot: 'tesouro',

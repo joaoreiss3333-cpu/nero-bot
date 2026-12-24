@@ -1,7 +1,7 @@
 // O turno de uma criatura da masmorra: chama reforços (chefes), anda até uma boa posição e ataca.
 // Humanos gastam mana nas magias do grimório e, sem mana, usam o turno para recuperar.
 // O golpe é resolvido pelo mesmo caminho dos jogadores, então o alvo escolhe a reação.
-const { currentPlayer, enemiesOf, abilitiesOf, checkStep, movePlayer, startActions, applyBonus, canAfford, spend, recoverResources } = require('../combat/battle');
+const { currentPlayer, enemiesOf, enemySummons, footprint, abilitiesOf, checkStep, movePlayer, startActions, applyBonus, canAfford, spend, recoverResources } = require('../combat/battle');
 const { getMods } = require('../combat/effects');
 const { distance, samePos, DIRECTIONS } = require('../combat/grid');
 const { say } = require('../combat/ui');
@@ -63,6 +63,15 @@ function chooseRoute(battle, me, target, range) {
   return options.map(o => [score(o), o]).sort((a, b) => b[0] - a[0])[0][1].path;
 }
 
+// Chance de a criatura bater numa invocação que está mais perto (ou tão perto) que os jogadores: é assim que elas seguram o inimigo
+const TAUNT = 0.6;
+// A invocação inimiga mais próxima, como alvo: { id: 'summon:x', pos: a casa dela mais perto } ou null
+function summonTarget(battle, me) {
+  return enemySummons(battle, me)
+    .map(s => ({ id: `summon:${s.id}`, hp: s.hp, pos: footprint(s).sort((a, b) => distance(a, me.pos) - distance(b, me.pos))[0] }))
+    .sort((a, b) => distance(a.pos, me.pos) - distance(b.pos, me.pos))[0] ?? null;
+}
+
 // Joga a parte de movimento e ações do turno da criatura. Deixa o golpe preparado em battle.turn.
 // Retorna as linhas do que aconteceu antes do golpe.
 function planTurn(battle) {
@@ -76,7 +85,9 @@ function planTurn(battle) {
   const all = abilitiesOf(me, 'attack').filter(ready);
   const spells = all.filter(a => a.grimoire);
   // Alvo: o mais perto; empatando, o mais machucado
-  const target = [...foes].sort((a, b) => distance(me.pos, a.pos) - distance(me.pos, b.pos) || a.hp - b.hp)[0];
+  const player = [...foes].sort((a, b) => distance(me.pos, a.pos) - distance(me.pos, b.pos) || a.hp - b.hp)[0];
+  const minion = summonTarget(battle, me);
+  const target = minion && distance(me.pos, minion.pos) <= distance(me.pos, player.pos) && Math.random() < TAUNT ? minion : player;
   const reach = a => Math.min(a.range, mods.visionCap);
 
   // Humano (tem magias): escolhe uma que dê para pagar; sem mana para nenhuma, para e recupera o fôlego.
@@ -106,7 +117,7 @@ function planTurn(battle) {
   // Reforços: só quando os anteriores já caíram
   const call = abilitiesOf(me, 'bonus').find(a => a.summon && ready(a));
   if (call && !battle.summons.some(s => s.ownerId === me.id)) {
-    lines.push(...applyBonus(battle, me, call, null, target));
+    lines.push(...applyBonus(battle, me, call, null, player));
     me.cooldowns[call.id] = call.cooldown;
     battle.turn.bonusUsed = true;
   }

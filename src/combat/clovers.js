@@ -18,25 +18,36 @@ const cloverName = n => `Trevo de ${n} folhas`;
 const cloverMult = (user, ability) =>
   (ability?.grimoire && !ability.copied && (ability.grimoire === user?.grimoire || (ability.demon && ability.demon === user?.demon)) ? C.CLOVER_MULT[cloversOf(user)] ?? 1 : 1);
 
-// Escala do bônus de atributo: `attributeScale` da habilidade, ou a da raridade do grimório dela, ou 1
+// Multiplicador da raridade: `attributeScale` da habilidade, ou o da raridade do grimório dela, ou 1
 const rarityScale = ability => ability.attributeScale ?? C.RARITY_SCALE[getGrimoire(ability.grimoire)?.rarity] ?? 1;
+// O mesmo, somando a afinidade da linhagem e o espírito de quem usa
+const scaleOf = (user, ability) => rarityScale(ability) + (lineage.affinityOf(user, ability)?.scale ?? 0) + (spirits.bonusOf(user, ability)?.scale ?? 0);
 
-// Bônus de atributo da habilidade: atributo × multiplicador do atributo (`perPoint`: DAMAGE_PER_POINT ou DEFENSE_PER_POINT)
-// × (escala da raridade + a da afinidade da linhagem com o grimório)
-const attributeBonus = (user, ability, perPoint = C.DAMAGE_PER_POINT) =>
-  Math.round((user.attrs[ability.attribute] ?? 0) * (perPoint[ability.attribute] ?? 0) * (rarityScale(ability) + (lineage.affinityOf(user, ability)?.scale ?? 0) + (spirits.bonusOf(user, ability)?.scale ?? 0)));
+// Peso: o quanto a magia aproveita o atributo, conforme a base dela (`range`). Magia inicial ~1, magia do fim da árvore ~2.
+const weightOf = (ability, range, kind) => {
+  if (ability.attributeWeight !== undefined) return ability.attributeWeight;
+  if (!range) return 1;
+  const W = C.SPELL_WEIGHT;
+  return ((range[0] + range[1]) / 2 / (kind === 'block' ? W.blockRef : W.ref)) ** W.exp;
+};
 
-// Multiplicador da força inteira de uma magia: folhas do trevo × linhagem. `kind`: 'damage', 'heal' ou 'block'
+// O que o atributo soma à base da habilidade (antes da raridade): atributo × multiplicador do atributo × peso
+const attributeBonus = (user, ability, range = null, kind = 'damage') =>
+  (user.attrs?.[ability.attribute] ?? 0) * ((kind === 'block' ? C.DEFENSE_PER_POINT : C.DAMAGE_PER_POINT)[ability.attribute] ?? 0) * weightOf(ability, range, kind);
+
+// Multiplicador da força inteira de uma magia: folhas do trevo × linhagem × espírito. `kind`: 'damage', 'heal' ou 'block'
 const powerOf = (user, ability, kind) => cloverMult(user, ability) * lineage.powerMult(user, ability, kind) * (1 + (spirits.bonusOf(user, ability)?.power ?? 0));
+
+// A conta de tudo que tem número na batalha: (valor da base + atributo) × raridade × folhas e linhagem
+const valueOf = (user, ability, base, range, kind = 'damage') =>
+  Math.round((base + attributeBonus(user, ability, range, kind)) * scaleOf(user, ability) * powerOf(user, ability, kind));
 
 const rollRange = ([min, max]) => min + Math.floor(Math.random() * (max - min + 1));
 
-// Força de uma magia de cura/restauração (ou do dano de uma ação bônus): valor sorteado em `range` + bônus de atributo,
-// tudo × as folhas do grimório e a linhagem
+// Força de um golpe, cura ou bloqueio: sorteia a base em `range` e faz a conta (com os itens equipados e os buffs)
 const rollPower = (user, ability, range) => {
   const kind = range === ability.damage ? 'damage' : range === ability.absorb ? 'block' : 'heal';
-  const value = Math.round((rollRange(range) + attributeBonus(user, ability)) * powerOf(user, ability, kind));
-  return addPct(value, itemPct(user, ability, kind)); // itens equipados
+  return addPct(valueOf(user, ability, rollRange(range), range, kind), itemPct(user, ability, kind));
 };
 
-module.exports = { CLOVER_COUNTS, DEFAULT_CLOVERS, cloversOf, cloverName, cloverMult, rarityScale, attributeBonus, powerOf, rollPower };
+module.exports = { CLOVER_COUNTS, DEFAULT_CLOVERS, cloversOf, cloverName, cloverMult, rarityScale, scaleOf, weightOf, attributeBonus, powerOf, valueOf, rollRange, rollPower };

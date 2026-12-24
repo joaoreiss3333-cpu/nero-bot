@@ -1,7 +1,7 @@
 const { SlashCommandBuilder } = require('discord.js');
 const C = require('../src/combat/config');
 const { getProfile, save } = require('../src/combat/profiles');
-const { ATTRIBUTES, roomFor, isMagicAttr } = require('../src/combat/progression');
+const { ATTRIBUTES, capFor, roomFor, isMagicAttr } = require('../src/combat/progression');
 const { getBattle, findPlayer } = require('../src/combat/battle');
 
 const fail = (interaction, content) => interaction.reply({ content, ephemeral: true });
@@ -38,7 +38,7 @@ module.exports = {
     }
     if (amount > profile[pool]) return fail(interaction, `Você só tem **${profile[pool]}** ponto(s) ${kind} para distribuir.`);
     if (amount > roomFor(profile, attr)) {
-      return fail(interaction, `${ATTRIBUTES[attr]} não pode passar de ${C.ATTRIBUTE_CAP} (você tem ${profile.attrs[attr]}).`);
+      return fail(interaction, `${ATTRIBUTES[attr]} não pode passar de **${capFor(profile.level)}** no nível ${profile.level} (você tem ${profile.attrs[attr]}).${capFor(profile.level) < C.ATTRIBUTE_CAP ? ` O teto sobe 1 a cada nível, até ${C.ATTRIBUTE_CAP}.` : ''}`);
     }
 
     profile[pool] -= amount;

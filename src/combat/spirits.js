@@ -16,7 +16,7 @@ const SPIRITS = {
     grimoire: 'vento',
     scroll: 'pergaminho_silph',
     icon: [0.3], // tamanho do ícone ao lado do personagem na batalha (fração da casa), por estágio: a Silph é bem pequena, só decoração
-    scale: 0.8, // escala de atributo +0,8: o Vento (1) vai a 1,8, entre o lendário (1,7) e o mítico (2)
+    scale: 0.45, // força +0,5: o Vento (1) vai a 1,45, entre o lendário (1,4) e o mítico (1,55)
     power: 0.08, // força final das magias do Vento +8% (junto com a escala, fica entre uma lendária e uma mítica)
     story: 'Uma das fadas do vento que vivem nas correntes de mana. Quem a absorve controla o vento ao redor como parte do próprio corpo.',
   },
@@ -27,7 +27,7 @@ const SPIRITS = {
     grimoire: 'agua',
     scroll: 'pergaminho_undine',
     icon: [0.3], // pequena, só decoração (como a Silph)
-    scale: 0.8, // o Água (1) vai a 1,8, entre o lendário e o mítico
+    scale: 0.45, // o Água (1) vai a 1,45, entre o lendário e o mítico
     power: 0.08,
     story: 'Uma dama das águas, serena, de cabelos e vestido feitos de ondas. Quem a absorve ganha o controle da água e a armadura sagrada da Valquíria.',
   },
@@ -38,11 +38,11 @@ const SPIRITS = {
     grimoire: 'fogo',
     scroll: 'pergaminho_salamandra',
     icon: [0.5, 0.74, 1.05], // cresce a cada estágio
-    scale: 0.5, // pequena: o Fogo (1) vai a 1,5. Cada estágio que ela cresce soma mais, até 0,8 / 0,08 (igual à Silph)
+    scale: 0.25, // pequena: o Fogo (1) vai a 1,25. Cada estágio que ela cresce soma mais, até 0,45 / 0,08 (igual à Silph)
     power: 0.04,
     stages: [
-      { ability: 'salamandra_estagio_medio', scale: 0.15, power: 0.02, move: 1 }, // voa nela: +1 casa por turno
-      { ability: 'salamandra_estagio_grande', scale: 0.15, power: 0.02, move: 1 }, // +1 de novo: 2 a mais no total (5 casas)
+      { ability: 'salamandra_estagio_medio', scale: 0.1, power: 0.02, move: 1 }, // voa nela: +1 casa por turno
+      { ability: 'salamandra_estagio_grande', scale: 0.1, power: 0.02, move: 1 }, // +1 de novo: 2 a mais no total (5 casas)
     ],
     story: 'Um espírito de fogo com corpo de lagarto-dragão, asas e uma juba de chamas. Começa pequena e cresce junto com quem a carrega, até virar uma fera gigante.',
   },

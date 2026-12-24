@@ -156,20 +156,20 @@ async function pageGuide(current) {
       <p>O nível máximo é <b>${g.maxLevel}</b>. Cada nível dá <b>${g.pointsPerLevel}</b> pontos de atributo físico
          (você começa com ${g.startingPoints}) e <b>${g.magicPointsPerLevel}</b> de atributo mágico (começa com ${g.magicStartingPoints}).
          Os pontos mágicos ficam guardados até você receber o grimório na cerimônia. Você ganha <b>${g.skillPointsStart}</b> ponto de habilidade no nível 1
-         e mais <b>1 a cada ${g.skillPointsEvery} níveis</b>: não dá para comprar uma árvore inteira, então escolha um caminho.</p>
+         e mais <b>1 a cada nível</b>: no nível ${g.maxLevel} dá para completar a árvore de qualquer grimório.</p>
       <h3 style="margin-top:1.2em">Vida, mana e energia</h3>
       <p>Vida: <b>${g.hp.base}</b> no nível 1, +<b>${g.hp.perLevel}</b> por nível.<br>
          Mana: ${steps(g.manaSteps)}<br>Energia: ${steps(g.energySteps)}</p>
       ${fold('Tabela de XP por nível', `<table><tr><th>Nível</th><th>XP para o próximo</th></tr>
         ${g.xpTable.map(r => `<tr><td>${r.level}</td><td>${r.xp.toLocaleString('pt-BR')}</td></tr>`).join('')}</table>`)}`],
     ['atributos', 'Atributos', (() => { const pct = (v, d = 0) => `${(v * 100).toFixed(d).replace('.', ',')}%`; const dexAt = d => g.dodge.max * d / (d + g.dodge.half); return `
-      <p>Cada atributo vai até <b>${g.attributeCap}</b>. Os <b>físicos</b> aparecem no perfil do personagem e os <b>mágicos</b>
+      <p>Cada atributo vai até <b>${g.attributeCap}</b>, e antes disso até o seu <b>nível + ${g.capOverLevel}</b>. No nível ${g.maxLevel} dá para ter 3 físicos e 3 mágicos no máximo. Os <b>físicos</b> aparecem no perfil do personagem e os <b>mágicos</b>
          na página do grimório (botão <b>Grimório</b> no <code>/perfil</code>). Cada grupo tem os próprios pontos.</p>
       <table style="margin-top:1em"><tr><th>Atributo físico</th><th>O que faz</th></tr>
         <tr><td><b>Força</b></td><td>Dano dos golpes físicos (Soco, Chute).</td></tr>
         <tr><td><b>Destreza</b></td><td>Decide quem começa a batalha e soma em <b>toda</b> esquiva (normal e mágicas). Rende cada vez menos:
-          30 pontos = +${pct(dexAt(30))}, 60 = +${pct(dexAt(60))}, 100 = +${pct(dexAt(100))}. A chance de esquiva nunca passa de <b>${pct(g.dodge.cap)}</b>.</td></tr>
-        <tr><td><b>Resistência</b></td><td>Corta <b>${pct(g.resistPerPoint, 2)}</b> de qualquer golpe por ponto (100 pontos = ${pct(g.resistPerPoint * 100)}) e aumenta o Bloqueio.
+          15 pontos = +${pct(dexAt(15))}, 30 = +${pct(dexAt(30))}, 50 = +${pct(dexAt(50))}. A chance de esquiva nunca passa de <b>${pct(g.dodge.cap)}</b>.</td></tr>
+        <tr><td><b>Resistência</b></td><td>Corta <b>${pct(g.resistPerPoint, 1)}</b> de qualquer golpe por ponto (50 pontos = ${pct(g.resistPerPoint * 50)}) e aumenta o Bloqueio.
           Somada às proteções das magias, a redução vai até ${pct(g.resistCap)}.</td></tr>
         <tr><td><b>Inteligência</b></td><td>Fabricação de itens: quanto mais raro o item, mais Inteligência a receita exige (veja <a href="#/guia/itens">Itens e fabricação</a>).</td></tr>
         <tr><td><b>Armas Brancas</b></td><td>Dano com armas e magias de espada (em breve).</td></tr>
@@ -177,22 +177,24 @@ async function pageGuide(current) {
       <table style="margin-top:1em"><tr><th>Atributo mágico</th><th>O que faz</th></tr>
         <tr><td><b>Magia de Ataque</b></td><td>Dano das magias de ataque.</td></tr>
         <tr><td><b>Magia de Defesa</b></td><td>Quanto as barreiras mágicas (reações de bloqueio) absorvem.</td></tr>
-        <tr><td><b>Magia de Criação</b></td><td>Vida das invocações (+${pct(g.parts.creationHpPerPoint * 100)} com 100 pontos) e o dano das magias de invocação.
+        <tr><td><b>Magia de Criação</b></td><td>Vida das invocações (+${pct(g.parts.creationHpPerPoint)} por ponto) e o dano delas. Nas masmorras, as criaturas também atacam as invocações que estiverem na frente.
           As magias que criam veículos e objetos (Carruagem de Aço, Locomotiva do Vigário...) só exigem Criação para aprender: o efeito delas não muda.</td></tr>
         <tr><td><b>Magia de Cura</b></td><td>Vida e mana recuperadas pelas magias de cura.</td></tr>
-        <tr><td><b>Magia de Reforço</b></td><td>A força dos buffs que você lança, como o dano extra e a redução de dano (+${pct(g.parts.reinforcementPerPoint * 100)} com 100 pontos).
+        <tr><td><b>Magia de Reforço</b></td><td>A força dos buffs que você lança, como o dano extra e a redução de dano (+${pct(g.parts.reinforcementPerPoint * 50)} com 50 pontos).
           Cresce a cada ponto; a duração e as casas extras de movimento não mudam.</td></tr>
-        <tr><td><b>Magia de Restrição</b></td><td>Dano das magias de Restrição (as que prendem, travam ou atrapalham). Os efeitos delas duram o que a magia diz.</td></tr>
+        <tr><td><b>Magia de Restrição</b></td><td>Dano das magias de Restrição e os efeitos que prendem ou travam: pegam mais fácil e têm
+          ${pct(g.parts.holdTurnPerPoint * 50)} de chance de durar 1 turno a mais com 50 pontos (menos o Atordoado). Todo alvo Preso, Imobilizado, Paralisado ou Congelado leva
+          <b>+${pct(g.parts.holdDamage)}</b> de dano, e até +${pct(g.parts.holdDamage + g.parts.holdDamagePerPoint * 50)} de quem tem 50 de Restrição.</td></tr>
         <tr><td><b>Magia de Maldição</b></td><td>Efeitos que tiram vida a cada turno (Sangramento, Queimadura, Envenenado): mais chance de pegar
-          e mais dano por turno (+${pct(g.parts.cursePowerPerPoint * 100)} com 100 pontos).</td></tr>
+          e muito mais dano por turno, a cada ponto.</td></tr>
         <tr><td><b>Magia de Armadilha</b></td><td>Dano das armadilhas escondidas e dos círculos de contra-ataque. Também deixa as armadilhas mais difíceis de escapar
           e os círculos mais difíceis de falhar ou quebrar.</td></tr>
       </table>
-      ${callout('info', 'Atributo principal', `Cada magia tem um atributo principal, que aumenta o número dela (dano, cura ou absorção). Além disso, Criação, Reforço
-         e Maldição melhoram essas partes de <b>qualquer</b> magia sua: um ataque que causa sangramento também sangra mais com Maldição.`)}
+      ${callout('info', 'Atributo principal', `Cada magia tem um atributo principal, que aumenta o número dela (dano, cura ou absorção). Quanto mais forte a base da magia, mais ela aproveita cada ponto. Além disso, Criação, Reforço,
+         Restrição e Maldição melhoram essas partes de <b>qualquer</b> magia sua: um ataque que causa sangramento também sangra mais com Maldição.`)}
       ${callout('warn', 'Requisitos para aprender', `Para comprar uma magia (ou um rank) na Árvore, além do nível e dos pontos de habilidade, você precisa de pontos no atributo dela.
-         Quanto mais alto o nível da magia, mais pontos ela exige. Magias de Restrição e Maldição que causam dano também pedem um pouco de Magia de Ataque.`)}
-      ${callout('tip', 'Recarga das esquivas', `As reações de esquiva têm recarga: a Esquiva só pode ser usada uma vez por rodada, e as esquivas mágicas precisam de mais tempo.`)}`; })()],
+         Quanto mais alto o nível da magia, mais pontos ela exige.`)}
+      ${callout('tip', 'Recarga das esquivas', `As reações de esquiva têm recarga: a Esquiva só pode ser usada uma vez por rodada, e as esquivas mágicas precisam de mais tempo. A Esquiva comum não escapa de golpes em área (cone, explosão ou em volta); as mágicas escapam.`)}`; })()],
     ['combate', 'Combate', `
       <p>As batalhas acontecem num mapa em grade. No seu turno você primeiro se move (até <b>${g.movesPerTurn}</b> casas, sem diagonal)
          e depois age, escolhendo nos menus <b>Ação Ofensiva</b> e <b>Ação Bônus</b> do painel:</p>
@@ -208,8 +210,8 @@ async function pageGuide(current) {
       <h3>Habilidades de todo mundo</h3>
       <table><tr><th>Habilidade</th><th>Tipo</th><th>Custo</th><th>Detalhes</th></tr>${basic}</table>`],
     ['grimorios', 'Grimórios e raridades', `
-      <p>O grimório define a sua árvore de magias. Ele é sorteado na <b>Cerimônia dos Grimórios</b> (<code>/cerimonia</code>, a partir do nível 3, uma única vez), junto com o trevo. Quanto mais raro, maior a escala do bônus de atributo nas magias dele.</p>
-      <table><tr><th>Raridade</th><th>Chance</th><th>Escala do atributo</th></tr>
+      <p>O grimório define a sua árvore de magias. Ele é sorteado na <b>Cerimônia dos Grimórios</b> (<code>/cerimonia</code>, a partir do nível 3, uma única vez), junto com o trevo. Quanto mais raro, mais fortes são as magias dele (dano, cura, bloqueio e invocações).</p>
+      <table><tr><th>Raridade</th><th>Chance</th><th>Força das magias</th></tr>
         ${g.rarities.map(r => `<tr><td><span class="tag rar-${r.id}">${esc(r.name)}</span></td><td>${esc(r.chance)}</td><td>${g.raritiesScale[r.id]}×</td></tr>`).join('')}</table>
       <p style="margin-top:1em"><a href="#/grimorios">Ver todos os grimórios →</a></p>`],
     ['linhagens', 'Linhagens', `
@@ -224,8 +226,8 @@ async function pageGuide(current) {
       <table><tr><th>Raridade</th><th>Chance</th><th>Atributos</th><th>Magias da afinidade</th></tr>
         ${g.lineages.map(r => `<tr><td><span class="tag rar-${r.id}">${esc(r.name)}</span></td><td>${esc(r.chance)}</td><td>+${r.bonus[0]}% e +${r.bonus[1]}%</td>
           <td>+${r.affinity.min}% a +${r.affinity.max}%</td></tr>`).join('')}</table>
-      <p class="muted">O ganho é maior em grimórios comuns e menor nos mais raros, que já são fortes sozinhos. Os valores são
-         aproximados (um golpe médio com 60 pontos no atributo) e não contam os atributos nem as vantagens da linhagem.</p>
+      <p class="muted">O ganho é maior em grimórios comuns e menor nos mais raros, que já são fortes sozinhos. Os valores
+         não contam os atributos nem as vantagens da linhagem.</p>
       <h3 style="margin-top:1.4em">Todas as linhagens</h3>
       ${lineageList(lineageTiers)}`],
     ['tracos', 'Traços', `
@@ -248,7 +250,7 @@ async function pageGuide(current) {
           <div><h3>${esc(s.name)} <small class="muted">${esc(s.title)}</small></h3>
             <p>${esc(s.story)}</p>
             <p><b>Grimório:</b> ${esc(s.grimoire.name)} · <b>Pergaminho:</b> ${esc(s.scroll ?? '—')}</p>
-            <p><b>Bônus:</b> escala de atributo ×${String(s.scaleFrom).replace(".", ",")} → ×${String(s.growth ? s.scaleStart : s.scaleTo).replace(".", ",")}${s.growth ? ` (e até ×${String(s.scaleTo).replace(".", ",")} quando ela chega ao estágio grande)` : ''}, +${s.growth ? s.powerStart : s.powerPct}% de força${s.growth ? ` (até +${s.powerPct}%)` : ''} nas magias do grimório, e ${s.abilityCount} magias do espírito.</p></div>
+            <p><b>Bônus:</b> força ×${String(s.scaleFrom).replace(".", ",")} → ×${String(s.growth ? s.scaleStart : s.scaleTo).replace(".", ",")}${s.growth ? ` (e até ×${String(s.scaleTo).replace(".", ",")} quando ela chega ao estágio grande)` : ''}, +${s.growth ? s.powerStart : s.powerPct}% de força${s.growth ? ` (até +${s.powerPct}%)` : ''} nas magias do grimório, e ${s.abilityCount} magias do espírito.</p></div>
         </article>`).join('')}</div>
       ${callout('info', 'Onde achar', 'Onde cada pergaminho pode ser encontrado ainda será definido.')}`],
     ['demonios', 'Poderes demoníacos', `
@@ -259,7 +261,7 @@ async function pageGuide(current) {
         <li>O trevo de 5 folhas tem a mesma força do de 4 nas magias, e ele também fortalece as magias do poder demoníaco.</li>
         <li><b>Liebe</b> não é uma árvore a mais: o <b>Grimório Anti Magia</b>, mítico, toma o lugar do seu grimório. Se o poder for embora, o grimório antigo volta.</li>
         <li><b>Lúcifero</b> e <b>Megicula</b> ficam ao lado do seu grimório, numa <b>árvore própria</b> na aba <b>Demônio</b> da árvore de habilidades (como a aba dos espíritos). Você mantém o seu grimório e ganha as duas árvores.</li>
-        <li>As magias de Lúcifero e Megicula escalam <b>entre um grimório lendário e um mítico</b> (escala de atributo ×1,85, contra ×1,7 do lendário e ×2 do mítico).</li>
+        <li>As magias de Lúcifero e Megicula ficam <b>entre um grimório lendário e um mítico</b> (força ×${String((g.demons ?? []).find(d => !d.grimoire)?.scaleTo ?? '').replace('.', ',')}, contra ×${String(g.raritiesScale.lendario).replace('.', ',')} do lendário e ×${String(g.raritiesScale.mitico).replace('.', ',')} do mítico).</li>
       </ul>
       <div class="spirit-cards">${(g.demons ?? []).map(d => `
         <article class="spirit-card">
@@ -267,9 +269,9 @@ async function pageGuide(current) {
           <div><h3>${esc(d.name)} <small class="muted">${esc(d.title)}</small></h3>
             <p>${esc(d.story)}</p>
             <p><b>Poder:</b> ${esc(d.power)} · <b>Como obter:</b> trevo de 5 folhas</p>
-            <p>${d.grimoire ? `<b>Bônus:</b> vira o grimório <a href="#/grimorios">${esc(d.grimoire.name)}</a> (mítico, escala ×${String(d.scaleTo).replace('.', ',')}), com ${d.abilityCount} magias de espada, defesa e formas, feitas para cortar magia.`
+            <p>${d.grimoire ? `<b>Bônus:</b> vira o grimório <a href="#/grimorios">${esc(d.grimoire.name)}</a> (mítico, força ×${String(d.scaleTo).replace('.', ',')}), com ${d.abilityCount} magias de espada, defesa e formas, feitas para cortar magia.`
               : d.soon ? '<b>Bônus:</b> árvore própria de magias na aba Demônio. As magias dela ainda serão definidas.'
-              : `<b>Bônus:</b> árvore própria de ${d.abilityCount} magias na aba Demônio, com escala de atributo ×${String(d.scaleTo).replace('.', ',')}.`}</p></div>
+              : `<b>Bônus:</b> árvore própria de ${d.abilityCount} magias na aba Demônio, com força ×${String(d.scaleTo).replace('.', ',')}.`}</p></div>
         </article>`).join('')}</div>`],
     ['mundo', 'Mundo aberto', (() => { const w = g.world; const drops = loc => loc.drops.map(d => `${emojiImg(d.emoji)} ${esc(d.name)} <small class="muted">(${d.chance}%)</small>`).join(', ');
       const kindName = { coleta: 'Coleta', caca: 'Caça', pesca: 'Pesca' };

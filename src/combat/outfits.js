@@ -3,10 +3,9 @@
 // mesma roupa (o kit completo) ganha KIT_PCT % a mais nos atributos do kit (sobre os pontos da ficha, como a linhagem).
 // Arte: uma imagem por peça em assets/roupas/<id da peça>.png, com a moldura da cor da raridade já desenhada.
 // Como conseguir: Caixas de Roupas por rank (boxes.js), fabricadas com /criar e abertas com /abrir.
-// Números provisórios: ficam para a revisão geral de balanceamento.
 
 // Bônus de cada peça (fração: 0.02 = +2%) e do kit completo (% nos atributos), por raridade
-const PIECE_PCT = { comum: 0.01, raro: 0.02, epico: 0.03, lendario: 0.04, mitico: 0.05 };
+const PIECE_PCT = { comum: 0.02, raro: 0.03, epico: 0.04, lendario: 0.05, mitico: 0.06 };
 const KIT_PCT = { comum: 2, raro: 3, epico: 5, lendario: 7, mitico: 10 };
 
 const PIECES = { camisa: { label: 'Camisa', emoji: '👕' }, calca: { label: 'Calça', emoji: '👖' }, calcado: { label: 'Botas', emoji: '👢' } };

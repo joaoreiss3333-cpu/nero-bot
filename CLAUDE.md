@@ -38,7 +38,7 @@ Converse em português, de forma simples: quem programa aqui está aprendendo.
 - **Força** só aumenta o dano de golpes físicos (`attribute: 'forca'`). Armas Brancas vale para armas.
 - **Árvore do grimório:** 8 a 11 nós (magias + ranks). Com 7 magias ou mais, sem ranks. Antes de tirar um rank, confira se alguém já comprou.
 - **Itens** são só um algo a mais, em %, nunca em pontos nem muito fortes.
-- **Balanceamento** fica para uma revisão geral. Os números novos são provisórios; avise em uma linha só se algo estiver muito fora.
+- **Balanceamento** (revisão geral feita em 24/12/2026, números em `config.js`): dano, cura e bloqueio = (base + atributo × peso) × raridade. O peso sai da própria base, então magia do fim da árvore precisa de base maior (início ~10, fim ~28) e mais mana. Buff de dano é em % (`damagePct`), nunca fixo. Teto de atributo: 50. A árvore inteira custa no máximo 50 pontos. Magia que anula ou devolve golpe precisa de recarga.
 
 ## Arte
 - GIF novo: confira o tamanho antes de copiar para `assets/gifs`. O Discord limita a 10 MB.

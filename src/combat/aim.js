@@ -30,6 +30,9 @@ function shapeOf(ability) {
   return { kind: 'single' };
 }
 
+// Golpe em área (cone, explosão ou em volta): a Esquiva comum não escapa dele. Linha e um alvo só, escapa.
+const isWide = ability => ['cone', 'burst', 'around'].includes(shapeOf(ability).kind);
+
 const SHAPE_NAMES = { single: 'um alvo', line: 'em linha', cone: 'em cone', burst: 'em explosão', around: 'em volta de você' };
 
 // Golpes que agem no inimigo são mirados; o resto (curas, buffs) é usado direto
@@ -108,4 +111,4 @@ function moveCursor(battle, me, ability, cursor, dir) {
   return inBounds(battle, next) && distance(next, me.pos) <= reachOf(me, ability) ? next : null;
 }
 
-module.exports = { shapeOf, SHAPE_NAMES, needsAim, reachOf, cellsFor, hitsIn, canConfirm, startCursor, moveCursor };
+module.exports = { shapeOf, isWide, SHAPE_NAMES, needsAim, reachOf, cellsFor, hitsIn, canConfirm, startCursor, moveCursor };

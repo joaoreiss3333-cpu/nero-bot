@@ -4,7 +4,7 @@
 //   2) vantagens (`perks`): poderes próprios (tabela PERKS abaixo).
 //   3) afinidade (`affinity`: ids de grimórios): se o grimório do personagem for um deles, as magias dele ganham mais escala
 //      de atributo e mais força (RARITIES.affinity). Ajuda mais os grimórios fracos: o Fogo (comum, escala 1) nas mãos de um
-//      Vermillion (lendária) chega perto de uma magia épica (escala 1,4).
+//      Vermillion (lendária) chega a uma magia épica (escala 1,25).
 // Os números são um primeiro chute: entram no balanceamento geral.
 //
 // PERKS:
@@ -25,11 +25,11 @@
 //   summonHp      invocações com mais vida
 
 const RARITIES = {
-  comum: { name: 'Comum', chance: 65, bonus: [8, 4], affinity: { scale: 0.08, power: 0.04 } },
-  raro: { name: 'Rara', chance: 22, bonus: [12, 8], affinity: { scale: 0.14, power: 0.05 } },
-  epico: { name: 'Épica', chance: 9.5, bonus: [16, 10], affinity: { scale: 0.22, power: 0.07 } },
-  lendario: { name: 'Lendária', chance: 3, bonus: [20, 14], affinity: { scale: 0.28, power: 0.08 } },
-  mitico: { name: 'Mítica', chance: 0.5, bonus: [24, 18], affinity: { scale: 0.35, power: 0.1 } },
+  comum: { name: 'Comum', chance: 65, bonus: [8, 4], affinity: { scale: 0.06, power: 0.04 } },
+  raro: { name: 'Rara', chance: 22, bonus: [12, 8], affinity: { scale: 0.1, power: 0.05 } },
+  epico: { name: 'Épica', chance: 9.5, bonus: [16, 10], affinity: { scale: 0.14, power: 0.07 } },
+  lendario: { name: 'Lendária', chance: 3, bonus: [20, 14], affinity: { scale: 0.18, power: 0.08 } },
+  mitico: { name: 'Mítica', chance: 0.5, bonus: [24, 18], affinity: { scale: 0.22, power: 0.1 } },
 };
 
 const fs = require('fs');
@@ -124,14 +124,12 @@ const lineages = Object.fromEntries(LIST.map(l => [l.id, l]));
 const RENOMEADAS = { faust: 'sukehiro', enoteca: 'bruxa' };
 const getLineage = id => lineages[RENOMEADAS[id] ?? id];
 
-// Quanto a afinidade deixa as magias de um grimório mais fortes, em % (para mostrar aos jogadores). Aproximado: é o ganho
-// de um golpe de força média (11) com 60 pontos no atributo; muda um pouco com a magia e os pontos. Quanto mais raro o
+// Quanto a afinidade deixa as magias de um grimório mais fortes, em % (para mostrar aos jogadores). Quanto mais raro o
 // grimório, menor o ganho, porque ele já escala mais sozinho.
 function affinityGain(lineageRarity, grimoireRarity) {
   const { scale, power } = RARITIES[lineageRarity].affinity;
-  const hit = s => 11 + 60 * C.DAMAGE_PER_POINT.magiaAtaque * s;
   const own = C.RARITY_SCALE[grimoireRarity];
-  return Math.round(((hit(own + scale) * (1 + power)) / hit(own) - 1) * 100);
+  return Math.round((((own + scale) * (1 + power)) / own - 1) * 100);
 }
 const lineageOf = holder => getLineage(holder?.lineage);
 

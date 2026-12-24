@@ -19,7 +19,7 @@ const portraitFile = id => path.join(__dirname, '..', 'site', 'img', 'espiritos'
 // O que o espírito dá, em frases
 const bonusText = s => {
   const g = getGrimoire(s.grimoire);
-  return `Todas as magias do Grimório ${g.name} ficam muito mais fortes (escala de atributo ×${C.RARITY_SCALE[g.rarity]} → ×${Math.round((C.RARITY_SCALE[g.rarity] + s.scale) * 100) / 100} e +${Math.round(s.power * 100)}% de força) e você ganha a árvore de magias do espírito, na aba dele dentro da árvore do grimório no site.`;
+  return `Todas as magias do Grimório ${g.name} ficam muito mais fortes (força ×${C.RARITY_SCALE[g.rarity]} → ×${Math.round((C.RARITY_SCALE[g.rarity] + s.scale) * 100) / 100} e +${Math.round(s.power * 100)}% de força) e você ganha a árvore de magias do espírito, na aba dele dentro da árvore do grimório no site.`;
 };
 
 // Caixa com o retrato do espírito (anexo) e os botões, se houver

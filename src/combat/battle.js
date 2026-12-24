@@ -4,7 +4,7 @@ const { samePos, distance, DIRECTIONS } = require('./grid');
 const { getAbility, resolveAbility } = require('./abilities');
 const { getKit, getRanks, getCombatStats } = require('./characters');
 const fx = require('./effects');
-const { rarityScale: abilityScale, attributeBonus, powerOf } = require('./clovers');
+const { rarityScale: abilityScale, scaleOf, attributeBonus, powerOf, rollPower } = require('./clovers');
 const lineage = require('./lineages');
 const terreno = require('./terreno');
 
@@ -61,10 +61,8 @@ function newPlayer(user, team) {
 
 const rand = ([min, max]) => min + Math.floor(Math.random() * (max - min + 1));
 
-// Dano de um ataque: (valor sorteado no intervalo da habilidade + atributo × multiplicador do atributo) × trevos e linhagem
-const attackDamage = (attacker, attack) => fx.addPct(
-  Math.round((rand(attack.damage) + attributeBonus(attacker, attack)) * powerOf(attacker, attack, 'damage')),
-  fx.itemPct(attacker, attack, 'damage'));
+// Dano de um ataque: (valor sorteado + atributo × peso da magia) × raridade, trevos e linhagem (clovers.js)
+const attackDamage = (attacker, attack) => rollPower(attacker, attack, attack.damage);
 
 // Sifão Mágico: parte do dano de magia sofrido volta como mana. Retorna a linha do log ou ''.
 function siphon(defender, ability, damage) {
@@ -80,8 +78,7 @@ const dexterityDodge = p => {
   const d = p.attrs?.destreza ?? 0;
   return C.DEXTERITY_DODGE_MAX * d / (d + C.DEXTERITY_DODGE_HALF);
 };
-// Resistência: corta uma porcentagem de qualquer golpe recebido
-const bodyResist = p => (p.attrs?.resistencia ?? 0) * C.RESIST_PER_POINT;
+const { bodyResist } = fx;
 
 // Maior velocidade começa; se empatar, sorteia entre os mais rápidos
 function whoStarts(players) {
@@ -224,6 +221,7 @@ function reactionBlock(player, reaction, attack) {
   if (reaction.onlyVsMagic && attack && !attack.magic) return 'só pode usar isso contra magia';
   if (reaction.onlyVsElement && attack && attack.element !== reaction.onlyVsElement) return `só pode usar isso contra magia de ${reaction.onlyVsElement}`; // ex: Dissolver só derrete gelo
   if (mods.noDodge && reaction.kind === 'dodge') return 'não consegue esquivar';
+  if (reaction.notVsArea && attack && (attack.wide ?? require('./aim').isWide(attack))) return 'não consegue sair de um golpe em área só no reflexo'; // a Esquiva comum
   if (player.cooldowns?.[reaction.id] > 0) return 'está com essa reação em recarga';
   if (reaction.requiresActive && !fx.hasActive(player, reaction.requiresActive)) return `precisa de ${getAbility(reaction.requiresActive)?.name ?? 'outra magia'} ativo`; // ex: defesas dos Sonhos só dentro do Mundo do Glamour
   if (!canAfford(player, reaction)) return 'sem recurso';
@@ -352,7 +350,8 @@ function freeCellsNear(battle, from, except) {
 function summonClones(battle, owner, ability, at = null) {
   const { count, damage, share, label, size = 1, push, look, emoji, icon, linkedActive, applies, cleave, armor, remains, decoy, decoyTeam, idle, onlyWhile } = ability.summon;
   // Magia de Criação do dono: invocações mais resistentes (o dano delas já cresce pelo atributo da magia, via `bonus`)
-  const hp = Math.round(ability.summon.hp * (1 + (owner.attrs?.magiaCriacao ?? 0) * C.SPELL_PART_BONUS.creationHpPerPoint));
+  const mult = scaleOf(owner, ability) * powerOf(owner, ability, 'damage'); // raridade, folhas e linhagem do dono
+  const hp = Math.max(1, Math.round(ability.summon.hp * (ability.summon.hp <= 1 ? 1 : (1 + (owner.attrs?.magiaCriacao ?? 0) * C.SPELL_PART_BONUS.creationHpPerPoint) * mult))); // as ilusões (1 de vida) somem com qualquer golpe
   battle.summons = battle.summons.filter(s => !(s.ownerId === owner.id && s.source === ability.id));
   // Cantos livres mais perto do dono (ou da casa escolhida) onde a invocação inteira cabe, sem uma encostar na outra
   const cells = [];
@@ -365,7 +364,7 @@ function summonClones(battle, owner, ability, at = null) {
     battle.summons.push({
       id: `s${battle.summonSeq = (battle.summonSeq ?? 0) + 1}`, source: ability.id, hp, maxHp: hp, linkedActive: linkedActive?.id,
       ownerId: owner.id, name: `${label ?? 'Clone'} de ${owner.name}`, pos, damage, size, push, look, emoji, icon, applies, cleave, armor, remains, decoy, decoyTeam, idle, onlyWhile,
-      bonus: Math.round(attributeBonus(owner, ability) * share), mult: powerOf(owner, ability, 'damage'), // mult: folhas e linhagem do dono
+      bonus: attributeBonus(owner, ability) * share * C.SPELL_PART_BONUS.summonDamage, mult,
       itemPct: fx.itemPct(owner, ability, 'damage'),
     });
   }
@@ -417,11 +416,11 @@ function damageSummon(battle, summon, damage) {
 function splashAround(battle, attacker, attack, center, raw, skip) {
   const lines = [];
   for (const other of enemiesOf(battle, attacker).filter(p => p !== skip && distance(p.pos, center) <= attack.splash.radius)) {
-    const splashDmg = Math.max(1, Math.round(raw * attack.splash.share * (1 - Math.min(0.9, fx.getMods(other).damageResist))));
+    const splashDmg = Math.max(1, Math.round(raw * attack.splash.share * (1 - Math.min(C.DAMAGE_RESIST_CAP, fx.getMods(other).damageResist + (attack.magic ? fx.getMods(other).magicResist : 0) + bodyResist(other)))));
     other.hp = Math.max(0, other.hp - splashDmg);
     lines.push(`💢 ${other.name} também foi atingido (**${splashDmg}** de dano).`, ...fx.onHit(other, attack.element, attack));
     // `splashApplies` (ex: nuvem de veneno): quem leva o respingo também sofre os efeitos do golpe no alvo
-    if (attack.splashApplies) lines.push(...fx.applyAbilityEffects({ applies: (attack.applies ?? []).filter(e => e.to !== 'self') }, attacker, other));
+    if (attack.splashApplies) lines.push(...fx.applyAbilityEffects({ ...attack, applies: (attack.applies ?? []).filter(e => e.to !== 'self') }, attacker, other));
   }
   for (const s of enemySummons(battle, attacker).filter(x => x !== skip && summonDistance(x, center) <= attack.splash.radius)) {
     lines.push(...damageSummon(battle, s, Math.max(1, Math.round(raw * attack.splash.share))));
@@ -569,11 +568,12 @@ function runSummons(battle, owner) {
       // `cleave` (golems de areia): o golpe pega todos os inimigos colados na invocação, não só o alvo
       const targets = s.cleave ? enemiesOf(battle, owner).filter(e => summonDistance(s, e.pos) <= 1) : [foe];
       for (const t of targets) {
-        const dmg = Math.max(1, fx.addPct(Math.round((rand(s.damage) + s.bonus) * (s.mult ?? 1)), s.itemPct));
+        const guard = Math.min(C.DAMAGE_RESIST_CAP, fx.getMods(t).damageResist + bodyResist(t));
+        const dmg = Math.max(1, Math.round(fx.addPct((rand(s.damage) + s.bonus) * (s.mult ?? 1), s.itemPct) * (1 - guard)));
         t.hp = Math.max(0, t.hp - dmg);
         lines.push(`${s.emoji ?? '🗡️'} ${s.name} atacou ${t.name} (**${dmg}** de dano).`, ...fx.onHit(t));
         // `applies` da invocação (ex: veneno dos texugos e do basilisco): efeitos que a mordida deixa no alvo
-        if (s.applies && t.hp > 0) lines.push(...fx.applyAbilityEffects(s, owner, t));
+        if (s.applies && t.hp > 0) lines.push(...fx.applyAbilityEffects({ applies: s.applies, grimoire: getAbility(s.source)?.grimoire, attributeScale: getAbility(s.source)?.attributeScale }, owner, t));
       }
       // `push` (Ovelha Dorminhoca): o impacto arremessa o alvo para longe, a partir da casa da invocação mais perto dele
       if (s.push && foe.hp > 0) {
@@ -740,11 +740,12 @@ function resolveAttack(attacker, defender, attack, reaction, battle, guardian = 
   const reactor = guardian ?? defender;
   // Dano bruto: golpe + bônus de efeitos do atacante, com chance de crítico e vulnerabilidade do alvo ao elemento
   let raw = attackDamage(attacker, attack) + fx.getMods(attacker).damageBonus;
-  // `momentum` (Demônio do Trovão): cada casa que o atacante andou neste turno soma dano, até `momentumCap`
+  // `momentum` (Demônio do Trovão): cada casa que o atacante andou neste turno soma uma % de dano, até `momentumCap`
   const moved = attack.momentum && battle && currentPlayer(battle) === attacker ? battle.turn.moved ?? 0 : 0;
-  const momentum = Math.min(attack.momentumCap ?? Infinity, moved * (attack.momentum ?? 0));
-  raw += momentum;
-  raw = Math.round(raw * lineage.targetMult(attacker, defender)); // Kira, Swing
+  const momentum = Math.min(attack.momentumCap ?? Infinity, moved * (attack.momentum ?? 0)); // em fração: 0.06 = +6%
+  raw *= 1 + momentum;
+  const held = fx.holdMult(attacker, defender); // alvo preso leva mais dano
+  raw = Math.round(raw * held * lineage.targetMult(attacker, defender)); // Kira, Swing
   raw = Math.round(raw * (attack.share ?? 1)); // na explosão, quem está fora da casa mirada leva só uma parte
   // `vsActiveBonus` (Anti Magia): corta a magia que o alvo mantém ligada, então o golpe pesa mais contra quem tem magia ativa
   const cutsActive = attack.vsActiveBonus && Object.keys(defender.actives ?? {}).length > 0;
@@ -763,7 +764,8 @@ function resolveAttack(attacker, defender, attack, reaction, battle, guardian = 
   const resist = Math.min(C.DAMAGE_RESIST_CAP, spellResist + bodyResist(defender) + blood); // + Resistência do corpo, contra qualquer golpe
   let damage = Math.max(1, Math.round(raw * vuln * (1 - resist)));
   let log = `${attacker.name} usou **${attack.name}** em ${defender.name} (${damage} de dano).`;
-  if (momentum) log += `\n⚡ O embalo de ${moved} casa(s) somou **+${momentum}** de dano.`;
+  if (momentum) log += `\n⚡ O embalo de ${moved} casa(s) somou **+${Math.round(momentum * 100)}%** de dano.`;
+  if (held > 1) log += `\n⛓️ ${defender.name} está preso no lugar: **+${Math.round((held - 1) * 100)}%** de dano.`;
   if (crit) log += `\n💥 **Golpe crítico!**`;
   if (darkFails) log += `\n☀️ A dispersão de luz é grande demais: a escuridão de ${defender.name} não consegue absorvê-la.`;
   if (cutsActive) log += `\n⚫ **${attack.name}** corta a magia que ${defender.name} mantém ligada: **+${Math.round(attack.vsActiveBonus * 100)}%** de dano.`;
@@ -860,11 +862,11 @@ function resolveAttack(attacker, defender, attack, reaction, battle, guardian = 
       const element = (reaction.elementBonus?.[attack.element] ?? 1)
         * (reaction.speedBonus && attack.dodgePenalty > 0 ? reaction.speedBonus : 1); // `speedBonus` (Ignis Columna): contra golpes velozes
       // `share` (Bloqueio de Katana): segura uma fração do golpe; as outras defesas sorteiam um valor
-      const held = reaction.share !== undefined
+      const holds = reaction.share !== undefined
         ? fx.chanceRound(damage * reaction.share * gaps)
-        : Math.round((rand(reaction.absorb) + attributeBonus(reactor, reaction, C.DEFENSE_PER_POINT)) * powerOf(reactor, reaction, 'block')
+        : Math.round(rollPower(reactor, reaction, reaction.absorb)
           * (reaction.grimoire ? 1 : 1 + (lineage.perksOf(reactor).blockBonus ?? 0)) * physical * element * spread * gaps); // o Bloqueio comum também ganha o `blockBonus`
-      const absorbed = Math.min(damage, fx.addPct(held, fx.itemPct(reactor, reaction, 'block')));
+      const absorbed = Math.min(damage, reaction.share !== undefined ? fx.addPct(holds, fx.itemPct(reactor, reaction, 'block')) : holds); // rollPower já conta os itens
       damage -= absorbed;
       log += guardian
         ? `\n${reaction.emoji} ${guardian.name} usou **${reaction.name}** para proteger ${defender.name} e absorveu ${absorbed} de dano.`
@@ -894,7 +896,7 @@ function resolveAttack(attacker, defender, attack, reaction, battle, guardian = 
       }
       // Barreira com espinhos (`thorns`): quem atacou se fere nela (nunca morre disso) e sofre os efeitos da barreira
       if (reaction.thorns) {
-        const hurt = rand(reaction.thorns);
+        const hurt = Math.max(1, Math.round(rand(reaction.thorns) * (1 + (reactor.attrs?.[reaction.attribute] ?? 0) * C.SPELL_PART_BONUS.thornsPerPoint) * scaleOf(reactor, reaction) * powerOf(reactor, reaction, 'block')));
         attacker.hp = Math.max(1, attacker.hp - hurt);
         log += `\n${reaction.thornsText?.(attacker, hurt) ?? `🌹 Os espinhos feriram ${attacker.name} (**${hurt}** de dano).`}`;
         const lines = fx.applyAbilityEffects(reaction, reactor, attacker);
@@ -965,7 +967,7 @@ function resolveAttack(attacker, defender, attack, reaction, battle, guardian = 
     const burning = fx.hasEffect(defender, 'queimadura'); // antes do golpe aplicar a dele
     const lines = [...fx.onHit(defender, attack.element, attack), ...fx.applyAbilityEffects(attack, attacker, defender)];
     // `ifBurning` (Formação de Amarras de Chamas): efeitos a mais se o alvo já estava em chamas
-    if (burning && attack.ifBurning) lines.push(...fx.applyAbilityEffects({ applies: attack.ifBurning }, attacker, defender));
+    if (burning && attack.ifBurning) lines.push(...fx.applyAbilityEffects({ ...attack, applies: attack.ifBurning }, attacker, defender));
     // `removesEffects` (Nuvem de Areia Esmagadora): o golpe tira esses efeitos do alvo (a areia absorve a água do Encharcado)
     for (const id of attack.removesEffects ?? []) {
       if (!fx.hasEffect(defender, id)) continue;
@@ -977,7 +979,7 @@ function resolveAttack(attacker, defender, attack, reaction, battle, guardian = 
     if (attack.escalates) {
       defender.hitCounts ??= {};
       const n = defender.hitCounts[attack.id] = (defender.hitCounts[attack.id] ?? 0) + 1;
-      lines.push(...fx.applyAbilityEffects({ applies: attack.escalates[Math.min(n, attack.escalates.length) - 1] }, attacker, defender));
+      lines.push(...fx.applyAbilityEffects({ ...attack, applies: attack.escalates[Math.min(n, attack.escalates.length) - 1] }, attacker, defender));
     }
     if (attack.senseText) lines.push(attack.senseText(attacker, defender)); // `senseText` (Corrente Constritora): quem prende sente a magia do alvo
     const activeLine = fx.applyAbilityActive(attack, attacker); // ex: a Garra de Urso acende o Instinto Selvagem em quem bateu

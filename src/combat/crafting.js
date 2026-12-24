@@ -104,7 +104,7 @@ const RECIPES = {
   torta_maca: { ingredients: { maca: 3, farinha: 1, mel_silvestre: 1 } },
   truta_ervas: { ingredients: { truta: 1, erva_medicinal: 2, carvao: 1 } },
   bolo_mel: { ingredients: { farinha: 2, mel_silvestre: 2, madeira: 1 } },
-  banquete: { minInt: 5, ingredients: { carne_assada: 1, truta_ervas: 1, torta_maca: 1, pao: 2 } },
+  banquete: { minInt: 3, ingredients: { carne_assada: 1, truta_ervas: 1, torta_maca: 1, pao: 2 } },
   // Materiais trabalhados (o primeiro degrau acima da coleta)
   tabua: { qty: 2, ingredients: { madeira: 2 } },
   corda: { ingredients: { fibra: 3 } },
@@ -140,9 +140,9 @@ const RECIPES = {
   // Caixas de Roupas (boxes.js): o jeito de graça de conseguir roupas. Do rank B para cima pedem material de masmorra. A Inteligência pedida é baixa de propósito.
   caixa_d: { minInt: 0, ingredients: { tabua: 4, tecido: 2, corda: 2 } },
   caixa_c: { minInt: 0, ingredients: { tabua: 6, tecido: 4, couro_curtido: 2, barra_ferro: 2, poeira_mana: 4 } },
-  caixa_roupas: { minInt: 5, ingredients: { tecido: 6, couro_curtido: 3, barra_ferro: 4, osso_antigo: 4, cristal_lapidado: 1 } },
-  caixa_a: { minInt: 10, ingredients: { tecido: 8, couro_curtido: 4, osso_antigo: 8, cristal_lapidado: 2, seda_aranha: 2, seiva_dourada: 1 } },
-  caixa_s: { minInt: 15, ingredients: { nucleo_arcano: 1, coracao_colosso: 1, seda_aranha: 2, tinta_sombria: 1, perola_rio: 2, cristal_lapidado: 2 } },
+  caixa_roupas: { minInt: 3, ingredients: { tecido: 6, couro_curtido: 3, barra_ferro: 4, osso_antigo: 4, cristal_lapidado: 1 } },
+  caixa_a: { minInt: 5, ingredients: { tecido: 8, couro_curtido: 4, osso_antigo: 8, cristal_lapidado: 2, seda_aranha: 2, seiva_dourada: 1 } },
+  caixa_s: { minInt: 10, ingredients: { nucleo_arcano: 1, coracao_colosso: 1, seda_aranha: 2, tinta_sombria: 1, perola_rio: 2, cristal_lapidado: 2 } },
   // Consumíveis
   bola_fumaca: { ingredients: { carvao: 2, folha: 3 } },
   antidoto: { ingredients: { frasco: 1, erva_medicinal: 2, cogumelo: 2 } },
