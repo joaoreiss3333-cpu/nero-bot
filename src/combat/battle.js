@@ -351,7 +351,8 @@ function summonClones(battle, owner, ability, at = null) {
   const { count, damage, share, label, size = 1, push, look, emoji, icon, linkedActive, applies, cleave, armor, remains, decoy, decoyTeam, idle, onlyWhile } = ability.summon;
   // Magia de Criação do dono: invocações mais resistentes (o dano delas já cresce pelo atributo da magia, via `bonus`)
   const mult = scaleOf(owner, ability) * powerOf(owner, ability, 'damage'); // raridade, folhas e linhagem do dono
-  const hp = Math.max(1, Math.round(ability.summon.hp * (ability.summon.hp <= 1 ? 1 : (1 + (owner.attrs?.magiaCriacao ?? 0) * C.SPELL_PART_BONUS.creationHpPerPoint) * mult))); // as ilusões (1 de vida) somem com qualquer golpe
+  const extra = owner.gear?.summonPct ?? 0; // itens que fortalecem as invocações
+  const hp = Math.max(1, Math.round(ability.summon.hp * (ability.summon.hp <= 1 ? 1 : (1 + (owner.attrs?.magiaCriacao ?? 0) * C.SPELL_PART_BONUS.creationHpPerPoint) * mult * (1 + extra)))); // as ilusões (1 de vida) somem com qualquer golpe
   battle.summons = battle.summons.filter(s => !(s.ownerId === owner.id && s.source === ability.id));
   // Cantos livres mais perto do dono (ou da casa escolhida) onde a invocação inteira cabe, sem uma encostar na outra
   const cells = [];
@@ -365,7 +366,7 @@ function summonClones(battle, owner, ability, at = null) {
       id: `s${battle.summonSeq = (battle.summonSeq ?? 0) + 1}`, source: ability.id, hp, maxHp: hp, linkedActive: linkedActive?.id,
       ownerId: owner.id, name: `${label ?? 'Clone'} de ${owner.name}`, pos, damage, size, push, look, emoji, icon, applies, cleave, armor, remains, decoy, decoyTeam, idle, onlyWhile,
       bonus: attributeBonus(owner, ability) * share * C.SPELL_PART_BONUS.summonDamage, mult,
-      itemPct: fx.itemPct(owner, ability, 'damage'),
+      itemPct: fx.itemPct(owner, ability, 'damage') + extra,
     });
   }
   if (linkedActive && cells.length) fx.setActive(owner, { ...linkedActive, turns: Infinity });
@@ -924,8 +925,9 @@ function resolveAttack(attacker, defender, attack, reaction, battle, guardian = 
     if (lines.length) log += `\n${lines.join('\n')}`;
   }
   // Roubo de vida (`lifesteal`): quem ataca recupera uma parte do dano que causou
-  if (attack.lifesteal && damage > 0) {
-    const healed = Math.min(attacker.maxHp - attacker.hp, Math.round(damage * attack.lifesteal));
+  const steal = (attack.lifesteal ?? 0) + (attacker.gear?.lifesteal ?? 0); // o do golpe e o dos itens
+  if (steal && damage > 0) {
+    const healed = Math.min(attacker.maxHp - attacker.hp, Math.round(damage * steal));
     if (healed > 0) { attacker.hp += healed; log += `\n🩸 ${attacker.name} drenou o sangue do golpe e recuperou **${healed}** de vida.`; }
   }
   if (reaction) {
@@ -966,6 +968,7 @@ function resolveAttack(attacker, defender, attack, reaction, battle, guardian = 
   if (damage > 0 && defender.hp > 0) {
     const burning = fx.hasEffect(defender, 'queimadura'); // antes do golpe aplicar a dele
     const lines = [...fx.onHit(defender, attack.element, attack), ...fx.applyAbilityEffects(attack, attacker, defender)];
+    if (attacker.gear?.onHit) lines.push(...fx.applyAbilityEffects({ applies: attacker.gear.onHit }, attacker, defender)); // itens (Anel da Brasa)
     // `ifBurning` (Formação de Amarras de Chamas): efeitos a mais se o alvo já estava em chamas
     if (burning && attack.ifBurning) lines.push(...fx.applyAbilityEffects({ ...attack, applies: attack.ifBurning }, attacker, defender));
     // `removesEffects` (Nuvem de Areia Esmagadora): o golpe tira esses efeitos do alvo (a areia absorve a água do Encharcado)

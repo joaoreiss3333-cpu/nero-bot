@@ -302,9 +302,11 @@ async function pageGuide(current) {
          <b>materiais de masmorra</b>, que viram <b>componentes</b> (Cristal Lapidado, Núcleo Arcano); e só então o item final.</p>
       <p><b>Caixas de Roupas:</b> fabrique uma caixa (rank D, C, B, A ou S) com <code>/criar</code> e abra com <code>/abrir</code>: saem 3 peças de roupa avulsas.
          Quanto maior o rank, maior a chance de peça rara; a S só solta peças épicas, lendárias e míticas.</p>
-      <p><b>Chefes:</b> nas Ruínas Esquecidas, cada chefe solta um material só dele, um para cada explorador: a Aranha Rainha e os chefes de Diamond
-         soltam <b>Seda</b>, os chefes de Spade a <b>Tinta Sombria</b> e o Colosso o <b>Coração do Colosso</b>. Quem caiu na expedição tem só
-         metade da chance. Nas lutas há magias de armadilha escondidas no chão, e alguns baús são monstros.</p>
+      <p><b>Cada masmorra tem o que é só dela.</b> O material comum vem em todo baú, e o troféu do chefe é garantido, um para cada explorador (quem caiu na expedição leva metade das recompensas).
+         Os equipamentos fortes misturam materiais de várias masmorras, e os <b>lendários</b> pedem um pouco das cinco: vale a pena voltar às antigas. Os inimigos acompanham o nível do grupo, então o XP continua bom em qualquer uma.
+         Nas Ruínas, o troféu depende do chefe: a Aranha Rainha e os chefes de Diamond soltam <b>Seda</b>, os de Spade a <b>Tinta Sombria</b> e o Colosso o <b>Coração do Colosso</b>.</p>
+      <table><tr><th>Masmorra</th><th>Material só dela</th><th>Equipamentos do tema</th></tr>
+        ${w.dungeons.map(d => `<tr><td>${emojiImg(d.emoji)} <b>${esc(d.name)}</b> <small class="muted">· nível ${d.minLevel}+</small></td><td>${d.materials.map(i => `${emojiImg(i.emoji)} ${esc(i.name)}`).join('<br>')}</td><td>${d.gear.map(i => `${emojiImg(i.emoji)} <b>${esc(i.name)}</b><br><small class="muted">${esc(i.description)}</small>`).join('<br>')}</td></tr>`).join('')}</table>
       <p><b>Linha da magia:</b> Varinha → Varinha com Broche → Cajado Mágico → Cajado Arcano → Cajado Celestial. Cada um é
          ingrediente do próximo, e o novo já entra equipado. Os materiais marcados como <b>masmorras futuras</b> ainda não caem em lugar nenhum.</p>
       <table><tr><th>Raridade</th><th>Inteligência mínima</th></tr>

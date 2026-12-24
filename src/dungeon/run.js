@@ -99,7 +99,7 @@ function lobbyText(lobby) {
     const m = members[i];
     return m ? `**${i + 1}.** ${m.name} · nível ${getProfile(m.id).level}${i === 0 ? ' 👑' : ''}` : `**${i + 1}.** *vaga livre*`;
   });
-  return `## ${dungeon.emoji} ${dungeon.name}\n${dungeon.description}\n-# Nível mínimo ${dungeon.minLevel} · de 1 a ${MAX_PLAYERS} exploradores · 1 exploração por dia\n\n${slots.join('\n')}`;
+  return `## ${dungeon.emoji} ${dungeon.name}\n${dungeon.description}\n-# Nível mínimo ${dungeon.minLevel} · de 1 a ${MAX_PLAYERS} exploradores · 1 exploração por dia\n-# 🎁 Só aqui: ${require('./fontes').exclusivosDe(dungeon).map(i => `${i.emoji} ${i.name}`).join(' · ')}\n\n${slots.join('\n')}`;
 }
 
 function lobbyPayload(lobby) {
@@ -275,6 +275,11 @@ async function finale(run) {
     const got = run.members.filter(() => Math.random() < (boss.dropChance ?? 1));
     for (const m of got) run.bag[m.id][boss.drop] = (run.bag[m.id][boss.drop] ?? 0) + 1;
     if (got.length) trophy = `\nDe **${boss.name}**, ${got.map(m => `**${m.name}**`).join(', ')} tirou: ${R.lootText({ [boss.drop]: 1 })}`;
+  }
+  // O troféu do chefe (`theme.trophy`): garantido, um para cada explorador
+  if (dungeon.theme?.trophy) {
+    for (const m of run.members) run.bag[m.id][dungeon.theme.trophy] = (run.bag[m.id][dungeon.theme.trophy] ?? 0) + 1;
+    trophy += `\nCada um guardou um troféu do chefe: ${R.lootText({ [dungeon.theme.trophy]: 1 })}`;
   }
   await reveal(run, dungeon.bossLoot ?? 'raro', { title: '🏆 O tesouro da masmorra', text: `Atrás do chefe, o baú que todos queriam.${trophy}`, image: 'bau_chefe.jpg' });
   if (ending?.extra) await reveal(run, ending.extra, { title: '🔥 O que a fúria escondia', text: 'Vencer a floresta furiosa rende um achado a mais.', image: 'bau_aberto.jpg' });

@@ -171,6 +171,8 @@ function rollLoot(dungeon, kind) {
     const [item, , min, max] = table.find(([, w]) => (roll -= w) < 0) ?? table[0];
     out[item] = (out[item] ?? 0) + rand(min, max);
   }
+  // O material exclusivo da masmorra vem em todo baú (config.DUNGEON.THEME_DROP)
+  if (dungeon.theme) out[dungeon.theme.common] = (out[dungeon.theme.common] ?? 0) + rand(...(D.THEME_DROP[kind] ?? D.THEME_DROP.comum));
   return out;
 }
 

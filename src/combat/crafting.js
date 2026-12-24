@@ -122,7 +122,7 @@ const RECIPES = {
   varinha_broche: { ingredients: { varinha: 1, broche_magico: 1 } },
   cajado_magico: { ingredients: { varinha_broche: 1, tabua: 4, cristal_lapidado: 1, osso_antigo: 3 } },
   cajado_arcano: { ingredients: { cajado_magico: 1, nucleo_arcano: 1, seda_aranha: 1 } },
-  cajado_celestial: { ingredients: { cajado_arcano: 1, liga_mithril: 2, essencia_estelar: 1 } },
+  cajado_celestial: { ingredients: { cajado_arcano: 1, coracao_geodo: 2, brasa_eterna: 2, perola_abissal: 2, raiz_ancestral: 2, liga_mithril: 2, essencia_estelar: 1 } },
   // Armas e acessórios
   pedras_de_mago: { ingredients: { cristal_lapidado: 1, poeira_mana: 8, pedra: 4 } },
   colar_reforco_magico: { ingredients: { cristal_lapidado: 2, perola_rio: 2, corda: 2, poeira_mana: 5 } },
@@ -132,17 +132,36 @@ const RECIPES = {
   bracelete_mana: { ingredients: { couro_curtido: 1, barra_ferro: 1, poeira_mana: 5 } },
   amuleto_vida: { ingredients: { cristal_lapidado: 1, osso_antigo: 3, corda: 2 } },
   capa_seda: { ingredients: { seda_aranha: 2, tecido: 6, cristal_lapidado: 2 } },
-  cabine_eilia: { ingredients: { cristal_lapidado: 2, coracao_colosso: 2, seda_aranha: 1, barra_ferro: 6, tabua: 8 } },
-  sifao_magico: { ingredients: { nucleo_arcano: 1, perola_rio: 3, barra_ferro: 4, frasco: 2 } },
-  urna_sugadora: { ingredients: { cristal_lapidado: 2, tinta_sombria: 2, osso_antigo: 8, argila: 10, presa_javali: 1 } },
+  cabine_eilia: { ingredients: { cristal_lapidado: 2, coracao_colosso: 1, seda_aranha: 1, esporo_luminoso: 8, barra_ferro: 6, tabua: 8 } },
+  sifao_magico: { ingredients: { nucleo_arcano: 1, perola_rio: 3, barra_ferro: 4, frasco: 2, lasca_prismatica: 6 } },
+  urna_sugadora: { ingredients: { cristal_lapidado: 2, tinta_sombria: 2, osso_antigo: 4, cera_funebre: 6, argila: 10, presa_javali: 1 } },
   // Lendário: pede a Propriedade +α pronta e um Núcleo Arcano
-  escorpiao_magico: { ingredients: { propriedades_especiais: 1, nucleo_arcano: 1, presa_javali: 2, seda_aranha: 1 } },
+  escorpiao_magico: { ingredients: { propriedades_especiais: 1, nucleo_arcano: 1, presa_javali: 2, brasa_eterna: 1 } },
+  // Equipamentos das masmorras: o material principal é da masmorra do tema, e quase todos pedem algo de outra. É isso que faz
+  // valer a pena voltar às masmorras de nível baixo: os materiais exclusivos delas não caem em nenhum outro lugar.
+  espada_antiga: { ingredients: { osso_antigo: 8, barra_ferro: 4, couro_curtido: 1 } },
+  bracelete_prismatico: { ingredients: { coracao_geodo: 1, lasca_prismatica: 8, barra_ferro: 2 } },
+  manto_sombras: { ingredients: { tinta_sombria: 2, osso_antigo: 8, cera_funebre: 6, tecido: 4 } },
+  varinha_prismatica: { ingredients: { varinha_broche: 1, coracao_geodo: 3, lasca_prismatica: 12, seda_aranha: 1 } },
+  lamina_obsidiana: { ingredients: { espada_antiga: 1, brasa_eterna: 3, obsidiana_viva: 12, lasca_prismatica: 6 } },
+  anel_brasa: { ingredients: { brasa_eterna: 3, obsidiana_viva: 8, coracao_geodo: 2, cristal_lapidado: 1 } },
+  cajado_vulcanico: { ingredients: { cajado_magico: 1, brasa_eterna: 3, obsidiana_viva: 12, tinta_sombria: 1 } },
+  foice_coveiro: { ingredients: { perola_abissal: 3, cera_funebre: 12, osso_antigo: 8, barra_ferro: 4 } },
+  colar_rei_afogado: { ingredients: { perola_abissal: 3, cera_funebre: 8, coracao_geodo: 2, corda: 2 } },
+  cetro_bibliotecario: { ingredients: { cajado_magico: 1, perola_abissal: 3, cera_funebre: 12, obsidiana_viva: 4 } },
+  cajado_raizes: { ingredients: { cajado_magico: 1, raiz_ancestral: 3, esporo_luminoso: 12, lasca_prismatica: 6 } },
+  coroa_esporos: { ingredients: { raiz_ancestral: 3, esporo_luminoso: 8, seda_aranha: 2, seiva_dourada: 1 } },
+  // Lendários: um pouco de cada uma das cinco masmorras
+  lamina_juramento: { ingredients: { lamina_obsidiana: 1, coracao_colosso: 1, coracao_geodo: 2, perola_abissal: 2, raiz_ancestral: 2, liga_mithril: 2, essencia_estelar: 1 } },
+  manto_guardiao: { ingredients: { capa_seda: 1, coracao_colosso: 1, coracao_geodo: 2, brasa_eterna: 1, perola_abissal: 1, raiz_ancestral: 2, liga_mithril: 1, essencia_estelar: 1 } },
+  orbe_vida: { ingredients: { coroa_esporos: 1, seda_aranha: 1, coracao_geodo: 2, brasa_eterna: 1, perola_abissal: 2, raiz_ancestral: 1, nucleo_arcano: 1, essencia_estelar: 1 } },
+  rosario_maldicoes: { ingredients: { colar_rei_afogado: 1, tinta_sombria: 1, brasa_eterna: 2, coracao_geodo: 1, raiz_ancestral: 2, nucleo_arcano: 1, essencia_estelar: 1 } },
   // Caixas de Roupas (boxes.js): o jeito de graça de conseguir roupas. Do rank B para cima pedem material de masmorra. A Inteligência pedida é baixa de propósito.
   caixa_d: { minInt: 0, ingredients: { tabua: 4, tecido: 2, corda: 2 } },
   caixa_c: { minInt: 0, ingredients: { tabua: 6, tecido: 4, couro_curtido: 2, barra_ferro: 2, poeira_mana: 4 } },
-  caixa_roupas: { minInt: 3, ingredients: { tecido: 6, couro_curtido: 3, barra_ferro: 4, osso_antigo: 4, cristal_lapidado: 1 } },
-  caixa_a: { minInt: 5, ingredients: { tecido: 8, couro_curtido: 4, osso_antigo: 8, cristal_lapidado: 2, seda_aranha: 2, seiva_dourada: 1 } },
-  caixa_s: { minInt: 10, ingredients: { nucleo_arcano: 1, coracao_colosso: 1, seda_aranha: 2, tinta_sombria: 1, perola_rio: 2, cristal_lapidado: 2 } },
+  caixa_roupas: { minInt: 3, ingredients: { tecido: 6, couro_curtido: 3, barra_ferro: 4, osso_antigo: 4, lasca_prismatica: 4 } },
+  caixa_a: { minInt: 5, ingredients: { tecido: 8, couro_curtido: 4, osso_antigo: 4, lasca_prismatica: 4, obsidiana_viva: 4, seda_aranha: 1, seiva_dourada: 1 } },
+  caixa_s: { minInt: 10, ingredients: { nucleo_arcano: 1, seda_aranha: 1, coracao_geodo: 1, brasa_eterna: 1, perola_abissal: 1, raiz_ancestral: 1 } },
   // Consumíveis
   bola_fumaca: { ingredients: { carvao: 2, folha: 3 } },
   antidoto: { ingredients: { frasco: 1, erva_medicinal: 2, cogumelo: 2 } },
@@ -217,7 +236,8 @@ function craft(profile, id) {
   if (!recipe) return { ok: false, reason: 'Essa receita não existe.' };
   const { missing, intNeeded } = craftCheck(profile, recipe);
   if (intNeeded) return { ok: false, reason: `Fabricar ${recipe.item.emoji} **${recipe.item.name}** exige **${intNeeded}** de Inteligência (você tem ${intelligence(profile)}).` };
-  if (missing.length) return { ok: false, reason: `Faltam ingredientes:\n${missing.map(m => `• ${m.item.emoji} ${m.item.name}: ${m.have}/${m.need}`).join('\n')}` };
+  const from = i => { const f = require('../dungeon/fontes').fonteDe(i); return f ? ` · *${f}*` : ''; }; // onde se consegue
+  if (missing.length) return { ok: false, reason: `Faltam ingredientes:\n${missing.map(m => `• ${m.item.emoji} ${m.item.name}: ${m.have}/${m.need}${from(m.item.id)}`).join('\n')}` };
   const room = recipe.item.maxStack - (profile.inventory?.[id] ?? 0);
   if (room < recipe.qty) return { ok: false, reason: `Você já carrega o máximo de ${recipe.item.emoji} **${recipe.item.name}** (${recipe.item.maxStack}).` };
   for (const [ing, need] of Object.entries(recipe.ingredients)) addItem(profile, ing, -need);

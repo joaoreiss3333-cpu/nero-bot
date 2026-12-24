@@ -125,26 +125,30 @@ module.exports = {
   elites: ['diamante_inquisidora', 'spade_medico', 'heart_mareomante', 'cavaleiro_afogado', 'ceifador', 'crocodilo'],
   bosses: ['diamante_erudito', 'spade_profeta', 'heart_princesa', 'rei_afogado', 'rei_afogado', 'leviata', 'leviata', 'lich', 'lich'],
 
-  // [item, peso, mínimo, máximo] (os itens das masmorras ainda vão ser revistos)
+  // [item, peso, mínimo, máximo]. O material exclusivo (`theme`) entra por fora, em todo baú
+  // O que só existe aqui (além do `drop` dos chefes): `common` vem em todo baú e `trophy` é o troféu do chefe, um para cada explorador;
+  // `gear`: os equipamentos com a cara dela (raros de achar prontos, quase sempre fabricados)
+  theme: { common: 'cera_funebre', trophy: 'perola_abissal', gear: ['foice_coveiro', 'colar_rei_afogado', 'cetro_bibliotecario', 'urna_sugadora'] },
   loot: {
     comum: { rolls: 3, table: [
-      ['cristal_arcano', 20, 2, 3], ['poeira_mana', 16, 3, 6], ['cristal_lapidado', 16, 1, 2], ['osso_antigo', 16, 2, 4],
-      ['barra_ferro', 10, 2, 3], ['seiva_dourada', 7, 1, 1], ['perola_rio', 6, 1, 2], ['pocao_vida', 5, 1, 1], ['pocao_mana', 5, 1, 1], ['mithril', 5, 1, 1],
+      ['cristal_arcano', 22, 2, 3], ['poeira_mana', 18, 3, 6], ['cristal_lapidado', 16, 1, 2], ['barra_ferro', 12, 2, 3],
+      ['perola_rio', 9, 1, 2], ['seiva_dourada', 7, 1, 1], ['pocao_vida', 5, 1, 1], ['pocao_mana', 5, 1, 1], ['mithril', 5, 1, 1],
     ] },
     raro: { rolls: 3, table: [
-      ['cristal_lapidado', 18, 2, 3], ['mithril', 16, 1, 2], ['nucleo_arcano', 11, 1, 1], ['perola_rio', 10, 2, 3],
-      ['seda_aranha', 6, 1, 2], ['tinta_sombria', 6, 1, 2], ['coracao_colosso', 6, 1, 2], ['cajado_magico', 5, 1, 1],
-      ['cajado_arcano', 3, 1, 1], ['capa_seda', 3, 1, 1], ['essencia_estelar', 3, 1, 1],
+      ['cristal_lapidado', 20, 2, 3], ['mithril', 18, 1, 2], ['perola_rio', 12, 2, 3], ['nucleo_arcano', 11, 1, 1],
+      ['broche_magico', 6, 1, 1], ['cajado_magico', 3, 1, 1], ['propriedades_especiais', 3, 1, 1], ['essencia_estelar', 3, 1, 1],
+      ['colar_rei_afogado', 1, 1, 1],
     ] },
     reliquia: { rolls: 2, table: [
-      ['nucleo_arcano', 20, 1, 1], ['mithril', 18, 2, 3], ['essencia_estelar', 10, 1, 1], ['propriedades_especiais', 10, 1, 1],
-      ['cajado_arcano', 9, 1, 1], ['capa_seda', 8, 1, 1], ['sifao_magico', 5, 1, 1], ['urna_sugadora', 5, 1, 1], ['cabine_eilia', 5, 1, 1],
+      ['nucleo_arcano', 20, 1, 1], ['mithril', 20, 2, 3], ['essencia_estelar', 10, 1, 1], ['propriedades_especiais', 12, 1, 1],
+      ['cajado_magico', 6, 1, 1], ['urna_sugadora', 2, 1, 1], ['colar_rei_afogado', 1, 1, 1], ['foice_coveiro', 1, 1, 1],
+      ['cetro_bibliotecario', 1, 1, 1],
     ] },
     tesouro: { rolls: 4, table: [
-      ['mithril', 17, 2, 4], ['nucleo_arcano', 15, 1, 2], ['essencia_estelar', 12, 1, 1], ['liga_mithril', 10, 1, 1],
-      ['cajado_arcano', 8, 1, 1], ['capa_seda', 7, 1, 1], ['propriedades_especiais', 6, 1, 1], ['sifao_magico', 4, 1, 1],
-      ['urna_sugadora', 4, 1, 1], ['cabine_eilia', 4, 1, 1],
-      ['escorpiao_magico', 2, 1, 1], ['cajado_celestial', 1, 1, 1],
+      ['mithril', 21, 2, 4], ['cristal_lapidado', 18, 2, 4], ['nucleo_arcano', 15, 1, 1], ['essencia_estelar', 10, 1, 1],
+      ['liga_mithril', 10, 1, 1], ['propriedades_especiais', 7, 1, 1], ['cajado_arcano', 2, 1, 1], ['urna_sugadora', 2, 1, 1],
+      ['colar_rei_afogado', 1, 1, 1], ['foice_coveiro', 1, 1, 1], ['cetro_bibliotecario', 1, 1, 1],
     ] },
   },
+
 };

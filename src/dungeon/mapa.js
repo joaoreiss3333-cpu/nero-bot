@@ -529,15 +529,15 @@ async function peddler(run, api) {
   };
   const offered = R.shuffle(Object.keys(GOODS)).slice(0, 2);
   const choice = await api.ask(run, {
-    body: `## 🪝 O mascate afogado\n*"Só tenho duas coisas hoje."*\n${offered.map(k => `**${GOODS[k].label}:** ${GOODS[k].text}`).join('\n')}${api.status(run)}`,
+    body: `## 🎒 O mascate afogado\n*"Só tenho duas coisas hoje."*\n${offered.map(k => `**${GOODS[k].label}:** ${GOODS[k].text}`).join('\n')}${api.status(run)}`,
     options: [...offered.map(k => ({ id: k, label: GOODS[k].label })), { id: 'nada', label: 'Não comprar' }],
     image,
   });
   if (run.over || choice === 'nada') return;
   if (choice === 'achado') {
     const price = api.hurt(run, 0.2);
-    if (Math.random() < 0.5) return void (await api.reveal(run, 'reliquia', { title: '🪝 A bolsa tinha algo', text: price, image: 'bau_aberto.jpg' }));
-    return void (await run.channel.send(api.card(`## 🪝 A bolsa estava vazia\n*"Eu disse que era misteriosa."*\n${price}`, { image })));
+    if (Math.random() < 0.5) return void (await api.reveal(run, 'reliquia', { title: '🎒 A bolsa tinha algo', text: price, image: 'bau_aberto.jpg' }));
+    return void (await run.channel.send(api.card(`## 🎒 A bolsa estava vazia\n*"Eu disse que era misteriosa."*\n${price}`, { image })));
   }
   await run.channel.send(api.card(GOODS[choice].go(), { image }));
 }

@@ -85,12 +85,12 @@ function boostEntry(entry, source, ability) {
   const B = C.SPELL_PART_BONUS;
   const points = Math.max(attrOf(source, def.school), ability?.grimoire === 'cinzas' ? attrOf(source, 'magiaArmadilha') : 0);
   const out = { ...entry };
-  if (entry.chance !== undefined) out.chance = Math.min(1, entry.chance + diminishing(points, B.effectChance));
+  if (entry.chance !== undefined) out.chance = Math.min(1, entry.chance + diminishing(points, B.effectChance) + (source?.gear?.effectChance ?? 0)); // o último é dos itens
   if (def.dot) {
     const base = entry.power ?? def.dot;
     const { scaleOf, powerOf } = require('./clovers'); // aqui dentro: clovers.js depende deste arquivo
     const mult = ability?.grimoire ? scaleOf(source, ability) * powerOf(source, ability, 'damage') : 1;
-    out.power = Math.max(1, Math.round((base + points * B.cursePowerPerPoint * base ** B.cursePowerExp) * mult));
+    out.power = addPct(Math.max(1, Math.round((base + points * B.cursePowerPerPoint * base ** B.cursePowerExp) * mult)), source?.gear?.cursePct ?? 0);
   } else if (def.school === Rs && entry.effect !== 'atordoado' && points > 0) out.turnChance = Math.min(1, points * B.holdTurnPerPoint);
   return out;
 }
@@ -172,7 +172,7 @@ function getMods(player) {
   }
   const blood = perksOf(player); // linhagem: casas e esquiva a mais
   mergeMods(total, { moveDelta: blood.move ?? 0, dodgeDelta: blood.dodge ?? 0 });
-  mergeMods(total, { moveDelta: player.gear?.move ?? 0, damageResist: player.gear?.damageResist ?? 0 }); // itens equipados
+  mergeMods(total, { moveDelta: player.gear?.move ?? 0, damageResist: player.gear?.damageResist ?? 0, dodgeDelta: player.gear?.dodge ?? 0, critChance: player.gear?.crit ?? 0 }); // itens equipados
   mergeMods(total, require('./terreno').modsDe(player)); // cobertura da casa (árvore, móveis)
   return total;
 }

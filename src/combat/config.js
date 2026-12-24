@@ -176,6 +176,7 @@ module.exports = {
     PAUSE_MS: 4_000,               // respiro entre uma mensagem com imagem e a próxima, para dar tempo de ver
     XP_WEIGHT: { combate: 0.15, elite: 0.3, mimico: 0.15, boss: 0.45 },
     XP_LEVEL_SHARE: [[1, 1.5], [6, 0.8], [11, 0.45]],
+    THEME_DROP: { comum: [1, 2], raro: [2, 3], cristais: [1, 2], reliquia: [2, 3], tesouro: [3, 4] }, // material exclusivo que cada um acha por baú (`theme` da masmorra)
     // Força das criaturas, em fração da vida de um jogador do nível da masmorra
     ENEMY: {
       combate: { hp: 0.34, hit: 0.065, hpPerExtra: 0 },

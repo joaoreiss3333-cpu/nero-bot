@@ -113,26 +113,30 @@ module.exports = {
   elites: ['diamante_capita', 'spade_bruxo', 'heart_dancarino', 'cervo', 'urso', 'serpente'],
   bosses: ['diamante_incendiaria', 'spade_tirano', 'heart_astrologo', 'arvore_mae', 'rei_fungo'],
 
-  // [item, peso, mínimo, máximo] (os itens das masmorras ainda vão ser revistos)
+  // [item, peso, mínimo, máximo]. O material exclusivo (`theme`) entra por fora, em todo baú
+  // O que só existe aqui (além do `drop` dos chefes): `common` vem em todo baú e `trophy` é o troféu do chefe, um para cada explorador;
+  // `gear`: os equipamentos com a cara dela (raros de achar prontos, quase sempre fabricados)
+  theme: { common: 'esporo_luminoso', trophy: 'raiz_ancestral', gear: ['cajado_raizes', 'coroa_esporos', 'cabine_eilia'] },
   loot: {
     comum: { rolls: 3, table: [
       ['cristal_arcano', 16, 3, 4], ['poeira_mana', 14, 4, 7], ['cristal_lapidado', 16, 1, 2], ['madeira', 14, 4, 7],
-      ['erva_medicinal', 12, 3, 5], ['seiva_dourada', 12, 1, 2], ['couro_javali', 6, 1, 2], ['pocao_vida', 5, 1, 1], ['pocao_mana', 5, 1, 1], ['mithril', 6, 1, 1],
+      ['erva_medicinal', 12, 3, 5], ['seiva_dourada', 12, 1, 2], ['couro_javali', 6, 1, 2], ['pocao_vida', 5, 1, 1],
+      ['pocao_mana', 5, 1, 1], ['mithril', 6, 1, 1],
     ] },
     raro: { rolls: 3, table: [
-      ['seiva_dourada', 18, 2, 3], ['cristal_lapidado', 16, 2, 3], ['mithril', 16, 1, 2], ['nucleo_arcano', 12, 1, 1],
-      ['seda_aranha', 8, 1, 2], ['coracao_colosso', 6, 1, 2], ['cajado_magico', 5, 1, 1],
-      ['cajado_arcano', 4, 1, 1], ['capa_seda', 4, 1, 1], ['essencia_estelar', 4, 1, 1],
+      ['seiva_dourada', 20, 2, 3], ['cristal_lapidado', 18, 2, 3], ['mithril', 18, 1, 2], ['nucleo_arcano', 12, 1, 1],
+      ['broche_magico', 6, 1, 1], ['cajado_magico', 3, 1, 1], ['propriedades_especiais', 3, 1, 1], ['essencia_estelar', 4, 1, 1],
+      ['coroa_esporos', 1, 1, 1],
     ] },
     reliquia: { rolls: 2, table: [
-      ['nucleo_arcano', 18, 1, 2], ['mithril', 16, 2, 3], ['essencia_estelar', 11, 1, 1], ['propriedades_especiais', 10, 1, 1],
-      ['cajado_arcano', 9, 1, 1], ['capa_seda', 8, 1, 1], ['sifao_magico', 5, 1, 1], ['urna_sugadora', 5, 1, 1], ['cabine_eilia', 5, 1, 1],
+      ['nucleo_arcano', 19, 1, 2], ['mithril', 19, 2, 3], ['essencia_estelar', 11, 1, 1], ['propriedades_especiais', 12, 1, 1],
+      ['cajado_magico', 6, 1, 1], ['cabine_eilia', 2, 1, 1], ['coroa_esporos', 1, 1, 1], ['cajado_raizes', 1, 1, 1],
     ] },
     tesouro: { rolls: 4, table: [
-      ['mithril', 15, 2, 4], ['nucleo_arcano', 15, 1, 2], ['essencia_estelar', 13, 1, 1], ['liga_mithril', 10, 1, 2],
-      ['cajado_arcano', 8, 1, 1], ['capa_seda', 7, 1, 1], ['propriedades_especiais', 6, 1, 1], ['sifao_magico', 4, 1, 1],
-      ['urna_sugadora', 4, 1, 1], ['cabine_eilia', 4, 1, 1],
-      ['escorpiao_magico', 2, 1, 1], ['cajado_celestial', 1, 1, 1],
+      ['mithril', 19, 2, 4], ['cristal_lapidado', 18, 2, 4], ['nucleo_arcano', 15, 1, 2], ['essencia_estelar', 11, 1, 1],
+      ['liga_mithril', 11, 1, 2], ['propriedades_especiais', 7, 1, 1], ['cajado_arcano', 2, 1, 1], ['cabine_eilia', 2, 1, 1],
+      ['coroa_esporos', 1, 1, 1], ['cajado_raizes', 1, 1, 1],
     ] },
   },
+
 };

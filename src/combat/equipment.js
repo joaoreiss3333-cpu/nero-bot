@@ -3,7 +3,10 @@
 //   bonus   bônus passivos enquanto equipado (frações: 0.08 = +8%), somados em player.gear na batalha:
 //           magicPct (dano das magias), physicalPct (dano físico), healPct (cura), blockPct (quanto o bloqueio segura),
 //           maxManaPct, maxHpPct, manaRegen, hpRegen (fração por turno), manaDiscount, damageResist, siphon (dano mágico
-//           recebido que vira mana), move (casas a mais)
+//           recebido que vira mana), move (casas a mais), dodge (chance de esquiva), crit (chance de crítico), lifesteal (fração do
+//           dano dos golpes que volta como vida), cursePct (dano por turno), effectChance (chance de os efeitos de Restrição e
+//           Maldição pegarem), summonPct (vida e dano das invocações)
+//   onHit   efeito que os golpes podem deixar no alvo: { effect, turns, chance }. Vira player.gear.onHit (lista)
 //   grants  habilidades que o item dá na batalha (abilities.js)
 //   uses    consumível: quantos usos cada unidade rende (não precisa equipar)
 // O que está equipado fica na ficha: profile.equipment = { slot: idDoItem }. Os usos já gastos da unidade aberta ficam em
@@ -30,6 +33,7 @@ function gearOf(profile) {
   const abilities = [];
   for (const item of Object.values(equipped)) {
     for (const [key, value] of Object.entries(item.bonus ?? {})) bonus[key] = (bonus[key] ?? 0) + value;
+    if (item.onHit) (bonus.onHit ??= []).push(item.onHit);
     abilities.push(...(item.grants ?? []));
   }
   for (const id of Object.keys(profile.inventory ?? {})) {

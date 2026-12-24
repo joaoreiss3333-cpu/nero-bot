@@ -13,6 +13,7 @@
 //            `stranger`: alguém que pode ser aliado ou inimigo (`hostile` é a chance de ser inimigo); `weight` faz sair mais vezes
 //            Resultados aceitam: text, damage, heal, drain/restore ({ mana, energy }), loot e `ambush` (uma luta, como `fights`, com `intro` e `loot` opcional)
 //   loot     o que os baús dão: cada jogador sorteia o seu
+//   theme    o que é exclusivo da masmorra: { common, trophy, gear } (guia no fim de cada uma; onde cada item cai: fontes.js)
 //   power    ({ hp, hit }) deixa todas as criaturas mais fortes; bossLoot: qual tabela de loot é o baú do chefe (padrão 'raro')
 //   drop     de um chefe: `dropChance` (padrão 1) é a chance de cada explorador receber o item
 
@@ -295,18 +296,24 @@ const RUINAS = {
   ],
 
   // [item, peso, mínimo, máximo]. Muito material de fabricação; equipamento pronto é raro.
+  // O que só existe aqui (além do `drop` dos chefes): `common` vem em todo baú e `trophy` é o troféu do chefe, um para cada explorador;
+  // `gear`: os equipamentos com a cara dela (raros de achar prontos, quase sempre fabricados)
+  theme: { common: 'osso_antigo', gear: ['espada_antiga', 'manto_sombras', 'capa_seda'] },
   loot: {
     comum: { rolls: 2, table: [
       ['minerio_ferro', 22, 1, 3], ['carvao', 18, 1, 3], ['poeira_mana', 20, 1, 3], ['fibra', 12, 2, 4],
-      ['erva_medicinal', 12, 1, 3], ['cogumelo', 9, 2, 4], ['barra_ferro', 5, 1, 1], ['osso_antigo', 14, 1, 2], ['cristal_arcano', 1, 1, 1],
+      ['erva_medicinal', 12, 1, 3], ['cogumelo', 9, 2, 4], ['barra_ferro', 5, 1, 1], ['cristal_arcano', 2, 1, 1],
     ] },
     raro: { rolls: 3, table: [
-      ['poeira_mana', 18, 2, 4], ['barra_ferro', 14, 1, 2], ['osso_antigo', 14, 1, 2], ['cristal_arcano', 13, 1, 2], ['seiva_dourada', 12, 1, 1],
-      ['perola_rio', 9, 1, 1], ['bola_fumaca', 8, 1, 1], ['varinha', 4, 1, 1], ['faca_paralisadora', 3, 1, 1],
-      ['pedras_de_mago', 2, 1, 1], ['colar_reforco_magico', 1, 1, 1], ['aneis_aumento_magia', 1, 1, 1],
+      ['poeira_mana', 18, 2, 4], ['barra_ferro', 14, 1, 2], ['cristal_arcano', 14, 1, 2], ['seiva_dourada', 12, 1, 1],
+      ['perola_rio', 9, 1, 1], ['bola_fumaca', 8, 1, 1], ['varinha', 4, 1, 1], ['faca_paralisadora', 2, 1, 1],
+      ['espada_antiga', 2, 1, 1],
     ] },
-    cristais: { rolls: 2, table: [['poeira_mana', 60, 2, 4], ['cristal_arcano', 40, 1, 2]] },
+    cristais: { rolls: 2, table: [
+      ['poeira_mana', 60, 2, 4], ['cristal_arcano', 40, 1, 2],
+    ] },
   },
+
 };
 
 // Gruta dos Cristais: nível 8, 5 salas antes do chefe, criaturas mais fortes (`power`) e tesouros mais raros.
@@ -629,27 +636,32 @@ const CRISTAIS = {
   ],
 
   // [item, peso, mínimo, máximo]. Mais material e equipamento do que nas Ruínas, e uma chance de peça épica.
+  // O que só existe aqui (além do `drop` dos chefes): `common` vem em todo baú e `trophy` é o troféu do chefe, um para cada explorador;
+  // `gear`: os equipamentos com a cara dela (raros de achar prontos, quase sempre fabricados)
+  theme: { common: 'lasca_prismatica', trophy: 'coracao_geodo', gear: ['bracelete_prismatico', 'varinha_prismatica', 'sifao_magico'] },
   loot: {
     comum: { rolls: 2, table: [
-      ['poeira_mana', 22, 2, 4], ['cristal_arcano', 18, 1, 2], ['minerio_ferro', 16, 1, 3], ['barra_ferro', 10, 1, 2],
-      ['osso_antigo', 9, 1, 2], ['cogumelo', 8, 2, 4], ['erva_medicinal', 8, 1, 3], ['carvao', 8, 1, 3],
-      ['cristal_lapidado', 5, 1, 1], ['pocao_vida', 3, 1, 1], ['pocao_mana', 3, 1, 1],
+      ['poeira_mana', 22, 2, 4], ['cristal_arcano', 20, 1, 2], ['minerio_ferro', 16, 1, 3], ['barra_ferro', 12, 1, 2],
+      ['cogumelo', 8, 2, 4], ['erva_medicinal', 8, 1, 3], ['carvao', 8, 1, 3], ['cristal_lapidado', 5, 1, 1],
+      ['pocao_vida', 3, 1, 1], ['pocao_mana', 3, 1, 1],
     ] },
     raro: { rolls: 3, table: [
-      ['cristal_arcano', 16, 2, 3], ['poeira_mana', 14, 2, 5], ['cristal_lapidado', 13, 1, 2], ['barra_ferro', 10, 1, 2],
-      ['seiva_dourada', 8, 1, 1], ['perola_rio', 8, 1, 1], ['broche_magico', 6, 1, 1], ['amuleto_vida', 4, 1, 1],
-      ['cajado_magico', 3, 1, 1], ['pedras_de_mago', 3, 1, 1], ['colar_reforco_magico', 3, 1, 1], ['aneis_aumento_magia', 3, 1, 1],
-      ['faca_paralisadora', 3, 1, 1], ['mithril', 4, 1, 1], ['nucleo_arcano', 2, 1, 1],
+      ['cristal_arcano', 18, 2, 3], ['poeira_mana', 14, 2, 5], ['cristal_lapidado', 13, 1, 2], ['barra_ferro', 10, 1, 2],
+      ['seiva_dourada', 8, 1, 1], ['perola_rio', 8, 1, 1], ['broche_magico', 5, 1, 1], ['mithril', 4, 1, 1],
+      ['pedras_de_mago', 2, 1, 1], ['colar_reforco_magico', 2, 1, 1], ['aneis_aumento_magia', 2, 1, 1],
+      ['bracelete_prismatico', 2, 1, 1], ['nucleo_arcano', 2, 1, 1],
     ] },
-    cristais: { rolls: 2, table: [['poeira_mana', 40, 3, 5], ['cristal_arcano', 40, 2, 3], ['cristal_lapidado', 20, 1, 2]] },
-    // O baú do chefe: raro de verdade
+    cristais: { rolls: 2, table: [
+      ['poeira_mana', 40, 3, 5], ['cristal_arcano', 40, 2, 3], ['cristal_lapidado', 20, 1, 2],
+    ] },
     tesouro: { rolls: 4, table: [
-      ['cristal_lapidado', 20, 2, 3], ['mithril', 16, 1, 2], ['nucleo_arcano', 10, 1, 1], ['amuleto_vida', 8, 1, 1],
-      ['cajado_magico', 8, 1, 1], ['pedras_de_mago', 6, 1, 1], ['propriedades_especiais', 3, 1, 1], ['cajado_arcano', 4, 1, 1],
-      ['capa_seda', 4, 1, 1], ['sifao_magico', 2, 1, 1], ['urna_sugadora', 2, 1, 1], ['cabine_eilia', 2, 1, 1],
+      ['cristal_lapidado', 26, 2, 3], ['mithril', 18, 1, 2], ['nucleo_arcano', 9, 1, 1], ['cristal_arcano', 14, 3, 5],
+      ['broche_magico', 8, 1, 1], ['pedras_de_mago', 4, 1, 1], ['cajado_magico', 4, 1, 1], ['propriedades_especiais', 4, 1, 1],
+      ['bracelete_prismatico', 3, 1, 1], ['varinha_prismatica', 1, 1, 1], ['sifao_magico', 1, 1, 1],
       ['essencia_estelar', 1, 1, 1],
     ] },
   },
+
 };
 
 const DUNGEONS = { ruinas: RUINAS, cristais: CRISTAIS, abismo: require('./abismo'), catacumbas: require('./catacumbas'), santuario: require('./santuario') };
