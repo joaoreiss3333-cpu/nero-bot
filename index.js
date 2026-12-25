@@ -9,11 +9,13 @@ const { installEmojiSkin, registerEmojis } = require('./src/combat/emojiSkin');
 const { trackRpMessage } = require('./src/rpActivity');
 const { fichaBlocker } = require('./src/fichaGate');
 const { installRegistro, enableMembersIntent } = require('./src/registro');
+const { installBoosts } = require('./src/boosts');
 
 const client = new Client({ intents: [GatewayIntentBits.Guilds, GatewayIntentBits.GuildMessages] });
 client.commands = new Collection();
 installEmojiSkin(client);
 installRegistro(client); // cargos Sem Registro / Registrado (src/registro.js)
+installBoosts(client); // recompensas de quem dá boost no servidor (src/boosts.js)
 
 for (const file of fs.readdirSync(path.join(__dirname, 'commands')).filter(f => f.endsWith('.js'))) {
   const command = require(`./commands/${file}`);
