@@ -19,9 +19,9 @@ const ESPERA_MS = 15_000; // dá tempo de o Discord atualizar o total de boosts 
 
 // Prêmios de cada nível (o último vale do 3º boost em diante)
 const NIVEIS = [
-  { nome: '1º Boost', frase: 'O primeiro impulso!', moedas: 150, spins: { trait: 1 }, itens: { ensopado_javali: 3 } },
-  { nome: '2º Boost', frase: 'Voando mais alto!', moedas: 250, spins: { trait: 1, lineage: 1 }, itens: { ensopado_javali: 5 } },
-  { nome: '3º Boost em diante', frase: 'Digno de um Capitão!', moedas: 350, spins: { grimoire: 1, trait: 1, lineage: 1 }, itens: { ensopado_javali: 8 } },
+  { nome: '1º Boost', frase: 'O primeiro impulso!', moedas: 30, spins: { trait: 1 }, itens: { ensopado_javali: 2 } },
+  { nome: '2º Boost', frase: 'Voando mais alto!', moedas: 70, spins: { lineage: 1, grimoire: 1 }, itens: { ensopado_javali: 4 } },
+  { nome: '3º Boost em diante', frase: 'Digno de um Capitão!', moedas: 20, spins: { grimoire: 1 }, itens: { ensopado_javali: 2 } },
 ];
 const SPINS = { grimoire: ['📖', 'Grimório'], lineage: ['🧬', 'Linhagem'], trait: ['💫', 'Traço'] };
 const AVISOS = [MessageType.GuildBoost, MessageType.GuildBoostTier1, MessageType.GuildBoostTier2, MessageType.GuildBoostTier3];
