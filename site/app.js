@@ -120,14 +120,15 @@ function pageHome() {
 // ================= Guia =================
 // Capítulos do guia: [título, o que tem dentro, [seção, resumo]...]
 const GUIDE_CHAPTERS = [
-  ['Primeiros passos', [['comecar', 'Da ficha à primeira batalha'], ['progressao', 'Níveis, XP, vida e mana'], ['atributos', 'O que cada ponto faz']]],
+  ['Primeiros passos', [['comecar', 'Da ficha à primeira batalha'], ['progressao', 'Níveis, XP, vida, mana e treinos'], ['atributos', 'O que cada ponto faz']]],
   ['Batalha', [['combate', 'Turnos, ações e golpes básicos'], ['efeitos', 'Debuffs e magias ativas'], ['parties', 'Lutar em grupo']]],
   ['Seu mago', [['grimorios', 'Cerimônia, raridades e trevos'], ['linhagens', 'Sangue, vantagens e afinidade'], ['tracos', 'Qualidades e a lista completa'], ['espiritos', 'Silph, Salamandra e Undine'], ['demonios', 'Trevo de 5 folhas e poder demoníaco']]],
   ['Mundo', [['mundo', 'Coleta, pesca e caça'], ['fome', 'Saciedade e comida'], ['itens', 'Raridades, receitas e moedas']]],
-  ['Aventura', [['masmorras', 'Salas, chefes e recompensas'], ['missoes', 'História, eventos, diárias e semanais'], ['treinos', 'Concentração e sombra']]],
+  ['Aventura', [['masmorras', 'Salas, chefes e recompensas'], ['missoes', 'História, eventos, diárias e semanais']]],
   ['Cavaleiros Mágicos', [['exame', 'As quatro fases da admissão'], ['esquadroes', 'Estrelas, temporadas e ranks']]],
 ];
 
+const NO_BANNER = { masmorras: 'chest', missoes: 'scroll' }; // assuntos ainda sem site/img/g_<id>.jpg: o cartão mostra este ícone
 const CHAPTER_ICONS = ['flag', 'sword', 'helm', 'globe', 'chest', 'crest']; // um por capítulo, na mesma ordem
 
 // Caixa de dica, aviso ou informação dentro do guia (dica = classe "dica": "tip" é o balão escondido do perfil)
@@ -159,6 +160,28 @@ function recipeGroups(recipes) {
 
 const fold = (title, body) => `<details class="fold"><summary>${title}</summary>${body}</details>`;
 
+// Treinos (/treinar), no fim da página de Progressão
+function trainingGuide(g) {
+  const t = g.adventure.training; const day = n => (n === 1 ? '1 vez por dia' : `${n} vezes por dia`); return `
+      <h3>Treinos</h3>
+      <p>Use <code>/treinar</code> para ganhar um pouco de XP todo dia. Rende menos que masmorras e missões, mas é rápido e o ganho acompanha o seu nível.</p>
+      <table><tr><th>Treino</th><th>XP</th><th>Limite</th></tr>
+        <tr><td>${emojiImg('🧘')} <b>Concentração</b></td><td>Até ${pct(t.concentracao.xpShare)} do XP que o seu nível pede, conforme a nota</td><td>${day(t.concentracao.perDay)}</td></tr>
+        <tr><td>${emojiImg('👻')} <b>Sombra</b></td><td>${pct(t.sombra.xpShare)} do XP que o seu nível pede, se vencer</td><td>${day(t.sombra.perDay)}</td></tr></table>
+      <p>Os dois limites são separados e voltam à meia-noite (horário de Brasília).</p>
+      <h3>Treino de concentração</h3>
+      <p>É um minijogo que abre dentro do Discord. São 6 ondas de até 8 segundos, cada vez mais difíceis.</p>
+      <ul>
+        <li>Toque nas <b>bolinhas de luz</b> o mais rápido que puder: quanto mais rápido, mais pontos.</li>
+        <li>Não toque nas <b>pretas</b>, que nascem coladas nas de luz. Cada uma corta 15% da nota.</li>
+        <li>No fim sai o seu conceito, de D a S. Quanto maior a nota, mais XP.</li>
+      </ul>
+      ${callout('info', 'Não abriu?', `Entre num canal de voz do servidor e tente de novo. Se fechar no meio, dá para voltar pelo <code>/treinar</code>, mas o tempo continua correndo.`)}
+      <h3>Treino de sombra</h3>
+      <p>Uma batalha de verdade contra uma cópia sua, que joga sozinha. Ela tem as mesmas magias, mas só <b>${pct(t.sombra.power)}</b> da sua vida e dos seus atributos, e não usa itens.</p>
+      ${callout('warn', 'Só a vitória rende XP', `Perder, fugir ou ficar 10 minutos sem agir gasta o treino do dia e não rende nada. Recupere a <a href="#/guia/fome">saciedade</a> antes: a fome enfraquece você nas batalhas.`)}`;
+}
+
 async function pageGuide(current) {
   const g = await api('/api/guia');
   // As listas completas só são buscadas no assunto delas
@@ -186,7 +209,8 @@ async function pageGuide(current) {
       <p>Vida: <b>${g.hp.base}</b> no nível 1, +<b>${g.hp.perLevel}</b> por nível.<br>
          Mana: ${steps(g.manaSteps)}<br>Energia: ${steps(g.energySteps)}</p>
       ${fold('Tabela de XP por nível', `<table><tr><th>Nível</th><th>XP para o próximo</th></tr>
-        ${g.xpTable.map(r => `<tr><td>${r.level}</td><td>${r.xp.toLocaleString('pt-BR')}</td></tr>`).join('')}</table>`)}`],
+        ${g.xpTable.map(r => `<tr><td>${r.level}</td><td>${r.xp.toLocaleString('pt-BR')}</td></tr>`).join('')}</table>`)}
+      ${g.adventure ? trainingGuide(g) : ''}`],
     ['atributos', 'Atributos', (() => { const pct = (v, d = 0) => `${(v * 100).toFixed(d).replace('.', ',')}%`; const dexAt = d => g.dodge.max * d / (d + g.dodge.half); return `
       <p>Cada atributo vai até <b>${g.attributeCap}</b>, e antes disso até o seu <b>nível + ${g.capOverLevel}</b>. No nível ${g.maxLevel} dá para ter 3 físicos e 3 mágicos no máximo. Os <b>físicos</b> aparecem no perfil do personagem e os <b>mágicos</b>
          na página do grimório (botão <b>Grimório</b> no <code>/perfil</code>). Cada grupo tem os próprios pontos.</p>
@@ -416,23 +440,6 @@ async function pageGuide(current) {
       <p>Os duelos só contam a partir de ${q.pvp.rodadasMinimas} rodadas, e vencer o mesmo adversário vale no máximo ${q.pvp.mesmoParPorDia} vezes por dia.</p>
       ${fold(`Diárias que podem sair (${q.daily.length})`, list(q.daily))}
       ${fold(`Semanais que podem sair (${q.weekly.length})`, list(q.weekly))}`; })()],
-    ['treinos', 'Treinos', (() => { const t = g.adventure.training; const day = n => (n === 1 ? '1 vez por dia' : `${n} vezes por dia`); return `
-      <p>Use <code>/treinar</code> para ganhar um pouco de XP todo dia. Rende menos que masmorras e missões, mas é rápido e o ganho acompanha o seu nível.</p>
-      <table><tr><th>Treino</th><th>XP</th><th>Limite</th></tr>
-        <tr><td>${emojiImg('🧘')} <b>Concentração</b></td><td>Até ${pct(t.concentracao.xpShare)} do XP que o seu nível pede, conforme a nota</td><td>${day(t.concentracao.perDay)}</td></tr>
-        <tr><td>${emojiImg('👻')} <b>Sombra</b></td><td>${pct(t.sombra.xpShare)} do XP que o seu nível pede, se vencer</td><td>${day(t.sombra.perDay)}</td></tr></table>
-      <p>Os dois limites são separados e voltam à meia-noite (horário de Brasília).</p>
-      <h3>Concentração</h3>
-      <p>É um minijogo que abre dentro do Discord. São 6 ondas de até 8 segundos, cada vez mais difíceis.</p>
-      <ul>
-        <li>Toque nas <b>bolinhas de luz</b> o mais rápido que puder: quanto mais rápido, mais pontos.</li>
-        <li>Não toque nas <b>pretas</b>, que nascem coladas nas de luz. Cada uma corta 15% da nota.</li>
-        <li>No fim sai o seu conceito, de D a S. Quanto maior a nota, mais XP.</li>
-      </ul>
-      ${callout('info', 'Não abriu?', `Entre num canal de voz do servidor e tente de novo. Se fechar no meio, dá para voltar pelo <code>/treinar</code>, mas o tempo continua correndo.`)}
-      <h3>Sombra</h3>
-      <p>Uma batalha de verdade contra uma cópia sua, que joga sozinha. Ela tem as mesmas magias, mas só <b>${pct(t.sombra.power)}</b> da sua vida e dos seus atributos, e não usa itens.</p>
-      ${callout('warn', 'Só a vitória rende XP', `Perder, fugir ou ficar 10 minutos sem agir gasta o treino do dia e não rende nada. Recupere a <a href="#/guia/fome">saciedade</a> antes: a fome enfraquece você nas batalhas.`)}`; })()],
     ['exame', 'Exame de Admissão', (() => { const x = g.adventure.exam; return `
       <p>O Exame de Admissão é a prova para se tornar um Cavaleiro Mágico. A <b>staff</b> marca o dia, inscreve os candidatos e inicia o exame. Para participar, você precisa ter a ficha aprovada.</p>
       <p>São quatro fases, e os pontos se somam do começo ao fim. As três primeiras acontecem numa janela que abre dentro do Discord, pelo botão <b>Abrir o Exame</b>; a última é no canal.</p>
@@ -504,7 +511,7 @@ async function pageGuide(current) {
           <h2 class="section-title"><span class="emblem">${ICONS[CHAPTER_ICONS[c]]}</span>${chapter}</h2>
           <div class="topics">${list.map(([id, summary]) => `
             <a class="topic" href="#/guia/${id}">
-              <span class="art" style="${art(id)}"></span>
+              ${NO_BANNER[id] ? `<span class="art no-art">${ICONS[NO_BANNER[id]]}</span>` : `<span class="art" style="${art(id)}"></span>`}
               <span class="body"><span><b>${byId[id].title}</b><small>${summary}</small></span>${ICONS.arrow}</span></a>`).join('')}</div>
         </section>`).join('')}`;
     return;
@@ -520,7 +527,7 @@ async function pageGuide(current) {
         <span class="toc-group">${ICONS[CHAPTER_ICONS[c]]} ${chapter}</span>
         ${list.map(([id]) => `<a href="#/guia/${id}"${id === section.id ? ' class="active" aria-current="page"' : ''}>${byId[id].title}</a>`).join('')}`).join('')}</nav></details>
       <div>
-        <article class="frame article"><div class="sec-art" style="${art(section.id)}"><h1>${section.title}</h1></div><div class="content">${section.body}</div></article>
+        <article class="frame article"><div class="sec-art${NO_BANNER[section.id] ? ' no-art' : ''}" style="${NO_BANNER[section.id] ? '' : art(section.id)}"><h1>${section.title}</h1></div><div class="content">${section.body}</div></article>
         <div class="guide-steps">${step(order[i - 1], 'Anterior', 'prev', ICONS.back)}${step(order[i + 1], 'Próximo', 'primary next', ICONS.arrow)}</div>
       </div>
     </div>`;

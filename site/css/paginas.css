@@ -416,3 +416,8 @@ a.book:hover { text-decoration: none; transform: translateY(-7px); box-shadow: 0
 .squad-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: var(--s2); margin: var(--s3) 0; }
 .squad-list span { display: flex; align-items: center; gap: 10px; padding: 8px 12px; font-weight: 700; border: 2px solid var(--gold-deep); border-radius: 8px; background: rgba(90, 60, 20, .08); }
 .squad-list img { width: 44px; height: 44px; object-fit: contain; flex: none; }
+
+/* Guia: assunto ainda sem banner */
+.topic .art.no-art { display: grid; place-items: center; background: radial-gradient(circle, color-mix(in srgb, var(--tone) 38%, var(--surface)), var(--ink) 75%); }
+.topic .art.no-art .ico { width: 84px; height: 84px; margin: 0; }
+.article .sec-art.no-art { height: 110px; background: var(--ink); }
