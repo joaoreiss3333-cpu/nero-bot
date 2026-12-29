@@ -584,7 +584,7 @@ async function pageGrimoires(id) {
       <div class="books">${list.map(book).join('')}</div></section>`;
   }).join('');
   $app.innerHTML = `
-    ${bannerArt('tower', 'A Torre dos Grimórios', 'Grimórios', 'Abra um grimório para ver a árvore de magias. Os selados ainda estão sendo escritos.')}
+    ${bannerArt('b_grimorios', 'A Torre dos Grimórios', 'Grimórios', 'Abra um grimório para ver a árvore de magias. Os selados ainda estão sendo escritos.')}
     <div class="toolbar">
       <label class="search">${ICONS.search}<input type="search" id="book-search" placeholder="Procurar grimório pelo nome..." aria-label="Procurar grimório pelo nome"></label>
       <div class="filters">
