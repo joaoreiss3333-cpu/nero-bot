@@ -203,7 +203,7 @@ async function pageGuide(current) {
     ['progressao', 'Progressão', `
       <p>O nível máximo é <b>${g.maxLevel}</b>. Cada nível dá <b>${g.pointsPerLevel}</b> pontos de atributo físico
          (você começa com ${g.startingPoints}) e <b>${g.magicPointsPerLevel}</b> de atributo mágico (começa com ${g.magicStartingPoints}).
-         Os pontos mágicos ficam guardados até você receber o grimório na cerimônia. No nível ${g.maxLevel} dá para deixar no máximo <b>3 atributos físicos e 3 mágicos</b>. Os pontos de habilidade são outra coisa: só servem para comprar magias na árvore. Você ganha <b>${g.skillPointsStart}</b> ponto de habilidade no nível 1
+         Os pontos mágicos ficam guardados até você receber o grimório na cerimônia. No nível ${g.maxLevel} dá para deixar no máximo <b>3 atributos físicos e 3 mágicos</b>. A exceção é a <a href="#/guia/demonios">Anti Magia</a>, que não recebe pontos mágicos e ganha físicos a mais no lugar. Os pontos de habilidade são outra coisa: só servem para comprar magias na árvore. Você ganha <b>${g.skillPointsStart}</b> ponto de habilidade no nível 1
          e mais <b>1 a cada nível</b>: no nível ${g.maxLevel} dá para completar a árvore de qualquer grimório.</p>
       <h3 style="margin-top:1.2em">Vida, mana e energia</h3>
       <p>Vida: <b>${g.hp.base}</b> no nível 1, +<b>${g.hp.perLevel}</b> por nível.<br>
@@ -215,13 +215,13 @@ async function pageGuide(current) {
       <p>Cada atributo vai até <b>${g.attributeCap}</b>, e antes disso até o seu <b>nível + ${g.capOverLevel}</b>. No nível ${g.maxLevel} dá para ter 3 físicos e 3 mágicos no máximo. Os <b>físicos</b> aparecem no perfil do personagem e os <b>mágicos</b>
          na página do grimório (botão <b>Grimório</b> no <code>/perfil</code>). Cada grupo tem os próprios pontos.</p>
       <table style="margin-top:1em"><tr><th>Atributo físico</th><th>O que faz</th></tr>
-        <tr><td><b>Força</b></td><td>Dano dos golpes físicos (Soco, Chute).</td></tr>
+        <tr><td><b>Força</b></td><td>Dano dos golpes físicos (Soco, Chute). Na Anti Magia, fortalece as três formas e aumenta a chance de atordoar e de selar.</td></tr>
         <tr><td><b>Destreza</b></td><td>Decide quem começa a batalha e soma em <b>toda</b> esquiva (normal e mágicas). Rende cada vez menos:
           15 pontos = +${pct(dexAt(15))}, 30 = +${pct(dexAt(30))}, 50 = +${pct(dexAt(50))}. A chance de esquiva nunca passa de <b>${pct(g.dodge.cap)}</b>.</td></tr>
         <tr><td><b>Resistência</b></td><td>Corta <b>${pct(g.resistPerPoint, 1)}</b> de qualquer golpe por ponto (50 pontos = ${pct(g.resistPerPoint * 50)}) e aumenta o Bloqueio.
           Somada às proteções das magias, a redução vai até ${pct(g.resistCap)}.</td></tr>
         <tr><td><b>Inteligência</b></td><td>Fabricação de itens: quanto mais raro o item, mais Inteligência a receita exige (veja <a href="#/guia/itens">Itens e fabricação</a>).</td></tr>
-        <tr><td><b>Armas Brancas</b></td><td>Dano com armas e magias de espada (em breve).</td></tr>
+        <tr><td><b>Armas Brancas</b></td><td>Dano dos golpes de arma (Katana, Faca Paralisadora) e de todos os ataques da Anti Magia.</td></tr>
       </table>
       <table style="margin-top:1em"><tr><th>Atributo mágico</th><th>O que faz</th></tr>
         <tr><td><b>Magia de Ataque</b></td><td>Dano das magias de ataque.</td></tr>
@@ -308,7 +308,11 @@ async function pageGuide(current) {
       <ul>
         <li>O poder <b>só dura enquanto o trevo tiver 5 folhas</b>: se um novo spin de trevo trouxer 3 ou 4 folhas, o demônio vai embora (os pontos gastos nas magias dele voltam).</li>
         <li>O trevo de 5 folhas tem a mesma força do de 4 nas magias, e ele também fortalece as magias do poder demoníaco.</li>
-        <li><b>Liebe</b> não é uma árvore a mais: o <b>Grimório Anti Magia</b>, mítico, toma o lugar do seu grimório. Quem o carrega <b>não tem atributos mágicos</b>: em troca, ganha pontos físicos a mais conforme sobe de nível (<b>+${g.antimagiaBonusMax}</b> no nível ${g.maxLevel}). Se o poder for embora, o grimório antigo e os atributos mágicos voltam, e os pontos extras saem (se já foram gastos, você distribui os físicos de novo).</li>
+        <li><b>Liebe</b> não é uma árvore a mais: o <b>Grimório Anti Magia</b>, mítico, toma o lugar do seu grimório. Quem o carrega <b>não tem atributos mágicos</b>: em troca, ganha pontos físicos a mais conforme sobe de nível (<b>+${g.antimagiaBonusMax}</b> no nível ${g.maxLevel}). Se o poder for embora, o grimório antigo e os atributos mágicos voltam, e os pontos extras saem (se já foram gastos, você distribui os físicos de novo).
+          <ul>
+            <li><b>Onde pôr os pontos:</b> Armas Brancas é o dano de todos os ataques, Força fortalece as formas (Negra, Berserk e União Demoníaca) e a chance de atordoar e de selar, e Destreza aumenta a Defesa com Espada.</li>
+            <li><b>Equipamento:</b> para os itens, os ataques dela são <b>golpes físicos</b>. Itens de dano físico ajudam; varinhas e cajados, não. Veja a <a href="#/guia/itens">linha da espada</a>.</li>
+          </ul></li>
         <li><b>Lúcifero</b> e <b>Megicula</b> ficam ao lado do seu grimório, numa <b>árvore própria</b> na aba <b>Demônio</b> da árvore de habilidades (como a aba dos espíritos). Você mantém o seu grimório e ganha as duas árvores.</li>
         <li>As magias de Lúcifero e Megicula ficam <b>entre um grimório lendário e um mítico</b> (força ×${String((g.demons ?? []).find(d => !d.grimoire)?.scaleTo ?? '').replace('.', ',')}, contra ×${String(g.raritiesScale.lendario).replace('.', ',')} do lendário e ×${String(g.raritiesScale.mitico).replace('.', ',')} do mítico).</li>
       </ul>
@@ -353,6 +357,8 @@ async function pageGuide(current) {
          Quanto maior o rank, maior a chance de peça rara; a S só solta peças épicas, lendárias e míticas.</p>
       <p><b>Linha da magia:</b> Varinha → Varinha com Broche → Cajado Mágico → Cajado Arcano → Cajado Celestial. Cada um é
          ingrediente do próximo, e o novo já entra equipado. Os materiais marcados como <b>masmorras futuras</b> ainda não caem em lugar nenhum.</p>
+      <p><b>Linha da espada:</b> Espada do Cavaleiro Caído → Lâmina do Juramento. Aumentam o dano físico, inclusive o dos ataques da <b>Anti Magia</b>, e não mudam o das outras magias. A Espada se fabrica com material das Ruínas (e, muito raramente, cai pronta lá); a Lâmina leva a Espada e materiais de cinco masmorras.
+         A <b>Katana</b> e a <b>Faca Paralisadora</b> são diferentes: em vez de bônus, dão um golpe próprio.</p>
       <table><tr><th>Raridade</th><th>Inteligência mínima</th></tr>
         ${g.rarities.length ? Object.entries(mi).map(([id, n]) => `<tr><td>${esc({ comum: 'Comum', incomum: 'Incomum', raro: 'Raro', epico: 'Épico', lendario: 'Lendário' }[id])}</td><td>${n}</td></tr>`).join('') : ''}</table>
       <h3 style="margin-top:1.2em">O que cada item faz e como fabricar</h3>
