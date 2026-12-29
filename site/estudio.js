@@ -109,7 +109,7 @@ function estFormPeca(rota, p, usos) {
       ${estCampo('Nome', 'nome', p.nome)}
       <label class="est-campo"><span>Nível<small>1 a 50: a vida e o dano saem do nível e do papel</small></span><input data-k="nivel" type="number" min="1" max="50" value="${esc(p.nivel)}"></label>
       <label class="est-campo"><span>Papel</span><select data-k="papel">${EST.opcoes.papeis.map(x => `<option ${p.papel === x ? 'selected' : ''}>${x}</option>`).join('')}</select></label>
-      <label class="est-campo"><span>Grimório<small>opcional: com um, luta como cavaleiro e usa as magias dele</small></span><select data-k="grimorio"><option value="">(nenhum: só o golpe)</option>${(EST.opcoes.grimorios ?? []).map(g => `<option value="${esc(g.id)}" ${p.grimorio === g.id ? 'selected' : ''}>${esc(g.nome)}</option>`).join('')}</select></label>
+      <label class="est-campo"><span>Grimório<small>opcional: com um, usa as magias de ataque que um jogador do nível dele poderia ter</small></span><select data-k="grimorio"><option value="">(nenhum: só o golpe)</option>${(EST.opcoes.grimorios ?? []).map(g => `<option value="${esc(g.id)}" ${p.grimorio === g.id ? 'selected' : ''}>${esc(g.nome)}</option>`).join('')}</select></label>
       ${estCampo('Nome do golpe', 'golpe', p.golpe, { dica: 'opcional' })}
       ${estCampo('Imagem (endereço)', 'imagemUrl', p.imagemUrl, { dica: 'opcional; o token da luta' })}`}
     <div id="p-erros" class="est-erros" hidden></div>
