@@ -2,7 +2,7 @@
 const fs = require('fs');
 const path = require('path');
 const {
-  newProfile, BALANCE, capFor, skillPointsForLevel, pointsForLevel, magicPointsForLevel, PHYSICAL_ATTRIBUTES, MAGIC_ATTRIBUTES,
+  newProfile, BALANCE, capFor, syncAntiMagic, skillPointsForLevel, pointsForLevel, magicPointsForLevel, PHYSICAL_ATTRIBUTES, MAGIC_ATTRIBUTES,
 } = require('./progression');
 
 const FILE = path.join(__dirname, '..', '..', 'data', 'players.json');
@@ -85,6 +85,8 @@ function getProfile(userId) {
     save();
   }
   if (rebalance(profiles[userId])) save();
+  // Anti Magia: sem atributos mágicos e com pontos físicos a mais (progression.js). Depois do demônio, que pode trocar o grimório
+  if (syncAntiMagic(profiles[userId])) save();
   return profiles[userId];
 }
 

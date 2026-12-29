@@ -1,7 +1,7 @@
 const { SlashCommandBuilder } = require('discord.js');
 const C = require('../src/combat/config');
 const { getProfile, save } = require('../src/combat/profiles');
-const { ATTRIBUTES, capFor, roomFor, isMagicAttr } = require('../src/combat/progression');
+const { ATTRIBUTES, capFor, roomFor, isMagicAttr, isAntiMagic } = require('../src/combat/progression');
 const { getBattle, findPlayer } = require('../src/combat/battle');
 
 const fail = (interaction, content) => interaction.reply({ content, ephemeral: true });
@@ -35,6 +35,9 @@ module.exports = {
     const kind = magic ? 'mágico(s)' : 'físico(s)';
     if (magic && !profile.grimoire) {
       return fail(interaction, 'Os atributos mágicos só liberam depois que você recebe o seu grimório na `/cerimonia`. Os pontos ficam guardados até lá.');
+    }
+    if (magic && isAntiMagic(profile)) {
+      return fail(interaction, 'A Anti Magia não tem atributos mágicos. Em troca, você ganha pontos **físicos** a mais conforme sobe de nível.');
     }
     if (amount > profile[pool]) return fail(interaction, `Você só tem **${profile[pool]}** ponto(s) ${kind} para distribuir.`);
     if (amount > roomFor(profile, attr)) {

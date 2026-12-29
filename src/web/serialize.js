@@ -14,7 +14,7 @@ const hunger = require('../combat/hunger');
 const { EFFECTS, getEffect } = require('../combat/effects');
 const activeName = id => abilities[id]?.name ?? id;
 const { learnCost, learnBlocker, nextStep, rankOf, attributeRequirements, spiritTree, demonTree } = require('../combat/characters');
-const { ATTRIBUTES, isMagicAttr, xpToNext, maxHp, maxMana, maxEnergy, speed, capFor } = require('../combat/progression');
+const { ATTRIBUTES, isMagicAttr, antiMagicBonus, xpToNext, maxHp, maxMana, maxEnergy, speed, capFor } = require('../combat/progression');
 const C = require('../combat/config');
 const { grimoireImagePath } = require('../combat/profileView');
 const { DUNGEONS } = require('../dungeon/dungeons');
@@ -387,6 +387,7 @@ function playerProfile(profile, user) {
     xpToNext: profile.level >= C.MAX_LEVEL ? 0 : xpToNext(profile.level),
     points: profile.points,
     magicPoints: profile.magicPoints ?? 0,
+    antimagiaBonus: profile.antimagia?.bonus ?? null, // pontos físicos extras da Anti Magia (null = tem atributos mágicos)
     skillPoints: profile.skillPoints ?? 0,
     attrs: Object.entries(ATTRIBUTES).map(([id, name]) => ({ id, name, value: profile.attrs[id] ?? 0, bonus: (lineage.effectiveAttrs(profile)[id] ?? 0) - (profile.attrs[id] ?? 0), group: isMagicAttr(id) ? 'magico' : 'fisico' })),
     lineage: lineage.lineageOf(profile) ? publicLineage(lineage.lineageOf(profile)) : null,
@@ -541,6 +542,7 @@ function guide() {
     pointsPerLevel: C.POINTS_PER_LEVEL,
     magicStartingPoints: C.MAGIC_STARTING_POINTS,
     magicPointsPerLevel: C.MAGIC_POINTS_PER_LEVEL,
+    antimagiaBonusMax: antiMagicBonus(C.MAX_LEVEL),
     parts: C.SPELL_PART_BONUS,
     capOverLevel: C.ATTRIBUTE_CAP_OVER_LEVEL,
     skillPointsStart: C.SKILL_POINTS_START,

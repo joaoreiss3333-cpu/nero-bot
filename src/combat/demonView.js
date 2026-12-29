@@ -8,6 +8,8 @@ const { save } = require('./profiles');
 const { getGrimoire } = require('./grimoires');
 const { cloversOf } = require('./clovers');
 const { DEMONS, rollDemon, grantDemon, demonAbilities } = require('./demons');
+const { antiMagicBonus } = require('./progression');
+const { MAX_LEVEL } = require('./config');
 
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 const COLORS = { liebe: 0xc0392b, lucifero: 0x7a4dd8, megicula: 0x4a62c9 };
@@ -20,6 +22,7 @@ function givesText(d, profile) {
     const g = getGrimoire(d.grimoire);
     const old = profile?.formerGrimoire && getGrimoire(profile.formerGrimoire);
     return [`O seu grimório virou o **Grimório ${g.name}** (${g.rarity === 'mitico' ? 'mítico' : g.rarity}), só dele: magias de espada, defesa e formas contra a magia.`,
+      `Você deixa de ter atributos mágicos e, em troca, ganha pontos físicos a mais conforme sobe de nível (**+${antiMagicBonus(MAX_LEVEL)}** no nível ${MAX_LEVEL}).`,
       old ? `-# Se o seu trevo perder as 5 folhas, o poder vai embora e o Grimório ${old.name} volta.` : '-# Se o seu trevo perder as 5 folhas, o poder vai embora.'].join('\n');
   }
   const n = demonAbilities(d.id).length;

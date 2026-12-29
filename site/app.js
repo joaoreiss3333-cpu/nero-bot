@@ -308,7 +308,7 @@ async function pageGuide(current) {
       <ul>
         <li>O poder <b>só dura enquanto o trevo tiver 5 folhas</b>: se um novo spin de trevo trouxer 3 ou 4 folhas, o demônio vai embora (os pontos gastos nas magias dele voltam).</li>
         <li>O trevo de 5 folhas tem a mesma força do de 4 nas magias, e ele também fortalece as magias do poder demoníaco.</li>
-        <li><b>Liebe</b> não é uma árvore a mais: o <b>Grimório Anti Magia</b>, mítico, toma o lugar do seu grimório. Se o poder for embora, o grimório antigo volta.</li>
+        <li><b>Liebe</b> não é uma árvore a mais: o <b>Grimório Anti Magia</b>, mítico, toma o lugar do seu grimório. Quem o carrega <b>não tem atributos mágicos</b>: em troca, ganha pontos físicos a mais conforme sobe de nível (<b>+${g.antimagiaBonusMax}</b> no nível ${g.maxLevel}). Se o poder for embora, o grimório antigo e os atributos mágicos voltam, e os pontos extras saem (se já foram gastos, você distribui os físicos de novo).</li>
         <li><b>Lúcifero</b> e <b>Megicula</b> ficam ao lado do seu grimório, numa <b>árvore própria</b> na aba <b>Demônio</b> da árvore de habilidades (como a aba dos espíritos). Você mantém o seu grimório e ganha as duas árvores.</li>
         <li>As magias de Lúcifero e Megicula ficam <b>entre um grimório lendário e um mítico</b> (força ×${String((g.demons ?? []).find(d => !d.grimoire)?.scaleTo ?? '').replace('.', ',')}, contra ×${String(g.raritiesScale.lendario).replace('.', ',')} do lendário e ×${String(g.raritiesScale.mitico).replace('.', ',')} do mítico).</li>
       </ul>

@@ -179,6 +179,9 @@ function effectiveAttrs(profile) {
   const out = { ...profile.attrs };
   for (const [attr, n] of Object.entries(lineageAttrs(profile))) out[attr] = (out[attr] ?? 0) + n;
   for (const [attr, n] of Object.entries(require('./outfits').outfitAttrs(profile))) out[attr] = (out[attr] ?? 0) + n;
+  // Anti Magia: nenhum atributo mágico, nem os da linhagem, do traço ou das roupas
+  const { isAntiMagic, MAGIC_ATTRIBUTES } = require('./progression');
+  if (isAntiMagic(profile)) for (const attr of Object.keys(MAGIC_ATTRIBUTES)) out[attr] = 0;
   return out;
 }
 

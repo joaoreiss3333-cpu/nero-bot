@@ -44,6 +44,9 @@ module.exports = {
   // mas só podem ser gastos depois de ganhar o grimório (quem faz a cerimônia mais tarde não perde nada).
   MAGIC_STARTING_POINTS: 3,
   MAGIC_POINTS_PER_LEVEL: 3,
+  // Anti Magia: quem a carrega não tem atributos mágicos nem recebe pontos deles. Em troca, cada N pontos mágicos que o nível
+  // daria viram 1 ponto físico extra (nível 50: 150 / 5 = +30), porque o dano, o buff e a defesa dela saem todos dos físicos.
+  ANTIMAGIA_MAGIC_PER_PHYSICAL: 5,
   XP_BASE: 100,                   // XP para sair do nível n = XP_BASE * n^XP_EXPONENT (arredondado para 10)
   XP_EXPONENT: 1.5,
   HP_BASE: 20,                    // vida no nível 1 (começa baixa de propósito)

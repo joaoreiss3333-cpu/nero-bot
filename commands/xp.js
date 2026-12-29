@@ -24,7 +24,7 @@ module.exports = {
     save();
 
     const progress = to >= C.MAX_LEVEL ? 'nível máximo' : `${profile.xp}/${xpToNext(to)} XP para o próximo nível`;
-    const levelUp = to > from ? `\n🎉 Subiu do nível **${from}** para o **${to}** e ganhou **${gainedPoints}** ponto(s) físico(s) e **${gainedMagicPoints}** mágico(s) de atributo (\`/distribuir\`)${gainedSkillPoints ? ` e **${gainedSkillPoints}** ponto(s) de habilidade (compre magias ${treeHint()})` : ''}!` : '';
+    const levelUp = to > from ? `\n🎉 Subiu do nível **${from}** para o **${to}** e ganhou **${gainedPoints}** ponto(s) físico(s)${gainedMagicPoints ? ` e **${gainedMagicPoints}** mágico(s)` : ''} de atributo (\`/distribuir\`)${gainedSkillPoints ? ` e **${gainedSkillPoints}** ponto(s) de habilidade (compre magias ${treeHint()})` : ''}!` : '';
     return interaction.reply({
       content: `✨ ${user} recebeu **${amount} XP** (${progress}).${levelUp}`,
       allowedMentions: { users: [] }, // sem notificar: o convite do desafio é o único que marca alguém

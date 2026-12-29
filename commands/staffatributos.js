@@ -2,7 +2,7 @@
 // Só mexe na ficha de quem usa. Os jogadores continuam no /distribuir, com os pontos do nível e o teto de ATTRIBUTE_CAP.
 const { SlashCommandBuilder, PermissionFlagsBits } = require('discord.js');
 const { getProfile, save } = require('../src/combat/profiles');
-const { ATTRIBUTES, PHYSICAL_ATTRIBUTES, MAGIC_ATTRIBUTES } = require('../src/combat/progression');
+const { ATTRIBUTES, PHYSICAL_ATTRIBUTES, MAGIC_ATTRIBUTES, isMagicAttr, isAntiMagic } = require('../src/combat/progression');
 const { inAnyBattle } = require('../src/combat/battle');
 
 const MAX_VALUE = 1000;
@@ -42,7 +42,9 @@ module.exports = {
     const choice = interaction.options.getString('atributo');
     const value = interaction.options.getInteger('valor');
     const profile = getProfile(interaction.user.id);
-    const lines = (GROUPS[choice]?.keys ?? [choice]).map(attr => {
+    const keys = (GROUPS[choice]?.keys ?? [choice]).filter(attr => !(isAntiMagic(profile) && isMagicAttr(attr)));
+    if (!keys.length) return fail(interaction, 'A Anti Magia não tem atributos mágicos.');
+    const lines = keys.map(attr => {
       const before = profile.attrs[attr];
       profile.attrs[attr] = value;
       return `**${ATTRIBUTES[attr]}** ${before} → **${value}**`;

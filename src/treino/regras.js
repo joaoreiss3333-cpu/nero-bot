@@ -31,7 +31,7 @@ function giveXp(profile, xp) {
   const progress = to >= C.MAX_LEVEL ? 'nível máximo' : `${profile.xp}/${xpToNext(to)} XP para o próximo nível`;
   let text = `✨ **+${xp} XP** (${progress})`;
   if (to > from) {
-    text += `\n🎉 Subiu do nível **${from}** para o **${to}** e ganhou **${gainedPoints}** ponto(s) físico(s) e **${gainedMagicPoints}** mágico(s) de atributo (\`/distribuir\`)${gainedSkillPoints ? ` e **${gainedSkillPoints}** ponto(s) de habilidade (compre magias ${treeHint()})` : ''}!`;
+    text += `\n🎉 Subiu do nível **${from}** para o **${to}** e ganhou **${gainedPoints}** ponto(s) físico(s)${gainedMagicPoints ? ` e **${gainedMagicPoints}** mágico(s)` : ''} de atributo (\`/distribuir\`)${gainedSkillPoints ? ` e **${gainedSkillPoints}** ponto(s) de habilidade (compre magias ${treeHint()})` : ''}!`;
   }
   return text;
 }

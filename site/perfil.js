@@ -90,7 +90,11 @@ async function pagePerfil() {
       <div>
         <div class="attr-cols">
           ${group('fisico', 'Físicos', p.points)}
-          ${group('magico', 'Mágicos', p.grimoire ? p.magicPoints : 0)}
+          ${p.antimagiaBonus == null ? group('magico', 'Mágicos', p.grimoire ? p.magicPoints : 0) : `
+          <section class="panel attr-panel magico">
+            <header><h2>Mágicos</h2></header>
+            <p class="hint">Corrompidos pela Anti Magia: você não tem atributos mágicos. Em troca, já recebeu <b>+${plural(p.antimagiaBonus, 'ponto físico', 'pontos físicos')}</b>.</p>
+          </section>`}
         </div>
         ${p.points || p.magicPoints ? `<p class="hint">${p.grimoire || p.points ? 'Distribua os pontos com <code>/distribuir</code> no Discord.' : ''}
           ${!p.grimoire && p.magicPoints ? `${plural(p.magicPoints, 'ponto mágico guardado', 'pontos mágicos guardados')} até a cerimônia do grimório.` : ''}</p>` : ''}
