@@ -9,7 +9,9 @@ const { distance, DIRECTIONS } = require('../combat/grid');
 const { panelPayload, asEdit } = require('../combat/render');
 const { playAction } = require('../combat/actions');
 const { loadAvatar } = require('../combat/image');
-const { maxHp } = require('../combat/progression');
+const { maxHp, maxMana } = require('../combat/progression');
+const { getGrimoire } = require('../combat/grimoires');
+const { spellsFor } = require('../dungeon/spells');
 const C = require('../combat/config');
 const store = require('./store');
 
@@ -28,16 +30,30 @@ function criatura(def, group, { index, suffix }) {
   const hp = Math.max(8, Math.round(H * (base.hp + base.hpPerExtra * (group - 1)) * solo.hp * ease));
   const hit = Math.max(2, H * base.hit * solo.hit * ease);
   const id = `ms_${def.id}_${index}`;
-  const golpe = { id, name: def.golpe || 'Golpe', type: 'attack', range: 1, energyCost: 0, damage: [Math.max(1, Math.round(hit * 0.85)), Math.max(2, Math.round(hit * 1.15))] };
+  const faixa = forca => [Math.max(1, Math.round(hit * forca * 0.85)), Math.max(2, Math.round(hit * forca * 1.15))];
+  // Cavaleiro (tem grimório): usa as mesmas magias dos jogadores, com o custo de mana delas e o dano da criatura, como nas
+  // masmorras (dungeon/rules.js). O golpe comum fica mais fraco: é o que sobra quando ele está selado.
+  const livro = def.grimorio ? getGrimoire(def.grimorio) : null;
+  const magias = livro ? spellsFor(livro.id, def.papel) : [];
+  const golpe = { id, name: def.golpe || 'Golpe', type: 'attack', range: 1, energyCost: 0, damage: faixa(magias.length ? 0.7 : 1) };
+  const custom = { [id]: golpe };
+  magias.forEach((m, i) => {
+    custom[m.id] = {
+      ...m, attributeScale: 1, // a raridade do grimório não multiplica: o dano da criatura já vem pronto
+      applies: m.applies?.map(e => (['envenenado', 'sangramento', 'queimadura'].includes(e.effect) ? { ...e, power: Math.max(1, Math.round(H * 0.008 * (e.power ?? 1))) } : e)),
+      damage: faixa((1 + 0.15 * i) * (m.splash ? 0.85 : 1)),
+    };
+  });
   const attrs = { destreza: Math.round(level * 0.5) };
   return {
     id: `npc:${def.id}:${index}`,
-    name: [def.nome, suffix].filter(Boolean).join(' '),
+    name: [def.nome, magias.length && `(${livro.name})`, suffix].filter(Boolean).join(' '),
+    grimoireId: magias.length ? livro.id : null,
     npc: true,
     avatarUrl: def.imagemUrl || null,
-    abilities: [id],
-    custom: { [id]: golpe },
-    stats: { level, attrs, maxHp: hp, maxMana: 0, maxEnergy: 0, speed: C.BASE_SPEED + attrs.destreza, lineage: null, grimoire: null, clovers: undefined },
+    abilities: Object.keys(custom),
+    custom,
+    stats: { level, attrs, maxHp: hp, maxMana: magias.length ? Math.round(maxMana(level) * D.NPC_MANA[def.papel]) : 0, maxEnergy: 0, speed: C.BASE_SPEED + attrs.destreza, lineage: null, grimoire: null, clovers: undefined },
   };
 }
 
@@ -122,6 +138,7 @@ async function runNpcTurn(battle) {
   await sleep(2500);
   if (battle.over || battle.pending || currentPlayer(battle) !== npc) return;
   armarIdle(battle);
+  if (npc.maxMana > 0) return require('../dungeon/ai').runEnemyTurn(battle, 0); // cavaleiro: joga como os das masmorras
   const alvos = enemiesOf(battle, npc).sort((a, b) => distance(npc.pos, a.pos) - distance(npc.pos, b.pos));
   const alvo = alvos[0];
   if (!alvo) return passTurn(battle, `⚔️ ${npc.name} olhou em volta e não achou ninguém.`);
