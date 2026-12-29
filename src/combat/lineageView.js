@@ -16,6 +16,8 @@ function lineageText(l, holder) {
   const r = lineage.RARITIES[l.rarity];
   const bonus = Object.entries(lineage.lineagePct(l)).map(([a, n]) => `**+${n}%** ${ATTRIBUTES[a]}`).join(' e ');
   const names = l.affinity.map(id => getGrimoire(id)).filter(Boolean).map(g => `${g.name} (+${lineage.affinityGain(l.rarity, g.rarity)}%)`);
+  const demons = lineage.demonAffinity(l);
+  const demonMatches = demons.some(d => d.id === holder?.demon);
   const matches = holder?.grimoire && l.affinity.includes(holder.grimoire);
   return [
     `💎 **Raridade:** ${r.name} (${lineage.chanceText(l.rarity)} de chance)`,
@@ -25,6 +27,7 @@ function lineageText(l, holder) {
     names.length
       ? `📖 **Afinidade:** ${names.join(', ')}${matches ? ' ✅ **vale para o seu grimório!**' : ''}\n-# O número é quanto as magias do grimório ficam mais fortes, aproximadamente.`
       : '📖 **Afinidade:** nenhum grimório; a força dela está nos atributos e vantagens.',
+    ...(demons.length ? [`😈 **Afinidade demoníaca:** ${demons.map(d => `${d.power}, de ${d.name} (+${d.gain}%)`).join('; ')}${demonMatches ? ' ✅ **vale para o seu demônio!**' : ''}`] : []),
   ].join('\n');
 }
 

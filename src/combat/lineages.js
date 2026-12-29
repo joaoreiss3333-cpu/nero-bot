@@ -4,7 +4,7 @@
 //   2) vantagens (`perks`): poderes próprios (tabela PERKS abaixo).
 //   3) afinidade (`affinity`: ids de grimórios): se o grimório do personagem for um deles, as magias dele ganham mais escala
 //      de atributo e mais força (RARITIES.affinity). Ajuda mais os grimórios fracos: o Fogo (comum, escala 1) nas mãos de um
-//      Vermillion (lendária) chega a uma magia épica (escala 1,32).
+//      Vermillion (lendária) chega a uma magia épica (escala 1,32). `DEMON_AFFINITY` faz o mesmo com poderes demoníacos.
 // Os números são um primeiro chute: entram no balanceamento geral.
 //
 // PERKS:
@@ -35,6 +35,7 @@ const RARITIES = {
 const fs = require('fs');
 const C = require('./config');
 const { traitOf } = require('./traits');
+const { getDemon } = require('./demons');
 const path = require('path');
 
 // Brasão desenhado de uma linhagem (null enquanto o arquivo não existir)
@@ -119,6 +120,9 @@ const LIST = [
     { attackDodge: 0.08 }, ['Seus ataques são 8% mais difíceis de esquivar']),
 ];
 
+// Afinidade com poderes demoníacos (ids de demons.js): as magias do demônio ganham o mesmo que as de um grimório com afinidade
+const DEMON_AFFINITY = { zogratis: ['lucifero', 'megicula'] };
+
 const lineages = Object.fromEntries(LIST.map(l => [l.id, l]));
 // Linhagens que mudaram de id: quem já tinha a antiga (nas fichas salvas) passa a ter a nova, sem mexer na ficha
 const RENOMEADAS = { faust: 'sukehiro', enoteca: 'bruxa' };
@@ -126,11 +130,15 @@ const getLineage = id => lineages[RENOMEADAS[id] ?? id];
 
 // Quanto a afinidade deixa as magias de um grimório mais fortes, em % (para mostrar aos jogadores). Quanto mais raro o
 // grimório, menor o ganho, porque ele já escala mais sozinho.
-function affinityGain(lineageRarity, grimoireRarity) {
+const gainOver = (lineageRarity, own) => {
   const { scale, power } = RARITIES[lineageRarity].affinity;
-  const own = C.RARITY_SCALE[grimoireRarity];
   return Math.round((((own + scale) * (1 + power)) / own - 1) * 100);
-}
+};
+const affinityGain = (lineageRarity, grimoireRarity) => gainOver(lineageRarity, C.RARITY_SCALE[grimoireRarity]);
+
+// Poderes demoníacos que a linhagem fortalece: [{ id, name, power, gain }]
+const demonAffinity = l => (DEMON_AFFINITY[l?.id] ?? []).map(getDemon)
+  .map(d => ({ id: d.id, name: d.name, power: d.power, gain: gainOver(l.rarity, d.scale) }));
 const lineageOf = holder => getLineage(holder?.lineage);
 
 // Vantagens do personagem: as da linhagem somadas às do traço (números somam, listas juntam)
@@ -174,11 +182,14 @@ function effectiveAttrs(profile) {
   return out;
 }
 
-// Afinidade de `user` com a magia: só nas magias do grimório dele (cópias de outros grimórios não contam)
+// Afinidade de `user` com a magia: só nas magias do grimório ou do demônio dele (cópias não contam)
 function affinityOf(user, ability) {
   const l = lineageOf(user);
-  if (!l || !ability?.grimoire || ability.copied || ability.grimoire !== user.grimoire || !l.affinity.includes(ability.grimoire)) return null;
-  return RARITIES[l.rarity].affinity;
+  if (!l || !ability?.grimoire || ability.copied) return null;
+  const matches = ability.demon
+    ? ability.demon === user.demon && !!DEMON_AFFINITY[l.id]?.includes(ability.demon)
+    : ability.grimoire === user.grimoire && l.affinity.includes(ability.grimoire);
+  return matches ? RARITIES[l.rarity].affinity : null;
 }
 
 // Multiplicador de força da linhagem numa magia. `kind`: 'damage', 'heal' ou 'block'.
@@ -241,4 +252,4 @@ function rollLineage(exclude) {
 
 const chanceText = rarity => `${String(RARITIES[rarity].chance).replace('.', ',')}%`;
 
-module.exports = { rollLineage, chanceText, crestPath, RARITIES, lineages, getLineage, lineageOf, affinityGain, perksOf, perkSource, lineagePct, lineageAttrs, effectiveAttrs, affinityOf, powerMult, targetMult, incomingResist, adaptAbility };
+module.exports = { rollLineage, chanceText, crestPath, RARITIES, lineages, getLineage, lineageOf, affinityGain, demonAffinity, perksOf, perkSource, lineagePct, lineageAttrs, effectiveAttrs, affinityOf, powerMult, targetMult, incomingResist, adaptAbility };

@@ -4,7 +4,7 @@ const {
 } = require('discord.js');
 const { currentPlayer, findPlayer, checkStep, abilitiesOf, abilityCost, resourceLabel, reactionBlock, guardOptions, recoverBlocker, fleeLeader } = require('./battle');
 const { describeEffects, getMods } = require('./effects');
-const { actionRow } = require('./actionMenu');
+const { actionRow, iconOf } = require('./actionMenu');
 const { renderMapImage, renderPanelImage } = require('./image');
 const { EMBED_COLOR } = require('./config');
 const { getAbility } = require('./abilities');
@@ -41,7 +41,7 @@ function reactionRow(battle) {
   const buttons = abilitiesOf(defender, 'reaction').map(a =>
     btn(`react:${a.id}`, a.kind === 'dodge' ? ButtonStyle.Primary : ButtonStyle.Success)
       .setLabel(defender.cooldowns[a.id] > 0 ? `${a.name} (recarga: ${defender.cooldowns[a.id]})` : `${a.name} (-${abilityCost(defender, a)} ${resourceLabel(a)})`)
-      .setEmoji(a.emoji)
+      .setEmoji(iconOf(a))
       .setDisabled(!!reactionBlock(defender, a, battle.pending.attack)));
   buttons.push(btn('react:nenhuma').setLabel('Não reagir'));
   const rows = [];
@@ -57,7 +57,7 @@ function guardRow(battle) {
   return new ActionRowBuilder().addComponents(options.map(({ guardian, reaction }) =>
     btn(`guard:${guardian.id}:${reaction.id}`, ButtonStyle.Success)
       .setLabel(`${guardian.name}: ${reaction.name} (-${abilityCost(guardian, reaction)} ${resourceLabel(reaction)})`.slice(0, 80))
-      .setEmoji(reaction.emoji)));
+      .setEmoji(iconOf(reaction))));
 }
 
 // Monta a mensagem do painel num container (Components V2): texto, as imagens (mapa e status, que

@@ -81,4 +81,4 @@ function actionList(battle, me, kind, choiceId) {
   return [new ActionRowBuilder().addComponents(new StringSelectMenuBuilder().setCustomId(`ab:${choiceId}:pick`).setPlaceholder(m.title).addOptions(options))];
 }
 
-module.exports = { actionRow, actionList, blocker };
+module.exports = { iconOf, actionRow, actionList, blocker };

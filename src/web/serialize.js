@@ -315,6 +315,7 @@ function demonTreeOf(profile, g) {
   if (!d || d.grimoire) return null;
   return {
     grimoire: { id: d.id, name: d.name, rarity: g.rarity, rarityName: d.title, treeArt: treeArt(d.id), spirit: { kind: 'demon', ...publicDemon(d, profile) } },
+    affinity: lineage.demonAffinity(lineage.lineageOf(profile)).some(x => x.id === d.id) ? publicLineage(lineage.lineageOf(profile)) : null, // a linhagem fortalece este demônio
     skillPoints: profile.skillPoints ?? 0,
     level: profile.level,
     abilities: demonTree(profile).map(a => {
@@ -482,6 +483,7 @@ function publicLineage(l) {
     crest: artUrl('linhagens', `${l.id}.png`),
     attrs: Object.entries(lineage.lineagePct(l)).map(([id, value]) => ({ id, name: ATTRIBUTES[id], value })),
     affinity: l.affinity.map(id => getGrimoire(id)).filter(Boolean).map(g => ({ id: g.id, name: g.name, rarity: g.rarity, gain: lineage.affinityGain(l.rarity, g.rarity) })),
+    demons: lineage.demonAffinity(l), // poderes demoníacos que ela também fortalece
   };
 }
 

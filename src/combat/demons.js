@@ -4,7 +4,8 @@
 //   lucifero -> Gravidade: uma árvore própria ao lado do grimório (aba "Demônio" na árvore do site), com as magias `demon: 'lucifero'`
 //   megicula -> Proteção de Maldição: idem, mas as magias ainda não foram definidas
 // As magias do demônio escalam entre um grimório lendário (1,52) e um mítico (1,75): `scale` abaixo. Elas contam como do grimório da pessoa
-// para as folhas do trevo (5 folhas = 4 folhas, clovers.js), mas não recebem bônus de linhagem nem de espírito.
+// para as folhas do trevo (5 folhas = 4 folhas, clovers.js), mas não recebem bônus de espírito.
+// Da linhagem, recebem as vantagens de sempre e, só na Zogratis, a afinidade (`DEMON_AFFINITY` em lineages.js).
 //
 // Números provisórios (balanceamento fica para a revisão geral).
 const DEMONS = {

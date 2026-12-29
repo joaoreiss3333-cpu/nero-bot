@@ -155,7 +155,7 @@ function renderTree(tree) {
       ? `<div class="notice">Prévia: este não é o seu grimório. <a href="#/arvore">Abrir a árvore do ${esc(me.grimoire.name)}</a></div>`
       : '<div class="notice">Prévia. Você ainda não tem grimório: a staff define o seu.</div>';
   const res = (icon, value, text, cls = '') => `<div class="resource ${cls}">${icon}<span><b>${value}</b><small>${text}</small></span></div>`;
-  const gain = tree.affinity?.affinity.find(a => a.id === g.id)?.gain;
+  const gain = (isDemon ? tree.affinity?.demons : tree.affinity?.affinity)?.find(a => a.id === g.id)?.gain;
   const legend = (color, icon, text) => `<span><i class="dot" style="--c:${color}">${icon}</i> ${text}</span>`;
 
   $app.innerHTML = `
@@ -176,7 +176,7 @@ function renderTree(tree) {
     </header>
     ${note}
     ${spiritNote}
-    ${tree.affinity ? `<div class="notice lineage-note">${crest(tree.affinity, 'crest')} <span><b>Linhagem ${esc(tree.affinity.name)}:</b> as magias deste grimório ficam cerca de <b>${gain}% mais fortes</b> com o seu sangue.</span></div>` : ''}
+    ${tree.affinity ? `<div class="notice lineage-note">${crest(tree.affinity, 'crest')} <span><b>Linhagem ${esc(tree.affinity.name)}:</b> as magias ${isDemon ? 'deste demônio' : 'deste grimório'} ficam cerca de <b>${gain}% mais fortes</b> com o seu sangue.</span></div>` : ''}
     <div class="tree-layout ${g.treeArt ? 'art' : ''}">
       <div class="tree-stage">
         <div class="zoom-bar">

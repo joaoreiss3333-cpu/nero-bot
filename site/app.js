@@ -616,9 +616,10 @@ async function pageGrimoires(id) {
 // ================= Linhagens =================
 // Brasão da linhagem (um trevo enquanto a arte não existir)
 const crest = (l, cls = 'crest') => (l.crest ? `<img class="${cls}" src="${esc(l.crest)}" alt="Brasão ${esc(l.name)}" loading="lazy">` : `<span class="${cls}">${clover(4)}</span>`);
-const affinityLinks = l => (l.affinity.length
-  ? l.affinity.map(g => `<a class="tag rar-${g.rarity}" href="#/grimorios/${esc(g.id)}" title="Magias cerca de ${g.gain}% mais fortes">${esc(g.name)} +${g.gain}%</a>`).join(' ')
-  : '<span class="muted">nenhum grimório</span>');
+const affinityLinks = l => [
+  ...l.affinity.map(g => `<a class="tag rar-${g.rarity}" href="#/grimorios/${esc(g.id)}" title="Magias cerca de ${g.gain}% mais fortes">${esc(g.name)} +${g.gain}%</a>`),
+  ...(l.demons ?? []).map(d => `<a class="tag spirit-tag" href="#/guia/demonios" title="Magias de ${esc(d.name)} cerca de ${d.gain}% mais fortes">${esc(d.power)} +${d.gain}%</a>`),
+].join(' ') || '<span class="muted">nenhum grimório</span>';
 
 // Lista do Guia (linhagens e traços): busca, filtro por raridade e cartões que abrem no clique.
 // `items`: { rarity, rarityName, name, icon, mine (texto, se for o do jogador), body (HTML de dentro) }
