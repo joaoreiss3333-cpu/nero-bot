@@ -220,6 +220,11 @@ function boostedBy(a) {
   const schools = new Set([...(a.applies ?? []), ...(a.summon?.applies ?? [])]
     .filter(e => e.to !== 'self').map(e => getEffect(e.effect)?.school).filter(Boolean));
   if (schools.has('magiaMaldicao')) out.push(`O dano por turno fica mais forte com ${ATTRIBUTES.magiaMaldicao}`);
+  if (a.grimoire === 'antimagia') { // só atributos físicos
+    if (schools.size) out.push(`Com ${ATTRIBUTES.forca}, os efeitos pegam mais fácil`);
+    if (a.active?.mods && a.attribute === 'forca') out.push(`O buff fica mais forte com ${ATTRIBUTES.forca}`);
+    return out;
+  }
   if (schools.has('magiaRestricao')) out.push(`Com ${ATTRIBUTES.magiaRestricao}, os efeitos pegam mais fácil e podem durar 1 turno a mais`);
   if (a.summon?.hp > 1) out.push(`A vida das invocações cresce com ${ATTRIBUTES.magiaCriacao}`);
   if (a.trap) out.push(`Com ${ATTRIBUTES.magiaArmadilha}, fica mais difícil pular fora da armadilha`);

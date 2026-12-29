@@ -84,8 +84,9 @@ function boostEntry(entry, source, ability) {
   if (!def?.school) return entry;
   const B = C.SPELL_PART_BONUS;
   const points = Math.max(attrOf(source, def.school), ability?.grimoire === 'cinzas' ? attrOf(source, 'magiaArmadilha') : 0);
+  const antimagia = ability?.grimoire === 'antimagia'; // sem atributos mágicos: a Força faz os efeitos pegarem mais fácil
   const out = { ...entry };
-  if (entry.chance !== undefined) out.chance = Math.min(1, entry.chance + diminishing(points, B.effectChance) + (source?.gear?.effectChance ?? 0)); // o último é dos itens
+  if (entry.chance !== undefined) out.chance = Math.min(1, entry.chance + diminishing(antimagia ? attrOf(source, 'forca') : points, B.effectChance) + (source?.gear?.effectChance ?? 0)); // o último é dos itens
   if (def.dot) {
     const base = entry.power ?? def.dot;
     const { scaleOf, powerOf } = require('./clovers'); // aqui dentro: clovers.js depende deste arquivo
