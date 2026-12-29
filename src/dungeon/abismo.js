@@ -341,7 +341,7 @@ module.exports = {
   // [item, peso, mínimo, máximo]. A masmorra mais rica: épicos comuns, lendários de verdade no baú do chefe.
   // O que só existe aqui (além do `drop` dos chefes): `common` vem em todo baú e `trophy` é o troféu do chefe, um para cada explorador;
   // `gear`: os equipamentos com a cara dela (raros de achar prontos, quase sempre fabricados)
-  theme: { common: 'obsidiana_viva', trophy: 'brasa_eterna', gear: ['lamina_obsidiana', 'anel_brasa', 'cajado_vulcanico', 'escorpiao_magico'] },
+  theme: { common: 'obsidiana_viva', trophy: 'brasa_eterna', gear: ['anel_brasa', 'cajado_vulcanico', 'escorpiao_magico'] },
   loot: {
     comum: { rolls: 3, table: [
       ['cristal_arcano', 20, 1, 3], ['poeira_mana', 16, 3, 5], ['barra_ferro', 16, 1, 3], ['cristal_lapidado', 12, 1, 2],

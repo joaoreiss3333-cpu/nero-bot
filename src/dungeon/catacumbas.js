@@ -128,7 +128,7 @@ module.exports = {
   // [item, peso, mínimo, máximo]. O material exclusivo (`theme`) entra por fora, em todo baú
   // O que só existe aqui (além do `drop` dos chefes): `common` vem em todo baú e `trophy` é o troféu do chefe, um para cada explorador;
   // `gear`: os equipamentos com a cara dela (raros de achar prontos, quase sempre fabricados)
-  theme: { common: 'cera_funebre', trophy: 'perola_abissal', gear: ['foice_coveiro', 'colar_rei_afogado', 'cetro_bibliotecario', 'urna_sugadora'] },
+  theme: { common: 'cera_funebre', trophy: 'perola_abissal', gear: ['colar_rei_afogado', 'cetro_bibliotecario', 'urna_sugadora'] },
   loot: {
     comum: { rolls: 3, table: [
       ['cristal_arcano', 22, 2, 3], ['poeira_mana', 18, 3, 6], ['cristal_lapidado', 16, 1, 2], ['barra_ferro', 12, 2, 3],

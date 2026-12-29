@@ -191,7 +191,8 @@ function itemPct(user, ability, kind) {
   if (kind === 'heal') return gear.healPct ?? 0;
   if (kind === 'block') return gear.blockPct ?? 0;
   const mods = getMods(user);
-  if (ability.magic || ability.grimoire) return (gear.magicPct ?? 0) + mods.magicPct + mods.damagePct;
+  // Anti Magia: os golpes dela são físicos para os itens (varinhas e cajados não ajudam)
+  if (ability.grimoire !== 'antimagia' && (ability.magic || ability.grimoire)) return (gear.magicPct ?? 0) + mods.magicPct + mods.damagePct;
   return (gear.physicalPct ?? 0) + mods.damagePct;
 }
 
