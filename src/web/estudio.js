@@ -3,6 +3,8 @@
 const express = require('express');
 const { PermissionFlagsBits } = require('discord.js');
 const store = require('../missions/store');
+const { grimoires } = require('../combat/grimoires');
+const { spellsFor } = require('../dungeon/spells');
 const { ORDEM, lugaresDoNpc } = require('../missions/lugares');
 const { lerMissao, PAPEIS } = require('../missions/validador');
 const { passo } = require('../missions/simulador');
@@ -63,6 +65,7 @@ function opcoes(client) {
     itens: Object.entries(ITEMS).map(([id, i]) => ({ id, nome: i.name, emoji: i.emoji, categoria: CATEGORIES[i.category]?.name ?? i.category })).sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR')),
     personas: store.personas().map(p => ({ id: p.id, nome: p.nome, titulo: p.titulo })),
     inimigos: store.inimigos().map(i => ({ id: i.id, nome: i.nome, nivel: i.nivel, papel: i.papel })),
+    grimorios: Object.values(grimoires).filter(g => spellsFor(g.id, 'combate').length).map(g => ({ id: g.id, nome: g.name })),
     iaLigada: ia.algumaIaLigada(),
   };
 }

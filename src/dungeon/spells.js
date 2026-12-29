@@ -8,6 +8,7 @@ const HARD_CONTROL = ['atordoado', 'imobilizado', 'paralisado']; // sem chance d
 // As magias de ataque mais baratas do grimório (as primeiras da árvore). Ficam de fora as que dependem de outra
 // magia, gastam vida ou armam bomba, que a criatura não saberia usar.
 function spellsFor(grimoire, kind) {
+  if (grimoire === 'antimagia') return []; // os golpes dela gastam energia, e a criatura só tem mana
   return Object.values(abilities)
     .filter(a => a.grimoire === grimoire && a.type === 'attack' && !a.requiresActive && !a.consumesActive && !a.hpCost && !a.detonate)
     .filter(a => kind === 'boss' || !a.applies?.some(e => HARD_CONTROL.includes(e.effect) && e.chance === undefined))

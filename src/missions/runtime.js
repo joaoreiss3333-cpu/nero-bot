@@ -7,7 +7,7 @@
 //  - O juiz de IA roda FORA da fila; ao entrar na fila a etapa é conferida de novo.
 //  - Pagamento idempotente: `cena.pagos[userId]` só vira true depois de a ficha ser salva. `pagarPendentes` termina o que um restart cortou.
 const {
-  ActionRowBuilder, ButtonBuilder, ButtonStyle, ContainerBuilder, SeparatorBuilder, TextDisplayBuilder, SectionBuilder, ThumbnailBuilder, MessageFlags,
+  ActionRowBuilder, ButtonBuilder, ButtonStyle, ContainerBuilder, SeparatorBuilder, TextDisplayBuilder, SectionBuilder, ThumbnailBuilder, MediaGalleryBuilder, MessageFlags,
 } = require('discord.js');
 const store = require('./store');
 const R = require('./regras');
@@ -67,10 +67,12 @@ const edicao = p => ({ components: p.components, flags: MessageFlags.IsComponent
 const cartao = (titulo, corpo, botoes = []) => payload(comBotoes(new ContainerBuilder().setAccentColor(COR).addTextDisplayComponents(texto(`### ${titulo}\n${corpo}`)), botoes));
 
 // A fala de um NPC: nome e título em cima, retrato à direita (se tiver)
-function cartaoDoNpc(persona, fala) {
+// `destaque`: imagem inteira e grande em cima, quando ele aparece; nas outras falas ela vai pequena, ao lado
+function cartaoDoNpc(persona, fala, { destaque = false } = {}) {
   const c = new ContainerBuilder().setAccentColor(COR);
   const corpo = `**${persona.nome}**\n${persona.titulo ? `-# ${persona.titulo}\n` : ''}${fala}`;
-  if (persona.imagemUrl) c.addSectionComponents(new SectionBuilder().addTextDisplayComponents(texto(corpo)).setThumbnailAccessory(new ThumbnailBuilder().setURL(persona.imagemUrl)));
+  if (persona.imagemUrl && destaque) c.addMediaGalleryComponents(new MediaGalleryBuilder().addItems(i => i.setURL(persona.imagemUrl))).addTextDisplayComponents(texto(corpo));
+  else if (persona.imagemUrl) c.addSectionComponents(new SectionBuilder().addTextDisplayComponents(texto(corpo)).setThumbnailAccessory(new ThumbnailBuilder().setURL(persona.imagemUrl)));
   else c.addTextDisplayComponents(texto(corpo));
   return payload(c);
 }
@@ -397,7 +399,7 @@ async function falaDoPlano(cena, plano, mensagem, opcoes = {}) {
   const f = await ia.falaDaPersona(persona, mensagem, {
     direcao: plano.direcao, fallbackIndex: plano.fallbackIndex, reserva: plano.reserva, semIa: opcoes.semIa, conversationKey: ia.chaveDeCena(cena.id, persona.id),
   });
-  return cartaoDoNpc(persona, f.texto);
+  return cartaoDoNpc(persona, f.texto, { destaque: opcoes.destaque });
 }
 
 async function abrirConversa(interaction, cenaId, personaId) {
@@ -414,7 +416,7 @@ async function abrirConversa(interaction, cenaId, personaId) {
     const objetivo = c.etapa?.modo === 'objetivo';
     const r = R.aoFalar(c.missao, ab.estado, chave, Date.now(), objetivo ? { abertura: true } : {});
     if (!r) return erro('Essa conversa não está disponível.');
-    const fala = await falaDoPlano(c.cena, r.plano, mensagemDeAbertura(nomeDe(uid)));
+    const fala = await falaDoPlano(c.cena, r.plano, mensagemDeAbertura(nomeDe(uid)), { destaque: true });
     if (fala) await postar({ canal: interaction.channelId }, fala);
     await aplicar(c.cena, c.missao, r.transicao, interaction.channelId);
   });
