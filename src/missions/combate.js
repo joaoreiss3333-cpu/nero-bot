@@ -32,11 +32,11 @@ function criatura(def, group, { index, suffix }) {
   const id = `ms_${def.id}_${index}`;
   const faixa = forca => [Math.max(1, Math.round(hit * forca * 0.85)), Math.max(2, Math.round(hit * forca * 1.15))];
   // Cavaleiro (tem grimório): usa as mesmas magias dos jogadores, com o custo de mana delas e o dano da criatura, como nas
-  // masmorras (dungeon/rules.js). Quais magias ele sabe depende do nível dele. O golpe comum fica mais fraco: é o que sobra quando ele está selado.
+  // masmorras (dungeon/rules.js). Quais magias ele sabe depende do nível dele. Ele não tem golpe comum: selado, perde o ataque.
   const livro = def.grimorio ? getGrimoire(def.grimorio) : null;
   const magias = livro ? spellsFor(livro.id, def.papel, level) : [];
-  const golpe = { id, name: def.golpe || 'Golpe', type: 'attack', range: 1, energyCost: 0, damage: faixa(magias.length ? 0.7 : 1) };
-  const custom = { [id]: golpe };
+  const golpe = { id, name: def.golpe || 'Golpe', type: 'attack', range: 1, energyCost: 0, damage: faixa(1) };
+  const custom = magias.length ? {} : { [id]: golpe };
   magias.forEach((m, i) => {
     custom[m.id] = {
       ...m, attributeScale: 1, // a raridade do grimório não multiplica: o dano da criatura já vem pronto

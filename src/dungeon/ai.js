@@ -107,6 +107,11 @@ function planTurn(battle) {
       .sort((a, b) => (b.cooldown ? 1 : 0) - (a.cooldown ? 1 : 0) || average(b.damage) - average(a.damage));
   }
 
+  if (!preferred.length && mods.noMagic) { // só tem magias (cavaleiro de missão)
+    lines.push(`🔒 ${me.name} está selado e não conseguiu usar magia.`);
+    return lines;
+  }
+
   const route = chooseRoute(battle, me, target, preferred.length ? reach(preferred[0]) : 1);
   for (const dir of route) {
     if (battle.turn.phase !== 'move' || battle.turn.movesLeft < 1 || checkStep(battle, me, dir).error) break;
@@ -141,8 +146,8 @@ async function runEnemyTurn(battle, delayMs) {
   if (battle.over || battle.pending || currentPlayer(battle) !== me || getMods(me).skipTurn) return;
   const lines = planTurn(battle);
   if (!battle.turn.queuedAttack) {
-    const recovered = lines.some(l => l.startsWith('🔷'));
-    return passTurn(battle, (recovered ? lines : [...lines, `⏭️ ${me.name} avançou, mas não alcançou ninguém.`]).join('\n'));
+    const stopped = lines.some(l => l.startsWith('🔷') || l.startsWith('🔒'));
+    return passTurn(battle, (stopped ? lines : [...lines, `⏭️ ${me.name} avançou, mas não alcançou ninguém.`]).join('\n'));
   }
   const shim = {
     deferUpdate: async () => {},

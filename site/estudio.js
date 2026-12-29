@@ -109,7 +109,7 @@ function estFormPeca(rota, p, usos) {
       ${estCampo('Nome', 'nome', p.nome)}
       <label class="est-campo"><span>Nível<small>1 a 50: a vida e o dano saem do nível e do papel</small></span><input data-k="nivel" type="number" min="1" max="50" value="${esc(p.nivel)}"></label>
       <label class="est-campo"><span>Papel</span><select data-k="papel">${EST.opcoes.papeis.map(x => `<option ${p.papel === x ? 'selected' : ''}>${x}</option>`).join('')}</select></label>
-      <label class="est-campo"><span>Grimório<small>opcional: com um, usa as magias de ataque que um jogador do nível dele poderia ter</small></span><select data-k="grimorio"><option value="">(nenhum: só o golpe)</option>${(EST.opcoes.grimorios ?? []).map(g => `<option value="${esc(g.id)}" ${p.grimorio === g.id ? 'selected' : ''}>${esc(g.nome)}</option>`).join('')}</select></label>
+      <label class="est-campo"><span>Grimório<small>opcional: com um, só usa as magias de ataque que um jogador do nível dele poderia ter</small></span><select data-k="grimorio"><option value="">(nenhum: só o golpe)</option>${(EST.opcoes.grimorios ?? []).map(g => `<option value="${esc(g.id)}" ${p.grimorio === g.id ? 'selected' : ''}>${esc(g.nome)}</option>`).join('')}</select></label>
       ${estCampo('Nome do golpe', 'golpe', p.golpe, { dica: 'opcional' })}
       ${estCampo('Imagem (endereço)', 'imagemUrl', p.imagemUrl, { dica: 'opcional; o token da luta' })}`}
     <div id="p-erros" class="est-erros" hidden></div>
@@ -151,6 +151,11 @@ function estFormPeca(rota, p, usos) {
       await estPecas(rota, r.peca.id);
     } catch (err) { mostrarErros(err.erros ?? [err.message]); }
   };
+  if (!npc) { // com grimório ele só usa magia: o golpe não aparece
+    const grimorio = el.querySelector('[data-k=grimorio]'), golpe = el.querySelector('[data-k=golpe]').closest('label');
+    grimorio.onchange = () => { golpe.style.display = grimorio.value ? 'none' : ''; };
+    grimorio.onchange();
+  }
   const rem = el.querySelector('#p-remover');
   if (rem) rem.onclick = async () => {
     if (!confirm(`Remover ${p.nome}?`)) return;
