@@ -21,6 +21,15 @@ function achar(lista, nome, tipo = 'o cargo') {
   return { problema: `Não achei ${tipo} **${nome}**${perto.length ? ` (parecido: ${perto.map(i => `"${i.name}"`).join(', ')})` : ''}.` };
 }
 
+// O primeiro emoji que o Discord aceita, tirado do nome de um cargo ("-ˏˋ 📰 ⁺₊°「Jornal」" → 📰), ou null
+function emojiDe(nome) {
+  for (const [m] of String(nome).matchAll(/\p{RI}{2}|\p{Extended_Pictographic}(?:\uFE0F|\p{Emoji_Modifier})?(?:\u200D\p{Extended_Pictographic}\uFE0F?)*/gu)) {
+    const certo = [m, `${m}\uFE0F`].find(e => /^\p{RGI_Emoji}$/v.test(e));
+    if (certo) return certo;
+  }
+  return null;
+}
+
 const PERMISSOES_DE_STAFF = [
   P.Administrator, P.ManageGuild, P.ManageRoles, P.ManageChannels, P.ManageMessages, P.ManageThreads, P.ManageWebhooks, P.ManageNicknames,
   P.ManageEvents, P.ManageGuildExpressions, P.KickMembers, P.BanMembers, P.ModerateMembers, P.MuteMembers, P.DeafenMembers, P.MoveMembers,
@@ -40,4 +49,4 @@ function naoEntrega(cargo) {
   return null;
 }
 
-module.exports = { chave, achar, deStaff, naoEntrega };
+module.exports = { chave, achar, emojiDe, deStaff, naoEntrega };

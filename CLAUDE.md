@@ -14,6 +14,8 @@ Converse em português, de forma simples: quem programa aqui está aprendendo.
 - `src/viagem/`, `commands/viajar.js` e `commands/viajaradm.js`: lugares do mapa, tempos e cargos de lugar; cada jogador só vê os canais de onde está, e o CT de cada esquadrão só aparece para quem é dele (guia em `docs/viagem.md`).
 - `src/nomes.js`: acha cargo ou canal pelo nome (ignora emoji, enfeite e letra diferente) e diz quais cargos o bot nunca entrega.
 - `src/boosts.js`: recompensas automáticas de boost do servidor (prêmios em `NIVEIS`); o painel do canal se atualiza com `node ferramentas/painel-boost.js`.
+- `src/avisos.js` e `commands/painelavisos.js` (staff): canal de notificações, com um botão para cada cargo de aviso. Banner opcional em `assets/avisos/banner.jpg`.
+- `ferramentas/teste-*.js`: testes. `ferramentas/discord-falso.js` imita o Discord para testar cargos, canais e botões sem ligar o bot.
 - `data/` (fichas dos jogadores) e `.env` (senhas) ficam fora do Git. Nunca faça commit deles nem mostre o token. O repositório é público.
 
 ## Rodar
