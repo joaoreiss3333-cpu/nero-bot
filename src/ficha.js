@@ -24,6 +24,7 @@ const { rollTrait, getTrait, iconPath } = require('./combat/traits');
 const { lineageText } = require('./combat/lineageView');
 const { traitText } = require('./combat/traitView');
 const { refreshMember } = require('./registro');
+const { temCargo } = require('./nomes');
 const { renderLineage, renderTrait, rarityHex, isAnimating, lockAnimation, releaseAnimation, BUSY_TEXT } = require('./combat/ceremony');
 
 const PORTRAIT_DIR = path.join(__dirname, '..', 'data', 'portraits');
@@ -311,23 +312,29 @@ async function sendToReview(interaction, channel, userId) {
   save();
 }
 
-// Avisa o jogador no canal onde ele fez a ficha (ou no privado, se não der)
+// Avisa o jogador no canal onde ele fez a ficha (ou no privado, se não der ou se ele não enxergar mais esse canal)
 async function notifyPlayer(interaction, userId, channelId, payload) {
   const { attachments, ...message } = payload;
   const send = async target => target.send({ ...message, allowedMentions: { users: [userId] } });
   try {
-    await send(await interaction.client.channels.fetch(channelId));
+    const channel = await interaction.client.channels.fetch(channelId);
+    const member = await interaction.guild.members.fetch(userId).catch(() => null);
+    if (member && !channel.permissionsFor(member)?.has(PermissionFlagsBits.ViewChannel)) throw new Error('o jogador não enxerga esse canal');
+    await send(channel);
   } catch (err) {
     console.error('Não foi possível avisar no canal da ficha:', err.message);
     await interaction.client.users.fetch(userId).then(send).catch(e => console.error('Nem no privado:', e.message));
   }
 }
 
+// Quem avalia fichas: quem tem Gerenciar Servidor e quem tem o cargo "Staff"
+const canReview = interaction => !!interaction.memberPermissions?.has(PermissionFlagsBits.ManageGuild) || temCargo(interaction.member, 'Staff');
+
 // Botões e formulário do canal avaliar-ficha: fr:<ok|no|why>:<jogador>:<envio>
 async function handleReview(interaction) {
   const [, action, userId, stamp] = interaction.customId.split(':');
   const reply = content => interaction.reply({ content, ephemeral: true });
-  if (!interaction.memberPermissions?.has(PermissionFlagsBits.ManageGuild)) return reply('Só a staff avalia fichas.');
+  if (!canReview(interaction)) return reply('Só a staff avalia fichas.');
   const profile = getProfile(userId);
   const pending = profile.fichaPending;
   if (!pending || pending.stamp !== stamp || pending.status !== 'avaliando') return reply('Essa ficha já foi avaliada (ou não existe mais).');

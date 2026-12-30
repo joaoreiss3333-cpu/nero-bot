@@ -21,6 +21,12 @@ function achar(lista, nome, tipo = 'o cargo') {
   return { problema: `Não achei ${tipo} **${nome}**${perto.length ? ` (parecido: ${perto.map(i => `"${i.name}"`).join(', ')})` : ''}.` };
 }
 
+// O membro tem o cargo com esse nome? Compara o nome inteiro ("Staff" não vale para "Staff de Eventos"); com dois iguais, não vale nenhum.
+function temCargo(member, nome) {
+  const { item } = achar(member?.guild?.roles.cache ?? new Map(), nome);
+  return !!item && member.roles.cache.has(item.id);
+}
+
 // O primeiro emoji que o Discord aceita, tirado do nome de um cargo ("-ˏˋ 📰 ⁺₊°「Jornal」" → 📰), ou null
 function emojiDe(nome) {
   for (const [m] of String(nome).matchAll(/\p{RI}{2}|\p{Extended_Pictographic}(?:\uFE0F|\p{Emoji_Modifier})?(?:\u200D\p{Extended_Pictographic}\uFE0F?)*/gu)) {
@@ -49,4 +55,4 @@ function naoEntrega(cargo) {
   return null;
 }
 
-module.exports = { chave, achar, emojiDe, deStaff, naoEntrega };
+module.exports = { chave, achar, temCargo, emojiDe, deStaff, naoEntrega };

@@ -34,6 +34,71 @@ const servidor = (tirar, mudar = x => x) => criar({ cargos: cargos(tirar), canai
 const texto = i => i.respostas.map(r => r[2]).join('\n');
 const botao = (i, rotulo) => i.respostas.flatMap(r => (r[1]?.components ?? []).flatMap(c => c.toJSON().components)).filter(c => c.type === 1).flatMap(r => r.components).find(b => b.label === rotulo)?.custom_id;
 
+// O cargo "Staff" (sem permissão no Discord) escreve em Parcerias e no Avaliar-Ficha, e o Avaliar-Ficha some para quem não é da lista
+async function testarStaffEEscondido() {
+  const PARCERIAS = '53', FICHA = '56';
+  const lista = [
+    ['300', 'Admin', P.Administrator], ['301', '-ˏˋ 🤖「𝔅ot Oficial」'], ['302', 'Bot'], ['303', 'Moderador', P.ManageGuild | P.ManageMessages], ['304', 'Registrado'], ['307', '👑 𝕯ono'],
+    ['308', '-ˏˋ 🛡️「𝔖taff」'], ['309', 'Staff de Eventos'], ['310', 'Ex-Staff'], ['311', 'Server Booster', 0n, { managed: true }],
+  ];
+  const quem = { adm: '300', bot: '302', mod: '303', jogador: '304', dono: '307', staff: '308', eventos: '309', ex: '310', booster: '311' };
+  const ID = Object.fromEntries(Object.keys(quem).map((k, n) => [k, `20000000000000000${n}`]));
+  const montar = (mudarCargos = x => x, daFicha = [o('303', V | E), o('311', V), o('304', V, E), o(ID.jogador, V, 0n, 1), o('308', 0n, V)]) => criar({
+    cargos: mudarCargos(lista).map(([id, name, permissions = 0n, mais]) => ({ id, name, permissions, ...mais })), bot: { cargos: ['301'] },
+    canais: canais().map(c => (c.id === FICHA ? { ...c, permission_overwrites: daFicha } : c.id === '44' ? { ...c, permission_overwrites: [] } : c)), // o 44 cita cargos que não há aqui
+    membros: Object.fromEntries(Object.entries(quem).map(([k, r]) => [ID[k], k === 'staff' || k === 'mod' ? [r, '304'] : [r]])),
+  });
+  const usar = d => ({
+    pode: (k, canal, p) => d.guild.channels.cache.get(canal).permissionsFor(d.guild.members.cache.get(ID[k] ?? k)).has(p),
+    rodar: async desfazer => { const i = d.interacao(ID.adm, { options: { getBoolean: () => desfazer } }); await comando.execute(i); return i; },
+    confirmar: async i => { const x = d.interacao(ID.adm, { customId: botao(i, 'Confirmar') }); await handleComponent(x); return x; },
+  });
+  const todos = Object.keys(quem), ids = canais().filter(c => c.type !== 4).map(c => c.id), semFicha = ids.filter(id => id !== FICHA);
+
+  const d = montar(), { pode, rodar, confirmar } = usar(d);
+  const verFora = () => JSON.stringify(todos.map(k => semFicha.map(c => pode(k, c, V))));
+  const cru = () => JSON.stringify(ids.map(id => d.canal(id).permission_overwrites.map(x => JSON.stringify([x.id, x.type, x.allow, x.deny])).sort()));
+  const cargosAntes = JSON.stringify(d.guild.roles.cache.map(r => [r.id, String(r.permissions.bitfield)]));
+  const [foraAntes, cruAntes] = [verFora(), cru()];
+  let i = await rodar(null);
+  assert.match(texto(i), /Fora <#56>, quem enxerga cada canal não muda/); assert.match(texto(i), /Vai ficar escondido/);
+  assert.match(texto(i), /<#56>: só <@&307> <@&300> <@&308> <@&301> <@&302> vão ver/); assert.match(texto(i), new RegExp(`perdem: <@&303> <@&311> <@&304> <@${ID.jogador}>`));
+  assert.match(texto(i), /Só em <#53> e <#56>, também escreve:\*\* <@&308>/);
+  await confirmar(i);
+
+  // regra 2: só Dono, Admin, Staff e os bots veem; nos outros canais ninguém passou a ver nem deixou de ver
+  assert.deepEqual(todos.filter(k => pode(k, FICHA, V)).sort(), ['adm', 'bot', 'dono', 'staff']); assert.ok(pode(BOT, FICHA, V) && pode(BOT, FICHA, E));
+  assert.equal(verFora(), foraAntes);
+  // regra 1: o Staff escreve e cria tópico nesses dois, e em nenhum outro da lista
+  const fechados = ids.filter(id => !['22', '23', '24'].includes(id));
+  for (const p of [E, P.CreatePublicThreads, P.CreatePrivateThreads, P.SendMessagesInThreads]) assert.deepEqual(fechados.filter(c => pode('staff', c, p)), [PARCERIAS, FICHA]);
+  for (const k of ['eventos', 'ex', 'jogador', 'booster']) assert.deepEqual(fechados.filter(c => pode(k, c, E)), [], k);
+  assert.ok(fechados.filter(c => c !== FICHA).every(c => pode('mod', c, E) || !pode('mod', c, V)), 'o moderador continua escrevendo nos outros');
+  assert.equal(JSON.stringify(d.guild.roles.cache.map(r => [r.id, String(r.permissions.bitfield)])), cargosAntes, 'nenhum cargo ganhou permissão no servidor');
+  assert.ok(d.pedidos.filter(x => x[0] !== 'GET').every(x => x[0] === 'PATCH' && x[1].startsWith('/channels/')), 'só mexeu em canais');
+  assert.match(texto(await rodar(null)), /já estão certos/);
+
+  // desfazer: devolve também quem enxergava
+  i = await rodar(true); assert.match(texto(i), /Em <#56>, quem enxergava antes também volta a ver/); await confirmar(i);
+  assert.equal(cru(), cruAntes); assert.ok(pode('booster', FICHA, V) && pode('jogador', FICHA, V));
+
+  // cópia de quem já tinha usado o comando antes desta regra: guarda quem vê agora, e o desfazer devolve certo
+  const antigo = montar(), u = usar(antigo);
+  fs.writeFileSync(process.env.CANAIS_ARQUIVO, JSON.stringify({ [FICHA]: { nome: 'x', permissoes: [o('304', E)] } }));
+  await u.confirmar(await u.rodar(null)); assert.ok(!u.pode('booster', FICHA, V)); await u.confirmar(await u.rodar(true));
+  assert.ok(u.pode('booster', FICHA, V) && u.pode('jogador', FICHA, V) && u.pode('jogador', FICHA, E), 'escrita da cópia antiga, visão de agora há pouco');
+  fs.rmSync(process.env.CANAIS_ARQUIVO, { force: true });
+  // cópia antiga sem a visão guardada: o desfazer não mexe em quem vê
+  fs.writeFileSync(process.env.CANAIS_ARQUIVO, JSON.stringify({ [FICHA]: { nome: 'x', permissoes: [] } }));
+  const semVisao = montar(), w = usar(semVisao); await w.confirmar(await w.rodar(true)); assert.ok(w.pode('booster', FICHA, V)); fs.rmSync(process.env.CANAIS_ARQUIVO, { force: true });
+
+  // falta um cargo, ou há dois "Staff": não esconde e avisa. Outro cargo administrador: avisa que continua vendo
+  for (const [mudar, aviso] of [[l => l.filter(c => c[0] !== '307'), /Não vou esconder o \*\*Avaliar-Ficha\*\*: Não achei o cargo \*\*Dono/], [l => [...l, ['320', 'STAFF']], /Não vou esconder.*Há 2 parecidos com o cargo \*\*Staff/]]) {
+    const m = montar(mudar), x = usar(m), r = await x.rodar(null); assert.match(texto(r), aviso); assert.ok(!texto(r).includes('🙈')); await x.confirmar(r); assert.ok(x.pode('booster', FICHA, V)); fs.rmSync(process.env.CANAIS_ARQUIVO, { force: true });
+  }
+  assert.match(texto(await usar(montar(l => [...l, ['321', 'Co-Dono', P.Administrator]])).rodar(null)), /<@&321> tem a permissão Administrador, então continua vendo/);
+}
+
 (async () => {
   for (const [nome, certo] of [['╭───・王・───╮', 'sim'], ['─────王─────', 'sim'], ['ーーー魔ーーー', 'sim'], ['--🍀-王-🍀--', 'sim'], ['╭──魔法──╮', 'parecido'], ['─────', 'parecido'], ['王', 'parecido'], ['│・王・chat', null], ['geral', null]]) assert.equal(C.enfeite(nome), certo, nome);
 
@@ -100,5 +165,6 @@ const botao = (i, rotulo) => i.respostas.flatMap(r => (r[1]?.components ?? []).f
   const s3 = servidor([], l => [...l, ...Array.from({ length: 200 }, (_, n) => ({ id: `7000000000000000${100 + n}`, name: '──王──' }))]); i = s3.interacao(ADM, { options: { getBoolean: () => null } }); await comando.execute(i);
   const envios = i.respostas.filter(r => ['editReply', 'followUp'].includes(r[0])); assert.ok(envios.length > 1); assert.deepEqual(envios.map(r => r[2].includes('Confirmar')), envios.map((_, n) => n === envios.length - 1));
   assert.ok(envios.every(r => r[1].components[0].toJSON().components.reduce((n, c) => n + (c.content?.length ?? 0), 0) <= 4000));
+  await testarStaffEEscondido();
   console.log('canais: tudo certo'); process.exit(0);
 })().catch(err => { console.error(err); process.exit(1); });

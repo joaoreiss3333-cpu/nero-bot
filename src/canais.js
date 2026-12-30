@@ -1,4 +1,4 @@
-// Quem pode escrever em cada canal. Só mexe em escrever e criar tópico, nunca em quem enxerga.
+// Quem pode escrever em cada canal. Só mexe em escrever e criar tópico, nunca em quem enxerga (menos no canal ESCONDIDO).
 // /arrumarcanais (staff) fecha a escrita dos canais de enfeite e dos canais de FECHADOS: só a staff e os bots escrevem neles.
 // O que havia antes fica em data/permissoes-canais.json; /arrumarcanais desfazer devolve.
 const crypto = require('crypto');
@@ -9,6 +9,7 @@ const { chave, achar, deStaff } = require('./nomes');
 const { box, view, say, fail } = require('./combat/ui');
 
 const ESCREVER = P.SendMessages | P.SendMessagesInThreads | P.CreatePublicThreads | P.CreatePrivateThreads;
+const VER = P.ViewChannel;
 
 // Canais onde ninguém fala (achados pelo nome, src/nomes.js)
 const FECHADOS = [
@@ -20,17 +21,22 @@ const FECHADOS = [
   'Edital', 'Aprovados',
 ];
 const BOTS = ['Bot Oficial', 'Bot']; // cargos dos bots
+const CARGO_STAFF = 'Staff'; // cargo sem permissão de staff no Discord: só escreve nos canais de COM_STAFF
+const COM_STAFF = ['Parcerias', 'Avaliar-Ficha'];
+const ESCONDIDO = 'Avaliar-Ficha'; // o único canal em que o comando muda quem enxerga: só VEEM
+const VEEM = ['Dono', 'Admin', CARGO_STAFF, ...BOTS];
 const MOTIVO = 'Canais onde ninguém fala (/arrumarcanais)';
 
-// As permissões do canal com a escrita só para `podem` (Map: id → tipo, 0 cargo, 1 pessoa). O resto de cada permissão continua igual.
-function travarEscrita(permissoes, todosId, podem) {
+// As permissões do canal com `bits` (escrever, ver...) só para `podem` (Map: id → tipo, 0 cargo, 1 pessoa). O resto de cada permissão continua igual.
+function soPara(permissoes, todosId, podem, bits) {
   const mapa = new Map(permissoes.map(o => [o.id, { id: o.id, type: o.type, allow: BigInt(o.allow), deny: BigInt(o.deny) }]));
   const pegar = (id, type = 0) => { if (!mapa.has(id)) mapa.set(id, { id, type, allow: 0n, deny: 0n }); return mapa.get(id); };
-  for (const o of mapa.values()) if (!podem.has(o.id)) o.allow &= ~ESCREVER;
-  pegar(todosId).deny |= ESCREVER;
-  for (const [id, type] of podem) { const o = pegar(id, type); o.allow |= ESCREVER; o.deny &= ~ESCREVER; }
+  for (const o of mapa.values()) if (!podem.has(o.id)) o.allow &= ~bits;
+  pegar(todosId).deny |= bits;
+  for (const [id, type] of podem) { const o = pegar(id, type); o.allow |= bits; o.deny &= ~bits; }
   return [...mapa.values()].filter(o => o.allow || o.deny);
 }
+const travarEscrita = (permissoes, todosId, podem) => soPara(permissoes, todosId, podem, ESCREVER);
 
 // As permissões de agora de um canal do discord.js, no formato de travarEscrita
 const permissoesDe = canal => [...canal.permissionOverwrites.cache.values()].map(o => ({ id: o.id, type: o.type, allow: o.allow.bitfield, deny: o.deny.bitfield }));
@@ -60,6 +66,7 @@ function quaisCanais(guild) {
   return {
     enfeites: emOrdem(canais.filter(c => enfeite(c.name) === 'sim')),
     nomeados: achados.filter(a => a.item).map(a => a.item),
+    canalDe: nome => achados[FECHADOS.indexOf(nome)].item ?? null,
     problemas: [
       ...achados.filter(a => a.problema).map(a => a.problema),
       ...canais.filter(c => enfeite(c.name) === 'parecido').map(c => `"${c.name}" parece enfeite, mas não é linha com um kanji: não mexo.`),
@@ -77,9 +84,26 @@ function quemEscreve(guild) {
   const deBot = r => bots.some(b => b.item === r) || r.managed;
   const staff = [...guild.roles.cache.values()].filter(r => r.id !== guild.id && !deBot(r) && (deStaff(r) || r.id === daEstrela)).sort((a, b) => b.comparePositionTo(a));
   const podem = new Map([...bots.map(b => b.item), ...staff.filter(r => !r.permissions.has(P.Administrator))].map(r => [r.id, OverwriteType.Role])); // administrador já pode tudo
+  return { podem: comEsteBot(guild, podem), staff, bots: bots.map(b => b.item) };
+}
+
+// Este bot nunca se tranca fora
+function comEsteBot(guild, podem) {
   const eu = guild.members.me;
-  if (!eu.permissions.has(P.Administrator) && !eu.roles.cache.some(r => podem.has(r.id))) podem.set(eu.id, OverwriteType.Member); // este bot nunca se tranca fora
-  return { podem, staff, bots: bots.map(b => b.item) };
+  if (!eu.permissions.has(P.Administrator) && !eu.roles.cache.some(r => podem.has(r.id))) podem.set(eu.id, OverwriteType.Member);
+  return podem;
+}
+
+// Quem enxerga o canal ESCONDIDO: { veem: Map, cargos, problemas }. Se faltar algum dos cargos (ou houver dois iguais), `veem` é null e
+// o canal não é escondido: alguém que precisa dele poderia ficar de fora.
+function quemEnxerga(guild) {
+  const achados = VEEM.map(nome => achar(guild.roles.cache, nome));
+  const faltas = achados.filter(a => a.problema).map(a => a.problema);
+  if (faltas.length) return { veem: null, cargos: [], problemas: [`Não vou esconder o **${ESCONDIDO}**: ${faltas.join(' ')}`] };
+  const cargos = achados.map(a => a.item);
+  const veem = new Map(cargos.filter(r => !r.permissions.has(P.Administrator)).map(r => [r.id, OverwriteType.Role])); // administrador já vê tudo
+  const outros = guild.roles.cache.filter(r => r.permissions.has(P.Administrator) && !r.managed && !cargos.includes(r));
+  return { veem: comEsteBot(guild, veem), cargos, problemas: outros.map(r => `${r} tem a permissão Administrador, então continua vendo o **${ESCONDIDO}**: o Discord não deixa esconder de administrador.`) };
 }
 
 // Permissão dada direto num canal a um bot (pelo cargo próprio dele ou à conta dele) ou a alguém da staff: continua escrevendo
@@ -103,17 +127,29 @@ async function planoFechar(guild) {
   await Promise.all([guild.roles.fetch(), guild.channels.fetch()]);
   const quem = quemEscreve(guild);
   if (quem.error) return { error: quem.error };
-  const { enfeites, nomeados, problemas } = quaisCanais(guild);
+  const { enfeites, nomeados, canalDe, problemas } = quaisCanais(guild);
+  const cargoStaff = achar(guild.roles.cache, CARGO_STAFF);
+  if (cargoStaff.problema) problemas.push(`${cargoStaff.problema} Sem ele, ${COM_STAFF.join(' e ')} ficam só com a staff de sempre.`);
+  const comStaff = COM_STAFF.map(canalDe).filter(Boolean);
+  const escondido = canalDe(ESCONDIDO);
+  const quemVe = escondido ? quemEnxerga(guild) : { veem: null, cargos: [], problemas: [] };
+  problemas.push(...quemVe.problemas);
   const canais = [...new Set([...enfeites, ...nomeados])];
   const ficam = await diretosQueFicam(guild, canais, quem);
   const mudam = canais.map(canal => {
     const antes = permissoesDe(canal);
     // Os que ficam só entram nos canais onde já estavam
     const podem = new Map([...quem.podem, ...antes.filter(o => ficam.has(o.id) && o.allow & ESCREVER).map(o => [o.id, o.type])]);
-    return { canal, antes, novas: travarEscrita(antes, guild.id, podem), enfeite: enfeites.includes(canal),
-      perdem: antes.filter(o => o.id !== guild.id && !podem.has(o.id) && o.allow & ESCREVER) };
+    if (comStaff.includes(canal) && cargoStaff.item && !cargoStaff.item.permissions.has(P.Administrator)) podem.set(cargoStaff.item.id, OverwriteType.Role);
+    const escrita = travarEscrita(antes, guild.id, podem);
+    const esconder = canal === escondido && quemVe.veem;
+    const novas = esconder ? soPara(escrita, guild.id, quemVe.veem, VER) : escrita;
+    return { canal, antes, novas, enfeite: enfeites.includes(canal),
+      perdem: antes.filter(o => o.id !== guild.id && !podem.has(o.id) && o.allow & ESCREVER),
+      esconde: !!esconder && !iguais(escrita, novas),
+      somePara: esconder ? antes.filter(o => o.id !== guild.id && !quemVe.veem.has(o.id) && !quemVe.cargos.some(r => r.id === o.id) && o.allow & VER) : [] };
   }).filter(m => !iguais(m.antes, m.novas));
-  return { ...quem, problemas, mudam, prontos: canais.length - mudam.length, codigo: codigoDe(mudam) };
+  return { ...quem, quemVe: quemVe.cargos, cargoStaff: cargoStaff.item, comStaff, problemas, mudam, prontos: canais.length - mudam.length, codigo: codigoDe(mudam) };
 }
 
 const ARQUIVO = process.env.CANAIS_ARQUIVO || path.join(__dirname, '..', 'data', 'permissoes-canais.json'); // a variável existe só para os testes
@@ -131,11 +167,12 @@ function salvarCopia(copia) {
   fs.renameSync(`${ARQUIVO}.tmp`, ARQUIVO);
 }
 
-// Devolve só a escrita de antes: quem enxerga pode ter mudado desde então (ex.: ferramentas/permissoes-viagem.js) e continua como está
-function escritaDeAntes(agora, antes, existe) {
-  const mapa = new Map(agora.map(o => [o.id, { id: o.id, type: o.type, allow: BigInt(o.allow) & ~ESCREVER, deny: BigInt(o.deny) & ~ESCREVER }]));
+// Devolve só os `bits` de antes; o resto continua como está agora. Na escrita, por exemplo, quem enxerga pode ter mudado desde então
+// (ferramentas/permissoes-viagem.js) e não volta.
+function comoAntes(agora, antes, existe, bits) {
+  const mapa = new Map(agora.map(o => [o.id, { id: o.id, type: o.type, allow: BigInt(o.allow) & ~bits, deny: BigInt(o.deny) & ~bits }]));
   for (const o of antes) {
-    const [allow, deny] = [BigInt(o.allow) & ESCREVER, BigInt(o.deny) & ESCREVER];
+    const [allow, deny] = [BigInt(o.allow) & bits, BigInt(o.deny) & bits];
     if ((!allow && !deny) || !existe(o)) continue;
     const x = mapa.get(o.id) ?? { id: o.id, type: o.type, allow: 0n, deny: 0n };
     mapa.set(o.id, { ...x, allow: x.allow | allow, deny: x.deny | deny });
@@ -146,9 +183,11 @@ function escritaDeAntes(agora, antes, existe) {
 async function planoDesfazer(guild) {
   await Promise.all([guild.roles.fetch(), guild.channels.fetch()]);
   const copia = lerCopia();
+  const existe = o => o.type === OverwriteType.Member || guild.roles.cache.has(o.id);
   const mudam = Object.entries(copia).filter(([id]) => guild.channels.cache.has(id)).map(([id, c]) => {
     const canal = guild.channels.cache.get(id), antes = permissoesDe(canal);
-    return { canal, antes, novas: escritaDeAntes(antes, c.permissoes, o => o.type === OverwriteType.Member || guild.roles.cache.has(o.id)), perdem: [] };
+    const escrita = comoAntes(antes, c.permissoes, existe, ESCREVER);
+    return { canal, antes, novas: c.quemVia ? comoAntes(escrita, c.quemVia, existe, VER) : escrita, esconde: !!c.quemVia };
   });
   return { mudam, problemas: [], codigo: codigoDe(mudam) };
 }
@@ -158,7 +197,11 @@ async function aplicar(plano, desfazer) {
   const copia = lerCopia();
   if (!desfazer) {
     // Guarda tudo antes de mexer. O que já estava na cópia não muda: é o de antes da primeira vez.
-    for (const { canal, antes } of plano.mudam) copia[canal.id] ??= { nome: canal.name, permissoes: emTexto(antes) };
+    // `quemVia` só existe no canal que foi escondido, com quem enxergava logo antes de esconder.
+    for (const { canal, antes, esconde } of plano.mudam) {
+      const c = copia[canal.id] ??= { nome: canal.name, permissoes: emTexto(antes) };
+      if (esconde) c.quemVia ??= emTexto(antes);
+    }
     salvarCopia(copia);
   }
   const falhas = [];
@@ -181,12 +224,17 @@ const mencao = o => (o.type === OverwriteType.Member ? `<@${o.id}>` : `<@&${o.id
 const LIMITE = 3500; // letras por mensagem (o Discord aceita 4000)
 
 function telas(plano, desfazer) {
+  const some = plano.mudam.find(m => m.esconde);
+  const visao = !some ? 'Quem enxerga cada canal não muda.' : desfazer ? `Em ${some.canal}, quem enxergava antes também volta a ver. Nos outros, quem enxerga não muda.` : `Fora ${some.canal}, quem enxerga cada canal não muda.`;
+  const doStaff = desfazer || !plano.cargoStaff || plano.staff.includes(plano.cargoStaff) ? [] : plano.comStaff;
   const linhas = desfazer
-    ? ['## ↩️ Desfazer o /arrumarcanais', `A escrita destes **${plano.mudam.length}** canais volta a ser como era antes. Quem enxerga cada canal não muda.`, ...plano.mudam.map(m => `• ${m.canal}`)]
+    ? ['## ↩️ Desfazer o /arrumarcanais', `A escrita destes **${plano.mudam.length}** canais volta a ser como era antes. ${visao}`, ...plano.mudam.map(m => `• ${m.canal}`)]
     : [
       '## 🔇 Canais onde ninguém fala',
-      `Nestes **${plano.mudam.length}** canais, só a staff e os bots vão poder escrever e criar tópico. Quem enxerga cada canal não muda.${plano.prontos ? ` Outros ${plano.prontos} já estão certos.` : ''}`,
+      `Nestes **${plano.mudam.length}** canais, só a staff e os bots vão poder escrever e criar tópico. ${visao}${plano.prontos ? ` Outros ${plano.prontos} já estão certos.` : ''}`,
       `**Continuam escrevendo:** ${[...plano.staff, ...plano.bots].join(' ')}`,
+      ...(doStaff.length ? [`**Só em ${doStaff.join(' e ')}, também escreve:** ${plano.cargoStaff}`] : []),
+      ...(some ? ['### 🙈 Vai ficar escondido', `• ${some.canal}: só ${plano.quemVe.join(' ')} vão ver. **Para todo o resto, o canal some.**${some.somePara.length ? ` Hoje têm permissão própria para ver e perdem: ${some.somePara.map(mencao).join(' ')}` : ''}`] : []),
       ...[['Canais de enfeite', true], ['Canais da lista', false]].flatMap(([titulo, sim]) => {
         const destes = plano.mudam.filter(m => m.enfeite === sim);
         return destes.length ? [`### ${titulo} (${destes.length})`, ...destes.map(m => `• ${m.canal}${m.perdem.length ? ` · perde a escrita: ${m.perdem.map(mencao).join(' ')}` : ''}`)] : [];

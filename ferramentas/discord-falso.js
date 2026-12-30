@@ -37,6 +37,7 @@ function criar({ cargos = [], canais = [], membros = {}, bot = { cargos: [] }, b
       const c = { id: novoId(), position: channels.length, guild_id: G, ...body, permission_overwrites: body.permission_overwrites ?? [] };
       channels.push(c); return c;
     }
+    if (caminho === '/users/@me/channels') return { id: `dm${body.recipient_id}`, type: 1, recipients: [members.get(body.recipient_id).user] }; // conversa no privado
     if (p[0] === 'channels' && p[2] === 'messages') {
       const lista = mensagens.get(p[1]) ?? mensagens.set(p[1], []).get(p[1]);
       if (metodo === 'GET') return lista;
@@ -47,6 +48,7 @@ function criar({ cargos = [], canais = [], membros = {}, bot = { cargos: [] }, b
     if (p[0] === 'channels' && metodo === 'PATCH') { const c = channels.find(x => x.id === p[1]); for (const [k, v] of Object.entries(body)) if (v !== undefined) c[k] = v; return c; }
     throw new Error(`rota sem resposta no Discord falso: ${metodo} ${caminho}`);
   };
+  const { cdn } = client.rest; // endereços de avatar (só monta o texto, não baixa nada)
   client.rest = Object.fromEntries(['GET', 'POST', 'PATCH', 'PUT', 'DELETE'].map(metodo => [metodo.toLowerCase(), async (caminho, { body } = {}) => {
     const limpo = body === undefined ? undefined : JSON.parse(JSON.stringify(body, (k, v) => (typeof v === 'bigint' ? String(v) : v)));
     pedidos.push([metodo, caminho, limpo]);
@@ -54,6 +56,7 @@ function criar({ cargos = [], canais = [], membros = {}, bot = { cargos: [] }, b
     if (d.falhar?.(metodo, caminho)) throw new Error('recusado');
     return rota(metodo, caminho, limpo);
   }]));
+  client.rest.cdn = cdn;
   d.cargosDe = id => [...members.get(id).roles];
   d.mudarCargos = (id, r) => { const m = members.get(id); m.roles = [...r]; avisar(m); }; // como se a staff trocasse à mão
   d.canal = id => channels.find(c => c.id === id);
