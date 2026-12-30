@@ -15,7 +15,7 @@ const ORDER = ['comum', 'raro', 'epico', 'lendario', 'mitico'];
 const RARE = ORDER.indexOf('epico'); // daqui para cima a peça ganha mais suspense e raios
 
 // Onde o baú fica parado e onde cada carta pousa
-const CHEST = { x: W / 2, y: 318, size: 136 }; // o pé do baú fica dentro do filete dourado
+const CHEST = { x: W / 2, y: 325, size: 142 };
 const CARD = 138;
 const SLOTS = [86, 240, 394].map(x => ({ x, y: 122 }));
 
@@ -87,9 +87,6 @@ function background(ctx, key) {
   ctx.font = `26px "${FONT}"`;
   ctx.fillStyle = '#f2d58b';
   ctx.fillText(boxName(key).toUpperCase(), W / 2, 24);
-  // o mesmo filete dourado das outras imagens do bot
-  ctx.beginPath(); ctx.roundRect(3, 3, W - 6, H - 6, 8);
-  ctx.lineWidth = 2; ctx.strokeStyle = '#d6ab4e'; ctx.stroke();
 }
 
 // Baú com a base em `y + size/2`; `tilt` em radianos; `squash` achata (antes de abrir)

@@ -93,9 +93,6 @@ function background(ctx, glow, gBox, cBox, title = 'TORRE DOS GRIMÓRIOS', gLabe
     ctx.fillStyle = r;
     ctx.fillRect(0, 0, W, H);
   }
-  // o mesmo filete dourado das outras imagens do bot
-  ctx.beginPath(); ctx.roundRect(3, 3, W - 6, H - 6, 8);
-  ctx.lineWidth = 2; ctx.strokeStyle = '#d6ab4e'; ctx.stroke();
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.font = `28px "${FONT}"`;
