@@ -337,6 +337,7 @@ async function pageGuide(current) {
       <h3>Tempos saindo de ${esc(t.start)}, a pé</h3>
       <table><tr><th>Destino</th><th>Tempo</th><th>O que pede</th></tr>
         ${t.places.map(l => `<tr><td>${emojiImg(l.emoji)} ${esc(l.name)}</td><td>${l.time}</td><td>${l.needs ? esc(l.needs) : '<span class="muted">nada</span>'}</td></tr>`).join('')}</table>
+      <p>Os <b>CTs</b> são as bases dos esquadrões: só quem é do esquadrão vê o CT dele no <code>/viajar</code>, e quem sai do esquadrão estando lá volta para ${esc(t.start)}.</p>
       <p>Não dá para partir no meio de uma batalha ou de uma masmorra.</p>`; })()],
     ['mundo', 'Mundo aberto', (() => { const w = g.world; const drops = loc => loc.drops.map(d => `${emojiImg(d.emoji)} ${esc(d.name)} <small class="muted">(${d.chance}%)</small>`).join(', ');
       const kindName = { coleta: 'Coleta', caca: 'Caça', pesca: 'Pesca' };

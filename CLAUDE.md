@@ -11,7 +11,8 @@ Converse em português, de forma simples: quem programa aqui está aprendendo.
 - `src/web/` e `site/`: o site. `assets/`: imagens e GIFs.
 - `src/merits/`, `commands/esquadrao.js` e `commands/cavaleiro.js` (jogadores) e `commands/estrelas.js` (staff): Estrelas dos Esquadrões e ranks dos Cavaleiros Mágicos (`ranks.js`; guia em `docs/estrelas.md`).
 - `src/missions/`, `commands/missoes.js`, `commands/falar.js`, `commands/missaoadm.js`, `site/estudio.js`: missões e o Estúdio de Missões, onde a staff cria as missões no site (guia em `docs/missoes.md`) e as missões diárias/semanais (`src/missions/quests*.js`, só dados). `data/missoes.json` guarda tudo (fora do Git).
-- `src/viagem/`, `commands/viajar.js` e `commands/viajaradm.js`: lugares do mapa, tempos e cargos de lugar; cada jogador só vê os canais de onde está (guia em `docs/viagem.md`).
+- `src/viagem/`, `commands/viajar.js` e `commands/viajaradm.js`: lugares do mapa, tempos e cargos de lugar; cada jogador só vê os canais de onde está, e o CT de cada esquadrão só aparece para quem é dele (guia em `docs/viagem.md`).
+- `src/nomes.js`: acha cargo ou canal pelo nome (ignora emoji, enfeite e letra diferente) e diz quais cargos o bot nunca entrega.
 - `src/boosts.js`: recompensas automáticas de boost do servidor (prêmios em `NIVEIS`); o painel do canal se atualiza com `node ferramentas/painel-boost.js`.
 - `data/` (fichas dos jogadores) e `.env` (senhas) ficam fora do Git. Nunca faça commit deles nem mostre o token. O repositório é público.
 

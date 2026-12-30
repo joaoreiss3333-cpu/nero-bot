@@ -102,11 +102,11 @@ async function syncMember(member, roles) {
   return !!(add.length || remove.length || moved);
 }
 
-// Depois de aprovar ou apagar uma ficha. Nunca lança erro (só registra no console).
+// Depois de aprovar ou apagar uma ficha, ou de o bot mexer nos cargos de alguém. Nunca lança erro (só registra no console).
 async function refreshMember(guild, userId) {
   try {
     if (!guild) return;
-    const member = await guild.members.fetch(userId).catch(() => null);
+    const member = await guild.members.fetch({ user: userId, force: true }).catch(() => null); // com os cargos de agora
     if (member) await syncMember(member, await layout(guild));
   } catch (err) {
     console.error('[registro] Não consegui trocar os cargos:', err.message);
@@ -163,6 +163,16 @@ async function createRoles(guild, withMembers) {
   return { created: created.map(r => r.name) };
 }
 
+// Os cargos de alguém mudaram (pela staff, por um botão...): confere a pessoa de novo. Espera um pouco para juntar trocas
+// seguidas. As trocas que o próprio bot faz também passam por aqui, mas aí não há mais nada a mudar e para.
+const ESPERA_MS = 2000;
+const esperando = new Map(); // userId -> timer
+function conferirDepois(member) {
+  clearTimeout(esperando.get(member.id));
+  esperando.set(member.id, setTimeout(() => { esperando.delete(member.id); refreshMember(member.guild, member.id); }, ESPERA_MS));
+}
+const mesmosCargos = (a, b) => a.roles.cache.size === b.roles.cache.size && [...a.roles.cache.keys()].every(id => b.roles.cache.has(id));
+
 function installRegistro(client) {
   client.once(Events.ClientReady, async c => {
     const withMembers = c.options.intents.has(GatewayIntentBits.GuildMembers);
@@ -171,6 +181,7 @@ function installRegistro(client) {
     }
   });
   client.on(Events.GuildMemberAdd, member => refreshMember(member.guild, member.id)); // só chega com o intent ligado
+  client.on(Events.GuildMemberUpdate, (antes, depois) => { if (!mesmosCargos(antes, depois)) conferirDepois(depois); }); // idem
 }
 
 module.exports = {

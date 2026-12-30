@@ -7,23 +7,29 @@ const V = require('./viagem');
 
 const linha = (...itens) => new ActionRowBuilder().addComponents(...itens);
 
-function telaDestinos(profile) {
+const MAX_OPCOES = 25; // limite do Discord por menu: passando disso, a lista continua em outro menu
+
+// `member`: com os cargos de agora, para mostrar só o CT do próprio esquadrão
+function telaDestinos(profile, member) {
   const aqui = V.lugarDe(profile);
   const rapido = V.modosDe(profile).at(-1);
-  const destinos = Object.values(LUGARES).filter(l => l !== aqui)
+  const destinos = Object.values(LUGARES).filter(l => l !== aqui && V.podeVer(member, l))
     .map(l => ({ l, s: segundos(aqui.id, l.id), livre: V.temAcesso(profile, l.requer) }))
     .sort((a, b) => a.s - b.s || a.l.nome.localeCompare(b.l.nome, 'pt-BR'));
-  const menu = new StringSelectMenuBuilder().setCustomId('vj:destino').setPlaceholder('Para onde você quer ir?')
-    .addOptions(destinos.map(({ l, s, livre }) => ({
-      label: l.nome, value: l.id, emoji: livre ? l.emoji : '🔒',
-      description: livre
-        ? `A pé: ${textoTempo(s)}${rapido.id === 'pe' ? '' : ` · ${rapido.nome}: ${textoTempo(segundos(aqui.id, l.id, rapido.tempo))}`}`.slice(0, 100)
-        : `Precisa de: ${ACESSOS[l.requer].nome}`,
-    })));
-  return box([
+  const menus = [];
+  for (let i = 0; i < destinos.length; i += MAX_OPCOES) {
+    menus.push(new StringSelectMenuBuilder().setCustomId(`vj:destino:${i}`).setPlaceholder(i ? 'Mais longe...' : 'Para onde você quer ir?')
+      .addOptions(destinos.slice(i, i + MAX_OPCOES).map(({ l, s, livre }) => ({
+        label: l.nome, value: l.id, emoji: livre ? l.emoji : '🔒',
+        description: livre
+          ? `A pé: ${textoTempo(s)}${rapido.id === 'pe' ? '' : ` · ${rapido.nome}: ${textoTempo(segundos(aqui.id, l.id, rapido.tempo))}`}`.slice(0, 100)
+          : `Precisa de: ${ACESSOS[l.requer].nome}`,
+      }))));
+  }
+  return menus.reduce((c, menu) => c.addActionRowComponents(linha(menu)), box([
     `## 🗺️ Viajar\nVocê está em ${aqui.emoji} **${aqui.nome}**.`,
     'Escolha o destino. O tempo depende de onde você está, e os lugares mais perto vêm primeiro.',
-  ]).addActionRowComponents(linha(menu));
+  ]));
 }
 
 function telaModos(profile, destino) {
@@ -52,18 +58,18 @@ async function abrir(interaction) {
   V.sincronizar(interaction.guild, interaction.user.id).catch(err => console.error('[viagem] Cargos:', err.message));
   if (profile.viagem) return interaction.reply(view(telaCaminho(profile.viagem), true));
   const erro = V.bloqueio(interaction.user.id, profile);
-  return interaction.reply(erro ? fail(erro) : view(telaDestinos(profile), true));
+  return interaction.reply(erro ? fail(erro) : view(telaDestinos(profile, interaction.member), true));
 }
 
 async function handleTravel(interaction) {
   const [, acao, destinoId, modoId] = interaction.customId.split(':');
   const profile = getProfile(interaction.user.id);
   if (profile.viagem) return interaction.update(view(telaCaminho(profile.viagem)));
-  if (acao === 'voltar') return interaction.update(view(telaDestinos(profile)));
+  if (acao === 'voltar') return interaction.update(view(telaDestinos(profile, interaction.member)));
   if (acao === 'destino') {
     const destino = getLugar(interaction.values[0]);
-    // A tela pode ser antiga: a pessoa já se moveu desde então
-    if (!destino || destino === V.lugarDe(profile)) return interaction.update(view(telaDestinos(profile)));
+    // A tela pode ser antiga: a pessoa já se moveu ou mudou de esquadrão desde então
+    if (!destino || destino === V.lugarDe(profile) || !V.podeVer(interaction.member, destino)) return interaction.update(view(telaDestinos(profile, interaction.member)));
     if (!V.temAcesso(profile, destino.requer)) return interaction.reply(fail(`🔒 **${destino.nome}** está fechado para você. ${ACESSOS[destino.requer].falta}`));
     return interaction.update(view(telaModos(profile, destino)));
   }

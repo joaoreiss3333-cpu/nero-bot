@@ -4,6 +4,7 @@
 //   categoria: todos os canais dela são do lugar. canais: só esses (lugares que dividem a categoria Mundo Aberto).
 //   entrada: canal onde a chegada é anunciada. cenario: começo do id em combat/cenarios.js (para saber de que lugar é um canal).
 //   requer: chave de ACESSOS que a pessoa precisa ter para partir para lá.
+//   esquadrao: id do esquadrão (merits/store.js) dono do CT. Só quem é dele vê o CT no /viajar e pode ir.
 const { CANAIS } = require('../combat/cenarios');
 
 const LUGARES = {
@@ -28,6 +29,16 @@ const LUGARES = {
   hage: { nome: 'Vilarejo de Hage', emoji: '⛪', pos: [-3, 1.5], em: '1585057488104071208', caminhoCargo: '1585057507464839168', caminho: '1585054882560479494', categoria: '1582066055738564768', entrada: '1582066125540167811', cenario: 'hage' },
   raque: { nome: 'Vilarejo de Raque', emoji: '🏝️', pos: [-0.5, 3.5], em: '1585057534207590432', caminhoCargo: '1585057553719496714', caminho: '1585054913291882807', categoria: '1582080124919218226', entrada: '1582080173992575116', cenario: 'raque' },
   kiten: { nome: 'Vilarejo de Kiten', emoji: '🧱', pos: [3, -0.5], em: '1585057577153204264', caminhoCargo: '1585057597319422043', caminho: '1585054943105261619', categoria: '1582080322806222878', entrada: '1582080399671304223', cenario: 'kiten' },
+  // Os CTs dos esquadrões
+  ct_touros: { nome: 'CT Touros Negros', emoji: '🐂', esquadrao: 'touros_negros', pos: [-2.5, 0.5], em: '1587913778455117954', caminhoCargo: '1587913845207334933', caminho: '1587914684680638495', categoria: '1579934769066811392', entrada: '1579937344180588736', cenario: 'touros' },
+  ct_alvorecer: { nome: 'CT Alvorecer Dourado', emoji: '🌅', esquadrao: 'alvorecer_dourado', pos: [0.6, -0.8], em: '1587913862106054747', caminhoCargo: '1587913879386718340', caminho: '1587914696114053120', categoria: '1579938446070386718', entrada: '1579938601482068061', cenario: 'alvorecer' },
+  ct_aguias: { nome: 'CT Águias de Prata', emoji: '🦅', esquadrao: 'aguias_de_prata', pos: [-0.6, -0.8], em: '1587913896780636400', caminhoCargo: '1587913939230916820', caminho: '1587914707942117529', categoria: '1579939628658589849', entrada: '1579940048076546068', cenario: 'aguias' },
+  ct_leoes: { nome: 'CT Reis Leões Carmesins', emoji: '🦁', esquadrao: 'reis_leoes_carmesins', pos: [0.9, 0.3], em: '1587913957656502554', caminhoCargo: '1587913977797812428', caminho: '1587914728204673135', categoria: '1579940419977093131', entrada: '1579940497030381668', cenario: 'leoes' },
+  ct_rosa: { nome: 'CT Rosa Azul', emoji: '🌹', esquadrao: 'rosa_azul', pos: [-0.8, 0.6], em: '1587913996453941318', caminhoCargo: '1587914015458201791', caminho: '1587914745460162740', categoria: '1579941050561331391', entrada: '1579941105732944042', cenario: 'rosa' },
+  ct_louva: { nome: 'CT Louva-a-Deus Verdes', emoji: '🌿', esquadrao: 'louva_a_deus_verdes', pos: [1.6, 0.4], em: '1587914033158168616', caminhoCargo: '1587914051491733607', caminho: '1587914757611200704', categoria: '1579941492145922188', entrada: '1579941731250479104', cenario: 'louva' },
+  ct_pavoes: { nome: 'CT Pavões Corais', emoji: '🦚', esquadrao: 'pavoes_coral', pos: [0.3, 1.3], em: '1587914067950182420', caminhoCargo: '1587914086610641056', caminho: '1587914777240412200', categoria: '1579942152115453994', entrada: '1579942271841734756', cenario: 'pavoes' },
+  ct_orcas: { nome: 'CT Orcas Púrpuras', emoji: '🐋', esquadrao: 'orcas_purpuras', pos: [-1.2, 2.2], em: '1587914102704185395', caminhoCargo: '1587914118869033110', caminho: '1587914795015741631', categoria: '1579942636414959786', entrada: '1579942774973669467', cenario: 'orcas' },
+  ct_cervo: { nome: 'CT Cervo Ciano', emoji: '🦌', esquadrao: 'cervo_ciano', pos: [0.8, -1.4], em: '1587914142793080996', caminhoCargo: '1587914161038295100', caminho: '1587914806688612363', categoria: '1579943030490800310', entrada: '1579943114599178401', cenario: 'cervo' },
 };
 for (const [id, l] of Object.entries(LUGARES)) Object.assign(l, { id, entrada: l.entrada ?? l.canais[0] });
 
@@ -60,7 +71,7 @@ const MAGIAS = {
 
 const getLugar = id => LUGARES[id] ?? null;
 
-// De que lugar do mapa é um canal (null: fora do mapa, como as bases dos esquadrões)
+// De que lugar do mapa é um canal (null: fora do mapa)
 function lugarDoCanal(canalId) {
   const direto = Object.values(LUGARES).find(l => l.canais?.includes(String(canalId)));
   if (direto) return direto;
