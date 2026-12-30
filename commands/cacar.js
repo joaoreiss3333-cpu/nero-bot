@@ -7,13 +7,14 @@ const { getChallenge } = require('../src/combat/challenge');
 const { locationAt, locationsOf, gatherWait, waitText } = require('../src/combat/crafting');
 const { startHunt, openHunt } = require('../src/combat/hunt');
 const { say, fail } = require('../src/combat/ui');
+const { ondeFica } = require('../src/viagem/lugares');
 
 module.exports = {
   data: new SlashCommandBuilder().setName('cacar').setDescription('Caça um javali na Floresta (um combate de verdade)'),
 
   async execute(interaction) {
     const here = locationAt('caca', interaction.channelId);
-    if (!here) return interaction.reply(fail(`Aqui não tem javali. Vá caçar em ${[...new Set(locationsOf('caca').map(([, l]) => `<#${l.channel}>`))].join(', ')}.`));
+    if (!here) return interaction.reply(fail(`Aqui não tem javali. Vá caçar em ${[...new Set(locationsOf('caca').map(([, l]) => ondeFica(l.channel)))].join(', ')}. Use \`/viajar\` para chegar lá.`));
     if (inAnyBattle(interaction.user.id)) return interaction.reply(fail('Você já está no meio de uma batalha.'));
     if (getBattle(interaction.channelId) || getChallenge(interaction.channelId)) return interaction.reply(fail('Já existe uma batalha neste canal. Espere ela acabar para caçar.'));
     const profile = getProfile(interaction.user.id);

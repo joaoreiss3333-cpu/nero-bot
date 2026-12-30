@@ -25,6 +25,7 @@ for (const file of fs.readdirSync(path.join(__dirname, 'commands')).filter(f => 
 client.once(Events.ClientReady, c => {
   console.log(`Online como ${c.user.tag}`);
   require('./src/missions/runtime').iniciar(c); // missões: pagamentos pendentes e prazos de votação depois de um reinício
+  require('./src/viagem/viagem').iniciar(c); // viagens que estavam no meio do caminho (/viajar)
   registerEffectIcons(c)
     .catch(err => console.error('Ícones dos efeitos indisponíveis (usando emojis comuns):', err.message))
     .then(() => registerEmojis(c))

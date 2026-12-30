@@ -515,6 +515,20 @@ const traitCatalog = () => Object.entries(traits.RARITIES).map(([id, r]) => ({
 }));
 
 // Masmorras, missões, treinos, esquadrões e exame, para o guia
+// Viagens (/viajar): tempos a pé saindo da capital e quanto cada jeito de viajar economiza
+function travelGuide() {
+  const T = require('../viagem/lugares');
+  const faster = tempo => Math.round((1 - tempo) * 100);
+  return {
+    start: T.LUGARES[T.INICIAL].nome,
+    places: Object.values(T.LUGARES).filter(l => l.id !== T.INICIAL)
+      .map(l => ({ name: l.nome, emoji: l.emoji, sec: T.segundos(T.INICIAL, l.id), needs: l.requer ? T.ACESSOS[l.requer].nome : null }))
+      .sort((a, b) => a.sec - b.sec).map(({ sec, ...l }) => ({ ...l, time: T.textoTempo(sec) })),
+    ways: [{ name: T.VASSOURA.nome, emoji: T.VASSOURA.emoji, tempo: T.VASSOURA.tempo }, ...Object.entries(T.MAGIAS).map(([id, m]) => ({ name: m.nome ?? abilities[id].name, emoji: m.emoji, tempo: m.tempo }))]
+      .sort((a, b) => b.tempo - a.tempo).map(({ tempo, ...w }) => ({ ...w, faster: faster(tempo) })),
+  };
+}
+
 function adventureGuide() {
   const D = C.DUNGEON;
   const quest = ({ emoji, nome, objetivo }) => ({ emoji, name: nome, goal: objetivo });
@@ -574,6 +588,7 @@ function guide() {
     lineages: lineageCatalog().map(({ lineages, ...r }) => ({ ...r, count: lineages.length })),
     world: worldGuide(),
     adventure: adventureGuide(),
+    travel: travelGuide(),
     basics: ['soco', 'chute', 'esquiva', 'bloqueio'].map(id => publicAbility(abilities[id])),
   };
 }

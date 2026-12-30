@@ -29,6 +29,7 @@ async function handleComponent(interaction) {
   if (id.startsWith('ms:')) return require('../missions/runtime').handleMissionButton(interaction); // botões e menus do /missoes e das missões em andamento
   if (id.startsWith('tr:')) return require('../treino/menu').handleTrainingButton(interaction); // /treinar: menu, concentração e sombra
   if (id.startsWith('dg:')) return require('../dungeon/run').handleDungeonButton(interaction); // sala de espera e escolhas da masmorra
+  if (id.startsWith('vj:')) return require('../viagem/tela').handleTravel(interaction); // destino e jeito de viajar do /viajar
   if (id.startsWith('ab:') || id.startsWith('bt:') || id.startsWith('am:')) return require('./useAbility').handleActionMenu(interaction); // menus de ação da batalha
   if (interaction.isButton()) return handleButton(interaction);
 }

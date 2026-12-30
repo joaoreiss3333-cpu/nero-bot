@@ -374,6 +374,7 @@ async function handleReview(interaction) {
     files: [await profileAttachment(user, member)],
     bottom: [
       '### Próximos passos',
+      '🗺️ `/viajar`: você começa na Capital Clover e só vê os canais do lugar onde está',
       '📊 `/distribuir`: gaste os seus pontos de atributo',
       `🏛️ \`/cerimonia\`: no nível ${C.CEREMONY_MIN_LEVEL}, receba o seu grimório e o seu trevo`,
       `📖 Depois, compre magias com pontos de habilidade ${treeHint()}`,

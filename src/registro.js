@@ -98,7 +98,8 @@ async function syncMember(member, roles) {
   const remove = [drop].filter(r => r.editable && member.roles.cache.has(r.id));
   if (add.length) await member.roles.add(add, REASON);
   if (remove.length) await member.roles.remove(remove, REASON);
-  return !!(add.length || remove.length);
+  const moved = await require('./viagem/viagem').sincronizarMembro(member); // e o cargo do lugar do mapa onde ele está (/viajar)
+  return !!(add.length || remove.length || moved);
 }
 
 // Depois de aprovar ou apagar uma ficha. Nunca lança erro (só registra no console).

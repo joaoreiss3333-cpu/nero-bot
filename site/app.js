@@ -123,7 +123,7 @@ const GUIDE_CHAPTERS = [
   ['Primeiros passos', [['comecar', 'Da ficha à primeira batalha'], ['progressao', 'Níveis, XP, vida, mana e treinos'], ['atributos', 'O que cada ponto faz']]],
   ['Batalha', [['combate', 'Turnos, ações e golpes básicos'], ['efeitos', 'Debuffs e magias ativas'], ['parties', 'Lutar em grupo']]],
   ['Seu mago', [['grimorios', 'Cerimônia, raridades e trevos'], ['linhagens', 'Sangue, vantagens e afinidade'], ['tracos', 'Qualidades e a lista completa'], ['espiritos', 'Silph, Salamandra e Undine'], ['demonios', 'Trevo de 5 folhas e poder demoníaco']]],
-  ['Mundo', [['mundo', 'Coleta, pesca e caça'], ['fome', 'Saciedade e comida'], ['itens', 'Raridades, receitas e moedas']]],
+  ['Mundo', [['viagem', 'Lugares, tempos e transportes'], ['mundo', 'Coleta, pesca e caça'], ['fome', 'Saciedade e comida'], ['itens', 'Raridades, receitas e moedas']]],
   ['Aventura', [['masmorras', 'Salas, chefes e recompensas'], ['missoes', 'História, eventos, diárias e semanais']]],
   ['Cavaleiros Mágicos', [['exame', 'As quatro fases da admissão'], ['esquadroes', 'Estrelas, temporadas e ranks']]],
 ];
@@ -195,6 +195,7 @@ async function pageGuide(current) {
       <ol>
         <li>Crie sua ficha com <code>/ficha</code> no canal de criação de fichas. Depois do nome e da idade, a sua linhagem e o seu traço são sorteados; no fim você escolhe a aparência, escreve a história (se quiser) e a ficha vai para a staff. Os outros comandos liberam quando ela for aprovada.</li>
         <li>Veja seu personagem com <code>/perfil</code> (ou aqui no site, em <a href="#/perfil">Perfil</a>).</li>
+        <li>Ande pelo mapa com <code>/viajar</code>: você só vê os canais do <a href="#/guia/viagem">lugar onde está</a>.</li>
         <li>Distribua seus pontos de atributo com <code>/distribuir</code>.</li>
         <li>No nível 3, vá à <b>Torre dos Grimórios</b> e use <code>/cerimonia</code> para receber o seu grimório e o seu trevo (só uma vez).</li>
         <li>Compre as magias do seu grimório na <a href="#/arvore">Árvore</a>.</li>
@@ -326,6 +327,17 @@ async function pageGuide(current) {
               : d.soon ? '<b>Bônus:</b> árvore própria de magias na aba Demônio. As magias dela ainda serão definidas.'
               : `<b>Bônus:</b> árvore própria de ${d.abilityCount} magias na aba Demônio, com força ×${String(d.scaleTo).replace('.', ',')}.`}</p></div>
         </article>`).join('')}</div>`],
+    ['viagem', 'Viagens', (() => { const t = g.travel; return `
+      <p>Você só vê os canais de RP do lugar onde está. Todo mundo começa em <b>${esc(t.start)}</b>. Para ir a outro lugar, use <code>/viajar</code>: escolha o destino e como quer ir. Durante o caminho, o seu canal é o da estrada, e na chegada ele muda sozinho.</p>
+      ${callout('info', 'O tempo depende de onde você está', 'O /viajar mostra o tempo de cada destino antes de você partir, do mais perto ao mais longe.')}
+      <h3>Jeitos de viajar</h3>
+      <p>A pé todo mundo vai. A Vassoura Mágica é de quem termina o <a href="#/guia/exame">Exame de Admissão</a>, e as magias de transporte valem para quem já as aprendeu.</p>
+      <table><tr><th>Como</th><th>Mais rápido que a pé</th></tr>
+        ${t.ways.map(w => `<tr><td>${emojiImg(w.emoji)} ${esc(w.name)}</td><td>${w.faster}%</td></tr>`).join('')}</table>
+      <h3>Tempos saindo de ${esc(t.start)}, a pé</h3>
+      <table><tr><th>Destino</th><th>Tempo</th><th>O que pede</th></tr>
+        ${t.places.map(l => `<tr><td>${emojiImg(l.emoji)} ${esc(l.name)}</td><td>${l.time}</td><td>${l.needs ? esc(l.needs) : '<span class="muted">nada</span>'}</td></tr>`).join('')}</table>
+      <p>Não dá para partir no meio de uma batalha ou de uma masmorra.</p>`; })()],
     ['mundo', 'Mundo aberto', (() => { const w = g.world; const drops = loc => loc.drops.map(d => `${emojiImg(d.emoji)} ${esc(d.name)} <small class="muted">(${d.chance}%)</small>`).join(', ');
       const kindName = { coleta: 'Coleta', caca: 'Caça', pesca: 'Pesca' };
       return `

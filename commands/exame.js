@@ -9,6 +9,9 @@ const wall = require('../src/exame/paredeRun');
 const duel = require('../src/exame/dueloRun');
 const act = require('../src/exame/atividade'); // as três primeiras fases como Atividade do Discord
 
+const { darVassouras } = require('../src/viagem/viagem');
+const { say } = require('../src/combat/ui');
+
 const MAX_CANDIDATES = 25;
 const signups = new Map(); // id do canal -> Set de ids dos candidatos
 
@@ -84,17 +87,25 @@ module.exports = {
     (async () => {
       const chosen = interaction.options.getString('fase');
       const only = chosen && chosen !== 'completo' ? chosen : null; // teste ('tiro', 'parede' ou 'duelo'): pula as fases de antes, todos com 0 ponto
+      // Exame completo até o fim (não cancelado): cada candidato ganha a Vassoura Mágica, que deixa o /viajar mais rápido
+      const finish = async result => {
+        const got = result && darVassouras(result.map(c => c.id));
+        if (got?.length) await interaction.channel.send({ ...say(`🧹 Por terminar o exame, ${got.map(mention).join(', ')} ${got.length > 1 ? 'receberam' : 'recebeu'} uma **Vassoura Mágica**! Ela aparece no \`/viajar\` e encurta o caminho.`), allowedMentions: { users: got } });
+      };
       const zero = candidates.map(c => ({ id: c.id, name: c.name, score: 0 }));
       if (interaction.options.getString('modo') !== 'classico' && only !== 'duelo') { // as fases vassoura, tiro e parede juntas, na Atividade
         const after = await act.runActivityExam(interaction.channel, candidates, { phases: only ? [only] : ['vassoura', 'tiro', 'parede'] });
-        if (after && !only) await duel.runDuelPhase(interaction.channel, after, candidates); // teste de uma fase só: termina aqui, sem o x1
+        if (after && !only) await finish(await duel.runDuelPhase(interaction.channel, after, candidates)); // teste de uma fase só: termina aqui, sem o x1
         else if (after) await interaction.channel.send('✅ Teste da fase terminado.');
         return;
       }
       const afterBroom = only && only !== 'vassoura' ? zero : await broom.runBroomPhase(interaction.channel, candidates);
       const afterTarget = !afterBroom ? null : only === 'parede' || only === 'duelo' ? afterBroom : await target.runTargetPhase(interaction.channel, afterBroom);
       const afterWall = !afterTarget ? null : only === 'duelo' ? afterTarget : await wall.runWallPhase(interaction.channel, afterTarget);
-      if (afterWall) await duel.runDuelPhase(interaction.channel, afterWall, candidates); // as notas vão somadas de fase em fase: as próximas entram aqui
+      if (afterWall) {
+        const result = await duel.runDuelPhase(interaction.channel, afterWall, candidates);
+        if (!only) await finish(result);
+      } // as notas vão somadas de fase em fase: as próximas entram aqui
     })().catch(err => {
       console.error('Erro no exame:', err);
       interaction.channel.send('⚠️ O exame parou por causa de um erro.').catch(() => {});

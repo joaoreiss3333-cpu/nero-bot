@@ -31,7 +31,7 @@ module.exports = {
     const fail = content => interaction.reply({ content, ephemeral: true });
     const channelId = getSetting('torreChannelId');
     if (!channelId) return fail('A Torre dos Grimórios ainda não foi aberta: a staff precisa usar `/canaltorre` no canal da cerimônia.');
-    if (interaction.channelId !== channelId) return fail(`A Cerimônia dos Grimórios acontece em <#${channelId}>.`);
+    if (interaction.channelId !== channelId) return fail(`A Cerimônia dos Grimórios acontece em ${require('../src/viagem/lugares').ondeFica(channelId)}. Use \`/viajar\` para chegar lá.`);
 
     if (isAnimating(interaction.user.id)) return fail(BUSY_TEXT);
     const profile = getProfile(interaction.user.id);

@@ -20,6 +20,7 @@ const { getParty } = require('../combat/parties');
 const { inAnyBattle } = require('../combat/battle');
 const { fmt } = require('../combat/economy');
 const { say, fail } = require('../combat/ui');
+const { ondeFica } = require('../viagem/lugares');
 const Origem = require('./origem');
 const { squadOf } = require('../merits/members');
 const meritos = require('../merits/store');
@@ -466,7 +467,7 @@ async function entregar(interaction, cenaId) {
     const c = carregar(cenaId);
     if (!c || c.cena.status !== 'ATIVA' || c.etapa?.tipo !== 'ENTREGA') return erro('Essa entrega não está mais pedida.');
     if (!c.cena.membros.includes(uid)) return erro('Você não está nessa missão.');
-    if (c.etapa.local?.modo === 'FIXO' && c.etapa.local.channelId !== interaction.channelId) return erro(`A entrega é em <#${c.etapa.local.channelId}>.`);
+    if (c.etapa.local?.modo === 'FIXO' && c.etapa.local.channelId !== interaction.channelId) return erro(`A entrega é em ${ondeFica(c.etapa.local.channelId)}.`);
     const plano = R.planoDaEntrega(c.etapa, c.cena.estado.bolsa);
     const profile = getProfile(uid);
     const falta = plano.daMochila.filter(i => !hasItem(profile, i.itemId, i.qtd));
@@ -483,7 +484,7 @@ async function enfrentar(interaction, cenaId) {
   const c0 = carregar(cenaId);
   if (!c0 || c0.cena.status !== 'ATIVA' || c0.etapa?.tipo !== 'COMBATE') return interaction.reply(fail('Essa luta não está mais pedida.'));
   if (!c0.cena.membros.includes(uid)) return interaction.reply(fail('Você não está nessa missão.'));
-  if (c0.etapa.local?.modo === 'FIXO' && c0.etapa.local.channelId !== interaction.channelId) return interaction.reply(fail(`A luta é em <#${c0.etapa.local.channelId}>.`));
+  if (c0.etapa.local?.modo === 'FIXO' && c0.etapa.local.channelId !== interaction.channelId) return interaction.reply(fail(`A luta é em ${ondeFica(c0.etapa.local.channelId)}.`));
   if (inAnyBattle(uid)) return interaction.reply(fail('Você já está no meio de uma batalha.'));
   await interaction.deferReply();
   const combate = require('./combate');

@@ -17,15 +17,16 @@ ${r.location.empty ?? 'Você não encontrou nada.'}`;
 ${verb} **${r.location.name}** e conseguiu ${r.item.emoji} **${r.item.name}** ×${r.qty} ${rarity.emoji} *${rarity.name}*.${lost}`;
 }
 
+const { ondeFica } = require('../viagem/lugares');
 // Onde a atividade funciona, em menções de canal
-const whereText = kind => [...new Set(locationsOf(kind).map(([, l]) => `<#${l.channel}>`))].join(', ');
+const whereText = kind => [...new Set(locationsOf(kind).map(([, l]) => ondeFica(l.channel)))].join(', ');
 
 // kind: 'coleta', 'caca' ou 'pesca'
 module.exports = (kind, name, description, verb) => ({
   data: new SlashCommandBuilder().setName(name).setDescription(description),
   async execute(interaction) {
     const here = locationAt(kind, interaction.channelId);
-    if (!here) return interaction.reply(fail(`Aqui não dá para fazer isso. Vá até ${whereText(kind)}.`));
+    if (!here) return interaction.reply(fail(`Aqui não dá para fazer isso. Vá até ${whereText(kind)} com \`/viajar\`.`));
     if (inAnyBattle(interaction.user.id)) return interaction.reply(fail('Você está no meio de uma batalha.'));
     const profile = getProfile(interaction.user.id);
     const r = gather(profile, here[0]);

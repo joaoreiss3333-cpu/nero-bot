@@ -28,17 +28,19 @@ const D = C.DUNGEON;
 const MAX_PLAYERS = C.PARTY_MAX_SIZE;
 const ASSETS = path.join(__dirname, '..', '..', 'assets', 'dungeons');
 
+const { ondeFica } = require('../viagem/lugares');
 const lobbies = new Map(); // channelId -> sala de espera
 const runs = new Map(); // id da expedição -> expedição
 let nextId = 1;
 
 const runOf = userId => [...runs.values()].find(r => r.members.some(m => m.id === userId));
 const lobbyOf = userId => [...lobbies.values()].find(l => l.members.some(m => m.id === userId));
+const ocupado = userId => !!(runOf(userId) || lobbyOf(userId)); // o /viajar não deixa sair do lugar no meio disso
 
 // Masmorra deste canal: cada uma fica num lugar do mapa (config.DUNGEON.PLACES); a staff pode abrir entradas extras (/masmorra canal)
 const dungeonAt = channelId => getDungeon(
   Object.keys(D.PLACES).find(id => D.PLACES[id].channel === channelId) ?? getSetting('dungeonExtra')?.[channelId]);
-const placesText = () => Object.entries(D.PLACES).map(([id, p]) => `${getDungeon(id).emoji} **${getDungeon(id).name}**: <#${p.channel}>`).join('\n');
+const placesText = () => Object.entries(D.PLACES).map(([id, p]) => `${getDungeon(id).emoji} **${getDungeon(id).name}**: ${ondeFica(p.channel)}`).join('\n');
 const isStaff = interaction => !!interaction.memberPermissions?.has(PermissionFlagsBits.ManageGuild);
 // Enquanto a staff não liberar (/masmorra acesso), só a staff explora
 const allowed = interaction => getSetting('dungeonOpen') === true || isStaff(interaction);
@@ -895,5 +897,5 @@ async function handleDungeonButton(interaction) {
 }
 
 module.exports = {
-  openLobby, handleDungeonButton, onBattleEnd, killLine, onTurn, awake, abandon, tryFlee, runAt, runOf, dungeonAt,
+  openLobby, handleDungeonButton, onBattleEnd, killLine, onTurn, awake, abandon, tryFlee, runAt, runOf, ocupado, dungeonAt,
 };

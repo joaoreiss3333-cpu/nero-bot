@@ -68,13 +68,14 @@ function apresentacao(etapa) {
   return efeitos;
 }
 
+const { ondeFica } = require('../viagem/lugares'); // o nome do lugar junto da menção: quem está longe não enxerga o canal
 function instrucaoDaEtapa(etapa) {
   if (etapa.objetivo) return etapa.objetivo;
   switch (etapa.tipo) {
     case 'CONVERSA': return `Fale com ${etapa.npcs.map(n => `**${amb.nomeDaPersona(n.personaId)}**`).join(etapa.exige === 'qualquer' ? ' ou ' : ' e ')}: use o botão abaixo e depois \`/falar\`.`;
-    case 'IR_ATE': return `Vá até ${etapa.destinos.length === 1 ? 'o lugar indicado' : 'os lugares indicados'} e escreva algo no canal: ${etapa.destinos.map(d => `<#${d.local.channelId}>`).join(', ')}.`;
-    case 'ENTREGA': return `Entregue ${listaDeItens(etapa.itens)} pelo botão **Entregar**${etapa.local?.channelId ? ` em <#${etapa.local.channelId}>` : ''}.`;
-    case 'COMBATE': return `Clique em **Enfrentar**${etapa.local?.channelId ? ` em <#${etapa.local.channelId}>` : ''}.`;
+    case 'IR_ATE': return `Vá até ${etapa.destinos.length === 1 ? 'o lugar indicado' : 'os lugares indicados'} e escreva algo no canal: ${etapa.destinos.map(d => ondeFica(d.local.channelId)).join(', ')}.`;
+    case 'ENTREGA': return `Entregue ${listaDeItens(etapa.itens)} pelo botão **Entregar**${etapa.local?.channelId ? ` em ${ondeFica(etapa.local.channelId)}` : ''}.`;
+    case 'COMBATE': return `Clique em **Enfrentar**${etapa.local?.channelId ? ` em ${ondeFica(etapa.local.channelId)}` : ''}.`;
     case 'DECISAO': return 'Escolham pelos botões abaixo.';
     default: return 'Siga a missão.';
   }

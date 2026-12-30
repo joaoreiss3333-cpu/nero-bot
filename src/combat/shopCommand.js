@@ -5,6 +5,7 @@ const { getProfile } = require('./profiles');
 const { SHOPS } = require('./economy');
 const { storefront } = require('./shopView');
 const { fail, view } = require('./ui');
+const { ondeFica } = require('../viagem/lugares');
 
 module.exports = (shopId, description) => {
   const shop = SHOPS[shopId];
@@ -12,7 +13,7 @@ module.exports = (shopId, description) => {
     data: new SlashCommandBuilder().setName(shopId).setDescription(description),
     async execute(interaction) {
       if (shop.channel && interaction.channelId !== shop.channel) {
-        return interaction.reply(fail(`${shop.emoji} A ${shop.name} fica em <#${shop.channel}>. Vá até lá para comprar.`));
+        return interaction.reply(fail(`${shop.emoji} A ${shop.name} fica em ${ondeFica(shop.channel)}. Vá até lá para comprar (\`/viajar\`).`));
       }
       const profile = getProfile(interaction.user.id);
       return interaction.reply(view(storefront(shopId, profile, interaction.user.id)));
