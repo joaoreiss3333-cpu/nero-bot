@@ -1,14 +1,15 @@
-// Cargos de registro no Discord. Cada membro do servidor fica com um separador (🍀═══•⊰♣⊱•═══🍀) em cima e um embaixo
-// e, entre eles, "Sem Registro" até a staff aprovar a ficha; depois, "Registrado" no lugar. Os outros separadores do
-// servidor ficam para as próximas categorias: o bot não dá nem tira esses.
+// Cargos de registro no Discord. Cada membro do servidor fica com "Sem Registro" até a staff aprovar a ficha; depois, com
+// "Registrado" no lugar. A mesma conferência acerta o cargo do lugar do mapa (viagem/viagem.js) e, por último, os separadores
+// entre os grupos de cargos (src/separadores.js). Ela roda quando o bot liga, quando alguém entra e quando os cargos de alguém mudam.
 // Só funciona no servidor que tem um cargo com "Sem Registro" no nome (o bot cria o "Registrado" se faltar). Para criar
 // os cargos num servidor novo, a staff usa /cargosregistro uma vez (createRoles).
-// Separador é qualquer cargo no formato ═══•⊰ … ⊱•═══: o bot renomeia todos para SEPARATOR_NAME. Valem os que ficam logo
-// acima e logo abaixo do registro na lista de cargos. Outras categorias (administração, avisos...) ainda vão ser definidas.
-// Quem entra no servidor só recebe os cargos na hora se o "Server Members Intent" estiver ligado no portal do Discord
+// Quem entra no servidor, ou tem os cargos trocados à mão, só é conferido na hora se o "Server Members Intent" estiver ligado no portal do Discord
 // (discord.com/developers → o bot → Bot). Desligado, o bot liga do mesmo jeito e só troca os cargos de quem tem ficha.
 const { Events, GatewayIntentBits, IntentsBitField, PermissionFlagsBits, REST, Routes } = require('discord.js');
 const { allProfiles } = require('./combat/profiles');
+const { naoEntrega } = require('./nomes');
+const { criarFila } = require('./fila');
+const { isSeparator, listaDe, acertarSeparadores, problemasDosSeparadores } = require('./separadores');
 
 const SEPARATOR_NAME = '🍀═══•⊰♣⊱•═══🍀';
 const REGISTERED_NAME = '-ˏˋ ✅ ⁺₊°「Registrado」';
@@ -19,7 +20,6 @@ const SEPARATOR_COLOR = 0xc4c9ce;
 const REASON = 'Cargos de registro (ficha)';
 
 const plain = text => text.normalize('NFKC').normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
-const isSeparator = role => /═{2,}\s*•\s*⊰.*⊱\s*•\s*═{2,}/u.test(role.name);
 const isUnregistered = role => /sem\s*registro/.test(plain(role.name));
 const isRegistered = role => !isUnregistered(role) && /registrad[oa]/.test(plain(role.name));
 const hasFicha = userId => !!allProfiles()[userId]?.name; // ficha aprovada (a mesma regra do fichaGate.js)
@@ -47,7 +47,7 @@ async function enableMembersIntent(client, token) {
   return true;
 }
 
-// Os cargos do servidor: separadores, "Sem Registro" e "Registrado" (criado se faltar). Null se o servidor não usa registro.
+// Os cargos do servidor: "Sem Registro", "Registrado" (criado se faltar) e a lista inteira, em ordem. Null se o servidor não usa registro.
 const creating = new Map();
 async function layout(guild) {
   // Relê os cargos: a posição guardada na memória fica velha depois de criar ou reordenar, e um separador parecia
@@ -70,36 +70,31 @@ async function layout(guild) {
     }
     registered = await creating.get(guild.id);
   }
-  const all = [...guild.roles.cache.filter(isSeparator).values()].sort((a, b) => a.position - b.position);
-  const top = Math.max(unregistered.position, registered.position);
-  const bottom = Math.min(unregistered.position, registered.position);
-  const separators = [all.find(r => r.position > top), all.findLast(r => r.position < bottom)].filter(Boolean);
-  const high = [unregistered, registered, ...separators].filter(r => !r.editable);
-  if (high.length) {
-    warnOnce(`pos:${guild.id}`, `${high.length} cargo(s) de registro estão acima do cargo do bot em ${guild.name} (ex: "${high[0].name}"): suba o cargo do bot na lista de cargos.`);
-  }
-  return { unregistered, registered, separators: separators.filter(r => r.editable) };
+  for (const role of [unregistered, registered]) if (naoEntrega(role)) warnOnce(`cargo:${role.id}`, `${guild.name}: ${naoEntrega(role)}`);
+  const list = listaDe(guild);
+  for (const p of problemasDosSeparadores(list)) warnOnce(`sep:${guild.id}:${p}`, `${guild.name}: ${p}`);
+  return { unregistered, registered, list };
 }
 
-// Todo separador com o mesmo nome
-async function renameSeparators(guild) {
-  for (const role of guild.roles.cache.filter(r => isSeparator(r) && r.name !== SEPARATOR_NAME && r.editable).values()) {
-    await role.setName(SEPARATOR_NAME, REASON).catch(err => console.error(`[registro] Não renomeei "${role.name}":`, err.message));
-  }
-}
-
-// Deixa os cargos de um membro certos: o separador logo acima e o logo abaixo do registro, e Sem Registro ou Registrado.
-// Os outros separadores não são tirados: eles vão separar as próximas categorias de cargos. Retorna true se mudou algo.
-async function syncMember(member, roles) {
-  if (member.user.bot || !roles) return false;
-  const ok = hasFicha(member.id);
-  const [want, drop] = ok ? [roles.registered, roles.unregistered] : [roles.unregistered, roles.registered];
-  const add = [...roles.separators, want].filter(r => r.editable && !member.roles.cache.has(r.id));
-  const remove = [drop].filter(r => r.editable && member.roles.cache.has(r.id));
-  if (add.length) await member.roles.add(add, REASON);
-  if (remove.length) await member.roles.remove(remove, REASON);
-  const moved = await require('./viagem/viagem').sincronizarMembro(member); // e o cargo do lugar do mapa onde ele está (/viajar)
-  return !!(add.length || remove.length || moved);
+// Deixa os cargos de um membro certos: Sem Registro ou Registrado, o lugar do mapa e os separadores. Retorna true se mudou algo.
+const oneAtATime = criarFila(); // a mesma pessoa pode ser pedida de dois lugares ao mesmo tempo (botão e troca de cargos)
+function syncMember(member, roles) {
+  if (member.user.bot || !roles) return Promise.resolve(false);
+  return oneAtATime(member.id, async () => {
+    const [want, drop] = hasFicha(member.id) ? [roles.registered, roles.unregistered] : [roles.unregistered, roles.registered];
+    let changed = false;
+    if (!member.roles.cache.has(want.id) && !naoEntrega(want)) { await member.roles.add(want.id, REASON); changed = true; }
+    if (member.roles.cache.has(drop.id) && drop.editable) { await member.roles.remove(drop.id, REASON); changed = true; }
+    try {
+      if (await require('./viagem/viagem').sincronizarMembro(member)) changed = true; // o cargo do lugar do mapa onde ele está (/viajar)
+    } catch (err) {
+      console.error(`[registro] Lugar do mapa de ${member.id}:`, err.message);
+      changed = true; // pode ter parado no meio
+    }
+    // Os separadores dependem de todos os outros cargos: se algum mudou, relê os de agora
+    const now = changed ? await member.guild.members.fetch({ user: member.id, force: true }) : member;
+    return (await acertarSeparadores(now, roles.list)) || changed;
+  });
 }
 
 // Depois de aprovar ou apagar uma ficha, ou de o bot mexer nos cargos de alguém. Nunca lança erro (só registra no console).
@@ -113,11 +108,10 @@ async function refreshMember(guild, userId) {
   }
 }
 
-// Ao ligar: arruma os separadores e os cargos de todo mundo (sem o intent, só de quem tem ficha)
+// Ao ligar: arruma os cargos de todo mundo (sem o intent, só de quem tem ficha)
 async function syncGuild(guild, withMembers) {
   const roles = await layout(guild);
   if (!roles) return;
-  await renameSeparators(guild);
   const members = withMembers
     ? [...(await guild.members.fetch()).values()]
     : (await Promise.all(Object.keys(allProfiles()).filter(hasFicha).map(id => guild.members.fetch(id).catch(() => null)))).filter(Boolean);
@@ -160,7 +154,7 @@ async function createRoles(guild, withMembers) {
     }
   }
   await syncGuild(guild, withMembers);
-  return { created: created.map(r => r.name) };
+  return { created: created.map(r => r.name), problems: problemasDosSeparadores(listaDe(guild)) };
 }
 
 // Os cargos de alguém mudaram (pela staff, por um botão...): confere a pessoa de novo. Espera um pouco para juntar trocas

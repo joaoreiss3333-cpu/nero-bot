@@ -10,6 +10,7 @@ const {
 const { chave, achar, naoEntrega, emojiDe } = require('./nomes');
 const { travarEscrita, permissoesDe } = require('./canais');
 const { say } = require('./combat/ui');
+const { criarFila } = require('./fila');
 
 const CANAL = '│・🔔〃：𝔑otificações';
 const CATEGORIA = 'Recepção';
@@ -114,13 +115,7 @@ async function publicar(guild) {
 }
 
 // ---------------- Botões ----------------
-const filas = new Map(); // userId -> Promise: cliques seguidos da mesma pessoa, um de cada vez
-function emFila(userId, tarefa) {
-  const vez = (filas.get(userId) ?? Promise.resolve()).then(tarefa);
-  const fim = vez.catch(() => {}).then(() => { if (filas.get(userId) === fim) filas.delete(userId); });
-  filas.set(userId, fim);
-  return vez;
-}
+const emFila = criarFila(); // cliques seguidos da mesma pessoa, um de cada vez
 
 async function handleAvisoButton(interaction) {
   const aviso = AVISOS.find(a => a.id === interaction.customId.split(':')[1]);
