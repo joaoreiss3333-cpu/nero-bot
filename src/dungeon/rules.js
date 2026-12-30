@@ -96,6 +96,7 @@ function buildEnemy(dungeon, enemyId, { level, group, suffix = '', index = 0, gr
     name: [def.name, book && `(${getGrimoire(book).name})`, suffix].filter(Boolean).join(' '),
     grimoireId: book,
     npc: true,
+    size: def.size, // 2 ou 3: ocupa 2×2 ou 3×3 casas no mapa
     avatarUrl: require('path').join(__dirname, '..', '..', 'assets', 'dungeons', dungeon.id, `${enemyId}.png`),
     abilities: Object.keys(custom),
     custom,

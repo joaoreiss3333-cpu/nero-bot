@@ -1,5 +1,7 @@
-// Abismo Incandescente: a terceira masmorra (nível 15), tomada por lava. O formato está explicado em dungeons.js.
-// Só os monstros são de lava: os humanos são exploradores de Diamond, Spade e Heart que invadiram o lugar, cada um com a
+// Masmorra do Vulcão Ultime: a terceira masmorra (nível 15), a mesma do anime (cavernas de cristal vermelho, golens de pedra e
+// a aranha gigante que os controla). O formato está explicado em dungeons.js.
+// O id continua `abismo` (o nome antigo era Abismo Incandescente): os canais configurados e as imagens usam esse id.
+// Só os monstros são do vulcão: os humanos são exploradores de Diamond, Spade e Heart que invadiram o lugar, cada um com a
 // magia do próprio reino. Números provisórios (revisão geral depois).
 //
 // O que só ela tem:
@@ -18,14 +20,14 @@ const monster = (name, hp, dmg, speed, attacks) => ({ name, kind: 'combate', sid
 
 module.exports = {
   id: 'abismo',
-  name: 'Abismo Incandescente',
+  name: 'Masmorra do Vulcão Ultime',
   emoji: '🌋',
   minLevel: 15,
   power: { hp: 1.35, hit: 1.3 },
   heat: 0.05,
   traps: { count: [3, 5], types: ['lava', 'lava', 'fogo', 'fogo', 'relampago', 'veneno', 'vinhas'] },
   bossLoot: 'tesouro',
-  description: 'Um abismo antigo que a lava tomou para si. Exploradores de Diamond, Spade e Heart descem atrás das relíquias, e as criaturas do fogo não deixam ninguém sair com elas.',
+  description: 'Uma masmorra escondida dentro do Vulcão Ultime, com cavernas de cristal vermelho e círculos mágicos no chão. Exploradores de Diamond, Spade e Heart descem atrás das relíquias, e golens, feras de fogo e algo de muitas pernas guardam o caminho.',
 
   enemies: {
     // ---- Exploradores de Diamond ----
@@ -80,7 +82,15 @@ module.exports = {
       attacks: weapon('Toque das Marés'),
       summons: { name: 'Espíritos da Maré', label: 'Espírito', icon: 'heart_maga', count: 2, cooldown: 6, hp: 0.22, dmg: 0.4, text: 'chamou os espíritos da maré' } },
 
-    // ---- Criaturas do abismo ----
+    // ---- Criaturas do vulcão ----
+    golem_pedra: monster('Golem de Pedra', 1.4, 1, 0.1, [
+      { name: 'Punho de Laje', range: 1, power: 1.1, push: 1 },
+      { name: 'Pisão', range: 2, power: 0.8, cooldown: 3, splash: { radius: 1, share: 0.5 }, applies: [{ effect: 'lentidao', turns: 1, chance: 0.5 }] },
+    ]),
+    aranha_ultime: monster('Aranha de Ultime', 0.75, 1, 0.9, [
+      { name: 'Presas Rubras', range: 1, power: 1, applies: [{ effect: 'envenenado', turns: 2, chance: 0.4 }] },
+      { name: 'Fio de Teia', range: 3, power: 0.5, cooldown: 4, applies: [{ effect: 'preso', turns: 1, chance: 0.5 }] },
+    ]),
     salamandra: monster('Salamandra de Magma', 1, 1, 0.7, [
       { name: 'Mordida Ardente', range: 1, power: 1, applies: [burn] },
       { name: 'Cuspe de Magma', range: 4, power: 0.8, magic: true, cooldown: 3, applies: [burn] },
@@ -102,6 +112,10 @@ module.exports = {
       { name: 'Bolha de Lava', range: 3, power: 0.8, magic: true, cooldown: 3, splash: { radius: 1, share: 0.5 }, applies: [{ effect: 'lentidao', turns: 1, chance: 0.5 }] },
     ]),
 
+    golem_guardiao: { name: 'Golem Guardião', kind: 'elite', side: 'fera', speed: 0.1, size: 2, attacks: [
+      { name: 'Punho Esmagador', range: 1, power: 1.2, push: 2 },
+      { name: 'Chuva de Cristais', range: 4, power: 0.8, magic: true, cooldown: 3, splash: { radius: 1, share: 0.6 }, applies: [bleed] },
+    ] },
     cavaleiro_obsidiana: { name: 'Cavaleiro de Obsidiana', kind: 'elite', side: 'fera', speed: 0.3, attacks: [
       { name: 'Montante de Obsidiana', range: 1, power: 1.2, applies: [bleed] },
       { name: 'Onda de Lâminas', range: 3, power: 0.9, cooldown: 3, splash: { radius: 1, share: 0.6 } },
@@ -118,6 +132,14 @@ module.exports = {
     ] },
 
     // ---- Chefes monstros ----
+    aranha_gigante: { name: 'Aranha Gigante de Ultime', kind: 'boss', side: 'fera', drop: 'essencia_estelar', dropChance: 0.3, speed: 0.6, hp: 1.2, dmg: 1.05, size: 3,
+      intro: 'Um fio branco cai do teto, depois outro. Oito olhos vermelhos se acendem no escuro, e dentro do corpo da aranha pulsa a luz do item mágico que a transformou em monstro.',
+      attacks: [
+        { name: 'Jato de Teia', range: 4, power: 0.7, cooldown: 4, applies: [{ effect: 'preso', turns: 1 }] },
+        { name: 'Pernas de Lança', range: 2, power: 1, cooldown: 3, splash: { radius: 1, share: 0.6 }, applies: [bleed] },
+        { name: 'Presas Gigantes', range: 1, power: 1.2, applies: [{ effect: 'envenenado', turns: 2, chance: 0.6 }] },
+      ],
+      summons: { name: 'Golens da Aranha', label: 'Golem', icon: 'golem_pedra', count: 2, cooldown: 5, hp: 0.25, dmg: 0.4, text: 'repuxou os fios e os golens de pedra abriram os olhos' } },
     fenix_cinzas: { name: 'Fênix de Cinzas', kind: 'boss', side: 'fera', drop: 'essencia_estelar', dropChance: 0.2, speed: 1,
       intro: 'O teto do salão se ilumina como um sol. A ave desce em espiral, e onde as penas encostam a pedra derrete.',
       attacks: [
@@ -133,10 +155,10 @@ module.exports = {
         { name: 'Rocha Fundida', range: 4, power: 0.9, applies: [{ effect: 'lentidao', turns: 1, chance: 0.5 }] },
       ],
       summons: { name: 'Crias do Vulcão', label: 'Cria', icon: 'gosma_lava', count: 2, cooldown: 5, hp: 0.22, dmg: 0.4, text: 'sacudiu as costas e pedaços de lava ganharam vida' } },
-    dragao_abismo: { name: 'Dragão do Abismo', kind: 'boss', side: 'fera', drop: 'essencia_estelar', dropChance: 0.4, speed: 0.6, hp: 1.25, dmg: 1.15,
-      intro: 'O calor para de repente, como se algo tivesse puxado o ar. Do fundo do abismo abrem-se dois olhos, e depois asas que cobrem o salão inteiro.',
+    dragao_abismo: { name: 'Dragão de Ultime', kind: 'boss', side: 'fera', drop: 'essencia_estelar', dropChance: 0.4, speed: 0.6, hp: 1.25, dmg: 1.15,
+      intro: 'O calor para de repente, como se algo tivesse puxado o ar. Do fundo da cratera abrem-se dois olhos, e depois asas que cobrem o salão inteiro.',
       attacks: [
-        { name: 'Sopro do Abismo', range: 5, power: 1.2, magic: true, cooldown: 3, splash: { radius: 2, share: 0.7 }, applies: [{ effect: 'queimadura', turns: 3 }] },
+        { name: 'Sopro da Cratera', range: 5, power: 1.2, magic: true, cooldown: 3, splash: { radius: 2, share: 0.7 }, applies: [{ effect: 'queimadura', turns: 3 }] },
         { name: 'Cauda de Basalto', range: 2, power: 1, cooldown: 2, push: 2 },
         { name: 'Garras Negras', range: 1, power: 1.2, applies: [bleed] },
       ] },
@@ -160,16 +182,21 @@ module.exports = {
     { id: 'matilha', text: 'Uivos ecoam: uma matilha de cinzas fecha o cerco.', enemies: ['cao_cinzas', 'cao_cinzas', 'diabrete'] },
     { id: 'poco', text: 'O poço de lava borbulha, e as bolhas têm olhos.', enemies: ['gosma_lava', 'salamandra', 'gosma_lava'] },
     { id: 'revoada', text: 'O teto inteiro se acende: não eram cristais, eram asas.', enemies: ['morcego_brasa', 'morcego_brasa', 'diabrete'] },
+    { id: 'golens', text: 'O que parecia um monte de rochas abre os olhos cor-de-rosa e fica de pé.', enemies: ['golem_pedra', 'golem_pedra', 'golem_pedra'] },
+    { id: 'teias', text: 'Fios brancos cobrem o túnel, e todos começam a tremer ao mesmo tempo.', enemies: ['aranha_ultime', 'aranha_ultime', 'aranha_ultime', 'golem_pedra'] },
+    { id: 'marionete', text: 'Um golem anda aos trancos, puxado por fios. Quem puxa desce do teto logo atrás.', enemies: ['golem_pedra', 'aranha_ultime', 'aranha_ultime'] },
+    { id: 'cristais_vivos', text: 'O calor dos cristais vermelhos atraiu mais de uma fera, e nenhuma quer dividir o lugar.', enemies: ['golem_pedra', 'salamandra', 'morcego_brasa'] },
+    { id: 'golem_e_diamond', text: 'Um explorador de Diamond acordou um golem ao arrancar um cristal da parede. Agora os dois vêm na direção do grupo.', enemies: ['diamante_duelista', 'golem_pedra', 'diamante_batedor'] },
     { id: 'fugitivos', text: 'Um mago de Spade corre na direção do grupo, com o que o perseguia logo atrás. Nenhum dos dois vai parar.', enemies: ['spade_necromante', 'cao_cinzas', 'cao_cinzas'] },
     { id: 'tres_reinos', text: 'Diamond, Spade e Heart brigavam pela mesma relíquia. Agora concordam em uma coisa: tirar o grupo dali.', enemies: ['diamante_duelista', 'spade_incursor', 'heart_maga'] },
   ],
   elites: [
     'diamante_coronel', 'diamante_artilheira', 'spade_algoz', 'spade_condessa', 'heart_lamina', 'heart_sentinela',
-    'cavaleiro_obsidiana', 'escorpiao_magma', 'serpente_fornalha',
+    'golem_guardiao', 'golem_guardiao', 'cavaleiro_obsidiana', 'escorpiao_magma', 'serpente_fornalha',
   ],
   bosses: [
     'diamante_general', 'diamante_engenheira', 'spade_discipulo', 'spade_marques', 'heart_sacerdotisa',
-    'fenix_cinzas', 'fenix_cinzas', 'tita_vulcanico', 'tita_vulcanico', 'dragao_abismo', 'dragao_abismo',
+    'aranha_gigante', 'aranha_gigante', 'fenix_cinzas', 'fenix_cinzas', 'tita_vulcanico', 'tita_vulcanico', 'dragao_abismo', 'dragao_abismo',
   ],
 
   // 6 salas, com uma só chance de descanso no meio do caminho e outra antes do chefe
@@ -184,13 +211,51 @@ module.exports = {
 
   hints: {
     combate: ['Sombras discutem na parede do túnel.', 'Pegadas de bota na cinza.', 'Um estandarte e uma fogueira ainda fumegando.', 'Garras marcadas em brasa e olhos no escuro.'],
-    elite: ['A porta de pedra derreteu de dentro para fora.', 'Uma mana esmagadora faz as pedrinhas flutuarem.', 'Armas partidas empilhadas na entrada.'],
+    elite: ['A porta de pedra derreteu de dentro para fora.', 'Uma mana esmagadora faz as pedrinhas flutuarem.', 'Armas partidas empilhadas na entrada.', 'Pegadas quadradas afundadas na pedra.'],
     bau: ['Um brilho dourado no meio da cinza.', 'Um antigo depósito, meio aberto.', 'Moedas derretidas no chão.'],
     evento: ['Jatos de vapor saem do chão.', 'Runas antigas acesas no arco.', 'Uma velha ponte de correntes range lá dentro.'],
     descanso: ['Uma brisa fresca e água correndo.', 'Um canto quieto com uma fogueira pequena.'],
   },
 
   events: [
+    { id: 'circulos', title: 'O salão dos círculos', text: 'O chão inteiro está coberto de pequenos círculos mágicos, flutuando a um palmo da pedra. Entre eles, brilham as coisas de quem não conseguiu passar.', options: [
+      { id: 'danca', label: 'Cada um passa por si (Destreza)', attr: 'destreza', each: true,
+        text: 'Pé ante pé, cada um escolheu o próprio caminho entre os círculos, recolhendo o que dava.',
+        success: { loot: 'comum' }, fail: { damage: 0.2 } },
+      { id: 'ler', label: 'Ler os círculos (Inteligência)', attr: 'inteligencia',
+        success: { text: 'Todos obedeciam a um círculo só. Apagado o primeiro, os outros sumiram em fila, e o salão ficou livre.', loot: 'raro' },
+        fail: { text: 'O círculo errado se apagou. Os outros não gostaram.', damage: 0.2 } },
+      { id: 'pedra', label: 'Rolar uma rocha na frente (Força)', attr: 'forca',
+        success: { text: 'A rocha disparou tudo o que havia no caminho, e o grupo passou atrás dela.', loot: 'comum' },
+        fail: { text: 'A rocha parou no meio, e as explosões vieram de volta.', damage: 0.16 } },
+      { id: 'parede', label: 'Seguir colado na parede', success: { text: 'Sem círculos por ali, só cristais quentes roçando no braço.', damage: 0.07 } },
+    ] },
+
+    { id: 'teia', title: 'O túnel de teias', text: 'Fios grossos como cordas fecham o túnel. Presos neles há casulos do tamanho de mochilas, e um deles brilha por dentro.', options: [
+      { id: 'cortar', label: 'Cortar os casulos (Destreza)', attr: 'destreza',
+        success: { text: 'Corte limpo, sem balançar um fio sequer. Eram as mochilas de uma expedição inteira.', loot: 'reliquia' },
+        fail: { text: 'Um fio vibrou, e a vibração subiu até o teto.', ambush: { id: 'teia_donas', intro: 'As donas da teia desceram!', enemies: ['aranha_ultime', 'aranha_ultime', 'golem_pedra'], loot: 'raro' } } },
+      { id: 'queimar', label: 'Pôr fogo na teia', chance: 0.6,
+        success: { text: 'A teia sumiu num clarão. Parte do que estava nos casulos aguentou o fogo.', loot: 'comum' },
+        fail: { text: 'O fogo correu pelos fios até onde o grupo estava.', damage: 0.18 } },
+      { id: 'arrancar', label: 'Arrancar tudo no braço (Resistência)', attr: 'resistencia',
+        success: { text: 'Grudou em todo mundo, mas os fios cederam, e os casulos vieram junto.', loot: 'raro' },
+        fail: { text: 'O grupo ficou grudado por um bom tempo, cansando no calor.', damage: 0.08, drain: { energy: 0.25 } } },
+      { id: 'rastejar', label: 'Rastejar por baixo', success: { text: 'Devagar, sem encostar em nada. Lá em cima, alguma coisa mudou de lugar.' } },
+    ] },
+
+    { id: 'golem_caido', title: 'O golem adormecido', text: 'Um golem enorme está sentado contra a parede, de olhos apagados e com fios brancos amarrados nos braços. No peito dele, um núcleo vermelho ainda pulsa.', options: [
+      { id: 'nucleo', label: 'Arrancar o núcleo (Força)', attr: 'forca',
+        success: { text: 'O núcleo saiu com um estalo, e o golem virou um monte de pedras. Atrás dele havia um vão com um saco.', loot: 'reliquia' },
+        fail: { text: 'O núcleo não saiu. Os olhos se acenderam.', ambush: { id: 'golem_acordou', intro: 'O golem acordou, e não era o único!', enemies: ['golem_pedra', 'golem_pedra', 'aranha_ultime'], loot: 'raro' } } },
+      { id: 'libertar', label: 'Cortar os fios', success: { text: 'Sem os fios, o golem se levantou devagar, abriu a mão e deixou cair o que guardava. Depois voltou a dormir.', loot: 'raro' },
+        betray: { chance: 0.35, text: 'Os fios eram a única coisa que segurava o golem no lugar.', damage: 0.22 } },
+      { id: 'estudar', label: 'Estudar o núcleo (Inteligência)', attr: 'inteligencia',
+        success: { text: 'O núcleo era mana pura. Com cuidado, o grupo bebeu um pouco dela.', restore: { mana: 0.45, energy: 0.2 } },
+        fail: { text: 'O núcleo puxou mana em vez de dar.', drain: { mana: 0.25 } } },
+      { id: 'passar', label: 'Passar na ponta dos pés', success: { text: 'O grupo podia jurar que a cabeça dele tinha virado.' } },
+    ] },
+
     { id: 'rio_lava', title: 'O rio de lava', text: 'Um rio de lava corta o caminho. Só há uma fileira de pedras soltas e uma beirada estreita que ferve. **Aqui cada um atravessa por si.**', options: [
       { id: 'pedras', label: 'Pular pelas pedras (Destreza)', attr: 'destreza', each: true,
         text: 'Um de cada vez, o grupo pulou. Quem chegou inteiro achou os restos de uma expedição do outro lado.',

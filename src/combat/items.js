@@ -110,8 +110,8 @@ const ITEMS = {
   // Materiais exclusivos das outras masmorras (`theme` de cada uma): o comum vem em todo baú, e o troféu sai do chefe, um para cada explorador
   lasca_prismatica: { name: 'Lasca Prismática', emoji: '🎐', category: 'material', rarity: 'incomum', value: 12, description: 'Um caco de cristal que muda de cor conforme a luz. Só existe na Gruta dos Cristais.' },
   coracao_geodo: { name: 'Coração de Geodo', emoji: '🥚', category: 'material', rarity: 'raro', value: 90, description: 'O centro vivo de um geodo, ainda pulsando mana. Só os chefes da Gruta dos Cristais soltam.' },
-  obsidiana_viva: { name: 'Obsidiana Viva', emoji: '🌚', category: 'material', rarity: 'incomum', value: 18, description: 'Vidro negro com veios de lava que nunca esfriam. Só existe no Abismo Incandescente.' },
-  brasa_eterna: { name: 'Brasa Eterna', emoji: '🧨', category: 'material', rarity: 'epico', value: 140, description: 'Uma brasa que queima há séculos sem virar cinza. Só os chefes do Abismo Incandescente soltam.' },
+  obsidiana_viva: { name: 'Obsidiana Viva', emoji: '🌚', category: 'material', rarity: 'incomum', value: 18, description: 'Vidro negro com veios de lava que nunca esfriam. Só existe na Masmorra do Vulcão Ultime.' },
+  brasa_eterna: { name: 'Brasa Eterna', emoji: '🧨', category: 'material', rarity: 'epico', value: 140, description: 'Uma brasa que queima há séculos sem virar cinza. Só os chefes da Masmorra do Vulcão Ultime soltam.' },
   cera_funebre: { name: 'Cera Fúnebre', emoji: '🪔', category: 'material', rarity: 'incomum', value: 22, description: 'Cera das velas que iluminam os mortos: a chama dela é fria. Só existe nas Catacumbas Úmidas.' },
   perola_abissal: { name: 'Pérola Abissal', emoji: '🐚', category: 'material', rarity: 'epico', value: 160, description: 'Uma pérola negra criada onde a maré nunca viu o sol. Só os chefes das Catacumbas Úmidas soltam.' },
   esporo_luminoso: { name: 'Esporo Luminoso', emoji: '💮', category: 'material', rarity: 'incomum', value: 26, description: 'Flutua devagar e brilha no escuro. Só existe no Santuário das Raízes Esquecidas.' },

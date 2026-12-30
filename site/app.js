@@ -403,7 +403,7 @@ async function pageGuide(current) {
       </ul>
       <p>Três delas têm regras próprias:</p>
       <ul>
-        <li><b>Abismo Incandescente</b>: o calor tira vida a cada sala nova. Quanto mais Resistência, menos dói.</li>
+        <li><b>Masmorra do Vulcão Ultime</b>: o calor tira vida a cada sala nova. Quanto mais Resistência, menos dói.</li>
         <li><b>Catacumbas Úmidas</b>: não tem portas, tem um mapa. Achem os três selos para abrir a tumba do chefe. A maré sobe a cada passo e, quando está alta, atrapalha nas lutas e machuca.</li>
         <li><b>Santuário das Raízes Esquecidas</b>: vocês passam por três raízes e a floresta reage às suas escolhas. Se ela confiar em vocês, ajuda; se ficar furiosa, luta contra. O chefe também depende disso.</li>
       </ul>

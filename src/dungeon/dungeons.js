@@ -5,6 +5,7 @@
 //            attacks: [{ name, range, power (× o golpe da criatura), cooldown, magic, applies, splash, push, lifesteal }]
 //            summons: reforços que um chefe chama (viram invocações do motor de batalha)
 //            grimoires: humanos sorteiam um grimório do servidor (dungeon/spells.js); `attacks` vira só o golpe de arma
+//            size: 2 (grande, 2×2 casas no mapa) ou 3 (gigante, 3×3)
 //            side: de que lado é ('diamante', 'spade', 'fera', 'guardiao'); elite e chefe vêm com ajudantes do mesmo lado
 //   fights   combates comuns (lista de criaturas, repetida até completar o número de inimigos)
 //   elites, bosses  ids de criaturas (o `drop` de um chefe é o item que só ele solta, um para cada explorador)

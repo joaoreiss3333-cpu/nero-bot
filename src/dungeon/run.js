@@ -691,6 +691,8 @@ function placeSides(battle) {
       p.pos = { col: team === 0 ? 1 : battle.cols - 2 - (team === 1 && i % 2 && side.length > 3 ? 1 : 0), row };
     });
   }
+  const foes = battle.players.filter(p => p.team === 1);
+  if (foes.some(p => p.size > 1)) require('../missions/combate').arrumarGrandes(battle, foes);
 }
 
 // Uma luta da expedição. Resolve true se o grupo venceu.
