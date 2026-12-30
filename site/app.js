@@ -128,7 +128,7 @@ const GUIDE_CHAPTERS = [
   ['Cavaleiros Mágicos', [['exame', 'As quatro fases da admissão'], ['esquadroes', 'Estrelas, temporadas e ranks']]],
 ];
 
-const NO_BANNER = { masmorras: 'chest', missoes: 'scroll' }; // assuntos ainda sem site/img/g_<id>.jpg: o cartão mostra este ícone
+const NO_BANNER = { missoes: 'scroll', viagem: 'globe' }; // assuntos ainda sem site/img/g_<id>.jpg: o cartão mostra este ícone
 const CHAPTER_ICONS = ['flag', 'sword', 'helm', 'globe', 'chest', 'crest']; // um por capítulo, na mesma ordem
 
 // Caixa de dica, aviso ou informação dentro do guia (dica = classe "dica": "tip" é o balão escondido do perfil)
@@ -530,7 +530,7 @@ async function pageGuide(current) {
           <h2 class="section-title"><span class="emblem">${ICONS[CHAPTER_ICONS[c]]}</span>${chapter}</h2>
           <div class="topics">${list.map(([id, summary]) => `
             <a class="topic" href="#/guia/${id}">
-              ${NO_BANNER[id] ? `<span class="art no-art">${ICONS[NO_BANNER[id]]}</span>` : `<span class="art" style="${art(id)}"></span>`}
+              ${NO_BANNER[id] ? `<span class="art no-art">${ICONS[NO_BANNER[id]]}</span>` : `<span class="art" style="${art(id)}${id === 'masmorras' ? ';--art-x:100%' : ''}"></span>`}
               <span class="body"><span><b>${byId[id].title}</b><small>${summary}</small></span>${ICONS.arrow}</span></a>`).join('')}</div>
         </section>`).join('')}`;
     return;

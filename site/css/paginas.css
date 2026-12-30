@@ -49,7 +49,7 @@
 .topics { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--s3); }
 .topic { display: flex; flex-direction: column; overflow: hidden; color: var(--text); background: var(--surface); border: 3px solid var(--ink); border-radius: var(--radius); box-shadow: 0 0 0 2px var(--line), var(--drop); transition: transform .16s, box-shadow .16s; }
 .topic:hover { text-decoration: none; transform: translateY(-4px); box-shadow: 0 0 0 3px var(--tone), var(--drop); }
-.topic .art { aspect-ratio: 16 / 8; background: var(--art) center 25% / cover; border-bottom: 4px solid var(--tone); }
+.topic .art { aspect-ratio: 16 / 8; background: var(--art) var(--art-x, center) 25% / cover; border-bottom: 4px solid var(--tone); }
 .topic .body { display: flex; align-items: center; gap: 12px; padding: 12px 16px; }
 .topic b { display: block; font: 400 27px/1.1 var(--display); }
 .topic small { display: block; font-size: 15px; font-weight: 400; color: var(--soft); }
