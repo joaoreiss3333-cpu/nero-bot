@@ -24,11 +24,11 @@ module.exports = {
   gridSizeFor,
   MOVES_PER_TURN: 3,              // casas por turno (sem diagonal)
   SUMMON_MOVES: 2,                // casas que cada invocação anda no fim do turno do dono
-  // ---- Treinos (/treinar): terceira forma de ganhar XP, bem menor que masmorras e missões. Números provisórios (revisão geral depois) ----
-  // O XP é uma fração do que falta para o próximo nível (xpShare): cresce junto com o jogador, sem ficar roubado nem inútil.
+  // ---- Treinos (/treinar): terceira forma de ganhar XP, bem menor que masmorras e missões. ----
+  // XP fixo por nível do jogador: xpPerLevel × nível (nível 10 na sombra = 200 XP). Cresce para não ficar inútil, mas pesa cada vez menos na barra.
   TREINO: {
-    concentracao: { xpShare: 0.06, perDay: 1 },        // nota 100% = 6% da barra do nível; 1 por dia
-    sombra: { xpShare: 0.12, perDay: 1, power: 0.85 }, // vitória = 12% da barra; a sombra tem 85% dos atributos e da vida; 1 por dia
+    concentracao: { xpPerLevel: 10, perDay: 1 },        // com a nota 100%; 1 por dia
+    sombra: { xpPerLevel: 20, perDay: 1, power: 0.85 }, // na vitória; a sombra tem 85% dos atributos e da vida; 1 por dia
   },
   // ---- Progressão (todos os números de balanceamento ficam aqui) ----
   MAX_LEVEL: 50,
@@ -172,13 +172,15 @@ module.exports = {
     AFTER_FIGHT: { mana: 0.25, energy: 0.5 },  // fôlego depois de cada luta (a vida não volta)
     REST: { hp: 0.4, mana: 0.4, energy: 0.6 }, // sala de descanso
     // XP: cada luta vale um peso (inimigo mais forte, peso maior). Uma expedição de peso 1 dá, de cada jogador, essa
-    // fração do XP que falta para o nível seguinte: [a partir do nível, fração]. Com 1 por dia, o nível 50 sai em ~3 meses.
+    // fração do XP que falta para o nível seguinte: [a partir do nível, fração]. As masmorras de nível alto têm peso maior
+    // (Ruínas ~0,9, Catacumbas e Santuário ~1,65), por isso a fração cai no 20. Meta: nível 50 em ~3 meses para quem joga quase
+    // todo dia, somando treinos e missões (simulado em 30/12/2026, com missões até o rank B).
     TRAPS: [2, 3],                 // magias de armadilha escondidas no chão de cada luta (dungeon/traps.js)
     TRAP_DODGE: { base: 0.25, dexterity: 0.5 }, // chance de esquivar da armadilha: a base + o que a Destreza rende
     NPC_MANA: { combate: 0.8, elite: 1, boss: 1.5 }, // mana dos humanos, em fração da mana de um jogador do nível
     PAUSE_MS: 4_000,               // respiro entre uma mensagem com imagem e a próxima, para dar tempo de ver
     XP_WEIGHT: { combate: 0.15, elite: 0.3, mimico: 0.15, boss: 0.45 },
-    XP_LEVEL_SHARE: [[1, 1.5], [6, 0.8], [11, 0.45]],
+    XP_LEVEL_SHARE: [[1, 1.5], [6, 0.8], [11, 0.45], [20, 0.35]],
     THEME_DROP: { comum: [1, 2], raro: [2, 3], cristais: [1, 2], reliquia: [2, 3], tesouro: [3, 4] }, // material exclusivo que cada um acha por baú (`theme` da masmorra)
     // Força das criaturas, em fração da vida de um jogador do nível da masmorra
     ENEMY: {

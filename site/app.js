@@ -164,10 +164,10 @@ const fold = (title, body) => `<details class="fold"><summary>${title}</summary>
 function trainingGuide(g) {
   const t = g.adventure.training; const day = n => (n === 1 ? '1 vez por dia' : `${n} vezes por dia`); return `
       <h3>Treinos</h3>
-      <p>Use <code>/treinar</code> para ganhar um pouco de XP todo dia. Rende menos que masmorras e missões, mas é rápido e o ganho acompanha o seu nível.</p>
-      <table><tr><th>Treino</th><th>XP</th><th>Limite</th></tr>
-        <tr><td>${emojiImg('🧘')} <b>Concentração</b></td><td>Até ${pct(t.concentracao.xpShare)} do XP que o seu nível pede, conforme a nota</td><td>${day(t.concentracao.perDay)}</td></tr>
-        <tr><td>${emojiImg('👻')} <b>Sombra</b></td><td>${pct(t.sombra.xpShare)} do XP que o seu nível pede, se vencer</td><td>${day(t.sombra.perDay)}</td></tr></table>
+      <p>Use <code>/treinar</code> para ganhar um pouco de XP todo dia. Rende menos que masmorras e missões, mas é rápido. O valor é fixo e aumenta a cada nível seu.</p>
+      <table><tr><th>Treino</th><th>XP</th><th>Nível 1</th><th>Nível 10</th><th>Nível 30</th><th>Limite</th></tr>
+        <tr><td>${emojiImg('🧘')} <b>Concentração</b></td><td>Até <b>${t.concentracao.xpPerLevel} × o seu nível</b>, conforme a nota</td>${[1, 10, 30].map(n => `<td>${n * t.concentracao.xpPerLevel}</td>`).join('')}<td>${day(t.concentracao.perDay)}</td></tr>
+        <tr><td>${emojiImg('👻')} <b>Sombra</b></td><td><b>${t.sombra.xpPerLevel} × o seu nível</b>, se vencer</td>${[1, 10, 30].map(n => `<td>${n * t.sombra.xpPerLevel}</td>`).join('')}<td>${day(t.sombra.perDay)}</td></tr></table>
       <p>Os dois limites são separados e voltam à meia-noite (horário de Brasília).</p>
       <h3>Treino de concentração</h3>
       <p>É um minijogo que abre dentro do Discord. São 6 ondas de até 8 segundos, cada vez mais difíceis.</p>

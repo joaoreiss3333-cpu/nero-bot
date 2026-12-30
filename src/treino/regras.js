@@ -1,5 +1,5 @@
 // Contas dos treinos (/treinar): quantos ainda dá para fazer hoje e quanto XP rendem. Sem nada de Discord aqui.
-// Os números ficam em config.js (TREINO). O XP é uma fração do que falta para o próximo nível: cresce junto com o jogador.
+// Os números ficam em config.js (TREINO). O XP é fixo para cada nível: xpPerLevel × nível do jogador.
 const C = require('../combat/config');
 const { addXp, xpToNext } = require('../combat/progression');
 const { today } = require('../dungeon/rules');
@@ -20,7 +20,7 @@ function consume(profile, kind) {
 // XP do treino para quem está no nível `level`; `factor` (0 a 1) é a nota. Quem tirou nota maior que zero leva pelo menos 1.
 function xpFor(level, kind, factor = 1) {
   if (level >= C.MAX_LEVEL || factor <= 0) return 0;
-  return Math.max(1, Math.round(xpToNext(level) * T[kind].xpShare * factor));
+  return Math.max(1, Math.round(level * T[kind].xpPerLevel * factor));
 }
 
 // Entrega o XP na ficha (quem chama salva) e devolve o texto do resultado, com o aviso de nível se subiu
