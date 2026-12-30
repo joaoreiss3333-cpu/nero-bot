@@ -16,6 +16,8 @@ const LUGARES = [
   { nome: 'Reino de Diamond', nivel: 2, busca: 'diamond|reino d[eo] (?:ouros|diamantes?)', canais: ['diamond'] },
   { nome: 'Floresta das Bruxas', nivel: 2, busca: 'floresta das bruxas', canais: ['bruxas'] },
   { nome: 'Templo Subaquático', nivel: 2, busca: 'templo (?:subaquatico|submarino)', canais: ['templo'] },
+  { nome: 'Vulcão Ultime', nivel: 2, busca: 'vulcao ultime', canais: ['vulcao'] },
+  { nome: 'Zona da Rocha de Gravidade', nivel: 2, busca: 'rochas? de gravidade', canais: ['gravidade'] },
   { nome: 'Touros Negros', nivel: 2, busca: 'touros negros', canais: ['touros'] },
   { nome: 'Alvorecer Dourado', nivel: 2, busca: 'alvorecer dourado', canais: ['alvorecer'] },
   { nome: 'Águias de Prata', nivel: 2, busca: 'aguias de prata', canais: ['aguias'] },

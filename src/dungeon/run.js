@@ -35,8 +35,10 @@ let nextId = 1;
 const runOf = userId => [...runs.values()].find(r => r.members.some(m => m.id === userId));
 const lobbyOf = userId => [...lobbies.values()].find(l => l.members.some(m => m.id === userId));
 
-// Masmorra ligada a este canal (/masmorra canal)
-const dungeonAt = channelId => getDungeon(getSetting('dungeonChannels')?.[channelId]);
+// Masmorra deste canal: cada uma fica num lugar do mapa (config.DUNGEON.PLACES); a staff pode abrir entradas extras (/masmorra canal)
+const dungeonAt = channelId => getDungeon(
+  Object.keys(D.PLACES).find(id => D.PLACES[id].channel === channelId) ?? getSetting('dungeonExtra')?.[channelId]);
+const placesText = () => Object.entries(D.PLACES).map(([id, p]) => `${getDungeon(id).emoji} **${getDungeon(id).name}**: <#${p.channel}>`).join('\n');
 const isStaff = interaction => !!interaction.memberPermissions?.has(PermissionFlagsBits.ManageGuild);
 // Enquanto a staff não liberar (/masmorra acesso), só a staff explora
 const allowed = interaction => getSetting('dungeonOpen') === true || isStaff(interaction);
@@ -117,7 +119,7 @@ function lobbyPayload(lobby) {
 // /explorar masmorra
 async function openLobby(interaction) {
   const dungeon = dungeonAt(interaction.channelId);
-  if (!dungeon) return interaction.reply(fail('Não há nenhuma masmorra neste canal. Procure o canal da masmorra que você quer explorar.'));
+  if (!dungeon) return interaction.reply(fail(`Não há nenhuma masmorra aqui. As entradas ficam nestes lugares do mapa:\n${placesText()}`));
   const blocker = joinBlocker(dungeon, interaction);
   if (blocker) return interaction.reply(fail(blocker));
   if (lobbies.has(interaction.channelId)) return interaction.reply(fail('Já tem um grupo se formando aqui: clique em **Entrar** nele.'));

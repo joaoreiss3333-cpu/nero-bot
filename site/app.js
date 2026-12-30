@@ -383,14 +383,14 @@ async function pageGuide(current) {
       <p>Uma masmorra é uma expedição de <b>1 a ${g.partyMaxSize}</b> jogadores: salas, escolhas, lutas e um chefe no fim. É de lá que saem os materiais dos equipamentos mais fortes. Você pode explorar <b>uma masmorra por dia</b>, seja qual for (vira à meia-noite, horário de Brasília).</p>
       <h3>Como entrar</h3>
       <ol>
-        <li>Vá ao canal da masmorra e use <code>/explorar masmorra</code>. Abre um grupo com ${g.partyMaxSize} vagas.</li>
+        <li>Vá ao lugar do mapa onde a masmorra fica (veja a tabela abaixo) e use <code>/explorar masmorra</code>. Abre um grupo com ${g.partyMaxSize} vagas.</li>
         <li>Quem quiser ir junto clica em <b>Entrar</b>. Não precisa estar em party, mas cada um precisa do nível mínimo.</li>
         <li>Quem abriu o grupo (👑) clica em <b>Começar</b>. O grupo tem ${d.lobbyMin} minutos para partir.</li>
         <li>O bot cria um tópico só para a expedição, e tudo acontece lá dentro.</li>
       </ol>
       <h3>As masmorras</h3>
-      <table><tr><th>Masmorra</th><th>Nível mínimo</th><th>O lugar</th></tr>
-        ${d.list.map(x => `<tr><td>${emojiImg(x.emoji)} <b>${esc(x.name)}</b></td><td>${x.minLevel}</td><td>${bold(x.description)}</td></tr>`).join('')}</table>
+      <table><tr><th>Masmorra</th><th>Onde fica</th><th>Nível mínimo</th><th>Como é</th></tr>
+        ${d.list.map(x => `<tr><td>${emojiImg(x.emoji)} <b>${esc(x.name)}</b></td><td>${x.place ? `<b>${esc(x.place.name)}</b><br><small>${esc(x.place.area)}</small>` : ''}</td><td>${x.minLevel}</td><td>${bold(x.description)}</td></tr>`).join('')}</table>
       <p>As criaturas acompanham o nível do grupo: se vocês forem mais fortes que a masmorra, elas também serão. Quanto mais gente, mais fortes elas ficam.</p>
       <h3>O caminho até o chefe</h3>
       <p>Nas três primeiras masmorras, cada sala tem 2 ou 3 portas, e cada porta dá uma pista do que há atrás. O grupo vota:

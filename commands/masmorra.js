@@ -1,4 +1,4 @@
-// Staff: define os canais das masmorras, libera o acesso e destrava expedições
+// Staff: abre entradas extras de masmorra (as normais ficam em config.DUNGEON.PLACES), libera o acesso e destrava expedições
 const { SlashCommandBuilder, PermissionFlagsBits } = require('discord.js');
 const { getSetting, setSetting } = require('../src/settings');
 const { getProfile, save } = require('../src/combat/profiles');
@@ -13,7 +13,7 @@ module.exports = {
     .setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild)
     .addSubcommand(s => s
       .setName('canal')
-      .setDescription('Este canal vira a entrada de uma masmorra')
+      .setDescription('Este canal vira uma entrada extra de uma masmorra')
       .addStringOption(o => o.setName('masmorra').setDescription('Qual masmorra').setRequired(true)
         .addChoices(...Object.values(DUNGEONS).map(d => ({ name: d.name, value: d.id })))))
     .addSubcommand(s => s
@@ -33,8 +33,8 @@ module.exports = {
 
     if (sub === 'canal') {
       const dungeon = getDungeon(interaction.options.getString('masmorra'));
-      setSetting('dungeonChannels', { ...getSetting('dungeonChannels'), [interaction.channelId]: dungeon.id });
-      return reply(`✅ ${interaction.channel} agora é a entrada de **${dungeon.name}**. Os jogadores usam \`/explorar masmorra\` aqui.`);
+      setSetting('dungeonExtra', { ...getSetting('dungeonExtra'), [interaction.channelId]: dungeon.id });
+      return reply(`✅ ${interaction.channel} agora é uma entrada extra de **${dungeon.name}**. Os jogadores usam \`/explorar masmorra\` aqui.`);
     }
     if (sub === 'acesso') {
       const all = interaction.options.getString('quem') === 'todos';

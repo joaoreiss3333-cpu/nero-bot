@@ -16,6 +16,12 @@ const CANAIS = [
   ['aberto_mina', '1579948722274574366'], ['aberto_montanha', '1579945585291559126'], ['aberto_vulcao', '1582132252601483374'],
   ['aberto_lago', '1579948623553372250'], ['aberto_penhasco', '1579948963166159060'], ['aberto_praia', '1579945611241717821'],
   ['aberto_deserto', '1579945718943056045'], ['aberto_caverna', '1579946257827373237'],
+  // Vulcão Ultime
+  ['vulcao_trilha', '1584781253171748904'], ['vulcao_cratera', '1584781332263866408'],
+  ['vulcao_fonte', '1584781366862680174'], ['vulcao_caverna', '1584781396801617960'],
+  // Zona da Rocha de Gravidade
+  ['gravidade_nevoa', '1585028389268623421'], ['gravidade_rochas', '1585028423804391564'], ['gravidade_entrada', '1585028594906824856'],
+  ['gravidade_tuneis', '1585028636002615469'], ['gravidade_esconderijo', '1585028663068594408'],
   // Reino de Spade
   ['spade_castelo', '1583247358307606728'], ['spade_trono', '1583247375219171429'], ['spade_ritual', '1583247392361291816'],
   ['spade_prisao', '1583247410732466236'], ['spade_cidade', '1583247429900312596'], ['spade_tolon', '1583247455154217132'],

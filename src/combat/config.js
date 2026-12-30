@@ -162,6 +162,14 @@ module.exports = {
   CRAFT_MIN_INT: { comum: 0, incomum: 3, raro: 10, epico: 20, lendario: 35 },
   // ---- Masmorras (src/dungeon). Números provisórios (revisão geral depois) ----
   DUNGEON: {
+    // Onde fica a entrada de cada masmorra (id da masmorra -> canal do mapa e o nome que aparece no guia do site)
+    PLACES: {
+      ruinas: { channel: '1579945585291559126', name: 'Montanha', area: 'Mundo Aberto' },
+      cristais: { channel: '1579948722274574366', name: 'Mina', area: 'Mundo Aberto' },
+      abismo: { channel: '1584781396801617960', name: 'Caverna Subterrânea Ultime', area: 'Vulcão Ultime' },
+      catacumbas: { channel: '1579948623553372250', name: 'Lago', area: 'Mundo Aberto' },
+      santuario: { channel: '1579945453321986158', name: 'Floresta', area: 'Mundo Aberto' },
+    },
     LOBBY_MS: 5 * 60_000,          // tempo para o grupo se formar
     VOTE_MS: 90_000,               // tempo para o grupo escolher uma porta ou opção
     TURN_MS: 3 * 60_000,           // turno de batalha sem agir é pulado

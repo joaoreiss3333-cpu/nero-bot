@@ -21,7 +21,7 @@ module.exports = {
   traps: { count: [3, 5], types: ['agua', 'agua', 'gelo', 'veneno', 'vinhas', 'relampago'] },
   map: { cols: 4, rows: 3 },
   bossLoot: 'tesouro',
-  description: 'Um labirinto de túmulos afundado num pântano. Ninguém conhece o caminho: achem os **três selos** para abrir a tumba do fundo, antes que a maré suba demais.',
+  description: 'Um labirinto de túmulos afundado sob as águas do lago. Ninguém conhece o caminho: achem os **três selos** para abrir a tumba do fundo, antes que a maré suba demais.',
 
   enemies: {
     // ---- Invasores ----

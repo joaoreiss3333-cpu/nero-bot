@@ -520,7 +520,7 @@ function adventureGuide() {
   const quest = ({ emoji, nome, objetivo }) => ({ emoji, name: nome, goal: objetivo });
   return {
     dungeons: {
-      list: Object.values(DUNGEONS).map(d => ({ name: d.name, emoji: d.emoji, minLevel: d.minLevel, description: d.description })),
+      list: Object.values(DUNGEONS).map(d => ({ name: d.name, emoji: d.emoji, minLevel: d.minLevel, description: d.description, place: D.PLACES[d.id] && { name: D.PLACES[d.id].name, area: D.PLACES[d.id].area } })),
       lobbyMin: D.LOBBY_MS / 60_000, voteSec: D.VOTE_MS / 1000, turnMin: D.TURN_MS / 60_000, maxIdle: D.MAX_IDLE,
       fallenShare: D.FALLEN_SHARE, afterFight: D.AFTER_FIGHT, rest: D.REST, flee: D.FLEE,
     },
