@@ -110,8 +110,18 @@ function estFormPeca(rota, p, usos) {
       <label class="est-campo"><span>Nível<small>1 a 50: a vida e o dano saem do nível e do papel</small></span><input data-k="nivel" type="number" min="1" max="50" value="${esc(p.nivel)}"></label>
       <label class="est-campo"><span>Papel</span><select data-k="papel">${EST.opcoes.papeis.map(x => `<option ${p.papel === x ? 'selected' : ''}>${x}</option>`).join('')}</select></label>
       <label class="est-campo"><span>Tamanho no mapa<small>só o espaço que ocupa: não muda a vida nem o dano</small></span><select data-k="tamanho">${[['1', 'Normal (1×1)'], ['2', 'Grande (2×2)'], ['3', 'Gigante (3×3)']].map(([v, n]) => `<option value="${v}" ${String(p.tamanho ?? 1) === v ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
-      <label class="est-campo"><span>Grimório<small>opcional: com um, só usa as magias de ataque que um jogador do nível dele poderia ter</small></span><select data-k="grimorio"><option value="">(nenhum: só o golpe)</option>${(EST.opcoes.grimorios ?? []).map(g => `<option value="${esc(g.id)}" ${p.grimorio === g.id ? 'selected' : ''}>${esc(g.nome)}</option>`).join('')}</select></label>
-      ${estCampo('Nome do golpe', 'golpe', p.golpe, { dica: 'opcional' })}
+      <label class="est-campo"><span>Grimório<small>opcional: com um, só usa as magias de ataque que um jogador do nível dele poderia ter</small></span><select data-k="grimorio"><option value="">(nenhum: usa golpes)</option>${(EST.opcoes.grimorios ?? []).map(g => `<option value="${esc(g.id)}" ${p.grimorio === g.id ? 'selected' : ''}>${esc(g.nome)}</option>`).join('')}</select></label>
+      <div id="p-golpes">
+        ${estCampo('Nome do golpe', 'golpe', p.golpe, { dica: 'opcional; o golpe comum, de perto' })}
+        <label class="est-campo"><span>Golpe especial<small>usado sempre que a recarga acaba; no resto do tempo, o golpe comum</small></span><select data-k="especial"><option value="">Não tem</option><option value="sim" ${p.especial === 'sim' ? 'selected' : ''}>Tem golpe especial</option></select></label>
+        <div id="p-especial">
+          ${estCampo('Nome do especial', 'especialNome', p.especialNome, { dica: 'ex: Investida' })}
+          <label class="est-campo"><span>Alcance<small>1 a 5 casas; quanto mais longe, menos dano</small></span><input data-k="especialAlcance" type="number" min="1" max="5" value="${esc(p.especialAlcance ?? 1)}"></label>
+          <label class="est-campo"><span>Recarga<small>2 a 6 turnos até poder usar de novo</small></span><input data-k="especialRecarga" type="number" min="2" max="6" value="${esc(p.especialRecarga ?? 3)}"></label>
+          <label class="est-campo"><span>Efeito<small>com efeito, o golpe dá um pouco menos de dano</small></span><select data-k="especialEfeito"><option value="">(nenhum)</option>${(EST.opcoes.efeitosDoEspecial ?? []).map(x => `<option value="${esc(x.id)}" ${p.especialEfeito === x.id ? 'selected' : ''}>${esc(x.nome)}</option>`).join('')}</select></label>
+          <label class="est-campo"><span>Pega em área<small>quem está colado no alvo leva 60% do dano</small></span><select data-k="especialArea"><option value="">Não</option><option value="sim" ${p.especialArea === 'sim' ? 'selected' : ''}>Sim</option></select></label>
+        </div>
+      </div>
       ${estCampo('Imagem (endereço)', 'imagemUrl', p.imagemUrl, { dica: 'opcional; o token da luta' })}`}
     <div id="p-erros" class="est-erros" hidden></div>
     <div class="est-acoes">
@@ -152,10 +162,14 @@ function estFormPeca(rota, p, usos) {
       await estPecas(rota, r.peca.id);
     } catch (err) { mostrarErros(err.erros ?? [err.message]); }
   };
-  if (!npc) { // com grimório ele só usa magia: o golpe não aparece
-    const grimorio = el.querySelector('[data-k=grimorio]'), golpe = el.querySelector('[data-k=golpe]').closest('label');
-    grimorio.onchange = () => { golpe.style.display = grimorio.value ? 'none' : ''; };
-    grimorio.onchange();
+  if (!npc) { // com grimório ele só usa magia: os golpes não aparecem
+    const grimorio = el.querySelector('[data-k=grimorio]'), especial = el.querySelector('[data-k=especial]');
+    const mostrar = () => {
+      el.querySelector('#p-golpes').style.display = grimorio.value ? 'none' : '';
+      el.querySelector('#p-especial').style.display = especial.value ? '' : 'none';
+    };
+    grimorio.onchange = especial.onchange = mostrar;
+    mostrar();
   }
   const rem = el.querySelector('#p-remover');
   if (rem) rem.onclick = async () => {

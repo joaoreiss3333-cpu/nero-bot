@@ -12,6 +12,7 @@ const { loadAvatar } = require('../combat/image');
 const { maxHp, maxMana } = require('../combat/progression');
 const { getGrimoire } = require('../combat/grimoires');
 const { spellsFor } = require('../dungeon/spells');
+const { temEspecial, golpeEspecial } = require('./especial');
 const C = require('../combat/config');
 const store = require('./store');
 
@@ -37,6 +38,7 @@ function criatura(def, group, { index, suffix }) {
   const magias = livro ? spellsFor(livro.id, def.papel, level) : [];
   const golpe = { id, name: def.golpe || 'Golpe', type: 'attack', range: 1, energyCost: 0, damage: faixa(1) };
   const custom = magias.length ? {} : { [id]: golpe };
+  if (!magias.length && temEspecial(def)) custom[`${id}_esp`] = golpeEspecial(def, `${id}_esp`, faixa, H);
   magias.forEach((m, i) => {
     custom[m.id] = {
       ...m, attributeScale: 1, // a raridade do grimório não multiplica: o dano da criatura já vem pronto
@@ -154,7 +156,8 @@ async function runNpcTurn(battle) {
   await sleep(2500);
   if (battle.over || battle.pending || currentPlayer(battle) !== npc) return;
   armarIdle(battle);
-  if (npc.maxMana > 0) return require('../dungeon/ai').runEnemyTurn(battle, 0); // cavaleiro: joga como os das masmorras
+  // Cavaleiro ou bicho com golpe especial: joga como os das masmorras (que sabem usar alcance e recarga)
+  if (npc.maxMana > 0 || npc.abilities.length > 1) return require('../dungeon/ai').runEnemyTurn(battle, 0);
   const alvos = enemiesOf(battle, npc).sort((a, b) => distance(npc.pos, a.pos) - distance(npc.pos, b.pos));
   const alvo = alvos[0];
   if (!alvo) return passTurn(battle, `⚔️ ${npc.name} olhou em volta e não achou ninguém.`);

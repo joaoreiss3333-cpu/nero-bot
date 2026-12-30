@@ -157,7 +157,7 @@ async function runEnemyTurn(battle, delayMs) {
   if (lines.length) await battle.message.channel.send(say(lines.join('\n'))).catch(() => {}); // reforços chegando
   // magia do grimório aparece como a de um jogador (com o GIF), antes do resultado
   const attack = battle.turn.queuedAttack;
-  if (attack.grimoire) await require('../combat/actions').playAction(battle.message.channel, me.name, attack);
+  if (attack.grimoire || battle.mission) await require('../combat/actions').playAction(battle.message.channel, me.name, attack);
   if (battle.over || currentPlayer(battle) !== me) return;
   return endTurn(battle, me, shim);
 }

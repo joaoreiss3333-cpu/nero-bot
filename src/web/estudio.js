@@ -3,6 +3,7 @@
 const express = require('express');
 const { PermissionFlagsBits } = require('discord.js');
 const store = require('../missions/store');
+const especial = require('../missions/especial');
 const { grimoires } = require('../combat/grimoires');
 const { spellsFor } = require('../dungeon/spells');
 const { ORDEM, lugaresDoNpc } = require('../missions/lugares');
@@ -61,7 +62,7 @@ function opcoes(client) {
     canais: canaisDoServidor(client),
     lugares: ORDEM,
     esquadroes: SQUADS.map(s => ({ id: s.id, nome: s.name })),
-    categorias: T.CATEGORIAS, ranks: T.RANKS, ranksComEstrelas: T.RANKS_COM_ESTRELAS, maxEstrelas: MAX_AMOUNT, faixas: T.FAIXA_DO_RANK, papeis: PAPEIS, tiposDeEtapa: T.TIPOS_DE_ETAPA, limites: T.LIMITES,
+    categorias: T.CATEGORIAS, ranks: T.RANKS, ranksComEstrelas: T.RANKS_COM_ESTRELAS, maxEstrelas: MAX_AMOUNT, faixas: T.FAIXA_DO_RANK, papeis: PAPEIS, efeitosDoEspecial: especial.opcoes(), tiposDeEtapa: T.TIPOS_DE_ETAPA, limites: T.LIMITES,
     itens: Object.entries(ITEMS).map(([id, i]) => ({ id, nome: i.name, emoji: i.emoji, categoria: CATEGORIES[i.category]?.name ?? i.category })).sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR')),
     personas: store.personas().map(p => ({ id: p.id, nome: p.nome, titulo: p.titulo })),
     inimigos: store.inimigos().map(i => ({ id: i.id, nome: i.nome, nivel: i.nivel, papel: i.papel })),
