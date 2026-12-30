@@ -1,5 +1,5 @@
-// Ícones dos menus de batalha: o desenho de cada magia (site/img/magias/<id>.png) e os dois menus
-// (assets/ui/menu/<nome>.png) viram **emojis do aplicativo**. Ao ligar, o bot envia os que faltam.
+// Ícones dos menus: o desenho de cada magia (site/img/magias/<id>.png), os dois menus da batalha (assets/ui/menu/<nome>.png)
+// e o emblema de cada esquadrão (assets/esquadroes/<id>.png, para os CTs no /viajar) viram **emojis do aplicativo**. Ao ligar, o bot envia os que faltam.
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
@@ -9,11 +9,13 @@ const ROOT = path.join(__dirname, '..', '..');
 const SOURCES = [
   { prefix: 'mg', dir: path.join(ROOT, 'site', 'img', 'magias') },
   { prefix: 'mn', dir: path.join(ROOT, 'assets', 'ui', 'menu') },
+  { prefix: 'sq', dir: path.join(ROOT, 'assets', 'esquadroes') },
 ];
-const emojis = new Map(); // 'mg:<id>' ou 'mn:<id>' -> { id, name }
+const emojis = new Map(); // 'mg:<id>', 'mn:<id>' ou 'sq:<id>' -> { id, name }
 
 const abilityEmoji = id => emojis.get(`mg:${id}`) ?? null;
 const menuEmoji = id => emojis.get(`mn:${id}`) ?? null;
+const squadEmoji = id => emojis.get(`sq:${id}`) ?? null;
 
 const hash = (data, size) => crypto.createHash('sha1').update(data).digest('hex').slice(0, size);
 
@@ -50,7 +52,7 @@ async function registerAbilityIcons(client) {
       }
     }
   }
-  console.log(`Ícones das magias prontos: ${emojis.size} (${sent} enviados agora).`);
+  console.log(`Ícones das magias, menus e esquadrões prontos: ${emojis.size} (${sent} enviados agora).`);
 }
 
-module.exports = { abilityEmoji, menuEmoji, registerAbilityIcons };
+module.exports = { abilityEmoji, menuEmoji, squadEmoji, emojis, registerAbilityIcons };

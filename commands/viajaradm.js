@@ -2,7 +2,7 @@
 const { SlashCommandBuilder, PermissionFlagsBits } = require('discord.js');
 const { say, fail } = require('../src/combat/ui');
 const { getProfile, save } = require('../src/combat/profiles');
-const { LUGARES, ACESSOS, getLugar } = require('../src/viagem/lugares');
+const { LUGARES, ACESSOS, getLugar, iconeTexto } = require('../src/viagem/lugares');
 const { mover, darAcesso } = require('../src/viagem/viagem');
 const { chave } = require('../src/nomes');
 
@@ -51,6 +51,6 @@ module.exports = {
       console.error('[viagem] /viajaradm mover:', err.message);
       return interaction.editReply(say('O lugar mudou na ficha, mas não consegui trocar os cargos. Confira se a pessoa está no servidor e se o cargo do bot está acima dos cargos do mapa.'));
     }
-    return interaction.editReply({ ...say(`${lugar.emoji} ${user} agora está em **${lugar.nome}**.`), allowedMentions: { users: [] } });
+    return interaction.editReply({ ...say(`${iconeTexto(lugar)} ${user} agora está em **${lugar.nome}**.`), allowedMentions: { users: [] } });
   },
 };

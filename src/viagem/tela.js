@@ -2,7 +2,7 @@
 const { ActionRowBuilder, ButtonBuilder, ButtonStyle, StringSelectMenuBuilder } = require('discord.js');
 const { getProfile } = require('../combat/profiles');
 const { box, view, fail } = require('../combat/ui');
-const { LUGARES, ACESSOS, getLugar, segundos, textoTempo } = require('./lugares');
+const { LUGARES, ACESSOS, getLugar, iconeDe, iconeTexto, segundos, textoTempo } = require('./lugares');
 const V = require('./viagem');
 
 const linha = (...itens) => new ActionRowBuilder().addComponents(...itens);
@@ -19,14 +19,14 @@ function telaDestinos(profile) {
   for (let i = 0; i < destinos.length; i += MAX_OPCOES) {
     menus.push(new StringSelectMenuBuilder().setCustomId(`vj:destino:${i}`).setPlaceholder(i ? 'Mais longe...' : 'Para onde você quer ir?')
       .addOptions(destinos.slice(i, i + MAX_OPCOES).map(({ l, s, livre }) => ({
-        label: l.nome, value: l.id, emoji: livre ? l.emoji : '🔒',
+        label: l.nome, value: l.id, emoji: livre ? iconeDe(l) : '🔒',
         description: livre
           ? `A pé: ${textoTempo(s)}${rapido.id === 'pe' ? '' : ` · ${rapido.nome}: ${textoTempo(segundos(aqui.id, l.id, rapido.tempo))}`}`.slice(0, 100)
           : `Precisa de: ${ACESSOS[l.requer].nome}`,
       }))));
   }
   return menus.reduce((c, menu) => c.addActionRowComponents(linha(menu)), box([
-    `## 🗺️ Viajar\nVocê está em ${aqui.emoji} **${aqui.nome}**.`,
+    `## 🗺️ Viajar\nVocê está em ${iconeTexto(aqui)} **${aqui.nome}**.`,
     'Escolha o destino. O tempo depende de onde você está, e os lugares mais perto vêm primeiro.',
   ]));
 }
@@ -39,7 +39,7 @@ function telaModos(profile, destino) {
     .setStyle(m.id === 'pe' ? ButtonStyle.Secondary : ButtonStyle.Primary));
   botoes.push(new ButtonBuilder().setCustomId('vj:voltar').setLabel('Outro destino').setStyle(ButtonStyle.Secondary));
   const c = box([
-    `## ${destino.emoji} ${aqui.nome} → ${destino.nome}`,
+    `## ${iconeTexto(destino)} ${aqui.nome} → ${destino.nome}`,
     'Como você quer viajar? Durante o caminho você só vê o canal da viagem, e não dá para voltar atrás.',
   ]);
   for (let i = 0; i < botoes.length; i += 5) c.addActionRowComponents(linha(...botoes.slice(i, i + 5)));

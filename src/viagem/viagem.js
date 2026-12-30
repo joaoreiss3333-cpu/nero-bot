@@ -6,7 +6,7 @@ const { grimoireTree } = require('../combat/characters');
 const { addItem, hasItem } = require('../combat/items');
 const { say } = require('../combat/ui');
 const { deStaff } = require('../nomes');
-const { LUGARES, INICIAL, ACESSOS, VASSOURA, MAGIAS, getLugar, segundos, textoTempo } = require('./lugares');
+const { LUGARES, INICIAL, ACESSOS, VASSOURA, MAGIAS, getLugar, iconeTexto, segundos, textoTempo } = require('./lugares');
 
 const MOTIVO = 'Viagem pelo mapa';
 const CARGOS = Object.values(LUGARES).flatMap(l => [l.em, l.caminhoCargo]);
@@ -138,7 +138,7 @@ async function chegar(client, userId) {
   const guild = servidor(client);
   if (!guild) return;
   await sincronizar(guild, userId).catch(err => console.error('[viagem] Troca de cargos na chegada:', err.message));
-  await avisar(client, para.entrada, userId, `${para.emoji} <@${userId}> chegou: **${para.nome}**.`, true);
+  await avisar(client, para.entrada, userId, `${iconeTexto(para)} <@${userId}> chegou: **${para.nome}**.`, true);
 }
 
 // Staff: põe alguém direto num lugar, cancelando a viagem em andamento

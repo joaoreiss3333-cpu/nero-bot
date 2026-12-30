@@ -4,7 +4,7 @@
 //   categoria: todos os canais dela são do lugar. canais: só esses (lugares que dividem a categoria Mundo Aberto).
 //   entrada: canal onde a chegada é anunciada. cenario: começo do id em combat/cenarios.js (para saber de que lugar é um canal).
 //   requer: chave de ACESSOS que a pessoa precisa ter para partir para lá.
-//   esquadrao: id do esquadrão (merits/store.js) dono do CT. Qualquer um pode visitar (decisão de João); só serve para saber de quem é o CT.
+//   esquadrao: id do esquadrão (merits/store.js) dono do CT. Qualquer um pode visitar (decisão de João); serve para saber de quem é o CT e qual emblema mostrar.
 const { CANAIS } = require('../combat/cenarios');
 
 const LUGARES = {
@@ -69,6 +69,11 @@ const MAGIAS = {
   fallen_angel_gate: { emoji: '🌀', tempo: 0.3 },
 };
 
+// O desenho do lugar: nos CTs, o emblema do esquadrão (se o bot já o enviou ao Discord); no resto, o emoji.
+// `iconeDe` serve para menus e botões; `iconeTexto`, para mensagens.
+const iconeDe = l => (l.esquadrao && require('../combat/abilityIcons').squadEmoji(l.esquadrao)) || l.emoji;
+const iconeTexto = l => { const e = iconeDe(l); return e.id ? `<:${e.name}:${e.id}>` : e; };
+
 const getLugar = id => LUGARES[id] ?? null;
 
 // De que lugar do mapa é um canal (null: fora do mapa)
@@ -98,4 +103,4 @@ function textoTempo(s) {
   return [m && `${m} min`, r && `${r} s`].filter(Boolean).join(' ');
 }
 
-module.exports = { LUGARES, INICIAL, TEMPO, ACESSOS, VASSOURA, MAGIAS, getLugar, lugarDoCanal, ondeFica, segundos, textoTempo };
+module.exports = { LUGARES, INICIAL, TEMPO, ACESSOS, VASSOURA, MAGIAS, getLugar, iconeDe, iconeTexto, lugarDoCanal, ondeFica, segundos, textoTempo };

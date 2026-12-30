@@ -38,6 +38,13 @@ async function testarCts() {
   let resposta; const clique = valor => ({ customId: 'vj:destino:25', values: [valor], user: { id: U }, member, update: async r => { resposta = JSON.stringify(r.components[0].toJSON()); } });
   await tela.handleTravel(clique('ct_rosa')); assert.match(resposta, /Como você quer viajar/);
 
+  // o emblema do esquadrão entra no menu e no texto quando já foi enviado; sem ele, vale o emoji comum
+  const { emojis } = require('../src/combat/abilityIcons');
+  const opcao = () => tela.telaDestinos(p).toJSON().components.filter(c => c.type === 1).flatMap(r => r.components[0].options).find(o => o.value === 'ct_rosa').emoji;
+  assert.equal(opcao().name, '🌹');
+  emojis.set('sq:rosa_azul', { id: '123456789012345678', name: 'sq_rosa' });
+  assert.equal(opcao().id, '123456789012345678'); assert.equal(L.iconeTexto(rosa), '<:sq_rosa:123456789012345678>'); assert.equal(L.iconeTexto(L.LUGARES.praia), '🏖️');
+
   // dois cliques ao mesmo tempo para o CT: só uma viagem
   const rs = await Promise.all([V.partir(guild, U, 'ct_touros', 'pe'), V.partir(guild, U, 'ct_touros', 'pe')]);
   assert.equal(rs.filter(r => r.error).length, 1);
