@@ -8,7 +8,7 @@ const { randomInt } = require('crypto');
 const store = require('./store');
 const relogio = require('./relogio');
 const hub = require('./hub');
-const { DIARIAS, SEMANAIS, SORTEIO, RECOMPENSA, PVP } = require('./quests-config');
+const { DIARIAS, SEMANAIS, SORTEIO, RECOMPENSA, xpDaMissao, PVP } = require('./quests-config');
 const { getProfile, save: salvarFichas } = require('../combat/profiles');
 const { addXp } = require('../combat/progression');
 const { getItem, addItem, hasItem } = require('../combat/items');
@@ -135,7 +135,7 @@ function resgatar(userId, tipo) {
     if (mat) addItem(profile, mat.item, -mat.qty);
     q.pagos[ref] = relogio.agora();
     a.rec.resgatadaEm = relogio.agora();
-    xp += RECOMPENSA[tipo].xp;
+    xp += xpDaMissao(tipo, profile.level);
     moeda += RECOMPENSA[tipo].moeda;
     pagas.push(a);
   }
@@ -169,7 +169,7 @@ function renderAba(tipo) {
     return {
       titulo: `Missões · ${T.titulo}`,
       blocos: [
-        recibo ?? `Cada missão vale **${R.xp} XP** e **${fmt(R.moeda)}**. Resgate quando terminar: o que não for resgatado até o reset se perde.`,
+        recibo ?? `Cada missão vale **${xpDaMissao(tipo, getProfile(userId).level)} XP** no seu nível e **${fmt(R.moeda)}**. Resgate quando terminar: o que não for resgatado até o reset se perde.`,
         abertas.length ? `### 🎯 Em andamento · ${abertas.length}\n${abertas.map(linha).join('\n')}` : '',
         feitas.length ? `### ✅ Concluídas · ${feitas.length}${prontas.length ? ` (${prontas.length} para resgatar)` : ''}\n${feitas.map(a => `~~${a.quest.emoji} ${a.quest.nome}~~${a.rec.resgatadaEm ? ' · resgatada' : ''}`).join('\n')}` : '',
         lista.length ? `-# Novas missões ${T.quando}: <t:${reset}:R>` : 'Nenhuma missão disponível agora.',

@@ -440,8 +440,8 @@ async function pageGuide(current) {
       <h3>Diárias e semanais</h3>
       <p>Você recebe <b>${q.perPeriod.diaria} diárias</b> e <b>${q.perPeriod.semanal} semanais</b> sorteadas. O progresso conta sozinho enquanto você joga.</p>
       <table><tr><th>Tipo</th><th>Recompensa de cada uma</th><th>Quando troca</th></tr>
-        <tr><td><b>Diária</b></td><td>${q.reward.diaria.xp} XP e ${q.reward.diaria.moeda} ${coin}</td><td>Meia-noite (horário de Brasília)</td></tr>
-        <tr><td><b>Semanal</b></td><td>${q.reward.semanal.xp} XP e ${q.reward.semanal.moeda} ${coin}</td><td>Na virada de sábado para domingo</td></tr></table>
+        <tr><td><b>Diária</b></td><td>${q.reward.diaria.xpPorNivel} XP × seu nível (no mínimo ${q.reward.diaria.xp}) e ${q.reward.diaria.moeda} ${coin}</td><td>Meia-noite (horário de Brasília)</td></tr>
+        <tr><td><b>Semanal</b></td><td>${q.reward.semanal.xpPorNivel} XP × seu nível (no mínimo ${q.reward.semanal.xp}) e ${q.reward.semanal.moeda} ${coin}</td><td>Na virada de sábado para domingo</td></tr></table>
       ${callout('warn', 'Não esqueça de resgatar', `Terminou? Clique em <b>Resgatar</b> na aba. O que não for resgatado antes da troca se perde.`)}
       <p>Os duelos só contam a partir de ${q.pvp.rodadasMinimas} rodadas, e vencer o mesmo adversário vale no máximo ${q.pvp.mesmoParPorDia} vezes por dia.</p>
       ${fold(`Diárias que podem sair (${q.daily.length})`, list(q.daily))}

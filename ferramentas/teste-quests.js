@@ -16,7 +16,7 @@ const quests = require('../src/missions/quests');
 const eventos = require('../src/missions/eventos');
 const hub = require('../src/missions/hub');
 const { addItem } = require('../src/combat/items');
-const { DIARIAS, SEMANAIS, RECOMPENSA } = require('../src/missions/quests-config');
+const { DIARIAS, SEMANAIS, RECOMPENSA, xpDaMissao } = require('../src/missions/quests-config');
 
 let agora = Date.UTC(2026, 11, 21, 15, 0, 0); // segunda, 12h em São Paulo
 relogio.definirRelogio(() => agora);
@@ -132,6 +132,25 @@ teste('duelo: 1 rodada não conta; o mesmo adversário vale 2 vezes por dia', ()
   assert.equal(prog(), 3, 'outro adversário conta');
   quests.aoDuelo({ id: 'b', rodadas: 3, vencedores: [V], perdedores: ['12'] });
   assert.equal(prog(), 3, 'a mesma luta nunca conta duas vezes (chave)');
+});
+
+teste('o XP cresce com o nível, com mínimo, e as moedas não mudam', () => {
+  assert.equal(xpDaMissao('diaria', 1), 40); assert.equal(xpDaMissao('diaria', 10), 40); assert.equal(xpDaMissao('diaria', 30), 120);
+  assert.equal(xpDaMissao('semanal', 1), 150); assert.equal(xpDaMissao('semanal', 30), 450);
+  const p = getProfile('30'); p.level = 30; p.xp = 0;
+  forcar('30', 'diaria', ['d_cacar', 'd_criar', 'd_pescar']);
+  eventos.registrar('30', 'cacar'); eventos.registrar('30', 'criar');
+  const r = quests.resgatar('30', 'diaria');
+  assert.equal(r.xp, 240); assert.equal(p.xp, 240); assert.equal(r.moeda, 2 * RECOMPENSA.diaria.moeda);
+});
+
+teste('"Em boa companhia" só conta masmorra em grupo', () => {
+  forcar('31', 'semanal', ['w_grupo', 'w_masmorra', 'w_pescar']);
+  const prog = id => quests.atribuicoesDe('31', 'semanal').find(a => a.quest.id === id).rec.progresso;
+  eventos.registrar('31', 'masmorra'); // sozinho
+  assert.equal(prog('w_grupo'), 0); assert.equal(prog('w_masmorra'), 1);
+  eventos.registrar('31', 'masmorra'); eventos.registrar('31', 'masmorra_grupo'); // em grupo: a run emite os dois
+  assert.equal(prog('w_grupo'), 1); assert.equal(prog('w_masmorra'), 2);
 });
 
 teste('"need: party" só entra no sorteio de quem está numa party', () => {

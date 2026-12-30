@@ -60,7 +60,7 @@ Não passam pelo Estúdio: são só dados em `src/missions/quests-config.js` (11
 - O progresso vem sozinho das atividades: coletar, pescar, caçar, criar, vender, comprar, comer, masmorra, duelo e missão do Estúdio. A mesma ação nunca conta duas vezes.
 - Aba **Diárias** e **Semanais** no `/missoes`, com botão **Resgatar**. O que não for resgatado até virar o período se perde.
 - Duelo (PvP) só conta com 2 rodadas ou mais, e o mesmo adversário vale no máximo 2 vezes por dia.
-- Recompensa (`RECOMPENSA` no mesmo arquivo) é **provisória**: diária 40 XP + 20 moedas, semanal 150 XP + 90 moedas.
+- Recompensa (`RECOMPENSA` no mesmo arquivo) é **provisória**: diária 4 XP × nível (mínimo 40) + 20 moedas, semanal 15 XP × nível (mínimo 150) + 90 moedas.
 - Teste: `node ferramentas/teste-quests.js`.
 
 ## Comandos

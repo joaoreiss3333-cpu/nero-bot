@@ -7,7 +7,8 @@
 //   need      pré-requisito para a missão entrar no sorteio: 'party' (quem está numa party)
 //
 // EVENTOS que o jogo emite hoje (src/missions/eventos.js): coletar, pescar, cacar (vitória na caçada), criar, venda, compra,
-// comer, pvp (vitória em duelo de pelo menos 2 rodadas), masmorra (vitória), missao (missão de história concluída),
+// comer, pvp (vitória em duelo de pelo menos 2 rodadas), masmorra (vitória),
+// masmorra_grupo (vitória com 2 ou mais na expedição), missao (missão de história concluída),
 // mat:<id do item> (quantidade coletada daquele material).
 //
 // Os NÚMEROS abaixo (alvos e recompensas) são PROVISÓRIOS: o balanceamento fica para a revisão geral.
@@ -39,14 +40,16 @@ const SEMANAIS = [
   q('w_missao', '📜', 'Histórias da semana', 'Conclua 3 missões de história', ['missao'], 3),
   q('w_variado', '🧭', 'Jack de todas as tarefas', 'Faça 5 atividades diferentes (coletar, pescar, caçar, fabricar, masmorra)', ['coletar', 'pescar', 'cacar', 'criar', 'masmorra'], 5, { distinct: true }),
   q('w_madeira', '🪵', 'Madeireiro', 'Entregue 15 madeiras', ['mat:madeira'], 15, { material: { item: 'madeira', qty: 15 } }),
-  q('w_grupo', '🤝', 'Em boa companhia', 'Vença 3 masmorras com o grupo', ['masmorra'], 3, { need: 'party' }),
+  q('w_grupo', '🤝', 'Em boa companhia', 'Vença 3 masmorras com pelo menos mais 1 jogador', ['masmorra_grupo'], 3, { need: 'party' }),
 ];
 
-// Quantas missões sorteadas por período, e a recompensa por missão (provisória)
+// Quantas missões sorteadas por período, e a recompensa por missão (provisória).
+// O XP cresce com o nível (nível × xpPorNivel), nunca abaixo de `xp`. As moedas são iguais em todo nível.
 const SORTEIO = { diaria: 3, semanal: 3 };
-const RECOMPENSA = { diaria: { xp: 40, moeda: 20 }, semanal: { xp: 150, moeda: 90 } };
+const RECOMPENSA = { diaria: { xp: 40, xpPorNivel: 4, moeda: 20 }, semanal: { xp: 150, xpPorNivel: 15, moeda: 90 } };
+const xpDaMissao = (tipo, nivel) => Math.max(RECOMPENSA[tipo].xp, RECOMPENSA[tipo].xpPorNivel * nivel);
 
 // Anti-farm do duelo: duelo de 1 rodada não conta; o mesmo adversário vale no máximo 2 vezes por dia
 const PVP = { rodadasMinimas: 2, mesmoParPorDia: 2 };
 
-module.exports = { DIARIAS, SEMANAIS, SORTEIO, RECOMPENSA, PVP, q };
+module.exports = { DIARIAS, SEMANAIS, SORTEIO, RECOMPENSA, xpDaMissao, PVP, q };
