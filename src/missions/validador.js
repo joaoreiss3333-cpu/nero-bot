@@ -279,6 +279,7 @@ function lerInimigo(i) {
   if (!PAPEIS.includes(i.papel)) erros.push(`papel: ${PAPEIS.join(', ')}.`);
   if (i.imagemUrl && !/^https?:\/\//.test(str(i.imagemUrl))) erros.push('imagemUrl deve começar com http:// ou https://');
   if (i.golpe !== undefined && str(i.golpe).length > 40) erros.push('golpe: até 40 letras.');
+  if (str(i.tamanho) && ![1, 2, 3].includes(Number(i.tamanho))) erros.push('tamanho: 1, 2 ou 3 (casas de lado no mapa).');
   if (str(i.grimorio)) { // opcional: sem grimório, o inimigo só usa o golpe
     if (!getGrimoire(str(i.grimorio))) erros.push(`grimorio: "${str(i.grimorio)}" não existe.`);
     else if (!spellsFor(str(i.grimorio), 'combate').length) erros.push(`grimorio: ${getGrimoire(str(i.grimorio)).name} não tem magia de ataque que um inimigo saiba usar.`);

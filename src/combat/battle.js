@@ -25,7 +25,7 @@ const newTurn = player => ({
 // Os números do personagem (vida, mana, energia, atributos) vêm da ficha no momento em que a batalha começa
 function newPlayer(user, team) {
   const stats = user.npc ? user.stats : getCombatStats(user.id); // npc: criatura do bot (caçada e masmorras), com os números prontos
-  return {
+  const player = {
     id: user.id,
     name: user.name,
     team, // 0 ou 1: quem é do mesmo time luta junto
@@ -57,6 +57,13 @@ function newPlayer(user, team) {
     cooldowns: {}, // id da habilidade -> turnos seus que faltam para poder usar de novo
     hpHistory: [stats.maxHp], // vida no início dos seus últimos turnos (usado para voltar no tempo)
   };
+  // Inimigo grande (missões): ocupa N×N casas. Toda posição dada a ele leva o tamanho junto, e as contas de grid.js o respeitam
+  if (user.size > 1) {
+    let pos = null;
+    player.size = user.size;
+    Object.defineProperty(player, 'pos', { enumerable: true, get: () => pos, set: p => { pos = p && { col: p.col, row: p.row, size: player.size }; } });
+  }
+  return player;
 }
 
 const rand = ([min, max]) => min + Math.floor(Math.random() * (max - min + 1));
@@ -262,11 +269,11 @@ const allPlaced = battle => battle.players.every(p => p.pos);
 // Retorna { dest } se o passo for válido, ou { error }
 function checkStep(battle, player, dir) {
   const { dc, dr } = DIRECTIONS[dir];
-  const dest = { col: player.pos.col + dc, row: player.pos.row + dr };
+  const dest = { ...player.pos, col: player.pos.col + dc, row: player.pos.row + dr };
   if (fx.getMods(player).noMove) return { error: 'Você está imobilizado e não pode se mover.' };
   if (battle.turn.phase !== 'move') return { error: 'A fase de movimento já acabou neste turno.' };
   if (battle.turn.movesLeft < 1) return { error: 'Você não tem mais movimento neste turno.' };
-  if (dest.col < 0 || dest.col >= battle.cols || dest.row < 0 || dest.row >= battle.rows) {
+  if (!inBounds(battle, dest)) {
     return { error: 'Você não pode sair do mapa.' };
   }
   if (isOccupied(battle, dest, player)) return { error: 'Essa casa está ocupada.' };
@@ -290,7 +297,7 @@ const isOccupied = (battle, pos, except) =>
   battle.players.some(p => p !== except && p.hp > 0 && p.pos && samePos(p.pos, pos))
   || (battle.summons ?? []).some(s => s !== except && footprint(s).some(c => samePos(c, pos)));
 
-const inBounds = (battle, { col, row }) => col >= 0 && col < battle.cols && row >= 0 && row < battle.rows;
+const inBounds = (battle, { col, row, size = 1 }) => col >= 0 && col + size <= battle.cols && row >= 0 && row + size <= battle.rows;
 // Uma invocação de tamanho `size` cabe com o canto em `pos`? (dentro do mapa e sem ninguém nas casas, fora ela mesma)
 const fits = (battle, pos, size, self) => footprint({ pos, size }).every(c => inBounds(battle, c) && !isOccupied(battle, c, self) && !terreno.bloqueado(battle, c));
 
@@ -322,20 +329,20 @@ function planBonus(battle, me, ability, dir, steps, foe) {
   if (!dir || !steps) return { error: `**${ability.name}** precisa de uma direção e um número de casas (até ${ability.destRange}) para saber para onde levar ${ability.teleport === 'self' || who === me ? 'você' : 'o alvo'}.` };
   if (steps > ability.destRange) return { error: `**${ability.name}** leva no máximo ${ability.destRange} casas.` };
   const { dc, dr } = DIRECTIONS[dir];
-  const dest = { col: who.pos.col + dc * steps, row: who.pos.row + dr * steps };
+  const dest = { ...who.pos, col: who.pos.col + dc * steps, row: who.pos.row + dr * steps };
   if (!inBounds(battle, dest)) return { error: 'Esse destino fica fora do mapa.' };
   if (isOccupied(battle, dest, who)) return { error: 'Essa casa está ocupada.' };
   if (terreno.bloqueado(battle, dest)) return { error: 'Esse destino tem uma construção, pedra ou abismo.' };
   return { dest };
 }
 
-// Casas livres do mapa, da mais próxima de `from` para a mais distante
+// Casas livres do mapa, da mais próxima de `from` para a mais distante (se `except` é grande, onde ele inteiro cabe)
 function freeCellsNear(battle, from, except) {
   const cells = [];
   for (let col = 0; col < battle.cols; col++) {
     for (let row = 0; row < battle.rows; row++) {
-      const pos = { col, row };
-      if (!isOccupied(battle, pos, except) && !terreno.bloqueado(battle, pos)) cells.push(pos);
+      const pos = except?.size > 1 ? { col, row, size: except.size } : { col, row };
+      if (inBounds(battle, pos) && !isOccupied(battle, pos, except) && !terreno.bloqueado(battle, pos)) cells.push(pos);
     }
   }
   return cells.sort((a, b) => distance(a, from) - distance(b, from));
@@ -514,7 +521,7 @@ function pushAway(battle, from, target, steps) {
   let moved = 0;
   let crash = null; // bateu numa parede ou na beirada do abismo (terreno.js)
   while (moved < steps) {
-    const next = { col: target.pos.col + dir.col, row: target.pos.row + dir.row };
+    const next = { ...target.pos, col: target.pos.col + dir.col, row: target.pos.row + dir.row };
     if (!inBounds(battle, next)) break;
     crash = terreno.choque(battle, target, next);
     if (crash || isOccupied(battle, next, target)) break;
@@ -1052,6 +1059,6 @@ function nextTurn(battle) {
 
 module.exports = {
   siphon, lineageHit, createBattle, getBattle, battleOf, inAnyBattle, endBattle, currentPlayer, enemiesOf, alliesOf, isAlive, winnerTeam, victoryText, collectFallen, needsTarget, findPlayer, abilitiesOf, abilityOf, ownedIds, abilityCost, resourceOf, resourceLabel, canAfford, spend, reactionBlock, clampMoves,
-  hpCostOf, pullTo, startDuel, planBonus, applyBonus, boostMovement, guardOptions, decoyFor, isOccupied, footprint, summonDistance, enemySummons, hitSummon, damageSummon, runSummons, placePlayer, allPlaced, checkStep, movePlayer, startActions, fleeLeader, resolveAttack, nextTurn,
+  hpCostOf, pullTo, startDuel, planBonus, applyBonus, boostMovement, guardOptions, decoyFor, isOccupied, freeCellsNear, footprint, summonDistance, enemySummons, hitSummon, damageSummon, runSummons, placePlayer, allPlaced, checkStep, movePlayer, startActions, fleeLeader, resolveAttack, nextTurn,
   recoverBlocker, recoverResources, pushAway, newPlayer, // newPlayer: o exame (src/exame/parede.js) monta o personagem igual ao da batalha
 };

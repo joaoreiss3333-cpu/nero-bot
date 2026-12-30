@@ -6,7 +6,7 @@ O link sai com `/missaoadm estudio`.
 ## Como fazer uma missão (passo a passo)
 
 1. **NPCs** (aba NPCs): crie quem vai falar. Preencha só os campos (personalidade, jeito de falar, o que sabe). Escreva 3 a 6 falas de reserva: elas são o que o NPC diz quando não há IA.
-2. **Inimigos** (aba Inimigos): só se a missão tiver luta. Escolha nível e papel (`combate`, `elite`, `boss`): a vida e o dano saem da régua do jogo. Para um cavaleiro, escolha também o **grimório**: ele passa a usar só as magias de ataque (gastando mana), sem o golpe comum. Quais ele sabe depende do **nível**: as mesmas que um jogador daquele nível poderia aprender (as que prendem ou atordoam sem chance de falhar, só o `boss`).
+2. **Inimigos** (aba Inimigos): só se a missão tiver luta. Escolha nível e papel (`combate`, `elite`, `boss`): a vida e o dano saem da régua do jogo. O **tamanho** (1×1, 2×2 ou 3×3) é só o espaço que ele ocupa no mapa, como nas invocações grandes. Para um cavaleiro, escolha também o **grimório**: ele passa a usar só as magias de ataque (gastando mana), sem o golpe comum. Quais ele sabe depende do **nível**: as mesmas que um jogador daquele nível poderia aprender (as que prendem ou atordoam sem chance de falhar, só o `boss`).
 3. **Missões → Nova missão**: preencha o nome, a descrição (só o que o jogador sabe **ao aceitar**, nunca o final), categoria, rank, nível e recompensa.
 4. **Etapas**: adicione os blocos na ordem e diga, em cada um, para onde vai depois. Os erros aparecem na hora, em vermelho, na etapa certa.
 5. **▶ Testar**: joga a missão no próprio site, sem gastar nada.

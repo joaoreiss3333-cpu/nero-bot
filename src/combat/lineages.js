@@ -209,7 +209,7 @@ function powerMult(user, ability, kind) {
 // Bônus de dano que depende do alvo (Kira, Swing)
 function targetMult(attacker, target) {
   const p = perksOf(attacker);
-  const near = attacker.pos && target.pos && Math.abs(attacker.pos.col - target.pos.col) + Math.abs(attacker.pos.row - target.pos.row) <= 2;
+  const near = attacker.pos && target.pos && require('./grid').distance(attacker.pos, target.pos) <= 2;
   return (p.vsStronger && target.hp > attacker.hp ? 1 + p.vsStronger : 1) * (p.close && near ? 1 + p.close : 1);
 }
 

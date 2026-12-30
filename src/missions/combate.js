@@ -2,7 +2,7 @@
 // A força vem do nível e do papel do inimigo (vida e dano pela régua das masmorras), nunca de números à mão.
 // Os inimigos agem sozinhos no turno deles (mesmo jeito da caçada: andam até encostar e usam o golpe mais forte).
 // O fim da luta chega ao runtime por `battle.mission.resolve(team)` (0 = o grupo venceu, 1 = perdeu, null = fugiu/abandonou).
-const { createBattle, getBattle, endBattle, currentPlayer, enemiesOf, abilitiesOf, canAfford, spend, checkStep, movePlayer, startActions, inAnyBattle } = require('../combat/battle');
+const { createBattle, getBattle, endBattle, currentPlayer, enemiesOf, abilitiesOf, canAfford, spend, checkStep, movePlayer, startActions, inAnyBattle, freeCellsNear } = require('../combat/battle');
 const { getProfile } = require('../combat/profiles');
 const { getMods } = require('../combat/effects');
 const { distance, DIRECTIONS } = require('../combat/grid');
@@ -53,6 +53,7 @@ function criatura(def, group, { index, suffix }) {
     avatarUrl: def.imagemUrl || null,
     abilities: Object.keys(custom),
     custom,
+    size: Number(def.tamanho) || 1, // 2 ou 3: ocupa 2×2 ou 3×3 casas no mapa
     stats: { level, attrs, maxHp: hp, maxMana: magias.length ? Math.round(maxMana(level) * D.NPC_MANA[def.papel]) : 0, maxEnergy: 0, speed: C.BASE_SPEED + attrs.destreza, lineage: null, grimoire: null, clovers: undefined },
   };
 }
@@ -96,6 +97,7 @@ async function iniciar(interaction, cena, etapa, { resolve }) {
   });
   espalhar(aliados, 1);
   espalhar(foes, battle.cols - 2);
+  if (foes.some(p => p.size > 1)) arrumarGrandes(battle, foes);
   battle.phase = 'combat';
   emLuta.add(cena.id);
   battle.mission = {
@@ -110,6 +112,20 @@ async function iniciar(interaction, cena, etapa, { resolve }) {
   armarIdle(battle);
   if (primeiro.npc) runNpcTurn(battle);
   return { ok: true };
+}
+
+// Com inimigo grande no grupo: cada um vai para o lugar livre mais perto do dele em que caiba inteiro (os maiores primeiro)
+function arrumarGrandes(battle, foes) {
+  const queria = new Map(foes.map(p => [p, { col: battle.cols - 1 - (p.size ?? 1), row: p.pos.row }]));
+  for (const p of foes) p.pos = null;
+  for (const p of [...foes].sort((a, b) => (b.size ?? 1) - (a.size ?? 1))) {
+    let lugar = freeCellsNear(battle, queria.get(p), p)[0];
+    if (!lugar && p.size > 1) { // mapa apertado demais: entra no tamanho normal
+      p.size = 1;
+      lugar = freeCellsNear(battle, queria.get(p), p)[0];
+    }
+    p.pos = lugar ?? queria.get(p);
+  }
 }
 
 // Interrompe a luta se ninguém agir por um tempo: a missão volta a esperar o grupo (pode enfrentar de novo)
@@ -146,6 +162,11 @@ async function runNpcTurn(battle) {
 
   if (!mods.noAct) {
     // Anda até encostar no alvo: os golpes dos inimigos são corpo a corpo
+    // O grande contorna os obstáculos (não passa em corredor estreito); os outros vão direto
+    const rota = npc.size > 1 ? require('../dungeon/ai').pathTo(battle, npc, alvo, 1) ?? [] : [];
+    for (const dir of rota) {
+      if (battle.turn.phase !== 'move' || movePlayer(battle, npc, dir).error) break;
+    }
     while (battle.turn.phase === 'move' && battle.turn.movesLeft > 0 && distance(npc.pos, alvo.pos) > 1) {
       const melhor = passoMaisPerto(battle, npc, alvo);
       if (!melhor || distance(melhor.step.dest, alvo.pos) >= distance(npc.pos, alvo.pos)) break;
@@ -170,4 +191,4 @@ async function runNpcTurn(battle) {
   try { return await endTurn(battle, npc, shim); } finally { battle.ending = false; }
 }
 
-module.exports = { iniciar, runNpcTurn, armarIdle, criatura, criaturasDaEtapa };
+module.exports = { iniciar, runNpcTurn, arrumarGrandes, armarIdle, criatura, criaturasDaEtapa };

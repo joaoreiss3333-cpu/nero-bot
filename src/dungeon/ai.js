@@ -17,14 +17,15 @@ function pathTo(battle, me, target, range) {
     || battle.players.some(p => p !== me && p.hp > 0 && p.pos && samePos(p.pos, pos))
     || (battle.summons ?? []).some(s => {
       const n = s.size ?? 1;
-      return pos.col >= s.pos.col && pos.col < s.pos.col + n && pos.row >= s.pos.row && pos.row < s.pos.row + n;
+      return samePos({ ...s.pos, size: n }, pos);
     });
   while (queue.length) {
     const { pos, path } = queue.shift();
     if (distance(pos, target.pos) <= range) return path;
     for (const [dir, { dc, dr }] of Object.entries(DIRECTIONS)) {
-      const next = { col: pos.col + dc, row: pos.row + dr };
-      if (next.col < 0 || next.row < 0 || next.col >= battle.cols || next.row >= battle.rows) continue;
+      const next = { ...pos, col: pos.col + dc, row: pos.row + dr };
+      const size = pos.size ?? 1;
+      if (next.col < 0 || next.row < 0 || next.col + size > battle.cols || next.row + size > battle.rows) continue;
       if (seen.has(key(next)) || blocked(next)) continue;
       seen.add(key(next));
       queue.push({ pos: next, path: [...path, dir] });

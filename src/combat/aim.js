@@ -3,7 +3,7 @@
 // 'burst' (explosão em volta da casa mirada) e 'around' (em volta de quem usa, sem mirar).
 const { enemiesOf, enemySummons, footprint, needsTarget } = require('./battle');
 const { getMods } = require('./effects');
-const { distance } = require('./grid');
+const { distance, cellsOf } = require('./grid');
 const terreno = require('./terreno');
 
 // Escolhidos pela descrição e pelo GIF de cada magia. Quem não está aqui: respingo (`splash`) e área no alvo viram
@@ -77,7 +77,7 @@ function cellsFor(battle, me, ability, cursor) {
 function hitsIn(battle, me, cells) {
   const set = new Set(cells.map(key));
   return {
-    foes: enemiesOf(battle, me).filter(e => set.has(key(e.pos)) && !terreno.escondido(battle, e, me)),
+    foes: enemiesOf(battle, me).filter(e => cellsOf(e.pos).some(c => set.has(key(c))) && !terreno.escondido(battle, e, me)),
     summons: enemySummons(battle, me).filter(s => footprint(s).some(c => set.has(key(c)))),
   };
 }
@@ -87,13 +87,13 @@ function canConfirm(battle, me, ability, cursor, hits) {
   if (ability.trap) return !require('./armadilhas').motivoPlantar(battle, me, cursor); // casa vazia, sem outra armadilha
   if (ability.type === 'attack') return hits.foes.length + hits.summons.length > 0;
   if (ability.area) return hits.foes.length > 0 || (!!ability.damage && hits.summons.length > 0);
-  return hits.foes.some(e => key(e.pos) === key(cursor)); // as outras magias agem em quem está na casa mirada
+  return hits.foes.some(e => distance(e.pos, cursor) === 0); // as outras magias agem em quem está na casa mirada
 }
 
 // Mira inicial: no inimigo mais perto, ou o mais perto dele que o alcance permitir
 function startCursor(battle, me, ability) {
   const reach = reachOf(me, ability);
-  const targets = [...enemiesOf(battle, me).map(e => e.pos), ...enemySummons(battle, me).flatMap(footprint)]
+  const targets = [...enemiesOf(battle, me).flatMap(e => cellsOf(e.pos)), ...enemySummons(battle, me).flatMap(footprint)]
     .sort((a, b) => distance(a, me.pos) - distance(b, me.pos));
   const goal = targets[0] ?? { col: me.pos.col + 1, row: me.pos.row };
   const options = allCells(battle).filter(c => { const d = distance(c, me.pos); return d >= 1 && d <= reach; });

@@ -6,7 +6,7 @@
 //   marcas  { 'col,row': { tipo, turns, dono } }   marcas de magia; os turnos contam no fim do turno de quem lançou
 // `player.alto`: o jogador subiu numa árvore, telhado ou pedra (ação bônus Subir).
 const fx = require('./effects');
-const { distance, samePos, DIRECTIONS } = require('./grid');
+const { distance, samePos, cellsOf, DIRECTIONS } = require('./grid');
 const { idDoCanal } = require('./cenarios');
 const MAPAS = require('./terrenoMapas');
 
@@ -168,13 +168,14 @@ const marcaEm = (battle, pos) => {
 const congelada = (battle, pos) => marcaEm(battle, pos)?.tipo === 'gelo';
 
 // `quem` no alto anda por cima das estruturas em que dá para subir
-const bloqueado = (battle, pos, quem = null) => {
-  const b = baseEm(battle, pos);
+const bloqueado = (battle, pos, quem = null) => cellsOf(pos).some(c => {
+  const b = baseEm(battle, c);
   return !!b?.bloqueia && !(quem?.alto && b.subir);
-};
+});
 
 // Movimentos que entrar na casa custa
 function custo(battle, pos, quem = null) {
+  if (pos.size > 1) return Math.max(...cellsOf(pos).map(c => custo(battle, c, quem)));
   if (quem?.alto && baseEm(battle, pos)?.subir) return 1;
   const b = baseEm(battle, pos), m = marcaEm(battle, pos);
   return Math.max(b && !(b.agua && congelada(battle, pos)) ? b.custo ?? 1 : 1, m?.custo ?? 1);
@@ -182,6 +183,7 @@ function custo(battle, pos, quem = null) {
 
 // Por que não dá para dar esse passo (ou null)
 function motivoPasso(battle, player, dest) {
+  if (dest.size > 1) return cellsOf(dest).map(c => motivoPasso(battle, player, c)).find(Boolean) ?? null;
   const b = baseEm(battle, dest);
   if (b?.queda) return 'Ali é um abismo: não dá para andar.';
   if (bloqueado(battle, dest, player)) return `Tem ${b.id === 'pedra' ? 'uma pedra' : 'uma construção'} no caminho. Para ficar em cima dela, use **Subir** (ação bônus) colado nela.`;
@@ -200,9 +202,12 @@ function ferir(player, fracao) {
 // Efeitos da casa em quem está nela (ao entrar ou no começo do turno). O dano por turno acompanha o tamanho da vida.
 function efeitosDaCasa(battle, player) {
   const lines = [];
-  const b = baseEm(battle, player.pos), m = marcaEm(battle, player.pos);
+  // Inimigo grande: vale a primeira casa dele que faz alguma coisa
+  const casas = cellsOf(player.pos);
+  const b = casas.filter(c => !(baseEm(battle, c)?.agua && congelada(battle, c))).map(c => baseEm(battle, c)).find(x => x?.efeito);
+  const m = casas.map(c => marcaEm(battle, c)).find(x => x?.efeito || x?.dano);
   const fontes = [];
-  if (b?.efeito && !(b.agua && congelada(battle, player.pos)) && !player.alto) fontes.push([b, b.efeito]);
+  if (b && !player.alto) fontes.push([b, b.efeito]);
   if (m?.efeito && !player.alto) fontes.push([m, m.efeito]);
   for (const [origem, e] of fontes) {
     const power = fx.getEffect(e.effect)?.dot ? Math.max(1, Math.round(player.maxHp * 0.01)) : undefined;
@@ -222,7 +227,7 @@ function aoEntrar(battle, player, dir = null) {
   lines.push(...efeitosDaCasa(battle, player));
   // Gelo: escorrega mais uma casa na mesma direção, de graça, se a próxima estiver livre
   const liso = b?.escorrega || marcaEm(battle, player.pos)?.escorrega;
-  if (liso && dir && !player.alto) {
+  if (liso && dir && !player.alto && !player.pos.size) { // inimigo grande é pesado: não escorrega
     const { dc, dr } = DIRECTIONS[dir];
     const next = { col: player.pos.col + dc, row: player.pos.row + dr };
     const { isOccupied } = require('./battle');
@@ -273,7 +278,7 @@ const alcanceExtra = (player, alcance) => (player.alto && alcance > 1 ? NUMEROS.
 
 // `alvo` está escondido de `de`? (mato alto ou névoa, e longe)
 function escondido(battle, alvo, de) {
-  if (!alvo.pos || !de.pos) return false;
+  if (!alvo.pos || !de.pos || alvo.pos.size > 1) return false; // inimigo grande não cabe no esconderijo
   const b = baseEm(battle, alvo.pos), m = marcaEm(battle, alvo.pos);
   return !alvo.alto && !!(b?.esconde || m?.esconde) && distance(alvo.pos, de.pos) > NUMEROS.verAte;
 }
@@ -294,6 +299,10 @@ function linhaLivre(battle, me, b, ability) {
 
 // Empurrão: o que acontece se o próximo passo bate em algo. Retorna as linhas (o empurrão para ali) ou null.
 function choque(battle, target, next) {
+  if (next.size > 1) {
+    const casa = cellsOf(next).find(c => { const b = baseEm(battle, c); return b?.queda || b?.parede; });
+    return casa ? choque(battle, target, casa) : null;
+  }
   const b = baseEm(battle, next);
   if (!b) return null;
   if (b.queda) return [`🕳️ ${target.name} quase caiu no abismo e se segurou na beirada: **${ferir(target, NUMEROS.beirada)}** de dano.`];
@@ -330,8 +339,8 @@ function paraCasaLivre(battle, p) {
     let melhor = null;
     for (let col = 0; col < battle.cols; col++) {
       for (let row = 0; row < battle.rows; row++) {
-        const c = { col, row };
-        if (bloqueado(battle, c) || isOccupied(battle, c, p)) continue;
+        const c = p.size > 1 ? { col, row, size: p.size } : { col, row };
+        if (cellsOf(c).some(x => !dentro(battle, x)) || bloqueado(battle, c) || isOccupied(battle, c, p)) continue;
         if (!melhor || distance(c, p.pos) < distance(melhor, p.pos)) melhor = c;
       }
     }
@@ -426,7 +435,7 @@ function descarga(battle, me, cells) {
   }
   if (!vistos.size) return [];
   const lines = [];
-  for (const p of battle.players.filter(q => q.team !== me.team && q.hp > 0 && q.pos && !q.alto && vistos.has(key(q.pos)) && fx.canReach(me, q))) {
+  for (const p of battle.players.filter(q => q.team !== me.team && q.hp > 0 && q.pos && !q.alto && cellsOf(q.pos).some(c => vistos.has(key(c))) && fx.canReach(me, q))) {
     const dano = ferir(p, NUMEROS.choque * fx.vulnerability(p, 'relampago'));
     lines.push(`⚡ A descarga correu pela água: ${p.name} sofreu **${dano}** de dano.`);
   }

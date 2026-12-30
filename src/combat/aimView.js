@@ -28,7 +28,7 @@ async function aimPayload(battle, me, ability) {
   const hits = hitsIn(battle, me, cells);
   const ok = canConfirm(battle, me, ability, cursor, hits);
   // Na explosão com respingo, quem está fora da casa mirada (contorno dourado) leva só uma parte do dano
-  const weak = pos => (shape.kind === 'burst' && ability.splash && ability.type === 'attack' && (pos.col !== cursor.col || pos.row !== cursor.row)
+  const weak = pos => (shape.kind === 'burst' && ability.splash && ability.type === 'attack' && require('./grid').distance(pos, cursor) > 0
     ? ` — só ${Math.round(ability.splash.share * 100)}% do dano` : '');
   const names = [
     ...hits.foes.map(e => `**${e.name}** (❤️ ${e.hp}/${e.maxHp})${weak(e.pos)}`),

@@ -2,7 +2,7 @@ const path = require('path');
 const { createCanvas, loadImage } = require('@napi-rs/canvas');
 const { TITLE, BODY, loadArt, drawCover, slashPath } = require('./art');
 const { MOVES_PER_TURN } = require('./config');
-const { DIRECTIONS, formatCoord } = require('./grid');
+const { DIRECTIONS, formatCoord, distance, cellsOf } = require('./grid');
 const { currentPlayer, checkStep } = require('./battle');
 const { listStatus, hasActive } = require('./effects');
 const { getAbility } = require('./abilities');
@@ -42,7 +42,8 @@ function layoutOf(battle) {
 const cellOrigin = (L, { col, row }) => ({ x: col * L.cellW, y: row * L.cellH });
 const cellCenter = (L, pos) => {
   const o = cellOrigin(L, pos);
-  return { x: o.x + L.cellW / 2, y: o.y + L.cellH / 2 };
+  const n = pos.size ?? 1; // inimigo grande: o meio do quadrado dele
+  return { x: o.x + (L.cellW * n) / 2, y: o.y + (L.cellH * n) / 2 };
 };
 
 // Terreno (a arte da arena; sem o arquivo, um gramado gerado) + grade, com ou sem a coordenada em cada casa.
@@ -154,7 +155,7 @@ function drawSpiritIcon(ctx, L, player, icon) {
 
 function drawToken(ctx, L, player, index, active) {
   const { x, y } = cellCenter(L, player.pos);
-  const R = Math.min(L.cellH, L.cellW) * 0.43; // o token ocupa quase a casa toda e encolhe junto com ela
+  const R = Math.min(L.cellH, L.cellW) * (player.size > 1 ? 0.45 * player.size : 0.43); // o token ocupa quase a casa toda e encolhe junto com ela
   const color = PLAYER_COLORS[index % PLAYER_COLORS.length];
 
   ctx.save();
@@ -317,8 +318,9 @@ function drawMirrorClone(ctx, L, summon, owner, index) {
 // com a vida atual escrita por cima
 // Barrinha azul fina no pé da casa: a mana dos humanos da masmorra
 function drawNpcMana(ctx, L, p) {
-  const w = L.cellW * 0.86, h = Math.max(5, L.cellH * 0.09);
-  const x = p.pos.col * L.cellW + (L.cellW - w) / 2, y = (p.pos.row + 1) * L.cellH - h - 1;
+  const n = p.size ?? 1;
+  const w = L.cellW * n * (n > 1 ? 0.6 : 0.86), h = Math.max(5, L.cellH * 0.09);
+  const x = p.pos.col * L.cellW + (L.cellW * n - w) / 2, y = (p.pos.row + n) * L.cellH - h - 1;
   ctx.fillStyle = 'rgba(0,0,0,0.75)';
   ctx.fillRect(x - 1, y - 1, w + 2, h + 2);
   ctx.fillStyle = '#3f8cff';
@@ -882,8 +884,10 @@ async function renderMapImage(battle, { aim = null, viewer = null } = {}) {
       for (const dir of Object.keys(DIRECTIONS)) {
         const step = checkStep(battle, cur, dir);
         if (step.error) continue;
-        const o = cellOrigin(L, step.dest);
-        ctx.fillRect(o.x + 1, o.y + 1, L.cellW - 1, L.cellH - 1);
+        for (const cell of cellsOf(step.dest).filter(c => distance(c, cur.pos) > 0)) {
+          const o = cellOrigin(L, cell);
+          ctx.fillRect(o.x + 1, o.y + 1, L.cellW - 1, L.cellH - 1);
+        }
       }
     }
     // Áreas marcadas por bombas-relógio: quem ficar nelas leva a explosão
@@ -892,7 +896,7 @@ async function renderMapImage(battle, { aim = null, viewer = null } = {}) {
       if (!center) continue;
       for (let col = 0; col < battle.cols; col++) {
         for (let row = 0; row < battle.rows; row++) {
-          if (Math.abs(col - center.col) + Math.abs(row - center.row) > bomb.radius) continue;
+          if (distance({ col, row }, center) > bomb.radius) continue;
           const o = cellOrigin(L, { col, row });
           ctx.fillStyle = 'rgba(255,106,0,0.34)';
           ctx.fillRect(o.x + 2, o.y + 2, L.cellW - 3, L.cellH - 3);
