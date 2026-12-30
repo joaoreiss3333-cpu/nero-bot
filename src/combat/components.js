@@ -31,6 +31,7 @@ async function handleComponent(interaction) {
   if (id.startsWith('dg:')) return require('../dungeon/run').handleDungeonButton(interaction); // sala de espera e escolhas da masmorra
   if (id.startsWith('vj:')) return require('../viagem/tela').handleTravel(interaction); // destino e jeito de viajar do /viajar
   if (id.startsWith('av:')) return require('../avisos').handleAvisoButton(interaction); // liga e desliga os avisos do canal de notificações
+  if (id.startsWith('ac:')) return require('../canais').handleCanaisButton(interaction); // confirmar ou cancelar o /arrumarcanais
   if (id.startsWith('ab:') || id.startsWith('bt:') || id.startsWith('am:')) return require('./useAbility').handleActionMenu(interaction); // menus de ação da batalha
   if (interaction.isButton()) return handleButton(interaction);
 }

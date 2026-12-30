@@ -39,7 +39,7 @@ A ficha do jogador é quem manda (`lugar` e `viagem`); os cargos "Em X" e "Camin
 
 Quem sai do esquadrão volta na hora se o "Server Members Intent" estiver ligado no portal do Discord, ou se a troca for pelo `/setaresquadrao`. Sem ele, uma troca feita à mão só é notada no próximo `/viajar`, na chegada ou quando o bot ligar.
 
-As permissões dos canais são feitas por `node ferramentas/permissoes-viagem.js`: sem nada, só mostra o plano; com `--aplicar`, guarda uma cópia do que havia e aplica; com `--desfazer`, devolve a cópia. Canal novo no mapa: rode de novo com `--aplicar`; ele entra na cópia sem trocar o que já estava guardado.
+As permissões dos canais são feitas por `node ferramentas/permissoes-viagem.js`: sem nada, só mostra o plano; com `--aplicar`, guarda uma cópia do que havia e aplica; com `--desfazer`, devolve a cópia. Canal novo no mapa: rode de novo com `--aplicar`; ele entra na cópia sem trocar o que já estava guardado. O `--desfazer` devolve as permissões inteiras: se a staff usou o `/arrumarcanais` depois da cópia, use o comando de novo em seguida.
 
 Nos canais dos CTs, só o cargo "Em" daquele CT, a staff e os bots enxergam: o cargo do esquadrão, o do capitão e o do vice perdem o "Ver canal", senão veriam o CT de qualquer lugar. Sala de CT que o esquadrão já não via (ex.: só do capitão) fica como está, e o programa lista quais são.
 
