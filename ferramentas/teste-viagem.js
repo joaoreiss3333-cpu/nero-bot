@@ -20,63 +20,37 @@ guild.members = { fetch: async () => member };
 guild.client = { guilds: { cache: { find: f => (f(guild) ? guild : undefined) } }, channels: { fetch: async id => ({ send: async m => avisos.push([id, m]) }) } };
 const espera = ms => new Promise(r => setTimeout(r, ms));
 
-// CTs: só o próprio esquadrão vê e vai; quem sai volta para a capital; a staff leva qualquer um
+// CTs: qualquer um visita, com ou sem esquadrão, e trocar de esquadrão não tira ninguém do lugar
 async function testarCts() {
-  const touros = L.LUGARES.ct_touros, rosa = L.LUGARES.ct_rosa, capital = L.LUGARES.capital;
+  const touros = L.LUGARES.ct_touros, rosa = L.LUGARES.ct_rosa;
   for (const s of merits.SQUADS) { merits.setSquadRoles(s.id, { roleId: `r_${s.id}` }); guild.roles.cache.set(`r_${s.id}`, {}); }
   const esquadrao = (...ids) => { for (const s of merits.SQUADS) cargos.delete(`r_${s.id}`); ids.forEach(id => cargos.add(`r_${id}`)); };
   const lugar = () => [...cargos].filter(id => !id.startsWith('r_'));
-  const destinos = p => tela.telaDestinos(p, member).toJSON().components.filter(c => c.type === 1).map(r => r.components[0].options.map(o => o.value));
+  const destinos = p => tela.telaDestinos(p).toJSON().components.filter(c => c.type === 1).map(r => r.components[0].options.map(o => o.value));
   const p = getProfile(U); p.name = 'Teste';
   await V.mover(guild, U, 'capital');
 
-  assert.ok(!destinos(p).flat().some(id => id.startsWith('ct_')), 'sem esquadrão, nenhum CT');
-  assert.match((await V.partir(guild, U, 'ct_touros', 'pe')).error, /só para quem é do esquadrão/);
-  esquadrao('touros_negros');
-  assert.deepEqual(destinos(p).flat().filter(id => id.startsWith('ct_')), ['ct_touros']);
-  assert.match((await V.partir(guild, U, 'ct_rosa', 'pe')).error, /só para quem é do esquadrão/);
-  assert.ok(!p.viagem);
-  assert.ok(destinos(p).every(m => m.length <= 25));
+  const menus = destinos(p);
+  assert.equal(menus.flat().filter(id => id.startsWith('ct_')).length, 9, 'sem esquadrão, todos os CTs');
+  assert.equal(new Set(menus.flat()).size, Object.keys(L.LUGARES).length - 1, 'todos os lugares, menos onde está');
+  assert.ok(menus.length === 2 && menus.every(m => m.length <= 25), 'passa de 25: dois menus');
 
-  // o menu do CT de outro esquadrão, vindo de uma tela antiga, não abre
-  let resposta; const clique = valor => ({ customId: 'vj:destino:0', values: [valor], user: { id: U }, member, update: async r => { resposta = JSON.stringify(r.components[0].toJSON()); } });
-  await tela.handleTravel(clique('ct_rosa')); assert.match(resposta, /Para onde você quer ir/);
-  await tela.handleTravel(clique('ct_touros')); assert.match(resposta, /Como você quer viajar/);
+  let resposta; const clique = valor => ({ customId: 'vj:destino:25', values: [valor], user: { id: U }, member, update: async r => { resposta = JSON.stringify(r.components[0].toJSON()); } });
+  await tela.handleTravel(clique('ct_rosa')); assert.match(resposta, /Como você quer viajar/);
 
   // dois cliques ao mesmo tempo para o CT: só uma viagem
   const rs = await Promise.all([V.partir(guild, U, 'ct_touros', 'pe'), V.partir(guild, U, 'ct_touros', 'pe')]);
   assert.equal(rs.filter(r => r.error).length, 1);
   assert.deepEqual(lugar(), [touros.caminhoCargo]);
 
-  // saiu do esquadrão no caminho
-  esquadrao(); avisos.length = 0; await V.sincronizar(guild, U);
-  assert.ok(!p.viagem && p.lugar === 'capital'); assert.deepEqual(lugar(), [capital.em]);
-  assert.equal(avisos.length, 1); assert.equal(avisos[0][0], capital.entrada);
-
-  // chegou; trocou de esquadrão lá dentro
-  esquadrao('touros_negros'); await V.partir(guild, U, 'ct_touros', 'pe'); p.viagem.chega = Date.now() - 1; await V.chegar(guild.client, U);
-  assert.equal(p.lugar, 'ct_touros'); assert.deepEqual(lugar(), [touros.em]);
-  esquadrao('touros_negros', 'rosa_azul'); await V.sincronizar(guild, U); assert.equal(p.lugar, 'ct_touros', 'ainda tem o cargo do esquadrão');
-  esquadrao('rosa_azul'); await V.sincronizar(guild, U);
-  assert.equal(p.lugar, 'capital'); assert.deepEqual(lugar(), [capital.em]);
-
-  // no meio de uma batalha no CT, a volta espera
-  const batalha = require('../src/combat/battle'), { inAnyBattle } = batalha;
-  await V.mover(guild, U, 'ct_rosa'); esquadrao(); batalha.inAnyBattle = () => true; await V.sincronizar(guild, U); assert.equal(p.lugar, 'ct_rosa');
-  batalha.inAnyBattle = inAnyBattle; await V.sincronizar(guild, U); assert.equal(p.lugar, 'capital'); esquadrao('rosa_azul');
-
-  // saiu na hora da chegada: não anuncia a chegada no CT
-  await V.partir(guild, U, 'ct_rosa', 'pe'); p.viagem.chega = Date.now() - 1; esquadrao(); avisos.length = 0; await V.chegar(guild.client, U);
-  assert.equal(p.lugar, 'capital'); assert.ok(avisos.every(([canal]) => canal !== rosa.entrada));
-
-  // a staff leva quem não é do esquadrão, e a pessoa fica; ao entrar e sair do esquadrão, a regra volta a valer
-  await V.mover(guild, U, 'ct_rosa'); await V.sincronizar(guild, U);
-  assert.equal(p.lugar, 'ct_rosa'); assert.deepEqual(lugar(), [rosa.em]);
-  esquadrao('rosa_azul'); await V.sincronizar(guild, U); assert.ok(!p.visitaCt);
-  esquadrao(); await V.sincronizar(guild, U); assert.equal(p.lugar, 'capital');
-  // esquadrão sem cargo ligado: não expulsa ninguém por engano
-  await V.mover(guild, U, 'ct_rosa'); delete p.visitaCt; merits.setSquadRoles('rosa_azul', { roleId: null });
-  await V.sincronizar(guild, U); assert.equal(p.lugar, 'ct_rosa'); merits.setSquadRoles('rosa_azul', { roleId: 'r_rosa_azul' });
+  // chega sem ser do esquadrão; entrar, trocar e sair de esquadrão não muda o lugar
+  p.viagem.chega = Date.now() - 1; await V.chegar(guild.client, U);
+  assert.equal(avisos.at(-1)[0], touros.entrada);
+  for (const e of [[], ['touros_negros'], ['rosa_azul'], []]) {
+    esquadrao(...e); await V.sincronizar(guild, U);
+    assert.equal(p.lugar, 'ct_touros'); assert.deepEqual(lugar(), [touros.em]);
+  }
+  await V.mover(guild, U, 'ct_rosa'); assert.deepEqual(lugar(), [rosa.em]);
 
   // cargo de lugar com permissão de staff nunca é entregue
   await V.mover(guild, U, 'capital'); guild.roles.cache.set(L.LUGARES.praia.em, { permissions: { bitfield: 8n } });

@@ -21,10 +21,10 @@ Cada jogador só enxerga os canais de RP do lugar onde está. Para mudar de luga
 Esses três ainda não têm um jeito de conseguir no jogo. Quando o sistema de cada um existir, ele só precisa chamar `darAcesso(profile, 'passaporte_heart' | 'pele_mana' | 'zona_mana')`, de `src/viagem/viagem.js`, e salvar a ficha.
 
 ### CTs dos esquadrões
-Cada esquadrão tem o CT dele no mapa. Só quem é do esquadrão vê o CT no `/viajar` e pode ir. Quem sai do esquadrão (ou troca) enquanto está no CT, ou a caminho dele, volta para a Capital Clover. Se a pessoa estiver numa batalha, a volta espera a batalha acabar.
+Cada esquadrão tem o CT dele no mapa. Qualquer um pode visitar o CT de qualquer esquadrão.
 
 ## Para a staff
-- `/viajaradm mover jogador lugar`: leva alguém para um lugar na hora (cancela a viagem em andamento). Escreva no campo `lugar` para procurar. Funciona também com o CT de outro esquadrão, e a pessoa fica lá até sair.
+- `/viajaradm mover jogador lugar`: leva alguém para um lugar na hora (cancela a viagem em andamento). Escreva no campo `lugar` para procurar.
 - `/viajaradm acesso jogador qual ter`: dá ou tira o passaporte, a Pele de Mana ou a Zona de Mana.
 - Só donos, administradores e moderadores veem todos os canais do mapa. Os outros cargos da staff viajam como todo mundo.
 
@@ -36,8 +36,6 @@ Tudo fica em `src/viagem/lugares.js`:
 
 ## Canais e cargos
 A ficha do jogador é quem manda (`lugar` e `viagem`); os cargos "Em X" e "Caminho X" só espelham a ficha. O bot corrige os cargos quando liga e a cada `/viajar`, então não adianta trocar o cargo à mão: use `/viajaradm mover`.
-
-Quem sai do esquadrão volta na hora se o "Server Members Intent" estiver ligado no portal do Discord, ou se a troca for pelo `/setaresquadrao`. Sem ele, uma troca feita à mão só é notada no próximo `/viajar`, na chegada ou quando o bot ligar.
 
 As permissões dos canais são feitas por `node ferramentas/permissoes-viagem.js`: sem nada, só mostra o plano; com `--aplicar`, guarda uma cópia do que havia e aplica; com `--desfazer`, devolve a cópia. Canal novo no mapa: rode de novo com `--aplicar`; ele entra na cópia sem trocar o que já estava guardado. O `--desfazer` devolve as permissões inteiras: se a staff usou o `/arrumarcanais` depois da cópia, use o comando de novo em seguida.
 

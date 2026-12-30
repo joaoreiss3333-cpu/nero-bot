@@ -1,12 +1,10 @@
 // Viagens pelo mapa (/viajar). Na ficha: `lugar` (onde está), `viagem` ({ de, para, modo, saiu, chega }, só durante o caminho)
-// `acessos` (o que libera os reinos) e `visitaCt` (o CT de outro esquadrão onde a staff pôs a pessoa). Os cargos do Discord só espelham a ficha: se algum falhar, `sincronizar` arruma depois.
+// e `acessos` (o que libera os reinos). Os cargos do Discord só espelham a ficha: se algum falhar, `sincronizar` arruma depois.
 const { getProfile, allProfiles, save } = require('../combat/profiles');
 const { getAbility } = require('../combat/abilities');
 const { grimoireTree } = require('../combat/characters');
 const { addItem, hasItem } = require('../combat/items');
 const { say } = require('../combat/ui');
-const merits = require('../merits/store');
-const { squadOf } = require('../merits/members');
 const { deStaff } = require('../nomes');
 const { LUGARES, INICIAL, ACESSOS, VASSOURA, MAGIAS, getLugar, segundos, textoTempo } = require('./lugares');
 
@@ -15,9 +13,6 @@ const CARGOS = Object.values(LUGARES).flatMap(l => [l.em, l.caminhoCargo]);
 
 const lugarDe = profile => getLugar(profile.lugar) ?? LUGARES[INICIAL];
 const temAcesso = (profile, id) => !id || (profile.acessos ?? []).includes(id);
-
-// CT é só para o esquadrão dono: quem não é dele nem vê o lugar no /viajar. `member`: com os cargos de agora.
-const podeVer = (member, lugar) => !lugar.esquadrao || squadOf(member)?.id === lugar.esquadrao;
 
 // Dá (ou tira) o que libera um reino. Depois, chame save().
 function darAcesso(profile, id, ter = true) {
@@ -50,41 +45,12 @@ function bloqueio(userId, profile) {
   return null;
 }
 
-// Quem saiu do esquadrão (ou trocou) estando no CT dele, ou a caminho de lá, volta para a capital. Muda só a ficha; devolve
-// o CT de onde a pessoa saiu, ou null. Quem a staff levou com /viajaradm mover (`visitaCt`) fica.
-const voltas = new Map(); // userId -> timer: no meio de uma batalha, tenta de novo depois
-function sairDoCt(member, profile) {
-  const ct = getLugar(profile.viagem?.para ?? profile.lugar);
-  if (!ct?.esquadrao) return null;
-  const cargo = merits.squadConfig(ct.esquadrao).roleId;
-  if (!cargo || !member.guild.roles.cache.has(cargo)) return null; // esquadrão sem cargo ligado: não dá para saber quem saiu
-  if (member.roles.cache.has(cargo)) {
-    if (profile.visitaCt) { delete profile.visitaCt; save(); } // entrou no esquadrão: não é mais visita
-    return null;
-  }
-  if (profile.visitaCt === ct.id) return null;
-  if (require('../combat/battle').inAnyBattle(member.id)) {
-    clearTimeout(voltas.get(member.id));
-    voltas.set(member.id, setTimeout(() => {
-      voltas.delete(member.id);
-      sincronizar(member.guild, member.id).catch(err => console.error('[viagem] Saída do CT:', err.message));
-    }, 60_000));
-    return null;
-  }
-  profile.lugar = INICIAL;
-  delete profile.viagem;
-  save();
-  agendar(member.guild.client, member.id); // sem viagem: só desliga o relógio da chegada
-  return ct;
-}
-
 // Deixa os cargos de lugar iguais à ficha: o do caminho durante a viagem, o do lugar no resto do tempo, nenhum sem ficha.
 // Põe o novo antes de tirar o antigo, para a pessoa nunca ficar sem canal nenhum. Retorna true se mudou algo.
 // Troca um cargo por vez: em lista, o discord.js regrava todos os cargos pela memória e pode apagar um que acabou de entrar.
 async function sincronizarMembro(member) {
   if (member.user.bot) return false;
   const profile = allProfiles()[member.id];
-  const ct = profile?.name ? sairDoCt(member, profile) : null;
   const quer = !profile?.name ? null : profile.viagem ? getLugar(profile.viagem.para)?.caminhoCargo : lugarDe(profile).em;
   const existe = id => member.guild.roles.cache.has(id);
   const tirar = CARGOS.filter(id => id !== quer && member.roles.cache.has(id));
@@ -92,10 +58,6 @@ async function sincronizarMembro(member) {
   if (por && deStaff(member.guild.roles.cache.get(quer))) throw new Error(`o cargo de lugar ${quer} tem permissão de staff, e o bot não entrega cargo assim`);
   if (por) await member.roles.add(quer, MOTIVO);
   for (const id of tirar) await member.roles.remove(id, MOTIVO);
-  if (ct) {
-    const capital = LUGARES[INICIAL];
-    await avisar(member.guild.client, capital.entrada, member.id, `${capital.emoji} <@${member.id}> voltou para **${capital.nome}**: o **${ct.nome}** é só para quem é do esquadrão.`, true);
-  }
   return !!(por || tirar.length);
 }
 
@@ -129,12 +91,6 @@ function agendar(client, userId) {
 
 // Começa a viagem. Retorna { error } ou { lugar, modo, chega }.
 async function partir(guild, userId, destinoId, modoId) {
-  // CT: confere o esquadrão pelos cargos de agora. Antes de tudo, porque daqui até gravar a viagem não pode haver espera
-  // (dois cliques juntos começariam duas viagens).
-  const destino = getLugar(destinoId);
-  if (destino?.esquadrao && !podeVer(await guild.members.fetch({ user: userId, force: true }).catch(() => null), destino)) {
-    return { error: `🔒 O **${destino.nome}** é só para quem é do esquadrão.` };
-  }
   const profile = getProfile(userId);
   const erro = bloqueio(userId, profile);
   if (erro) return { error: erro };
@@ -178,22 +134,18 @@ async function chegar(client, userId) {
   const para = getLugar(v.para) ?? LUGARES[INICIAL];
   profile.lugar = para.id;
   delete profile.viagem;
-  delete profile.visitaCt;
   save();
   const guild = servidor(client);
   if (!guild) return;
   await sincronizar(guild, userId).catch(err => console.error('[viagem] Troca de cargos na chegada:', err.message));
-  if (lugarDe(profile) !== para) return; // era um CT e a pessoa saiu do esquadrão no caminho: já voltou para a capital
   await avisar(client, para.entrada, userId, `${para.emoji} <@${userId}> chegou: **${para.nome}**.`, true);
 }
 
 // Staff: põe alguém direto num lugar, cancelando a viagem em andamento
 async function mover(guild, userId, lugarId) {
   const profile = getProfile(userId);
-  const lugar = getLugar(lugarId);
-  profile.lugar = lugar.id;
+  profile.lugar = getLugar(lugarId).id;
   delete profile.viagem;
-  if (lugar.esquadrao) profile.visitaCt = lugar.id; else delete profile.visitaCt; // quem é do esquadrão perde a marca em sairDoCt
   save();
   agendar(guild.client, userId);
   await sincronizar(guild, userId);
@@ -217,5 +169,5 @@ function darVassouras(ids) {
 }
 
 module.exports = {
-  lugarDe, temAcesso, podeVer, darAcesso, modosDe, bloqueio, sincronizar, sincronizarMembro, partir, chegar, mover, iniciar, darVassouras, textoTempo,
+  lugarDe, temAcesso, darAcesso, modosDe, bloqueio, sincronizar, sincronizarMembro, partir, chegar, mover, iniciar, darVassouras, textoTempo,
 };

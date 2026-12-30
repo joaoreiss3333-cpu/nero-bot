@@ -39,7 +39,7 @@ module.exports = {
     const res = await setSquad(interaction.guild, member, squadId, post);
     if (res.error) return done(`❌ Nada foi alterado: ${res.error}`);
     if (!res.changed) return done(squadId ? `${user} já está assim: **${store.getSquad(squadId).name}** · ${POSTS[post]}.` : `${user} já não está em nenhum esquadrão.`);
-    refreshMember(interaction.guild, user.id); // quem saiu e estava no CT volta para a capital (nunca lança erro)
+    refreshMember(interaction.guild, user.id); // acerta os separadores de cargo (nunca lança erro)
     if (!squadId) return done(`🛡️ ${user} saiu ${before ? `de **${before.name}** e ficou` : 'e ficou'} sem esquadrão.`);
     return done(`🛡️ ${user} agora é de **${store.getSquad(squadId).name}** · ${POSTS[post]}.${before && before.id !== squadId ? `\n-# Antes: ${before.name}.` : ''}`);
   },

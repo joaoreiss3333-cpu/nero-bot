@@ -4,7 +4,7 @@
 //   categoria: todos os canais dela são do lugar. canais: só esses (lugares que dividem a categoria Mundo Aberto).
 //   entrada: canal onde a chegada é anunciada. cenario: começo do id em combat/cenarios.js (para saber de que lugar é um canal).
 //   requer: chave de ACESSOS que a pessoa precisa ter para partir para lá.
-//   esquadrao: id do esquadrão (merits/store.js) dono do CT. Só quem é dele vê o CT no /viajar e pode ir.
+//   esquadrao: id do esquadrão (merits/store.js) dono do CT. Qualquer um pode visitar (decisão de João); só serve para saber de quem é o CT.
 const { CANAIS } = require('../combat/cenarios');
 
 const LUGARES = {
