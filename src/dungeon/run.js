@@ -266,9 +266,7 @@ async function finale(run) {
     image: art(dungeon, ending?.art ?? 'portal_chefe.jpg'),
   });
   if (run.over) return;
-  const portrait = await scene.bossImage(dungeon, bossId).catch(() => null);
-  // o nome já está escrito na imagem
-  await run.channel.send(card(portrait ? boss.intro : `## 👑 ${boss.name}\n${boss.intro}`, { image: portrait }));
+  await run.channel.send(card(`## 👑 ${boss.name}\n${boss.intro}`, { image: art(dungeon, `${bossId}.png`) }));
   await pause();
   // a maré das catacumbas e o ânimo da floresta também valem no chefe
   const base = dungeon.map || dungeon.engine ? require(`./${dungeon.engine ?? 'mapa'}`).setup(run) : undefined;
@@ -719,7 +717,6 @@ async function fight(run, type, { fight: def, enemyId, intro, setup }) {
   placeTraps(battle, run.dungeon.traps?.count ?? D.TRAPS, run.dungeon.traps?.types);
   battle.phase = 'combat';
   battle.dungeon = {
-    type, // 'boss' e 'elite' ganham destaque no painel (combat/livro.js)
     runId: run.id, leaderId: alive(run)[0].id, mapArt: art(run.dungeon, 'chao.jpg'),
     totalHp: foes.reduce((sum, f) => sum + f.stats.maxHp, 0), // para repartir o XP da luta entre as criaturas
   };
@@ -829,7 +826,6 @@ async function finish(run, outcome, reason = '') {
   runs.delete(run.id);
 
   let leveled = false;
-  const notes = {}; // o XP de cada um, para a imagem
   const lines = run.members.map(m => {
     const profile = getProfile(m.id);
     profile.dungeonDay = R.today();
@@ -840,9 +836,8 @@ async function finish(run, outcome, reason = '') {
     const got = R.giveRewards(profile, { weight: run.weight, bag: run.bag[m.id], fell });
     const items = Object.keys(got.items).length ? `\n🎒 ${R.lootText(got.items)}` : '';
     if (got.to > got.from) leveled = true;
-    notes[m.id] = `+${got.xp} XP`;
     const level = got.to > got.from ? ` · 🎉 subiu para o nível **${got.to}**` : '';
-    return `**${m.name}**${fell ? ' (caiu: metade das recompensas)' : ''}\n✨ ${notes[m.id]}${level}${items}`;
+    return `**${m.name}**${fell ? ' (caiu: metade das recompensas)' : ''}\n✨ ${got.xp} XP${level}${items}`;
   }).filter(Boolean);
   save();
 
@@ -853,12 +848,7 @@ async function finish(run, outcome, reason = '') {
     fuga: `## 🚪 O grupo fugiu!\nTodos saíram de ${run.dungeon.name} vivos, mas sem nada nas mãos.`,
   }[outcome];
   const footer = leveled ? '-# Use /distribuir para gastar os pontos novos.' : '-# A exploração de hoje foi usada.';
-  const image = await Promise.all(run.members.map(async m => ({ name: m.name, avatar: await loadAvatar(m.avatarUrl), note: notes[m.id], fell: !!run.state?.[m.id]?.fell })))
-    .then(people => scene.endImage(run.dungeon, outcome, people)).catch(() => null);
-  // com a imagem, o título e o XP já estão nela
-  const story = image ? title.split('\n').slice(1).join('\n') : title;
-  const gains = image ? lines.map(l => l.replace(/\n✨ \+\d+ XP( · )?/, (_, up) => (up ? '\n' : ''))) : lines;
-  await run.channel.send(card([story, gains.join('\n\n'), footer].filter(Boolean).join('\n\n'), { image })).catch(err => console.error(err));
+  await run.channel.send(say([title, lines.join('\n\n'), footer])).catch(err => console.error(err));
   closeThread(run.channel);
 }
 

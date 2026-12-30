@@ -397,11 +397,10 @@ function endOfTurn(player) {
 }
 
 // Texto curto das magias ativas e dos efeitos, para o painel. Ex: "🐺 Instinto Selvagem (2t) • 🔥 Queimadura (2t) • 🩸 Sangramento x3 (1t)"
-// `terrain: false` deixa de fora a situação no terreno (o painel mostra essa só para quem está jogando)
-function describeEffects(player, { terrain = true } = {}) {
+function describeEffects(player) {
   const turns = t => (Number.isFinite(t) ? ` (${t}t)` : '');
   return [
-    terrain && require('./terreno').statusDe(player), // no alto, coberto, escondido
+    require('./terreno').statusDe(player), // no alto, coberto, escondido
     ...Object.values(activesOf(player)).map(a => `${activeEmoji(a)} ${a.name}${turns(a.turns)}`),
     ...Object.entries(effectsOf(player)).map(([id, s]) => `${emojiOf(id)} ${EFFECTS[id].name}${s.stacks > 1 ? ` x${s.stacks}` : ''}${turns(s.turns)}`),
   ].filter(Boolean).join(' • ');

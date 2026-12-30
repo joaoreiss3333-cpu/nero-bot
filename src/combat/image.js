@@ -1,13 +1,14 @@
 const path = require('path');
 const { createCanvas, loadImage } = require('@napi-rs/canvas');
-const { TITLE, BODY, loadArt, drawCover } = require('./art');
+const { TITLE, BODY, loadArt, drawCover, slashPath } = require('./art');
+const { MOVES_PER_TURN } = require('./config');
 const { DIRECTIONS, formatCoord, distance, cellsOf } = require('./grid');
 const { currentPlayer, checkStep } = require('./battle');
-const { hasActive } = require('./effects');
+const { listStatus, hasActive } = require('./effects');
 const { getAbility } = require('./abilities');
 const { cenarioDoCanal } = require('./cenarios');
+const { loadEffectIcon } = require('./effectIcons');
 const { desenharTerreno, desenharAlto } = require('./terrenoArte');
-const { numberOf } = require('./livro');
 
 // Medidas lógicas das imagens, convertidas para pixels reais por SCALE. O mapa e o painel são
 // duas imagens separadas, largas e baixas. O Discord as exibe com ~568 px de largura; saem com o dobro
@@ -70,19 +71,8 @@ function background(L, withLabels, art, artName = '') {
     }
   }
 
-  // O chão fica um pouco mais escuro, com sombra nas bordas, para as peças saltarem. Os cenários de magia têm cor própria
-  const scenery = /glamour|red_room/.test(artName);
-  if (!scenery) {
-    ctx.fillStyle = 'rgba(6,10,12,0.16)';
-    ctx.fillRect(0, 0, L.mapW, L.mapH);
-    const edge = ctx.createRadialGradient(L.mapW / 2, L.mapH / 2, L.mapH * 0.35, L.mapW / 2, L.mapH / 2, L.mapW * 0.7);
-    edge.addColorStop(0, 'rgba(0,0,0,0)'); edge.addColorStop(1, 'rgba(0,0,0,0.5)');
-    ctx.fillStyle = edge;
-    ctx.fillRect(0, 0, L.mapW, L.mapH);
-  }
-
-  ctx.strokeStyle = /glamour/.test(artName) ? 'rgba(84,30,92,0.45)' : 'rgba(255,255,255,0.17)'; // chão claro pede grade escura
-  ctx.lineWidth = 1;
+  ctx.strokeStyle = /glamour/.test(artName) ? 'rgba(84,30,92,0.45)' : 'rgba(240,226,190,0.30)'; // chão claro pede grade escura
+  ctx.lineWidth = 1.5;
   for (let c = 0; c <= L.cols; c++) {
     ctx.beginPath(); ctx.moveTo(c * L.cellW, 0); ctx.lineTo(c * L.cellW, L.mapH); ctx.stroke();
   }
@@ -163,12 +153,9 @@ function drawSpiritIcon(ctx, L, player, icon) {
   ctx.restore();
 }
 
-// A peça ocupa quase a casa toda e encolhe junto com ela; inimigo grande (2×2, 3×3) ocupa o quadrado dele
-const tokenRadius = (L, p) => Math.min(L.cellH, L.cellW) * ((p?.size ?? 1) > 1 ? 0.45 * p.size : 0.41);
-
 function drawToken(ctx, L, player, index, active) {
   const { x, y } = cellCenter(L, player.pos);
-  const R = tokenRadius(L, player);
+  const R = Math.min(L.cellH, L.cellW) * (player.size > 1 ? 0.45 * player.size : 0.43); // o token ocupa quase a casa toda e encolhe junto com ela
   const color = PLAYER_COLORS[index % PLAYER_COLORS.length];
 
   ctx.save();
@@ -178,10 +165,11 @@ function drawToken(ctx, L, player, index, active) {
 
   if (active) {
     ctx.save();
-    ctx.shadowColor = 'rgba(255,205,90,0.95)';
-    ctx.shadowBlur = 22;
-    ctx.fillStyle = GOLD;
-    ctx.beginPath(); ctx.arc(x, y, R + 3, 0, Math.PI * 2); ctx.fill();
+    ctx.shadowColor = '#ff2a32';
+    ctx.shadowBlur = 16;
+    ctx.strokeStyle = '#ffe9a8';
+    ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.arc(x, y, R + 3, 0, Math.PI * 2); ctx.stroke();
     ctx.restore();
   }
 
@@ -200,49 +188,9 @@ function drawToken(ctx, L, player, index, active) {
   }
   ctx.restore();
 
-  // anel na cor do time (dourado em quem está na vez), com contorno de tinta por fora
-  ctx.strokeStyle = active ? GOLD : color;
+  ctx.strokeStyle = color;
   ctx.lineWidth = 3;
   ctx.beginPath(); ctx.arc(x, y, R, 0, Math.PI * 2); ctx.stroke();
-  ctx.strokeStyle = INK;
-  ctx.lineWidth = 2;
-  ctx.beginPath(); ctx.arc(x, y, R + 2.5, 0, Math.PI * 2); ctx.stroke();
-}
-
-const hpColor = frac => (frac > 0.5 ? '#4cc26a' : frac > 0.25 ? '#e8b931' : '#d9434a');
-
-// Vida de uma peça: só uma barrinha no pé da casa. O número fica no grimório (livro.js)
-function drawTokenHp(ctx, L, p) {
-  if (!p.maxHp) return;
-  const frac = Math.max(0, Math.min(1, p.hp / p.maxHp));
-  const n = p.size ?? 1;
-  const w = L.cellW * n * (n > 1 ? 0.6 : 0.68), h = Math.max(5, L.cellH * 0.1);
-  const x = p.pos.col * L.cellW + (L.cellW * n - w) / 2, y = (p.pos.row + n) * L.cellH - h - 2;
-  ctx.fillStyle = INK;
-  ctx.beginPath(); ctx.roundRect(x - 1.5, y - 1.5, w + 3, h + 3, (h + 3) / 2); ctx.fill();
-  ctx.fillStyle = hpColor(frac);
-  ctx.beginPath(); ctx.roundRect(x, y, Math.max(h, w * frac), h, h / 2); ctx.fill();
-}
-
-// Quanto a vida mudou desde o último painel de turno: "-36" ou "+20" em cima da peça
-function drawHpChange(ctx, L, p, change) {
-  const size = Math.round(L.cellH * 0.52);
-  const x = Math.min(L.mapW - size, Math.max(size, cellCenter(L, p.pos).x));
-  inkText(ctx, change > 0 ? `+${change}` : `${change}`, x, Math.max(size * 0.6, p.pos.row * L.cellH - size * 0.2), { size, fill: change > 0 ? '#6fe08a' : '#ff5a5f' });
-}
-
-// Vida de cada um no último painel de turno. Com `keep` (a mensagem antiga sendo fechada) a marca não avança,
-// para o painel novo, logo embaixo, também mostrar o que mudou
-const lastHp = new WeakMap(); // batalha -> Map(id -> { hp, maxHp })
-function hpChanges(battle, keep) {
-  const before = lastHp.get(battle);
-  const changes = new Map();
-  for (const p of battle.players) {
-    const old = before?.get(p.id);
-    if (old && old.maxHp === p.maxHp && old.hp !== p.hp) changes.set(p.id, p.hp - old.hp); // maxHp mudou: a vida só foi reescalada
-  }
-  if (!keep || !before) lastHp.set(battle, new Map(battle.players.map(p => [p.id, { hp: p.hp, maxHp: p.maxHp }])));
-  return changes;
 }
 
 // Carneiro de algodão (Ovelha Dorminhoca): ocupa as N×N casas da invocação. Lã em tufos, cara escura e chifres enrolados,
@@ -368,18 +316,30 @@ function drawMirrorClone(ctx, L, summon, owner, index) {
 
 // Barra de vida embaixo da invocação (verde, amarela ou vermelha conforme o que sobrou), da largura das casas dela,
 // com a vida atual escrita por cima
-function drawSummonHp(ctx, L, summon) {
+// Barrinha azul fina no pé da casa: a mana dos humanos da masmorra
+function drawNpcMana(ctx, L, p) {
+  const n = p.size ?? 1;
+  const w = L.cellW * n * (n > 1 ? 0.6 : 0.86), h = Math.max(5, L.cellH * 0.09);
+  const x = p.pos.col * L.cellW + (L.cellW * n - w) / 2, y = (p.pos.row + n) * L.cellH - h - 1;
+  ctx.fillStyle = 'rgba(0,0,0,0.75)';
+  ctx.fillRect(x - 1, y - 1, w + 2, h + 2);
+  ctx.fillStyle = '#3f8cff';
+  ctx.fillRect(x, y, w * Math.max(0, p.mana / p.maxMana), h);
+}
+
+// `lift`: sobe a barra para caber a de mana embaixo
+function drawSummonHp(ctx, L, summon, lift = 0) {
   if (!summon.maxHp) return;
   const n = summon.size ?? 1;
   const w = L.cellW * n * (n > 1 ? 0.6 : 0.86);
   const h = Math.max(11, L.cellH * 0.2);
   const x = summon.pos.col * L.cellW + (L.cellW * n - w) / 2;
-  const y = (summon.pos.row + n) * L.cellH - h - 2;
+  const y = (summon.pos.row + n) * L.cellH - h - 2 - lift;
   const frac = Math.max(0, summon.hp / summon.maxHp);
   ctx.save();
   ctx.fillStyle = 'rgba(0,0,0,0.7)';
   ctx.fillRect(x - 1, y - 1, w + 2, h + 2);
-  ctx.fillStyle = hpColor(frac);
+  ctx.fillStyle = frac > 0.5 ? '#3fae4c' : frac > 0.25 ? '#c9a22c' : '#c43a31';
   ctx.fillRect(x, y, w * frac, h);
   ctx.font = `bold ${Math.round(h * 0.85)}px ${FONT}`;
   ctx.textAlign = 'center';
@@ -427,20 +387,364 @@ function drawSummon(ctx, L, summon, owner, index, icon) {
   ctx.restore();
 }
 
+function fitText(ctx, text, maxWidth) {
+  if (ctx.measureText(text).width <= maxWidth) return text;
+  while (text.length > 1 && ctx.measureText(text + '…').width > maxWidth) text = text.slice(0, -1);
+  return text + '…';
+}
+
+// ---------- Painel de status: mesmo visual do site (tinta preta, pergaminho, cortes inclinados e vermelho anti-magia) ----------
 const INK = '#0b090a';
+const PARCH = '#1a1415';
 const PAPER = '#eadfc4';
 const GOLD = '#d6ab4e';
+const RED = '#b3141c';
+const DISPLAY = TITLE;
 
-// Texto com contorno de tinta (letra de título)
-function inkText(ctx, text, x, y, { size, fill = PAPER, width = 5 }) {
+function roundRectPath(ctx, x, y, w, h, r) {
+  r = Math.min(r, h / 2, w / 2);
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
+}
+
+// Caixa de tinta: sombra deslocada, preenchimento (cor ou pergaminho) e contorno, com as pontas cortadas
+function inkBox(ctx, x, y, w, h, { fill = PAPER, shadow = 5, line = 2.5, cut = 10, texture = null } = {}) {
+  if (shadow) {
+    ctx.fillStyle = 'rgba(0,0,0,0.75)';
+    slashPath(ctx, x + shadow, y + shadow, w, h, cut); ctx.fill();
+  }
+  ctx.fillStyle = fill;
+  slashPath(ctx, x, y, w, h, cut); ctx.fill();
+  if (texture) {
+    ctx.save();
+    ctx.clip();
+    ctx.globalCompositeOperation = 'multiply'; // a cor da caixa continua valendo, com as fibras do papel por cima
+    drawCover(ctx, texture, x, y, w, h);
+    ctx.restore();
+  }
+  slashPath(ctx, x, y, w, h, cut);
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = line;
+  ctx.stroke();
+}
+
+// Texto com contorno de tinta (estilo título de jogo); width 0 = sem contorno
+function inkText(ctx, text, x, y, { size = 22, fill = PAPER, stroke = INK, width = 5, align = 'left' } = {}) {
   ctx.save();
-  ctx.font = `${size}px ${TITLE}`;
-  ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
-  if (width) { ctx.strokeStyle = INK; ctx.lineWidth = width; ctx.strokeText(text, x, y); }
+  ctx.font = `${size}px ${DISPLAY}`;
+  ctx.textAlign = align;
+  ctx.textBaseline = 'middle';
+  ctx.lineJoin = 'round';
+  if (width) { ctx.strokeStyle = stroke; ctx.lineWidth = width; ctx.strokeText(text, x, y); }
   ctx.fillStyle = fill;
   ctx.fillText(text, x, y);
   ctx.restore();
 }
+
+// Ícones das barras (coração, gota, raio), desenhados em vetor num círculo de raio ~r
+function iconPath(ctx, kind, cx, cy, r) {
+  const s = r * 0.95;
+  ctx.beginPath();
+  if (kind === 'hp') {
+    ctx.moveTo(cx, cy + s * 0.75);
+    ctx.bezierCurveTo(cx - s * 1.2, cy - s * 0.05, cx - s * 0.6, cy - s * 0.95, cx, cy - s * 0.35);
+    ctx.bezierCurveTo(cx + s * 0.6, cy - s * 0.95, cx + s * 1.2, cy - s * 0.05, cx, cy + s * 0.75);
+  } else if (kind === 'mana') {
+    ctx.moveTo(cx, cy - s);
+    ctx.bezierCurveTo(cx + s * 0.2, cy - s * 0.5, cx + s * 0.7, cy - s * 0.05, cx + s * 0.62, cy + s * 0.35);
+    ctx.arc(cx, cy + s * 0.3, s * 0.62, 0.05, Math.PI - 0.05);
+    ctx.bezierCurveTo(cx - s * 0.7, cy - s * 0.05, cx - s * 0.2, cy - s * 0.5, cx, cy - s);
+  } else {
+    const pts = [[0.25, -1], [-0.55, 0.12], [-0.02, 0.12], [-0.25, 1], [0.55, -0.18], [0.02, -0.18]];
+    pts.forEach(([a, b], i) => {
+      if (i) ctx.lineTo(cx + a * s, cy + b * s); else ctx.moveTo(cx + a * s, cy + b * s);
+    });
+  }
+  ctx.closePath();
+}
+
+const BAR_STYLE = {
+  hp: { light: '#ef3b3f', dark: '#7a0c12', badge: '#b3141c' },
+  mana: { light: '#5fb6f5', dark: '#1f5fae', badge: '#2f7fd6' },
+  energy: { light: '#ffd25a', dark: '#e08a12', badge: '#f2b632' },
+};
+
+// Barra inclinada com o ícone num selo na ponta esquerda e o valor escrito por cima
+function drawBar(ctx, kind, x, y, w, h, value, max) {
+  const st = BAR_STYLE[kind];
+  const cut = 9;
+  ctx.fillStyle = '#241c1e';
+  slashPath(ctx, x, y, w, h, cut); ctx.fill();
+
+  const frac = Math.max(0, Math.min(1, value / max));
+  if (frac > 0) {
+    ctx.save();
+    slashPath(ctx, x, y, w, h, cut); ctx.clip();
+    const fw = Math.max(h, w * frac);
+    const g = ctx.createLinearGradient(0, y, 0, y + h);
+    g.addColorStop(0, st.light); g.addColorStop(1, st.dark);
+    ctx.fillStyle = g;
+    slashPath(ctx, x, y, fw, h, cut); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,0.2)'; // brilho em cima
+    ctx.fillRect(x, y + 3, fw, h * 0.2);
+    ctx.restore();
+  }
+  slashPath(ctx, x, y, w, h, cut);
+  ctx.strokeStyle = INK; ctx.lineWidth = 3; ctx.stroke();
+
+  // selo do ícone
+  const br = h * 0.72, bx = x + 2, by = y + h / 2;
+  ctx.fillStyle = INK;
+  ctx.beginPath(); ctx.arc(bx + 2, by + 2, br, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = PAPER;
+  ctx.beginPath(); ctx.arc(bx, by, br, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = INK; ctx.lineWidth = 3; ctx.stroke();
+  iconPath(ctx, kind, bx, by + (kind === 'mana' ? 1 : 0), br * 0.62);
+  ctx.fillStyle = st.badge; ctx.fill();
+  ctx.lineWidth = 2.5; ctx.lineJoin = 'round'; ctx.stroke();
+
+  ctx.save();
+  ctx.font = `bold 17px ${BODY}`;
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
+  ctx.strokeStyle = INK; ctx.lineWidth = 4; ctx.strokeText(`${value}/${max}`, x + (w + br) / 2, y + h / 2 + 1);
+  ctx.fillStyle = '#fff'; ctx.fillText(`${value}/${max}`, x + (w + br) / 2, y + h / 2 + 1);
+  ctx.restore();
+}
+
+// Retrato redondo do jogador com o anel na cor do time
+function drawPortrait(ctx, p, cx, cy, R) {
+  ctx.fillStyle = INK;
+  ctx.beginPath(); ctx.arc(cx + 3, cy + 3, R + 3, 0, Math.PI * 2); ctx.fill();
+  ctx.save();
+  ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2); ctx.clip();
+  if (p.avatar) ctx.drawImage(p.avatar, cx - R, cy - R, R * 2, R * 2);
+  else {
+    ctx.fillStyle = '#4a3f55'; ctx.fillRect(cx - R, cy - R, R * 2, R * 2);
+    inkText(ctx, p.name.charAt(0).toUpperCase(), cx, cy + 2, { size: Math.round(R * 1.1), align: 'center', width: 4 });
+  }
+  ctx.restore();
+  ctx.strokeStyle = PLAYER_COLORS[p.team % PLAYER_COLORS.length];
+  ctx.lineWidth = 5;
+  ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2); ctx.stroke();
+  ctx.strokeStyle = INK; ctx.lineWidth = 2.5;
+  ctx.beginPath(); ctx.arc(cx, cy, R + 3, 0, Math.PI * 2); ctx.stroke();
+}
+
+// Etiqueta pequena e levemente inclinada (ex: "SUA VEZ"), alinhada pela direita em x
+function tag(ctx, text, x, y, fill, color = INK) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(-0.05);
+  ctx.font = `15px ${DISPLAY}`;
+  const w = ctx.measureText(text).width + 18;
+  inkBox(ctx, -w, -13, w, 26, { r: 6, fill, shadow: 3, line: 2.5 });
+  ctx.font = `15px ${DISPLAY}`;
+  ctx.fillStyle = color;
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(text, -w / 2, 1);
+  ctx.restore();
+}
+
+// Ficha (chip) do rodapé: rótulo + valor num selo colorido; devolve a largura
+function chip(ctx, x, y, { label, value, valueFill = GOLD }, measure = false) {
+  ctx.font = `16px ${DISPLAY}`;
+  const lw = ctx.measureText(label).width;
+  const vw = value ? ctx.measureText(value).width : 0;
+  const w = lw + (value ? vw + 30 : 0) + 24;
+  if (measure) return w;
+  inkBox(ctx, x, y, w, 32, { r: 16, fill: PAPER, shadow: 3, line: 2.5 });
+  ctx.font = `16px ${DISPLAY}`;
+  ctx.fillStyle = INK; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+  ctx.fillText(label, x + 12, y + 17);
+  if (value) {
+    const vx = x + lw + 20;
+    ctx.fillStyle = valueFill;
+    roundRectPath(ctx, vx, y + 5, vw + 16, 22, 11); ctx.fill();
+    ctx.strokeStyle = INK; ctx.lineWidth = 2; ctx.stroke();
+    ctx.fillStyle = INK;
+    ctx.fillText(value, vx + 8, y + 17);
+  }
+  return w;
+}
+
+// Uma linha de fichas centralizada
+function chipRow(ctx, y, items) {
+  const gap = 12;
+  const widths = items.map(it => chip(ctx, 0, 0, it, true));
+  let x = (W - widths.reduce((a, b) => a + b, 0) - gap * (items.length - 1)) / 2;
+  items.forEach((it, i) => { chip(ctx, x, y, it); x += widths[i] + gap; });
+}
+
+// Altura do painel: faixa de título + um cartão por jogador + rodapé do turno
+const HEADER_H = 92;
+const CARD_H = 82; // cartão sem efeitos; cada linha de efeitos soma FX_ROW
+const CARD_GAP = 14;
+const CARD_X = 24;
+const CARD_W = W - 54;
+const PORTRAIT_R = 27;
+const TEXT_LEFT = CARD_X + 22 + PORTRAIT_R * 2 + 16; // onde começam o nome, as barras e os efeitos
+const TEXT_RIGHT = CARD_X + CARD_W - 14;
+const FX_ICON = 38;
+const FX_ROW = 44;
+const footerHeight = battle => (battle.over ? 10 : 56);
+
+// Fichas das magias ativas e dos efeitos de um jogador, já quebradas em linhas que cabem no cartão: [[{ id, text, x, w }]]
+function effectRows(ctx, battle, p) {
+  if (battle.phase !== 'combat' || p.hp <= 0) return [];
+  ctx.save();
+  ctx.font = `bold 17px ${BODY}`;
+  const rows = [];
+  let x = TEXT_RIGHT;
+  for (const e of listStatus(p)) {
+    const text = `${e.name}${e.stacks > 1 ? ` x${e.stacks}` : ''}${Number.isFinite(e.turns) ? ` · ${e.turns}t` : ''}`;
+    const w = FX_ICON + 6 + ctx.measureText(text).width;
+    if (x + w > TEXT_RIGHT) { rows.push([]); x = TEXT_LEFT; }
+    rows[rows.length - 1].push({ id: e.id, text, x, w });
+    x += w + 16;
+  }
+  ctx.restore();
+  return rows;
+}
+
+const cardHeight = rows => CARD_H + (rows.length ? rows.length * FX_ROW + 4 : 0);
+// A criatura da caçada não tem cartão: a vida dela aparece no mapa, embaixo do ícone (como nas invocações)
+const cardPlayers = battle => battle.players.filter(p => !p.npc);
+const cardsHeight = (ctx, battle) => cardPlayers(battle).reduce((sum, p) => sum + cardHeight(effectRows(ctx, battle, p)) + CARD_GAP, 0);
+const panelHeight = (ctx, battle) => HEADER_H + cardsHeight(ctx, battle) + footerHeight(battle) + 8;
+
+// Ícone desenhado + nome, acúmulos e turnos restantes
+function drawEffectRows(ctx, rows, y, icons) {
+  rows.forEach((row, r) => {
+    const cy = y + r * FX_ROW + FX_ROW / 2;
+    for (const chipFx of row) {
+      const icon = icons.get(chipFx.id);
+      if (icon) ctx.drawImage(icon, chipFx.x, cy - FX_ICON / 2, FX_ICON, FX_ICON);
+      ctx.save();
+      ctx.font = `bold 17px ${BODY}`;
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = INK;
+      ctx.fillText(chipFx.text, chipFx.x + FX_ICON + 6, cy + 1);
+      ctx.restore();
+    }
+  });
+}
+
+// Fundo de tinta com a arte de anti-magia e moldura dupla (ouro velho sobre preto)
+function drawPanelFrame(ctx, h, art) {
+  ctx.fillStyle = PARCH;
+  ctx.fillRect(0, 0, W, h);
+  if (art) drawCover(ctx, art, 0, 0, W, h);
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 10;
+  ctx.strokeRect(5, 5, W - 10, h - 10);
+  ctx.strokeStyle = GOLD;
+  ctx.lineWidth = 2;
+  ctx.strokeRect(11, 11, W - 22, h - 22);
+}
+
+// Faixa vermelha do título, com pontas recortadas e sombra dura
+function drawBanner(ctx, text) {
+  const y = 20, h = 50, notch = 16;
+  ctx.font = `30px ${DISPLAY}`;
+  const w = Math.min(W - 60, ctx.measureText(text).width + 110);
+  const x = (W - w) / 2;
+  const shape = (dx, dy) => {
+    ctx.beginPath();
+    ctx.moveTo(x + dx, y + dy);
+    ctx.lineTo(x + w + dx, y + dy);
+    ctx.lineTo(x + w - notch + dx, y + h / 2 + dy);
+    ctx.lineTo(x + w + dx, y + h + dy);
+    ctx.lineTo(x + dx, y + h + dy);
+    ctx.lineTo(x + notch + dx, y + h / 2 + dy);
+    ctx.closePath();
+  };
+  ctx.fillStyle = INK; shape(5, 5); ctx.fill();
+  ctx.fillStyle = RED; shape(0, 0); ctx.fill();
+  ctx.fillStyle = 'rgba(255,255,255,0.16)'; // brilho
+  ctx.fillRect(x + notch, y + 4, w - notch * 2, 9);
+  ctx.strokeStyle = INK; ctx.lineWidth = 4; ctx.lineJoin = 'round'; shape(0, 0); ctx.stroke();
+  inkText(ctx, text, W / 2, y + h / 2 + 2, { size: 34, fill: '#fff3d6', width: 6, align: 'center' });
+}
+
+// Painel de status: um cartão por jogador (retrato, nome e barras) e, no fim, o resumo do turno
+function drawPanel(ctx, battle, art, icons) {
+  const panelH = panelHeight(ctx, battle);
+  const placing = battle.phase === 'placement';
+  const cur = battle.phase === 'combat' ? currentPlayer(battle) : null;
+
+  drawPanelFrame(ctx, panelH, art.panel);
+  drawBanner(ctx, placing ? 'POSICIONAMENTO' : battle.over ? 'BATALHA ENCERRADA' : 'BATALHA EM CAMPO');
+
+  const cardX = CARD_X, cardW = CARD_W;
+  let nextY = HEADER_H;
+  cardPlayers(battle).forEach(p => {
+    const rows = effectRows(ctx, battle, p);
+    const cardH = cardHeight(rows);
+    const y = nextY;
+    nextY += cardH + CARD_GAP;
+    const isTurn = cur === p && !battle.over;
+    const down = p.hp <= 0;
+
+    ctx.save();
+    if (down) ctx.globalAlpha = 0.5; // quem caiu fica apagado
+    inkBox(ctx, cardX, y, cardW, cardH, { fill: isTurn ? '#ffd9a0' : '#ffffff', shadow: 5, cut: 14, texture: art.paper });
+    if (!art.paper) inkBox(ctx, cardX, y, cardW, cardH, { fill: isTurn ? '#ffd9a0' : PAPER, shadow: 0, cut: 14 });
+    ctx.save(); // faixa lateral na cor do time
+    slashPath(ctx, cardX, y, cardW, cardH, 14); ctx.clip();
+    ctx.fillStyle = PLAYER_COLORS[p.team % PLAYER_COLORS.length];
+    ctx.fillRect(cardX, y, 20, cardH);
+    ctx.restore();
+    slashPath(ctx, cardX, y, cardW, cardH, 14);
+    ctx.strokeStyle = isTurn ? RED : INK; ctx.lineWidth = isTurn ? 4 : 3; ctx.stroke();
+
+    const R = PORTRAIT_R;
+    drawPortrait(ctx, p, cardX + 24 + R, y + CARD_H / 2, R);
+
+    const left = TEXT_LEFT;
+    const right = TEXT_RIGHT;
+    ctx.font = `27px ${DISPLAY}`;
+    inkText(ctx, fitText(ctx, p.name, right - left - 150), left, y + 21, { size: 27, fill: INK, width: 0 });
+
+    const barY = y + 42, barH = 26, gap = 16;
+    const bx = left + 14; // espaço para o selo do ícone
+    const barW = (right - bx - gap * 2) / 3;
+    drawBar(ctx, 'hp', bx, barY, barW, barH, Math.max(0, p.hp), p.maxHp);
+    drawBar(ctx, 'mana', bx + barW + gap, barY, barW, barH, p.mana, p.maxMana);
+    drawBar(ctx, 'energy', bx + 2 * (barW + gap), barY, barW, barH, p.energy, p.maxEnergy);
+    drawEffectRows(ctx, rows, y + CARD_H - 4, icons);
+    ctx.restore();
+
+    if (isTurn) tag(ctx, 'SUA VEZ', right + 2, y + 18, RED, PAPER);
+    else if (down) tag(ctx, 'FORA DE COMBATE', right + 2, y + 18, '#b9b4c0');
+    else if (battle.over) tag(ctx, 'VITÓRIA', right + 2, y + 18, GOLD);
+    else if (placing) tag(ctx, p.pos ? 'PRONTO' : 'AGUARDANDO', right + 2, y + 18, p.pos ? '#7ed36b' : PAPER);
+  });
+
+  if (battle.over) return;
+  const footY = nextY + 4;
+  if (placing) return chipRow(ctx, footY, [{ label: 'Escolham o setor inicial' }]);
+  const t = battle.turn;
+  const free = '#7ed36b', used = '#c9c3cf';
+  if (t.phase === 'move') {
+    chipRow(ctx, footY, [
+      { label: 'Fase', value: 'MOVIMENTO', valueFill: '#8fd3ff' },
+      { label: 'Casas', value: `${t.movesLeft}/${t.movesMax ?? MOVES_PER_TURN}` },
+    ]);
+  } else {
+    const attack = t.queuedAttack ? 'PREPARADO' : t.attacked ? 'USADO' : 'LIVRE';
+    chipRow(ctx, footY, [
+      { label: 'Fase', value: 'AÇÕES', valueFill: '#ff9a8f' },
+      { label: 'Ataque', value: attack, valueFill: t.attacked && !t.queuedAttack ? used : t.queuedAttack ? GOLD : free },
+      { label: 'Bônus', value: t.bonusUsed ? 'USADO' : 'LIVRE', valueFill: t.bonusUsed ? used : free },
+    ]);
+  }
+}
+
 
 const files = new Map(); // caminho -> Promise<Image | null>
 function loadFile(file) {
@@ -448,18 +752,16 @@ function loadFile(file) {
   return files.get(file);
 }
 
-// Criaturas repetidas ("Morcego 1", "Morcego 2") levam o número num selo, o mesmo do grimório (livro.js)
+// Criaturas repetidas ("Morcego 1", "Morcego 2") levam o número no canto da casa, para saber quem é quem
 function drawNumber(ctx, L, p) {
-  const number = numberOf(p);
+  const number = / (\d+)$/.exec(p.name)?.[1];
   if (!number) return;
-  const r = Math.max(9, L.cellW * 0.17), R = tokenRadius(L, p), c = cellCenter(L, p.pos);
-  const x = c.x + R * 0.75, y = c.y - R * 0.75;
+  const r = Math.max(9, L.cellW * 0.17);
+  const x = p.pos.col * L.cellW + r + 1, y = p.pos.row * L.cellH + r + 1;
   ctx.fillStyle = INK;
   ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
-  ctx.font = `bold ${Math.round(r * 1.5)}px ${BODY}`;
-  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  ctx.fillStyle = PAPER;
-  ctx.fillText(number, x, y + 1);
+  ctx.strokeStyle = GOLD; ctx.lineWidth = 2; ctx.stroke();
+  inkText(ctx, number, x, y + 1, { size: Math.round(r * 1.5), width: 0, align: 'center' });
 }
 
 // Símbolo de uma armadilha mágica que já disparou (dungeon/traps.js): o círculo mágico do anime (anel duplo com runas,
@@ -560,8 +862,7 @@ async function drawAreaArts(ctx, L, battle) {
 
 // `aim` ({ cells, cursor }): a janela da mira, com as casas do golpe em vermelho
 // `viewer`: jogador que está vendo o mapa só para ele (mira, botão Armadilhas): as armadilhas de cinzas que ele enxerga aparecem
-// `keep`: ver hpChanges
-async function renderMapImage(battle, { aim = null, viewer = null, keep = false } = {}) {
+async function renderMapImage(battle, { aim = null, viewer = null } = {}) {
   const L = layoutOf(battle);
   const canvas = createCanvas(px(L.mapW), px(L.mapH));
   const ctx = canvas.getContext('2d');
@@ -579,16 +880,13 @@ async function renderMapImage(battle, { aim = null, viewer = null, keep = false 
     const cur = currentPlayer(battle);
     if (!battle.over && !battle.pending && !aim) {
       // Realça as casas para onde as setas levam
+      ctx.fillStyle = 'rgba(255,255,255,0.22)';
       for (const dir of Object.keys(DIRECTIONS)) {
         const step = checkStep(battle, cur, dir);
         if (step.error) continue;
         for (const cell of cellsOf(step.dest).filter(c => distance(c, cur.pos) > 0)) {
           const o = cellOrigin(L, cell);
-          ctx.beginPath(); ctx.roundRect(o.x + 4, o.y + 4, L.cellW - 8, L.cellH - 8, 8);
-          ctx.fillStyle = 'rgba(214,171,78,0.16)'; ctx.fill();
-          ctx.setLineDash([6, 4]);
-          ctx.strokeStyle = 'rgba(236,196,104,0.9)'; ctx.lineWidth = 1.8; ctx.stroke();
-          ctx.setLineDash([]);
+          ctx.fillRect(o.x + 1, o.y + 1, L.cellW - 1, L.cellH - 1);
         }
       }
     }
@@ -640,19 +938,30 @@ async function renderMapImage(battle, { aim = null, viewer = null, keep = false 
     for (const p of battle.players.filter(q => q.hp > 0)) {
       drawToken(ctx, L, p, p.team, !battle.over && p === cur);
       if (p.spirit) drawSpiritIcon(ctx, L, p, await loadSpiritIcon(p.spirit, p.spiritStage || 1)); // desde o começo da batalha, só visual
-      drawTokenHp(ctx, L, p);
-      drawNumber(ctx, L, p);
-    }
-    if (!aim) {
-      const changes = hpChanges(battle, keep);
-      for (const p of battle.players) if (p.hp > 0 && changes.has(p.id)) drawHpChange(ctx, L, p, changes.get(p.id));
+      if (p.npc) {
+        drawSummonHp(ctx, L, p, p.maxMana > 0 ? Math.max(5, L.cellH * 0.09) + 2 : 0);
+        if (p.maxMana > 0) drawNpcMana(ctx, L, p);
+        drawNumber(ctx, L, p);
+      }
     }
     desenharAlto(ctx, L, battle);
   }
 
   ctx.strokeStyle = '#0b090a';
-  ctx.lineWidth = 5;
+  ctx.lineWidth = 8;
   ctx.strokeRect(0, 0, L.mapW, L.mapH);
+  return canvas.encode('jpeg', JPEG_QUALITY);
+}
+
+// Imagem 2: o painel de status. Retorna um Buffer JPEG.
+async function renderPanelImage(battle) {
+  const canvas = createCanvas(px(W), px(panelHeight(createCanvas(1, 1).getContext('2d'), battle)));
+  const ctx = canvas.getContext('2d');
+  ctx.scale(SCALE, SCALE);
+  ctx.imageSmoothingQuality = 'high'; // reduz retratos e ícones sem serrilhar
+  const ids = [...new Set(battle.players.flatMap(p => listStatus(p).map(e => e.id)))];
+  const icons = new Map(await Promise.all(ids.map(async id => [id, await loadEffectIcon(id)])));
+  drawPanel(ctx, battle, { panel: await loadArt('panel_bg'), paper: await loadArt('parchment') }, icons);
   return canvas.encode('jpeg', JPEG_QUALITY);
 }
 
@@ -662,4 +971,4 @@ async function renderTokenPreview(portrait, name) {
   return renderMapImage({ cols: 7, rows: 3, phase: 'combat', over: true, players: [player], current: 0 });
 }
 
-module.exports = { renderMapImage, loadAvatar, renderTokenPreview };
+module.exports = { renderMapImage, renderPanelImage, loadAvatar, renderTokenPreview };

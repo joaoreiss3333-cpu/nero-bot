@@ -5,8 +5,7 @@ const {
 const { currentPlayer, findPlayer, checkStep, abilitiesOf, abilityCost, resourceLabel, reactionBlock, guardOptions, recoverBlocker, fleeLeader } = require('./battle');
 const { describeEffects, getMods } = require('./effects');
 const { actionRow, iconOf } = require('./actionMenu');
-const { renderMapImage } = require('./image');
-const { renderBook, namesEffects } = require('./livro');
+const { renderMapImage, renderPanelImage } = require('./image');
 const { EMBED_COLOR } = require('./config');
 const { getAbility } = require('./abilities');
 
@@ -80,8 +79,7 @@ async function panelPayload(battle, text = '', { frozen = false, mention = true 
   if (battle.over) title = 'Batalha encerrada';
   else if (placing) title = 'Posicionamento';
   else if (battle.pending) title = `Reação de ${findPlayer(battle, battle.pending.defenderId).name}`;
-  else title = `Vez de ${currentPlayer(battle).name}`;
-  if (battle.phase === 'combat') title += ` · Rodada ${battle.round}`;
+  else title = `Turno de ${currentPlayer(battle).name}`;
 
   let footer = '';
   if (placing) footer = 'Clique em "Escolher setor" e digite onde você quer começar (ex: C3).';
@@ -98,21 +96,22 @@ async function panelPayload(battle, text = '', { frozen = false, mention = true 
     .addTextDisplayComponents(new TextDisplayBuilder().setContent(text ? `## ${title}\n${text.slice(0, 2500)}` : `## ${title}`))
     .addMediaGalleryComponents(
       new MediaGalleryBuilder().addItems(new MediaGalleryItemBuilder().setURL('attachment://mapa.jpg')),
-      new MediaGalleryBuilder().addItems(new MediaGalleryItemBuilder().setURL('attachment://painel.webp')),
+      new MediaGalleryBuilder().addItems(new MediaGalleryItemBuilder().setURL('attachment://painel.jpg')),
     );
-  // Nome dos efeitos de cada um (só de quem aparece no grimório apenas com os ícones). A situação no terreno
-  // (coberto, no alto, escondido) só de quem está jogando: o mapa já mostra onde ficam as árvores e os morros
-  const lines = [];
-  if (battle.phase === 'combat') {
-    const cur = !battle.over && currentPlayer(battle);
-    const place = cur && !cur.npc && require('./terreno').statusDe(cur);
-    for (const p of battle.players.filter(q => q.hp > 0)) {
-      const named = namesEffects(battle, p) ? '' : describeEffects(p, { terrain: false });
-      const line = [p === cur && place, named].filter(Boolean).join(' • ');
-      if (line) lines.push(`**${p.name}:** ${line}`);
-    }
+  // Efeitos ativos de cada jogador (só aparece se alguém tiver algum)
+  const active = battle.phase === 'combat' ? battle.players.filter(p => p.hp > 0 && describeEffects(p)) : [];
+  if (active.length) {
+    container.addTextDisplayComponents(new TextDisplayBuilder().setContent(
+      active.map(p => `**${p.name}:** ${describeEffects(p)}`).join('\n'),
+    ));
   }
-  if (lines.length) container.addTextDisplayComponents(new TextDisplayBuilder().setContent(lines.join('\n')));
+  // Masmorra: as criaturas não têm cartão no painel, então a vida delas vai escrita aqui
+  const creatures = battle.dungeon || battle.shadow ? battle.players.filter(p => p.npc && p.hp > 0) : [];
+  if (creatures.length) {
+    container.addTextDisplayComponents(new TextDisplayBuilder().setContent(
+      `**Inimigos:** ${creatures.map(p => `${p.name} (❤️ ${p.hp}/${p.maxHp}${p.maxMana > 0 ? ` · 🔷 ${p.mana}/${p.maxMana}` : ''})`).join(' • ')}`,
+    ));
+  }
   if (footer) container.addTextDisplayComponents(new TextDisplayBuilder().setContent(`-# ${footer}`));
   if (rows.length) {
     container.addSeparatorComponents(new SeparatorBuilder());
@@ -128,12 +127,12 @@ async function panelPayload(battle, text = '', { frozen = false, mention = true 
   const call = turn && new TextDisplayBuilder().setContent(`<@${turn.id}>, ${battle.pending ? 'é a sua vez de reagir!' : 'é o seu turno!'}`);
 
   require('./terreno').arrumar(battle); // ninguém começa em cima de uma parede (posições postas direto: caçada, missões...)
-  const [mapJpg, book] = await Promise.all([renderMapImage(battle, { keep: frozen }), renderBook(battle)]);
+  const [mapJpg, panelJpg] = await Promise.all([renderMapImage(battle), renderPanelImage(battle)]);
   return {
     components: call ? [call, container] : [container],
     allowedMentions: { users: turn ? [turn.id] : [] },
     flags: MessageFlags.IsComponentsV2,
-    files: [new AttachmentBuilder(mapJpg, { name: 'mapa.jpg' }), new AttachmentBuilder(book, { name: 'painel.webp' })],
+    files: [new AttachmentBuilder(mapJpg, { name: 'mapa.jpg' }), new AttachmentBuilder(panelJpg, { name: 'painel.jpg' })],
   };
 }
 
