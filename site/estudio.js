@@ -354,7 +354,7 @@ function estMapa(ed) {
   const saidas = e => [
     e.proxima && ['→', e.proxima], e.falha && ['✕', e.falha],
     ...(e.opcoes ?? []).map((o, i) => o.destino && [`${i + 1}`, o.destino]),
-    ...(e.npcs ?? []).map(n => n.desafio?.combate && ['⚔', n.desafio.combate]),
+    ...(e.npcs ?? []).map(n => n.desafio?.combate && ['⚔️', n.desafio.combate]),
   ].filter(Boolean);
   return `<div class="est-mapa">${ids.map(id => `<div class="est-no ${ed.json.inicio === id ? 'ini' : ''}"><b>${esc(id)}</b><small>${TIPO_NOME[ed.json.etapas[id].tipo] ?? ''}</small>${saidas(ed.json.etapas[id]).map(([t, d]) => `<a href="#etapa-${esc(d)}" data-ir="${esc(d)}" class="${d === 'CONCLUIR' ? 'fim' : d === 'FALHAR' ? 'mal' : ''}">${t} ${esc(d)}</a>`).join('')}</div>`).join('')}</div>`;
 }

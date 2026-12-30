@@ -3,7 +3,8 @@
 // bot manda (texto, embeds e emojis de botões), então o código continua escrevendo o emoji comum, e ele vale sempre que
 // o desenho não existir ou não tiver sido enviado.
 // As peças de roupa têm ícone próprio (assets/emojis/<id da peça>.png, a arte de assets/roupas em 128x128): ele entra no
-// lugar do emoji comum quando o nome da peça vem logo depois ("👖 **Calça do Yami**"). As Caixas de Roupas, idem.
+// lugar do emoji comum quando o nome da peça vem logo depois ("👖 **Calça do Yami**"). As Caixas de Roupas e os
+// pergaminhos dos espíritos, idem.
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
@@ -38,7 +39,7 @@ const rankIcon = (emoji, after) => (keyOf(emoji) === '1f396' ? custom.get(RANK_N
 let pieces = null;
 function pieceIcon(emoji, after) {
   pieces ??= Object.entries(require('./outfits').outfitItems()).filter(([, i]) => i.outfit)
-    .concat(Object.entries(require('./boxes').boxItems()))
+    .concat(Object.entries(require('./boxes').boxItems()), Object.entries(require('./items').ITEMS).filter(([, i]) => i.spirit))
     .map(([id, i]) => ({ id, name: i.name, emoji: i.emoji })).sort((a, b) => b.name.length - a.name.length);
   const rest = after.slice(0, 100).replace(/^ \**/, '');
   const piece = pieces.find(p => p.emoji === emoji && rest.startsWith(p.name));
@@ -71,6 +72,9 @@ function skinEmojiField(emoji) {
   return e ? { id: e.id, name: e.name } : emoji;
 }
 
+// Opção de menu com o nome de uma peça, caixa ou pergaminho: usa o desenho próprio dela
+const optionIcon = o => { const e = o.emoji.name && !o.emoji.id && pieceIcon(o.emoji.name, ` ${o.label}`); return e ? { id: e.id, name: e.name } : null; };
+
 function skinComponent(c, budget) {
   const out = { ...c };
   if (c.type === 10) out.content = skinText(c.content, budget);
@@ -86,7 +90,7 @@ function skinComponent(c, budget) {
       out.label = c.label.slice(first.length).trim() || undefined;
     }
   }
-  if (c.options) out.options = c.options.map(o => (o.emoji ? { ...o, emoji: skinEmojiField(o.emoji) } : o));
+  if (c.options) out.options = c.options.map(o => (o.emoji ? { ...o, emoji: optionIcon(o) ?? skinEmojiField(o.emoji) } : o));
   if (c.components) out.components = c.components.map(x => skinComponent(x, budget));
   if (c.accessory) out.accessory = skinComponent(c.accessory, budget);
   return out;

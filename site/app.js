@@ -336,7 +336,7 @@ async function pageGuide(current) {
         ${t.ways.map(w => `<tr><td>${emojiImg(w.emoji)} ${esc(w.name)}</td><td>${w.faster}%</td></tr>`).join('')}</table>
       <h3>Tempos saindo de ${esc(t.start)}, a pé</h3>
       <table><tr><th>Destino</th><th>Tempo</th><th>O que pede</th></tr>
-        ${t.places.map(l => `<tr><td>${emojiImg(l.emoji)} ${esc(l.name)}</td><td>${l.time}</td><td>${l.needs ? esc(l.needs) : '<span class="muted">nada</span>'}</td></tr>`).join('')}</table>
+        ${t.places.map(l => `<tr><td>${l.image ? `<img class="emoji-img" src="${esc(l.image)}" alt="">` : emojiImg(l.emoji)} ${esc(l.name)}</td><td>${l.time}</td><td>${l.needs ? esc(l.needs) : '<span class="muted">nada</span>'}</td></tr>`).join('')}</table>
       <p>Os <b>CTs</b> são as bases dos esquadrões, e qualquer um pode visitar.</p>
       <p>Não dá para partir no meio de uma batalha ou de uma masmorra.</p>`; })()],
     ['mundo', 'Mundo aberto', (() => { const w = g.world; const drops = loc => loc.drops.map(d => `${emojiImg(d.emoji)} ${esc(d.name)} <small class="muted">(${d.chance}%)</small>`).join(', ');

@@ -95,3 +95,4 @@
 .pw-barra { position: relative; height: 18px; border: 2px solid #000; border-radius: 999px; background: rgba(255, 255, 255, .08); overflow: hidden; font-size: 12px; }
 .pw-barra i { position: absolute; inset: 0 auto 0 0; background: linear-gradient(180deg, #ffe38a, #c9962a); }
 .pw-barra > span { position: absolute; inset: 0; padding: 0 8px; line-height: 14px; color: #fff; text-shadow: 0 0 3px #000, 0 0 3px #000; display: flex; justify-content: space-between; }
+#exame .emoji-img { width: 1.2em; height: 1.2em; vertical-align: -.22em; object-fit: contain; }

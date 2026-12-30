@@ -369,8 +369,8 @@
         ctx.textAlign = 'center'; ctx.fillStyle = '#fff'; ctx.font = `${n > 12 ? 11 : 14}px ${BODY}`;
         const nm = p.name.length > (n > 12 ? 8 : 12) ? p.name.slice(0, n > 12 ? 7 : 11) + '…' : p.name;
         ctx.fillText(nm, cx, ground + 16);
-        ctx.fillStyle = '#9fd0ff'; ctx.font = `${n > 12 ? 10 : 12}px ${BODY}`; ctx.fillText(`🔮 ${p.mana}`, cx, ground + 32);
-        if (p.confirmou && ph.stage === 'jogo') { ctx.fillStyle = '#7dff8f'; ctx.fillText('✔', cx, ground + 46); }
+        ctx.fillStyle = '#9fd0ff'; ctx.font = `${n > 12 ? 10 : 12}px ${BODY}`; desenhaMana(p.mana, cx, ground + 32, n > 12 ? 10 : 12);
+        if (p.confirmou && ph.stage === 'jogo') { const c = figura('2705'); if (c) ctx.drawImage(c, cx - 7, ground + 35, 14, 14); else { ctx.fillStyle = '#7dff8f'; ctx.fillText('✔', cx, ground + 46); } }
         const sc = V.jogadores.find(j => j.id === id)?.score ?? 0, bw = 14 + String(sc).length * 9;
         ctx.fillStyle = 'rgba(10,8,25,.85)'; ctx.beginPath(); ctx.roundRect(cx - bw / 2, ay - r - 26, bw, 20, 10); ctx.fill(); ctx.strokeStyle = '#000'; ctx.lineWidth = 2; ctx.stroke();
         ctx.fillStyle = '#fff'; ctx.font = `700 14px ${BODY}`; ctx.fillText(String(sc), cx, ay - r - 11);
@@ -606,6 +606,19 @@
       pw.linhas.replaceChildren(...(ph.linhas ?? []).map(l => el('p', l.id === V.eu ? 'eu' : '', `${l.nome}: ${l.texto}${l.caiu ? ' 🧱 parede destruída!' : ''}`)));
     }
     // ---------- desenho ----------
+    // Os emojis desenhados do bot dentro do canvas (o emojis.js só troca os da página)
+    const figuras = {};
+    function figura(id) {
+      if (!figuras[id]) { figuras[id] = new Image(); figuras[id].src = `/exame-icones/${id}.png`; }
+      return figuras[id].complete && figuras[id].naturalWidth ? figuras[id] : null;
+    }
+    function desenhaMana(mana, x, y, tam) {
+      const im = figura('1f52e');
+      if (!im) { ctx.fillText(`🔮 ${mana}`, x, y); return; }
+      const lado = tam + 3, larg = ctx.measureText(`${mana}`).width;
+      ctx.drawImage(im, x - (lado + 3 + larg) / 2, y - tam, lado, lado);
+      ctx.fillText(`${mana}`, x + (lado + 3) / 2, y);
+    }
     let last = performance.now();
     function frame(now) {
       const dt = Math.min(80, now - last); last = now;
