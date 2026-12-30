@@ -98,75 +98,126 @@ const load = file => {
 };
 
 const INK = '#0b090a', GOLD = '#d6ab4e', PAPER = '#eadfc4';
-const CELL = { w: 240, h: 190, gap: 60, x: 30, y: 30 };
+const CELL = { w: 230, h: 168, gap: 64, pad: 44 };
+const HUD = 76; // rodapé com os selos e a maré
 
-// O desenho do mapa: câmaras visitadas com a imagem delas, as vizinhas como "?", o resto na névoa
+function diamond(ctx, x, y, r, fill) {
+  ctx.beginPath();
+  ctx.moveTo(x, y - r); ctx.lineTo(x + r * 0.75, y); ctx.lineTo(x, y + r); ctx.lineTo(x - r * 0.75, y);
+  ctx.closePath();
+  ctx.fillStyle = fill; ctx.fill();
+  ctx.lineWidth = 2.5; ctx.strokeStyle = INK; ctx.stroke();
+}
+
+// O desenho do mapa: câmaras visitadas com a imagem delas, as vizinhas só com um "?", o resto na névoa
 async function mapImage(dungeon, map, { seals, tide }) {
-  const width = 1200, height = 860;
+  const width = 1200;
+  const height = CELL.pad * 2 + map.rows * CELL.h + (map.rows - 1) * CELL.gap + HUD;
+  const left = (width - map.cols * CELL.w - (map.cols - 1) * CELL.gap) / 2;
   const canvas = createCanvas(width, height);
   const ctx = canvas.getContext('2d');
   const file = name => path.join(ASSETS, dungeon.id, name);
-  ctx.fillStyle = '#1b1612';
+  const frame = (x, y, w = CELL.w, h = CELL.h, r = 16) => { ctx.beginPath(); ctx.roundRect(x, y, w, h, r); };
+
+  // fundo escuro, com a arte do mapa bem apagada e sombra nas bordas
+  ctx.fillStyle = '#0d1214';
   ctx.fillRect(0, 0, width, height);
   const paper = await load(file('mapa_fundo.jpg'));
-  if (paper) drawCover(ctx, paper, 0, 0, width, height);
+  if (paper) { ctx.globalAlpha = 0.12; drawCover(ctx, paper, 0, 0, width, height); ctx.globalAlpha = 1; }
+  const edge = ctx.createRadialGradient(width / 2, height / 2, height * 0.3, width / 2, height / 2, width * 0.75);
+  edge.addColorStop(0, 'rgba(0,0,0,0)'); edge.addColorStop(1, 'rgba(0,0,0,0.7)');
+  ctx.fillStyle = edge;
+  ctx.fillRect(0, 0, width, height);
 
-  const box = id => ({ x: CELL.x + (id % map.cols) * (CELL.w + CELL.gap), y: CELL.y + Math.floor(id / map.cols) * (CELL.h + CELL.gap) });
+  // a água sobe por baixo do mapa junto com a maré
+  if (tide) {
+    const top = (height - HUD) * (1 - tide / TIDE_MAX);
+    const water = ctx.createLinearGradient(0, top, 0, height);
+    water.addColorStop(0, 'rgba(40,150,170,0)'); water.addColorStop(0.15, 'rgba(40,150,170,0.10)'); water.addColorStop(1, 'rgba(40,150,170,0.24)');
+    ctx.fillStyle = water;
+    ctx.fillRect(0, top, width, height - top);
+  }
+
+  const box = id => ({ x: left + (id % map.cols) * (CELL.w + CELL.gap), y: CELL.pad + Math.floor(id / map.cols) * (CELL.h + CELL.gap) });
   const center = id => ({ x: box(id).x + CELL.w / 2, y: box(id).y + CELL.h / 2 });
+
+  // corredores: apagados até alguém passar pelos dois lados
   map.rooms.forEach((room, a) => {
     if (!room.visited) return;
     for (const b of room.links) {
       ctx.beginPath(); ctx.moveTo(center(a).x, center(a).y); ctx.lineTo(center(b).x, center(b).y);
-      ctx.strokeStyle = INK; ctx.lineWidth = 40; ctx.stroke();
-      ctx.strokeStyle = '#8d7a5a'; ctx.lineWidth = 26; ctx.stroke();
+      ctx.strokeStyle = INK; ctx.lineWidth = 14; ctx.stroke();
+      ctx.strokeStyle = map.rooms[b].visited ? GOLD : '#7a6535'; ctx.lineWidth = 5; ctx.stroke();
     }
   });
-
-  const label = (text, x, y, size, color = PAPER, font = BODY) => {
-    ctx.font = `bold ${size}px ${font}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
-    ctx.lineWidth = 6; ctx.strokeStyle = INK; ctx.strokeText(text, x, y);
-    ctx.fillStyle = color; ctx.fillText(text, x, y);
-  };
 
   for (const [id, room] of map.rooms.entries()) {
     if (!room.seen) continue;
     const { x, y } = box(id);
     const known = room.visited || room.revealed || id === map.boss;
+    const here = id === map.at;
+    const sealed = room.type === 'selo' && known;
+
+    ctx.save();
+    ctx.shadowColor = here ? 'rgba(255,205,90,0.75)' : 'rgba(0,0,0,0.6)';
+    ctx.shadowBlur = here ? 28 : 14;
+    frame(x, y); ctx.fillStyle = '#151b1e'; ctx.fill();
+    ctx.restore();
+
     const img = known ? await load(file(ROOMS[room.type].art)) : null;
-    ctx.fillStyle = '#2a2320';
-    ctx.fillRect(x, y, CELL.w, CELL.h);
     if (img) {
       ctx.save();
-      ctx.beginPath(); ctx.rect(x, y, CELL.w, CELL.h); ctx.clip();
+      frame(x, y); ctx.clip();
       drawCover(ctx, img, x, y, CELL.w, CELL.h);
-      if (!room.visited) { ctx.fillStyle = 'rgba(0,0,0,0.45)'; ctx.fillRect(x, y, CELL.w, CELL.h); }
+      if (!room.visited) { ctx.fillStyle = 'rgba(8,12,14,0.5)'; ctx.fillRect(x, y, CELL.w, CELL.h); }
+      const shade = ctx.createLinearGradient(0, y + CELL.h * 0.4, 0, y + CELL.h);
+      shade.addColorStop(0, 'rgba(0,0,0,0)'); shade.addColorStop(1, 'rgba(0,0,0,0.88)');
+      ctx.fillStyle = shade;
+      ctx.fillRect(x, y, CELL.w, CELL.h);
       ctx.restore();
     }
-    ctx.strokeStyle = room.type === 'selo' && known && !room.done ? GOLD : INK;
-    ctx.lineWidth = 8;
-    ctx.strokeRect(x, y, CELL.w, CELL.h);
-    if (!known) label('?', x + CELL.w / 2, y + CELL.h / 2, 90, PAPER, TITLE);
-    else label(room.type === 'selo' && room.done ? 'Selo pego' : ROOMS[room.type].name, x + CELL.w / 2, y + CELL.h - 24, 28);
-    if (id === map.at) {
-      ctx.beginPath(); ctx.arc(x + CELL.w / 2, y + CELL.h / 2 - 12, 34, 0, Math.PI * 2);
-      ctx.fillStyle = GOLD; ctx.fill(); ctx.lineWidth = 6; ctx.strokeStyle = INK; ctx.stroke();
-      label('VOCÊS', x + CELL.w / 2, y + CELL.h / 2 - 12, 18);
+
+    frame(x, y);
+    if (known) {
+      const gold = here || (sealed && !room.done);
+      ctx.lineWidth = here ? 6 : 3;
+      ctx.strokeStyle = gold ? GOLD : 'rgba(234,223,196,0.35)';
+      ctx.stroke();
+      ctx.font = `bold 34px ${BODY}`; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+      ctx.fillStyle = PAPER;
+      ctx.fillText(sealed && room.done ? 'Selo pego' : ROOMS[room.type].name, x + 16, y + CELL.h - 16);
+      if (sealed) diamond(ctx, x + CELL.w - 26, y + 28, 15, room.done ? '#6a645a' : GOLD);
+    } else {
+      ctx.setLineDash([10, 8]); ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(214,171,78,0.5)'; ctx.stroke(); ctx.setLineDash([]);
+      ctx.font = `72px ${TITLE}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillStyle = 'rgba(214,171,78,0.65)';
+      ctx.fillText('?', x + CELL.w / 2, y + CELL.h / 2);
+    }
+
+    if (here) {
+      ctx.font = `bold 27px ${BODY}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      const w = ctx.measureText('VOCÊS').width + 30, cx = x + CELL.w / 2;
+      frame(cx - w / 2, y - 22, w, 40, 20); ctx.fillStyle = GOLD; ctx.fill();
+      ctx.lineWidth = 3; ctx.strokeStyle = INK; ctx.stroke();
+      ctx.fillStyle = INK; ctx.fillText('VOCÊS', cx, y - 1);
     }
   }
 
-  // a água vai cobrindo o papel
-  if (tide) { ctx.fillStyle = `rgba(20,110,120,${tide * 0.022})`; ctx.fillRect(0, 0, width, height); }
-
-  const barY = height - 62;
-  ctx.fillStyle = 'rgba(0,0,0,0.75)'; ctx.fillRect(0, barY - 36, width, 98);
-  label(`Selos ${seals}/${SEALS}`, 130, barY + 10, 36, GOLD, TITLE);
-  label('Maré', 340, barY + 10, 32, PAPER, TITLE);
+  // rodapé: selos na esquerda, maré na direita
+  const y = height - HUD / 2 - 4, right = width - left;
+  ctx.fillStyle = 'rgba(234,223,196,0.15)';
+  ctx.fillRect(left, height - HUD - 4, right - left, 2);
+  const title = (text, x) => { ctx.font = `42px ${TITLE}`; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillStyle = PAPER; ctx.fillText(text, x, y); };
+  title('Selos', left);
+  for (let i = 0; i < SEALS; i++) diamond(ctx, left + 130 + i * 42, y, 18, i < seals ? GOLD : '#3b423f');
+  title('Maré', width / 2 - 50);
+  const from = width / 2 + 60, step = (right - from) / TIDE_MAX;
   for (let i = 0; i < TIDE_MAX; i++) {
-    ctx.fillStyle = i < tide ? (i >= 6 ? '#d0524a' : '#3fa9ff') : '#3a332e';
-    ctx.fillRect(410 + i * 74, barY - 10, 64, 40);
-    ctx.lineWidth = 4; ctx.strokeStyle = INK; ctx.strokeRect(410 + i * 74, barY - 10, 64, 40);
+    frame(from + i * step + 2, y - 12, step - 4, 24, 8);
+    ctx.fillStyle = i < tide ? (i >= 6 ? '#d0524a' : '#3fa9d8') : 'rgba(234,223,196,0.14)';
+    ctx.fill();
   }
-  return { name: 'mapa.jpg', buffer: await canvas.encode('jpeg', 86) };
+  return { name: 'mapa.jpg', buffer: await canvas.encode('jpeg', 90) };
 }
 
 // ---------- A maré ----------
@@ -628,15 +679,15 @@ async function explore(run, api) {
     if (run.over) return;
     const open = state.seals === SEALS;
     const ways = exits(map, map.at);
-    const lines = ways.map(({ dir, to }) => {
+    // só os caminhos que ainda dizem algo: os já explorados estão no mapa e nos botões
+    const lines = ways.filter(({ to }) => to === map.boss || !map.rooms[to].visited || (!map.rooms[to].done && ENTER[map.rooms[to].type])).map(({ dir, to }) => {
       const room = map.rooms[to];
       const what = room.type === 'tumba' ? (open ? 'a porta da tumba, pronta para abrir' : `a porta da tumba, selada (faltam ${SEALS - state.seals} selo(s))`)
-        : room.visited ? (room.done ? 'caminho já explorado' : ROOMS[room.type].name)
-          : room.revealed ? ROOMS[room.type].name : ROOMS[room.type].hint;
+        : room.visited || room.revealed ? ROOMS[room.type].name : ROOMS[room.type].hint;
       return `${DIRS[dir].emoji} **${DIRS[dir].label}:** ${what}`;
     });
     const choice = await api.ask(run, {
-      body: `## 💧 ${run.dungeon.name}\nSelos **${state.seals}/${SEALS}** · Maré **${state.tide}/${TIDE_MAX}**\n${tideText(state.tide)}\n\n${lines.join('\n')}${api.status(run)}`,
+      body: `## 💧 ${run.dungeon.name}\n${tideText(state.tide)}${lines.length ? `\n\n${lines.join('\n')}` : ''}${api.status(run)}`,
       options: ways.filter(w => open || w.to !== map.boss).map(w => ({ id: w.dir, label: `${DIRS[w.dir].emoji} ${DIRS[w.dir].label}` })),
       image: await mapImage(run.dungeon, map, state).catch(() => null),
     });

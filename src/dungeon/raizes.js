@@ -80,19 +80,24 @@ async function treeImage(dungeon, state) {
     ctx.lineWidth = 7; ctx.strokeStyle = '#0b090a'; ctx.strokeText(text, x, y);
     ctx.fillStyle = color; ctx.fillText(text, x, y);
   };
-  const box = (x, y, w, h) => { ctx.fillStyle = 'rgba(8,10,8,0.82)'; ctx.fillRect(x, y, w, h); ctx.strokeStyle = '#d6ab4e'; ctx.lineWidth = 4; ctx.strokeRect(x, y, w, h); };
+  const box = (x, y, w, h) => { ctx.beginPath(); ctx.roundRect(x, y, w, h, 18); ctx.fillStyle = 'rgba(8,10,8,0.84)'; ctx.fill(); ctx.strokeStyle = '#0b090a'; ctx.lineWidth = 7; ctx.stroke(); ctx.strokeStyle = '#d6ab4e'; ctx.lineWidth = 3; ctx.stroke(); };
+  // sombra embaixo, para os quadros não brigarem com a arte
+  const shade = ctx.createLinearGradient(0, 430, 0, height);
+  shade.addColorStop(0, 'rgba(0,0,0,0)'); shade.addColorStop(1, 'rgba(0,0,0,0.75)');
+  ctx.fillStyle = shade;
+  ctx.fillRect(0, 430, width, height - 430);
 
   (state.roots ?? Object.keys(ROOTS).slice(0, 3)).forEach((id, i) => {
     const root = ROOTS[id];
     const x = 30 + i * 390;
     const result = state.done.get(id);
     box(x, 560, 360, 100);
-    label(root.name, x + 180, 592, 34, '#eadfc4', TITLE);
-    label(result === 'curar' ? 'CURADA' : result === 'cortar' ? 'CORTADA' : 'à espera', x + 180, 632, 28, result === 'curar' ? '#7ee08a' : result === 'cortar' ? '#e06a55' : '#9c948a');
+    label(root.name, x + 180, 590, 42, '#eadfc4', TITLE);
+    label(result === 'curar' ? 'CURADA' : result === 'cortar' ? 'CORTADA' : 'à espera', x + 180, 634, 32, result === 'curar' ? '#7ee08a' : result === 'cortar' ? '#e06a55' : '#9c948a');
   });
 
   box(30, 680, 1140, 96);
-  label('Fúria', 100, 728, 30, '#e06a55', TITLE);
+  label('Fúria', 92, 728, 38, '#e06a55', TITLE);
   for (let i = 0; i < MOOD_MAX * 2 + 1; i++) {
     const value = i - MOOD_MAX;
     const lit = value === 0 ? true : value > 0 ? state.mood >= value : state.mood <= value;
@@ -100,8 +105,8 @@ async function treeImage(dungeon, state) {
     ctx.fillStyle = !lit ? '#33312c' : value > 0 ? '#5fd46a' : value < 0 ? '#d0524a' : '#d6ab4e';
     ctx.fill(); ctx.lineWidth = 4; ctx.strokeStyle = '#0b090a'; ctx.stroke();
   }
-  label('Confiança', 825, 728, 30, '#7ee08a', TITLE);
-  label(`Semente ${Math.min(state.seed, BLOOM)}/${BLOOM}`, 1035, 728, 32, state.seed >= BLOOM ? '#ffe14a' : '#eadfc4', TITLE);
+  label('Confiança', 830, 728, 38, '#7ee08a', TITLE);
+  label(`Semente ${Math.min(state.seed, BLOOM)}/${BLOOM}`, 1040, 728, 36, state.seed >= BLOOM ? '#ffe14a' : '#eadfc4', TITLE);
   return { name: 'arvore.jpg', buffer: await canvas.encode('jpeg', 86) };
 }
 
