@@ -56,7 +56,7 @@ module.exports = {
     return askConfirm(interaction, 'linhagem', c.old, [
       `## ⚠️ Você já tem uma linhagem ${RARITIES[c.old.rarity].name}`,
       `A sua linhagem é a **${c.old.name}**. Se rodar, você **vai perder essa linhagem**, e a que vier pode ser pior.`,
-      ...(getGrimoire(c.profile.grimoire)?.lineage === c.old.id ? [`🔥 O seu grimório de **${getGrimoire(c.profile.grimoire).name}** depende desse sangue: sem ele, volta ao comum e as magias dele são esquecidas (os pontos voltam).`] : []),
+      ...(getGrimoire(c.profile.grimoire)?.lineage === c.old.id ? [`${getGrimoire(c.profile.grimoire).emoji} O seu grimório de **${getGrimoire(c.profile.grimoire).name}** depende desse sangue: sem ele, volta ao comum e as magias dele são esquecidas (os pontos voltam).`] : []),
       `🔄 Spins de linhagem: **${c.spins}**`,
       '**Quer mesmo rodar?**',
     ]);

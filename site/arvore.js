@@ -26,7 +26,7 @@ function showTree(full) {
 const FIRST_COL_GAP = { estelar: 80, salamandra: 90 };
 // Espaço vazio antes da 1ª coluna e depois da última ([esquerda, direita]), quando a árvore enche a imagem e o rosto cairia embaixo
 // da 1ª coluna (Cinzas: 3 colunas x 4 linhas). A margem da direita evita a árvore ficar grudada na borda.
-const SIDE_GAP = { cinzas: [190, 80], fogo_vermillion: [90, 0] };
+const SIDE_GAP = { cinzas: [190, 80], fogo_vermillion: [90, 0], agua_silva: [90, 0], agua: [190, 20] };
 
 const parentIds = a => [a.after ?? []].flat();
 const nodeKey = (id, r) => (r === 1 ? id : `${id}#${r}`);

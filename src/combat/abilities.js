@@ -2463,7 +2463,7 @@ const abilities = {
   // ---- Espírito Undine (do Grimório da Água) ----
   // Magias do espírito da água (spirits.js): só aparecem na aba do espírito, para quem absorveu o pergaminho da Undine.
   // Contam como magias da Água (`grimoire: 'agua'`: trevos, linhagem e o bônus do espírito valem). Sem ranks (9 nós).
-  // O Vestido da Valquíria Sagrado exige já ter aprendido o Vestido da Valquíria comum (`requiresLearned`).
+  // O Vestido da Valquíria Sagrado exige já ter aprendido o Vestido da Valquíria (`requiresLearned`), que é do Água Silva: só a linhagem Silva chega nele.
   // Árvore: Projéteis Espirituais -> { Algemas de Água -> Redemoinho de Água },
   //         { Barreira Espiritual -> Santuário Lúdico -> Mergulho Espiritual: Água -> Vestido da Valquíria Sagrado },
   //         { Clone de Água -> Cavaleiros Blindados }.
@@ -2545,9 +2545,9 @@ const abilities = {
   undine_vestido_da_valquiria_sagrado: {
     id: 'undine_vestido_da_valquiria_sagrado', name: 'Vestido da Valquíria Sagrado', description: 'Com o grimório aberto, assimila a Undine ao corpo e à armadura: a tiara vira uma pequena coroa com um halo, os ornamentos das costas ganham penas e a lança fica mais suave, com uma proteção arredondada junto ao cabo. Por ser um feitiço do Estágio Sagrado, purifica a malícia e destrói demônios. Exige já ter aprendido o Vestido da Valquíria. Ação bônus que limpa Queimadura, Sangramento e Veneno e liga um modo por 3 turnos: você anda 4 casas a mais, esquiva mais, causa bem mais dano e sofre menos.', actionText: 'Vestido da Valquíria Sagrado', gif: 'undine_vestido_da_valquiria_sagrado.gif', gifDurationMs: 12_000, grimoire: 'agua', spirit: 'undine', magic: true, element: 'agua',
     type: 'bonus', attribute: 'magiaReforco', manaCost: 42, cooldown: 6, cleanses: ['queimadura', 'sangramento', 'envenenado'],
-    active: { name: 'Vestido da Valquíria Sagrado', emoji: '🌊', turns: 3, mods: { moveDelta: 4, dodgeDelta: 0.15, damagePct: 0.25, damageResist: 0.18 } },
+    active: { name: 'Vestido da Valquíria Sagrado', emoji: '🌊', turns: 3, mods: { moveDelta: 4, dodgeDelta: 0.15, damagePct: 0.32, damageResist: 0.2 } },
     requiresLearned: 'vestido_da_valquiria',
-    minLevel: 38, after: 'undine_mergulho_espiritual_agua',
+    minLevel: 44, after: 'undine_mergulho_espiritual_agua',
     use(battle, user) {
       for (const id of this.cleanses) fx.removeEffect(user, id);
       return `✨ ${user.name} vestiu o **Vestido da Valquíria Sagrado**: a água purificou o corpo e a malícia se desfez.`;
@@ -2682,13 +2682,72 @@ const abilities = {
     minLevel: 34, after: 'duplicata_real',
   },
 
+  // ---- Grimório Água Silva (ÉPICO, evolução da Água) ----
+  // Só para a linhagem Silva: toma o lugar da Água comum (EVOLUTIONS em grimoires.js). O Dragão e a Serpente do Mar e o Vestido da
+  // Valquíria da Noelle. Com 8 magias, sem ranks.
+  // Árvore: Esferas -> { Serpente Marinha -> Projétil de Água Benta -> Rugido }, { Bobina Leviatã -> Berço -> Ninho };
+  //         Rugido + Ninho -> Vestido da Valquíria (modo ativo).
+  // Esferas giratórias: abrem crateras, jogam longe e encharcam
+  esferas_de_agua_do_dragao_do_mar: {
+    id: 'esferas_de_agua_do_dragao_do_mar', name: 'Esferas de Água do Dragão do Mar', description: 'Cria grandes esferas giratórias de água nas mãos e ao redor e as lança no alvo, com força para abrir crateras e jogar pessoas pelo ar. Ataque de médio alcance que atinge quem estiver perto, empurra o alvo e o deixa Encharcado.', actionText: 'Esferas de Água do Dragão do Mar', gif: 'agua_esferas_de_agua_do_dragao_do_mar.gif', grimoire: 'agua_silva', magic: true, element: 'agua',
+    type: 'attack', range: 3, damage: [9, 13], attribute: 'magiaMaldicao', manaCost: 14, push: 1, splash: { radius: 1, share: 0.3 },
+    applies: [{ effect: 'encharcado', turns: 2, to: 'enemy' }],
+    minLevel: 4,
+  },
+  // Serpente veloz que circula e mutila os alvos
+  serpente_marinha: {
+    id: 'serpente_marinha', name: 'Serpente Marinha Que Negocia a Morte', description: 'Libera do grimório um jato de água em forma de serpente, veloz a ponto de mutilar só ao avançar e capaz de derrubar vários alvos próximos. Ataque de médio alcance que atinge quem estiver colado no alvo e o deixa Sangrando.', actionText: 'Serpente Marinha Que Negocia a Morte', gif: 'agua_serpente_marinha.gif', grimoire: 'agua_silva', magic: true, element: 'agua',
+    type: 'attack', range: 3, damage: [10, 14], attribute: 'magiaMaldicao', manaCost: 18, cooldown: 1, splash: { radius: 1, share: 0.5 },
+    applies: [{ effect: 'sangramento', turns: 3, stacks: 1, to: 'enemy' }],
+    minLevel: 10, after: 'esferas_de_agua_do_dragao_do_mar',
+  },
+  // Fio de água em forma de serpente que se enrola no alvo
+  bobina_leviata: {
+    id: 'bobina_leviata', name: 'Bobina Leviatã', description: 'Lança um fio de água em forma de serpente que se enrola numa bobina em volta do alvo para contê-lo. Ataque de médio alcance, de pouco dano, que deixa o alvo Preso e Encharcado.', actionText: 'Bobina Leviatã', gif: 'agua_bobina_leviata.gif', grimoire: 'agua_silva', magic: true, element: 'agua',
+    type: 'attack', range: 3, damage: [7, 11], attribute: 'magiaRestricao', manaCost: 20, cooldown: 3,
+    applies: [{ effect: 'preso', turns: 2, to: 'enemy' }, { effect: 'encharcado', turns: 2, to: 'enemy' }],
+    minLevel: 14, after: 'esferas_de_agua_do_dragao_do_mar',
+  },
+  // Grande bala de água benta: o impacto arremessa longe
+  projetil_de_agua_benta: {
+    id: 'projetil_de_agua_benta', name: 'Projétil de Água Benta', description: 'Junta massas de água numa grande bala e a lança no alvo, com tanta força que, mesmo desviada, arremessa quem a recebe. Ataque de longo alcance, muito forte, que empurra o alvo 3 casas.', actionText: 'Projétil de Água Benta', gif: 'agua_projetil_de_agua_benta.gif', grimoire: 'agua_silva', magic: true, element: 'agua',
+    type: 'attack', range: 5, damage: [15, 20], attribute: 'magiaAtaque', manaCost: 26, cooldown: 3, push: 3,
+    minLevel: 20, after: 'serpente_marinha',
+  },
+  // Esfera suave de turbilhão que acolhe e depois transporta
+  berco_do_dragao_do_mar: {
+    id: 'berco_do_dragao_do_mar', name: 'Berço do Dragão do Mar', description: 'Manifesta uma enorme e suave esfera de turbilhão com um anel de gotas, capaz de transportar grupos de pessoas. Reação de bloqueio que protege você ou um aliado a até 3 casas; quem foi acolhido anda 2 casas a mais no próximo turno.', actionText: 'Berço do Dragão do Mar', gif: 'agua_berco_do_dragao_do_mar.gif', grimoire: 'agua_silva', magic: true,
+    type: 'reaction', kind: 'block', absorb: [11, 15], attribute: 'magiaDefesa', manaCost: 22, cooldown: 2, emoji: '🫧', guardsAllies: 3,
+    active: { emoji: '🫧', turns: 1, mods: { moveDelta: 2 } },
+    minLevel: 24, after: 'bobina_leviata',
+  },
+  // O ataque mais forte da Água: o dragão faz a volta se o alvo desviar
+  rugido_do_dragao_do_mar: {
+    id: 'rugido_do_dragao_do_mar', name: 'Rugido do Dragão do Mar', description: 'Aponta o braço e dispara em voo um dragão do mar de dentes afiados e corpo em redemoinho; se o alvo desviar, você muda a direção no ar e o acerta pelas costas. Ataque de longo alcance, o mais forte da Água e muito difícil de esquivar.', actionText: 'Rugido do Dragão do Mar', gif: 'agua_rugido_do_dragao_do_mar.gif', grimoire: 'agua_silva', magic: true, element: 'agua',
+    type: 'attack', range: 5, damage: [21, 29], attribute: 'magiaAtaque', manaCost: 37, cooldown: 3, dodgePenalty: 0.35,
+    minLevel: 32, after: 'projetil_de_agua_benta',
+  },
+  // Cúpula de redemoinhos: segura perfurações de todos os lados e permite sair de surpresa
+  ninho_do_dragao_do_mar: {
+    id: 'ninho_do_dragao_do_mar', name: 'Ninho do Dragão do Mar', description: 'Agachado, com as mãos perto do chão, você ergue uma cúpula de redemoinhos de tamanho controlável, que segura várias perfurações de qualquer direção e da qual dá para sair atacando de surpresa. Reação de bloqueio muito forte, que segura até golpes que atravessam defesas, protege um aliado a até 3 casas e dá +15% de dano no próximo turno de quem estava dentro.', actionText: 'Ninho do Dragão do Mar', gif: 'agua_ninho_do_dragao_do_mar.gif', grimoire: 'agua_silva', magic: true,
+    type: 'reaction', kind: 'block', absorb: [15, 20], attribute: 'magiaDefesa', manaCost: 31, cooldown: 3, emoji: '🌀', guardsAllies: 3,
+    cutsThrough: true, ignoresPierce: true,
+    active: { emoji: '🌀', turns: 1, mods: { damagePct: 0.15 } },
+    minLevel: 36, after: 'berco_do_dragao_do_mar',
+  },
+  // Armadura de água com asas e jato e uma lança em espiral: modo ativo de velocidade, esquiva e dano, o mais forte da Água
+  vestido_da_valquiria: {
+    id: 'vestido_da_valquiria', name: 'Vestido da Valquíria', description: 'Com o grimório aberto, veste uma armadura de água com asas e um jato que o faz deslizar pelo ar, e empunha uma lança de água em espiral que fura outros feitiços. Ação bônus que liga um modo ativo por 3 turnos, contando com o atual: você anda 3 casas a mais, esquiva mais, causa mais dano e sofre menos.', actionText: 'Vestido da Valquíria', gif: 'agua_vestido_da_valquiria.gif', grimoire: 'agua_silva', magic: true, element: 'agua',
+    type: 'bonus', attribute: 'magiaReforco', manaCost: 40, cooldown: 5,
+    active: { name: 'Vestido da Valquíria', emoji: '🌊', turns: 3, mods: { moveDelta: 3, dodgeDelta: 0.12, damagePct: 0.25, damageResist: 0.15 } },
+    minLevel: 42, after: ['rugido_do_dragao_do_mar', 'ninho_do_dragao_do_mar'],
+  },
+
   // ---- Grimório da Água (COMUM) ----
-  // Lanças, punhos e martelos de água, o Dragão e a Serpente do Mar, prisões de água, três defesas (o Escudo segura até
-  // relâmpago), o Vestido da Valquíria (modo ativo de velocidade e dano), cura com águas-vivas. Escala de atributo da raridade (1x). Com 16 magias, sem ranks.
-  // Árvore: Lança de Água -> { Punho Sagrado do Amor -> Martelo do Deus do Mar -> Rugido do Dragão do Mar },
-  //         { Esferas de Água -> Cascata Destruidora -> Projétil de Água Benta },
-  //         { Serpente Marinha -> Bobina Leviatã -> Cilindro de Água }, { Cortina de Água -> Operação Meduza },
-  //         { Escudo do Deus do Mar -> Berço do Dragão do Mar -> Ninho do Dragão do Mar -> Vestido da Valquíria (modo ativo) }.
+  // Lança, punho e martelo de água, jatos pressurizados, o cilindro que prende e afoga, o Escudo (segura até relâmpago), a cortina e
+  // as águas-vivas que curam. Escala de atributo da raridade (1x). Com 8 magias, sem ranks.
+  // Árvore: Lança de Água -> { Punho Sagrado do Amor -> Martelo do Deus do Mar -> Cascata Destruidora },
+  //         { Cortina de Água -> Operação Meduza }, { Escudo do Deus do Mar -> Cilindro de Água }.
   // Lança de água com uma fita: golpe barato, a raiz da árvore
   lanca_de_agua: {
     id: 'lanca_de_agua', name: 'Lança de Água', description: 'Cria uma lança feita de água, com uma fita de água presa a ela, que pode ser lançada no alvo. Ataque de curto alcance, barato.', actionText: 'Lança de Água', gif: 'agua_lanca_de_agua.gif', grimoire: 'agua', magic: true, element: 'agua',
@@ -2708,46 +2767,13 @@ const abilities = {
     type: 'attack', range: 3, damage: [15, 21], attribute: 'magiaAtaque', manaCost: 24, cooldown: 2, push: 2, splash: { radius: 1, share: 0.4 },
     minLevel: 18, after: 'punho_sagrado_do_amor',
   },
-  // O ataque mais forte da Água: o dragão faz a volta se o alvo desviar
-  rugido_do_dragao_do_mar: {
-    id: 'rugido_do_dragao_do_mar', name: 'Rugido do Dragão do Mar', description: 'Aponta o braço e dispara em voo um dragão do mar de dentes afiados e corpo em redemoinho; se o alvo desviar, você muda a direção no ar e o acerta pelas costas. Ataque de longo alcance, o mais forte da Água e muito difícil de esquivar.', actionText: 'Rugido do Dragão do Mar', gif: 'agua_rugido_do_dragao_do_mar.gif', grimoire: 'agua', magic: true, element: 'agua',
-    type: 'attack', range: 5, damage: [19, 27], attribute: 'magiaAtaque', manaCost: 34, cooldown: 3, dodgePenalty: 0.35,
-    minLevel: 32, after: 'martelo_do_deus_do_mar',
-  },
-  // Esferas giratórias: abrem crateras, jogam longe e encharcam
-  esferas_de_agua_do_dragao_do_mar: {
-    id: 'esferas_de_agua_do_dragao_do_mar', name: 'Esferas de Água do Dragão do Mar', description: 'Cria grandes esferas giratórias de água nas mãos e ao redor e as lança no alvo, com força para abrir crateras e jogar pessoas pelo ar. Ataque de médio alcance que atinge quem estiver perto, empurra o alvo e o deixa Encharcado.', actionText: 'Esferas de Água do Dragão do Mar', gif: 'agua_esferas_de_agua_do_dragao_do_mar.gif', grimoire: 'agua', magic: true, element: 'agua',
-    type: 'attack', range: 3, damage: [10, 15], attribute: 'magiaMaldicao', manaCost: 17, cooldown: 1, push: 1, splash: { radius: 1, share: 0.4 },
-    applies: [{ effect: 'encharcado', turns: 2, to: 'enemy' }],
-    minLevel: 10, after: 'lanca_de_agua',
-  },
   // Cinco bolas de água acima da cabeça disparando jatos pressurizados
   cascata_destruidora: {
-    id: 'cascata_destruidora', name: 'Cascata Destruidora', description: 'Levanta a mão e manifesta cinco bolas de água acima da cabeça, que disparam jatos de água pressurizada no alvo. Ataque de médio alcance, forte, difícil de esquivar, que fura parte da defesa e deixa o alvo Encharcado.', actionText: 'Cascata Destruidora', gif: 'agua_cascata_destruidora.gif', grimoire: 'agua', magic: true, element: 'agua',
-    type: 'attack', range: 3, damage: [14, 20], attribute: 'magiaMaldicao', manaCost: 24, cooldown: 2, dodgePenalty: 0.2, pierceBlock: 0.3,
+    id: 'cascata_destruidora', name: 'Cascata Destruidora', description: 'Levanta a mão e manifesta cinco bolas de água acima da cabeça, que disparam jatos de água pressurizada no alvo. Ataque de médio alcance, o mais forte da Água, difícil de esquivar, que fura parte da defesa e deixa o alvo Encharcado.', actionText: 'Cascata Destruidora', gif: 'agua_cascata_destruidora.gif', grimoire: 'agua', magic: true, element: 'agua',
+    type: 'attack', range: 3, damage: [20, 28], attribute: 'magiaMaldicao', manaCost: 35, cooldown: 3, dodgePenalty: 0.2, pierceBlock: 0.3,
     pierceText: '💦 A pressão dos jatos furou parte da defesa.',
     applies: [{ effect: 'encharcado', turns: 2, to: 'enemy' }],
-    minLevel: 20, after: 'esferas_de_agua_do_dragao_do_mar',
-  },
-  // Grande bala de água benta: o impacto arremessa longe
-  projetil_de_agua_benta: {
-    id: 'projetil_de_agua_benta', name: 'Projétil de Água Benta', description: 'Junta massas de água numa grande bala e a lança no alvo, com tanta força que, mesmo desviada, arremessa quem a recebe. Ataque de longo alcance, muito forte, que empurra o alvo 3 casas.', actionText: 'Projétil de Água Benta', gif: 'agua_projetil_de_agua_benta.gif', grimoire: 'agua', magic: true, element: 'agua',
-    type: 'attack', range: 5, damage: [17, 23], attribute: 'magiaAtaque', manaCost: 28, cooldown: 3, push: 3,
-    minLevel: 28, after: 'cascata_destruidora',
-  },
-  // Serpente veloz que circula e mutila os alvos
-  serpente_marinha: {
-    id: 'serpente_marinha', name: 'Serpente Marinha Que Negocia a Morte', description: 'Libera do grimório um jato de água em forma de serpente, veloz a ponto de mutilar só ao avançar e capaz de derrubar vários alvos próximos. Ataque de médio alcance que atinge quem estiver colado no alvo e o deixa Sangrando.', actionText: 'Serpente Marinha Que Negocia a Morte', gif: 'agua_serpente_marinha.gif', grimoire: 'agua', magic: true, element: 'agua',
-    type: 'attack', range: 3, damage: [10, 14], attribute: 'magiaMaldicao', manaCost: 18, cooldown: 1, splash: { radius: 1, share: 0.5 },
-    applies: [{ effect: 'sangramento', turns: 3, stacks: 1, to: 'enemy' }],
-    minLevel: 12, after: 'lanca_de_agua',
-  },
-  // Fio de água em forma de serpente que se enrola no alvo
-  bobina_leviata: {
-    id: 'bobina_leviata', name: 'Bobina Leviatã', description: 'Lança um fio de água em forma de serpente que se enrola numa bobina em volta do alvo para contê-lo. Ataque de médio alcance, de pouco dano, que deixa o alvo Preso e Encharcado.', actionText: 'Bobina Leviatã', gif: 'agua_bobina_leviata.gif', grimoire: 'agua', magic: true, element: 'agua',
-    type: 'attack', range: 3, damage: [7, 11], attribute: 'magiaRestricao', manaCost: 20, cooldown: 3,
-    applies: [{ effect: 'preso', turns: 2, to: 'enemy' }, { effect: 'encharcado', turns: 2, to: 'enemy' }],
-    minLevel: 16, after: 'serpente_marinha',
+    minLevel: 34, after: 'martelo_do_deus_do_mar',
   },
   // Cilindro que prende (o centro fica seco); num alvo já preso, vira esfera e afoga
   cilindro_de_agua: {
@@ -2766,7 +2792,7 @@ const abilities = {
       if (foe.hp > 0) lines.push(...fx.applyAbilityEffects({ applies: [{ effect: 'preso', turns: 2 }, { effect: 'encharcado', turns: 2 }] }, user, foe));
       return lines.join(NL);
     },
-    minLevel: 26, after: 'bobina_leviata',
+    minLevel: 26, after: 'escudo_do_deus_do_mar',
   },
   // Cobre o corpo de água: apaga o fogo e amortece golpes
   cortina_de_agua: {
@@ -2802,28 +2828,6 @@ const abilities = {
     id: 'escudo_do_deus_do_mar', name: 'Escudo do Deus do Mar', description: 'Manifesta um enorme escudo de água que levita perto de você e, apesar de ser água, consegue bloquear Magia de Relâmpago. Reação de bloqueio, muito mais forte contra relâmpago.', actionText: 'Escudo do Deus do Mar', gif: 'agua_escudo_do_deus_do_mar.gif', grimoire: 'agua', magic: true,
     type: 'reaction', kind: 'block', absorb: [7, 11], attribute: 'magiaDefesa', manaCost: 15, emoji: '🛡️', elementBonus: { relampago: 1.6 },
     minLevel: 8, after: 'lanca_de_agua',
-  },
-  // Esfera suave de turbilhão que acolhe e depois transporta
-  berco_do_dragao_do_mar: {
-    id: 'berco_do_dragao_do_mar', name: 'Berço do Dragão do Mar', description: 'Manifesta uma enorme e suave esfera de turbilhão com um anel de gotas, capaz de transportar grupos de pessoas. Reação de bloqueio que protege você ou um aliado a até 3 casas; quem foi acolhido anda 2 casas a mais no próximo turno.', actionText: 'Berço do Dragão do Mar', gif: 'agua_berco_do_dragao_do_mar.gif', grimoire: 'agua', magic: true,
-    type: 'reaction', kind: 'block', absorb: [8, 12], attribute: 'magiaDefesa', manaCost: 20, cooldown: 2, emoji: '🫧', guardsAllies: 3,
-    active: { emoji: '🫧', turns: 1, mods: { moveDelta: 2 } },
-    minLevel: 18, after: 'escudo_do_deus_do_mar',
-  },
-  // Cúpula de redemoinhos: segura perfurações de todos os lados e permite sair de surpresa
-  ninho_do_dragao_do_mar: {
-    id: 'ninho_do_dragao_do_mar', name: 'Ninho do Dragão do Mar', description: 'Agachado, com as mãos perto do chão, você ergue uma cúpula de redemoinhos de tamanho controlável, que segura várias perfurações de qualquer direção e da qual dá para sair atacando de surpresa. Reação de bloqueio muito forte, que segura até golpes que atravessam defesas, protege um aliado a até 3 casas e dá +4 de dano no próximo turno de quem estava dentro.', actionText: 'Ninho do Dragão do Mar', gif: 'agua_ninho_do_dragao_do_mar.gif', grimoire: 'agua', magic: true,
-    type: 'reaction', kind: 'block', absorb: [13, 18], attribute: 'magiaDefesa', manaCost: 28, cooldown: 3, emoji: '🌀', guardsAllies: 3,
-    cutsThrough: true, ignoresPierce: true,
-    active: { emoji: '🌀', turns: 1, mods: { damagePct: 0.15 } },
-    minLevel: 28, after: 'berco_do_dragao_do_mar',
-  },
-  // Armadura de água com asas e jato e uma lança em espiral: modo ativo de velocidade, esquiva e dano, o mais forte da Água
-  vestido_da_valquiria: {
-    id: 'vestido_da_valquiria', name: 'Vestido da Valquíria', description: 'Com o grimório aberto, veste uma armadura de água com asas e um jato que o faz deslizar pelo ar, e empunha uma lança de água em espiral que fura outros feitiços. Ação bônus que liga um modo ativo por 3 turnos, contando com o atual: você anda 3 casas a mais, esquiva mais, causa mais dano e sofre menos.', actionText: 'Vestido da Valquíria', gif: 'agua_vestido_da_valquiria.gif', grimoire: 'agua', magic: true, element: 'agua',
-    type: 'bonus', attribute: 'magiaReforco', manaCost: 35, cooldown: 5,
-    active: { name: 'Vestido da Valquíria', emoji: '🌊', turns: 3, mods: { moveDelta: 3, dodgeDelta: 0.12, damagePct: 0.18, damageResist: 0.12 } },
-    minLevel: 36, after: 'ninho_do_dragao_do_mar',
   },
 
   // ---- Grimório das Plantas (COMUM) ----

@@ -2,7 +2,7 @@
 // Por enquanto todo mundo usa o kit padrão. Para dar habilidades diferentes a um jogador,
 // adicione o ID do usuário do Discord em `kits`.
 const { getAbility, abilities } = require('./abilities');
-const { baseOf } = require('./grimoires');
+const { baseOf, getGrimoire } = require('./grimoires');
 const C = require('./config');
 const { getProfile } = require('./profiles');
 const { maxHp, maxMana, maxEnergy, speed, ATTRIBUTES } = require('./progression');
@@ -89,7 +89,10 @@ function learnBlocker(profile, ability) {
   // Femcantações da Megicula: dependem de corpos sacrificados no RP (a staff registra com /sacrificio, em `profile.sacrifices`)
   if (ability.requiresSacrifice && (profile.sacrifices ?? 0) < ability.requiresSacrifice) return `precisa de ${ability.requiresSacrifice} corpo(s) sacrificado(s) no RP (a staff registra com /sacrificio)`;
   // magia de outra árvore que precisa estar aprendida antes (ex: o Vestido da Valquíria Sagrado pede o Vestido da Valquíria comum)
-  if (ability.requiresLearned && !profile.learned.includes(ability.requiresLearned)) return `aprenda antes **${getAbility(ability.requiresLearned).name}**, do seu grimório`;
+  if (ability.requiresLearned && !profile.learned.includes(ability.requiresLearned)) {
+    const need = getAbility(ability.requiresLearned), home = getGrimoire(need.grimoire);
+    return `aprenda antes **${need.name}**, ${home.id === profile.grimoire ? 'do seu grimório' : `do Grimório ${home.name}`}`;
+  }
   const step = nextStep(profile, ability);
   if (!step) return 'ela já está no rank máximo';
   const { spec, rank } = step;

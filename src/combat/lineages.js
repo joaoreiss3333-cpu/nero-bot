@@ -72,9 +72,9 @@ const LIST = [
   L('vermillion', 'Vermillion', 'lendario', [A, Cu], ['fogo_vermillion', 'plantas', 'cerejeira'], 'Fuegoleon, Mereoleona, Leopold, Mimosa e Kirsch',
     { damagePower: 0.05, healPower: 0.1, immune: ['queimadura'] },
     ['Dano das magias 5% e cura 10% mais fortes', 'Imune a Queimadura', 'O Grimório do Fogo evolui para Fogo Vermillion (épico), com árvore própria']),
-  L('silva', 'Silva', 'lendario', [A, D], ['agua', 'mercurio', 'nevoa', 'aco'], 'Nozel, Noelle, Nebra, Solid e Acier',
+  L('silva', 'Silva', 'lendario', [A, D], ['agua_silva', 'mercurio', 'nevoa', 'aco'], 'Nozel, Noelle, Nebra, Solid e Acier',
     { manaMax: 0.15, blockBonus: 0.12 },
-    ['+15% de mana máxima', 'Bloqueios absorvem 12% a mais']),
+    ['+15% de mana máxima', 'Bloqueios absorvem 12% a mais', 'O Grimório da Água evolui para Água Silva (épico), com árvore própria']),
   // ---- Épicas ----
   L('kira', 'Kira', 'epico', [D, Rs], ['luz'], 'Augustus e Damnatio',
     { vsStronger: 0.12 }, ['+12% de dano contra quem tem mais vida que você']),

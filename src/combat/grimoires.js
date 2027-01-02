@@ -31,9 +31,10 @@ for (const [rarity, names] of Object.entries(NAMES_BY_RARITY)) {
 // Grimórios evoluídos: não são sorteados nem aparecem na estante. Quem tem o grimório `from` e a linhagem `lineage` passa a ter o
 // evoluído NO LUGAR dele (outra árvore, outra raridade); ao perder a linhagem, volta ao comum. Quem troca é o syncEvolution.
 const EVOLUTIONS = [
-  { id: 'fogo_vermillion', name: 'Fogo Vermillion', rarity: 'epico', from: 'fogo', lineage: 'vermillion' },
+  { id: 'fogo_vermillion', name: 'Fogo Vermillion', rarity: 'epico', from: 'fogo', lineage: 'vermillion', emoji: '🔥' },
+  { id: 'agua_silva', name: 'Água Silva', rarity: 'epico', from: 'agua', lineage: 'silva', emoji: '🌊' },
 ];
-for (const e of EVOLUTIONS) grimoires[e.id] = { id: e.id, name: e.name, rarity: e.rarity, evolvesFrom: e.from, lineage: e.lineage };
+for (const e of EVOLUTIONS) grimoires[e.id] = { id: e.id, name: e.name, rarity: e.rarity, evolvesFrom: e.from, lineage: e.lineage, emoji: e.emoji };
 
 // O grimório de origem: 'fogo_vermillion' -> 'fogo'; os outros devolvem o próprio id
 const baseOf = id => grimoires[id]?.evolvesFrom ?? id;
@@ -57,7 +58,10 @@ function syncEvolution(profile) {
   let refund = 0;
   for (const id of [...(profile.learned ?? [])]) {
     const a = getAbility(id);
-    if (!a || a.spirit || a.grimoire === to.id || !family.includes(a.grimoire)) continue;
+    if (!a) continue;
+    // a magia de espírito fica, a não ser que dependa de uma magia da árvore perdida (Vestido da Valquíria Sagrado)
+    const tree = a.spirit ? getAbility(a.requiresLearned)?.grimoire : a.grimoire;
+    if (!tree || tree === to.id || !family.includes(tree)) continue;
     for (let r = 1; r <= (profile.ranks?.[id] ?? 1); r++) refund += learnCost(a, r);
     profile.learned = profile.learned.filter(x => x !== id);
     delete profile.ranks?.[id];
@@ -74,8 +78,8 @@ function evolutionText(change) {
   const { from, to, refund } = change;
   const back = refund ? ` **${refund}** ponto(s) de habilidade voltaram.` : '';
   return to.evolvesFrom
-    ? `🔥 **O sangue despertou o grimório!** ${from.name} evoluiu para **${to.name}** (${RARITIES[to.rarity].name}), com uma árvore de magias própria.${back}`
-    : `🔥 Sem o sangue que o alimentava, o grimório de ${from.name} voltou a ser o de **${to.name}** (${RARITIES[to.rarity].name}).${back}`;
+    ? `${to.emoji} **O sangue despertou o grimório!** ${from.name} evoluiu para **${to.name}** (${RARITIES[to.rarity].name}), com uma árvore de magias própria.${back}`
+    : `${from.emoji ?? '📖'} Sem o sangue que o alimentava, o grimório de ${from.name} voltou a ser o de **${to.name}** (${RARITIES[to.rarity].name}).${back}`;
 }
 
 // Grimórios que não saem na Cerimônia nem no spin: o de Anti Magia é do demônio Liebe (trevo de 5 folhas) e por enquanto só a staff dá (/grimorio)

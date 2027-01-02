@@ -638,14 +638,14 @@ async function pageGrimoires(id) {
 // ================= Linhagens =================
 // Brasão da linhagem (um trevo enquanto a arte não existir)
 const crest = (l, cls = 'crest') => (l.crest ? `<img class="${cls}" src="${esc(l.crest)}" alt="Brasão ${esc(l.name)}" loading="lazy">` : `<span class="${cls}">${clover(4)}</span>`);
-// Liga o grimório comum ao evoluído por linhagem (Fogo <-> Fogo Vermillion), no alto da prévia
+// Liga o grimório comum ao evoluído por linhagem (Fogo <-> Fogo Vermillion, Água <-> Água Silva), no alto da prévia
 function evolutionNote(g, all) {
   const evolved = g.evolvesFrom ? g : all.find(x => x.evolvesFrom === g.id);
   if (!evolved) return;
   const base = all.find(x => x.id === evolved.evolvesFrom);
   document.querySelector('.tree-head')?.insertAdjacentHTML('beforebegin', `<div class="notice">${g === evolved
-    ? `🔥 Evolução do grimório <a href="#/grimorios/${esc(base.id)}">${esc(base.name)}</a>, só para a linhagem <b>${esc(evolved.lineageName)}</b>: toma o lugar do comum, com estas magias.`
-    : `🔥 Com a linhagem <b>${esc(evolved.lineageName)}</b>, este grimório evolui para <a href="#/grimorios/${esc(evolved.id)}">${esc(evolved.name)}</a> (${esc(evolved.rarityName)}), com outra árvore no lugar desta.`}</div>`);
+    ? `${evolved.emoji} Evolução do grimório <a href="#/grimorios/${esc(base.id)}">${esc(base.name)}</a>, só para a linhagem <b>${esc(evolved.lineageName)}</b>: toma o lugar do comum, com estas magias.`
+    : `${evolved.emoji} Com a linhagem <b>${esc(evolved.lineageName)}</b>, este grimório evolui para <a href="#/grimorios/${esc(evolved.id)}">${esc(evolved.name)}</a> (${esc(evolved.rarityName)}), com outra árvore no lugar desta.`}</div>`);
 }
 
 const affinityLinks = l => [
