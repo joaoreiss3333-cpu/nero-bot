@@ -5,12 +5,28 @@ Cada jogador só enxerga os canais de RP do lugar onde está. Para mudar de luga
 ## Para os jogadores
 1. `/viajar` mostra os destinos, do mais perto ao mais longe, com o tempo de cada um.
 2. Depois de escolher o destino, a pessoa escolhe como ir: a pé, de Vassoura Mágica ou com uma magia de transporte que já aprendeu.
-3. Durante o caminho, ela só vê o canal do caminho daquele destino. Na chegada, o canal troca sozinho.
+3. Vassoura e magias levam mais gente. Quem vai usar escolhe as pessoas, e cada uma aceita ou recusa num convite que aparece no canal (vale 2 minutos).
+4. Durante o caminho, ela só vê o canal do caminho daquele destino. Na chegada, o canal troca sozinho.
 
+- Só dá para levar quem está no mesmo lugar, livre (sem viagem, batalha ou masmorra) e com o que o reino de destino pede.
+- Quem foi convidado não precisa ter vassoura nem magia. O grupo parte e chega junto.
 - Todo mundo começa na **Capital Clover** quando a ficha é aprovada.
 - Não dá para partir no meio de uma batalha ou de uma masmorra.
 - A **Vassoura Mágica** vem para cada candidato que chega ao fim do Exame de Admissão completo.
 - Se o bot reiniciar no meio de uma viagem, ela continua de onde estava.
+
+| Transporte | Pessoas (contando quem usa) |
+|---|---|
+| A pé | 1 |
+| Vassoura Mágica | 2 |
+| Nuvem de Pétala de Cerejeira | 2 |
+| Bolha Onírica do Viajante | 3 |
+| Salamandra | 3 |
+| Carruagem de Aço | 4 |
+| Arca do Vento Celestial | 5 |
+| Locomotiva do Vigário | 5 |
+| Berço do Dragão do Mar | 6 |
+| Fallen Angel Gate | 10 |
 
 | Reino | O que pede |
 |---|---|
@@ -32,7 +48,7 @@ Cada esquadrão tem o CT dele no mapa. Qualquer um pode visitar o CT de qualquer
 Tudo fica em `src/viagem/lugares.js`:
 - `pos` de cada lugar é a posição no mapa; a distância entre dois lugares dá o tempo.
 - `TEMPO` tem o tempo base, o tempo por distância, o mínimo e o máximo.
-- `VASSOURA` e `MAGIAS` têm a fração do tempo a pé de cada jeito (0,65 = 35% mais rápido).
+- `VASSOURA` e `MAGIAS` têm a fração do tempo a pé de cada jeito (0,65 = 35% mais rápido) e as `vagas` (quantas pessoas cabem, contando quem usa).
 
 ## Canais e cargos
 A ficha do jogador é quem manda (`lugar` e `viagem`); os cargos "Em X" e "Caminho X" só espelham a ficha. O bot corrige os cargos quando liga e a cada `/viajar`, então não adianta trocar o cargo à mão: use `/viajaradm mover`.

@@ -526,7 +526,7 @@ function travelGuide() {
     places: Object.values(T.LUGARES).filter(l => l.id !== T.INICIAL)
       .map(l => ({ name: l.nome, emoji: l.emoji, image: l.esquadrao ? `/img/esquadroes/${l.esquadrao}.png` : null, sec: T.segundos(T.INICIAL, l.id), needs: l.requer ? T.ACESSOS[l.requer].nome : null }))
       .sort((a, b) => a.sec - b.sec).map(({ sec, ...l }) => ({ ...l, time: T.textoTempo(sec) })),
-    ways: [{ name: T.VASSOURA.nome, emoji: T.VASSOURA.emoji, tempo: T.VASSOURA.tempo }, ...Object.entries(T.MAGIAS).map(([id, m]) => ({ name: m.nome ?? abilities[id].name, emoji: m.emoji, tempo: m.tempo }))]
+    ways: [{ name: T.VASSOURA.nome, emoji: T.VASSOURA.emoji, tempo: T.VASSOURA.tempo, seats: T.VASSOURA.vagas }, ...Object.entries(T.MAGIAS).map(([id, m]) => ({ name: m.nome ?? abilities[id].name, emoji: m.emoji, tempo: m.tempo, seats: m.vagas }))]
       .sort((a, b) => b.tempo - a.tempo).map(({ tempo, ...w }) => ({ ...w, faster: faster(tempo) })),
   };
 }

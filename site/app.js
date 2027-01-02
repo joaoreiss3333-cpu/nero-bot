@@ -333,8 +333,9 @@ async function pageGuide(current) {
       ${callout('info', 'O tempo depende de onde você está', 'O /viajar mostra o tempo de cada destino antes de você partir, do mais perto ao mais longe.')}
       <h3>Jeitos de viajar</h3>
       <p>A pé todo mundo vai. A Vassoura Mágica é de quem termina o <a href="#/guia/exame">Exame de Admissão</a>, e as magias de transporte valem para quem já as aprendeu.</p>
-      <table><tr><th>Como</th><th>Mais rápido que a pé</th></tr>
-        ${t.ways.map(w => `<tr><td>${emojiImg(w.emoji)} ${esc(w.name)}</td><td>${w.faster}%</td></tr>`).join('')}</table>
+      <p>A vassoura e as magias levam mais gente, até o limite de cada uma. Escolha quem vai: a pessoa precisa estar no mesmo lugar e aceitar o convite em até 2 minutos.</p>
+      <table><tr><th>Como</th><th>Mais rápido que a pé</th><th>Pessoas (com você)</th></tr>
+        ${t.ways.map(w => `<tr><td>${emojiImg(w.emoji)} ${esc(w.name)}</td><td>${w.faster}%</td><td>${w.seats}</td></tr>`).join('')}</table>
       <h3>Tempos saindo de ${esc(t.start)}, a pé</h3>
       <table><tr><th>Destino</th><th>Tempo</th><th>O que pede</th></tr>
         ${t.places.map(l => `<tr><td>${l.image ? `<img class="emoji-img" src="${esc(l.image)}" alt="">` : emojiImg(l.emoji)} ${esc(l.name)}</td><td>${l.time}</td><td>${l.needs ? esc(l.needs) : '<span class="muted">nada</span>'}</td></tr>`).join('')}</table>

@@ -56,17 +56,17 @@ const ACESSOS = {
   zona_mana: { nome: 'Zona de Mana', falta: 'É preciso dominar a **Zona de Mana**.' },
 };
 
-const VASSOURA = { item: 'vassoura_magica', nome: 'Vassoura Mágica', emoji: '🧹', tempo: 0.65, texto: 'montou na **Vassoura Mágica**' };
-// Magias de transporte: `tempo` é a fração do tempo a pé. Só entram aqui as que levam alguém de um lugar a outro na descrição.
+const VASSOURA = { item: 'vassoura_magica', nome: 'Vassoura Mágica', emoji: '🧹', tempo: 0.65, vagas: 2, texto: 'montou na **Vassoura Mágica**' };
+// Magias de transporte: `tempo` é a fração do tempo a pé; `vagas`, quantas pessoas cabem, contando quem usa (segue o texto da magia). Só entram aqui as que levam alguém de um lugar a outro na descrição.
 const MAGIAS = {
-  nuvem_de_petala: { emoji: '🌸', tempo: 0.55 },
-  berco_do_dragao_do_mar: { emoji: '🫧', tempo: 0.5 },
-  salamandra_estagio_medio: { emoji: '🐉', nome: 'Voar na Salamandra', tempo: 0.45 },
-  carruagem_de_aco: { emoji: '🐎', tempo: 0.45 },
-  bolha_onirica_do_viajante: { emoji: '🫧', tempo: 0.4 },
-  arca_do_vento_celestial: { emoji: '⛵', tempo: 0.4 },
-  locomotiva_do_vigario: { emoji: '🚂', tempo: 0.4 },
-  fallen_angel_gate: { emoji: '🌀', tempo: 0.3 },
+  nuvem_de_petala: { emoji: '🌸', tempo: 0.55, vagas: 2 },
+  berco_do_dragao_do_mar: { emoji: '🫧', tempo: 0.5, vagas: 6 },
+  salamandra_estagio_medio: { emoji: '🐉', nome: 'Voar na Salamandra', tempo: 0.45, vagas: 3 },
+  carruagem_de_aco: { emoji: '🐎', tempo: 0.45, vagas: 4 },
+  bolha_onirica_do_viajante: { emoji: '🫧', tempo: 0.4, vagas: 3 },
+  arca_do_vento_celestial: { emoji: '⛵', tempo: 0.4, vagas: 5 },
+  locomotiva_do_vigario: { emoji: '🚂', tempo: 0.4, vagas: 5 },
+  fallen_angel_gate: { emoji: '🌀', tempo: 0.3, vagas: 10 },
 };
 
 // O desenho do lugar: nos CTs, o emblema do esquadrão (se o bot já o enviou ao Discord); no resto, o emoji.

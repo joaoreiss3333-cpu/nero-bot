@@ -1,9 +1,10 @@
 // Telas do /viajar (só o jogador vê): onde estou → para onde vou → como vou. Prefixo dos botões e menus: vj:
-const { ActionRowBuilder, ButtonBuilder, ButtonStyle, StringSelectMenuBuilder } = require('discord.js');
+const { ActionRowBuilder, ButtonBuilder, ButtonStyle, StringSelectMenuBuilder, UserSelectMenuBuilder } = require('discord.js');
 const { getProfile } = require('../combat/profiles');
 const { box, view, fail } = require('../combat/ui');
 const { LUGARES, ACESSOS, getLugar, iconeDe, iconeTexto, segundos, textoTempo } = require('./lugares');
 const V = require('./viagem');
+const convites = require('./convites');
 
 const linha = (...itens) => new ActionRowBuilder().addComponents(...itens);
 
@@ -34,8 +35,8 @@ function telaDestinos(profile) {
 function telaModos(profile, destino) {
   const aqui = V.lugarDe(profile);
   const modos = V.modosDe(profile);
-  const botoes = modos.map(m => new ButtonBuilder().setCustomId(`vj:ir:${destino.id}:${m.id}`)
-    .setLabel(`${m.nome} · ${textoTempo(segundos(aqui.id, destino.id, m.tempo))}`).setEmoji(m.emoji)
+  const botoes = modos.map(m => new ButtonBuilder().setCustomId(`vj:${m.vagas > 1 ? 'grupo' : 'ir'}:${destino.id}:${m.id}`)
+    .setLabel(`${m.nome} · ${textoTempo(segundos(aqui.id, destino.id, m.tempo))}${m.vagas > 1 ? ` · até ${m.vagas} pessoas` : ''}`).setEmoji(m.emoji)
     .setStyle(m.id === 'pe' ? ButtonStyle.Secondary : ButtonStyle.Primary));
   botoes.push(new ButtonBuilder().setCustomId('vj:voltar').setLabel('Outro destino').setStyle(ButtonStyle.Secondary));
   const c = box([
@@ -44,6 +45,19 @@ function telaModos(profile, destino) {
   ]);
   for (let i = 0; i < botoes.length; i += 5) c.addActionRowComponents(linha(...botoes.slice(i, i + 5)));
   return c;
+}
+
+// Transporte com mais de uma vaga: partir sozinho ou convidar quem está no mesmo lugar
+function telaGrupo(profile, destino, modo) {
+  const livres = modo.vagas - 1;
+  return box([
+    `## ${modo.emoji} ${modo.nome} → ${destino.nome}`,
+    `Leva até **${modo.vagas} pessoas**, contando você. Para levar alguém, escolha abaixo: a pessoa precisa estar em **${V.lugarDe(profile).nome}** e aceitar o convite.`,
+  ]).addActionRowComponents(linha(new UserSelectMenuBuilder().setCustomId(`vj:convidar:${destino.id}:${modo.id}`)
+    .setPlaceholder(livres > 1 ? `Quem vai com você? (até ${livres})` : 'Quem vai com você?').setMinValues(1).setMaxValues(livres)))
+    .addActionRowComponents(linha(
+      new ButtonBuilder().setCustomId(`vj:ir:${destino.id}:${modo.id}`).setLabel('Partir sozinho').setStyle(ButtonStyle.Primary),
+      new ButtonBuilder().setCustomId('vj:voltar').setLabel('Outro destino').setStyle(ButtonStyle.Secondary)));
 }
 
 const telaCaminho = v => box([
@@ -62,6 +76,7 @@ async function abrir(interaction) {
 
 async function handleTravel(interaction) {
   const [, acao, destinoId, modoId] = interaction.customId.split(':');
+  if (acao === 'convite') return convites.responder(interaction); // botões do convite, que todos veem
   const profile = getProfile(interaction.user.id);
   if (profile.viagem) return interaction.update(view(telaCaminho(profile.viagem)));
   if (acao === 'voltar') return interaction.update(view(telaDestinos(profile)));
@@ -72,9 +87,15 @@ async function handleTravel(interaction) {
     if (!V.temAcesso(profile, destino.requer)) return interaction.reply(fail(`🔒 **${destino.nome}** está fechado para você. ${ACESSOS[destino.requer].falta}`));
     return interaction.update(view(telaModos(profile, destino)));
   }
+  if (acao === 'grupo' || acao === 'convidar') {
+    const destino = getLugar(destinoId), modo = V.modosDe(profile).find(m => m.id === modoId);
+    if (!destino || destino === V.lugarDe(profile) || !modo) return interaction.update(view(telaDestinos(profile)));
+    return acao === 'grupo' ? interaction.update(view(telaGrupo(profile, destino, modo))) : convites.convidar(interaction, destino, modo);
+  }
+  convites.cancelar(interaction.user.id); // desistiu do convite e foi sozinho
   await interaction.deferUpdate(); // trocar cargos pode passar de 3s
   const r = await V.partir(interaction.guild, interaction.user.id, destinoId, modoId);
   return interaction.editReply(view(r.error ? box(r.error) : telaCaminho(getProfile(interaction.user.id).viagem ?? { de: destinoId, para: destinoId, chega: r.chega * 1000 })));
 }
 
-module.exports = { abrir, handleTravel, telaDestinos, telaModos };
+module.exports = { abrir, handleTravel, telaDestinos, telaModos, telaGrupo };
