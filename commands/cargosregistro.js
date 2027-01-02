@@ -19,7 +19,7 @@ module.exports = {
     if (error) return interaction.editReply(error);
     return interaction.editReply([
       created.length ? `✅ Criei: ${created.map(n => `**${n}**`).join(', ')}.` : '✅ Os cargos de registro já existiam.',
-      'Os cargos de todos foram conferidos: quem tem ficha aprovada fica com **Registrado**, o resto com **Sem Registro**, e cada um com os separadores dos grupos em que tem cargo.',
+      'Os cargos de todos foram conferidos: quem tem ficha aprovada fica com **Registrado**, o resto com **Sem Registro**, e cada um com todos os separadores.',
       ...problems.map(p => `⚠️ ${p}`),
       withMembers ? null : '-# O "Server Members Intent" está desligado no portal do Discord: por enquanto só quem tem ficha recebeu cargo, e quem entrar no servidor (ou tiver os cargos trocados à mão) não é conferido na hora.',
     ].filter(Boolean).join('\n'));

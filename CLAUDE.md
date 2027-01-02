@@ -14,7 +14,7 @@ Converse em português, de forma simples: quem programa aqui está aprendendo.
 - `src/viagem/`, `commands/viajar.js` e `commands/viajaradm.js`: lugares do mapa, tempos e cargos de lugar; cada jogador só vê os canais de onde está, e o CT de cada esquadrão só aparece para quem é dele (guia em `docs/viagem.md`).
 - `src/nomes.js`: acha cargo ou canal pelo nome (ignora emoji, enfeite e letra diferente) e diz quais cargos o bot nunca entrega.
 - `src/boosts.js`: recompensas automáticas de boost do servidor (prêmios em `NIVEIS`); o painel do canal se atualiza com `node ferramentas/painel-boost.js`.
-- `src/registro.js`: Sem Registro/Registrado e a conferência dos cargos de cada pessoa. `src/separadores.js`: a regra das linhas que separam os grupos de cargos (para um grupo novo, a staff só põe um separador na lista).
+- `src/registro.js`: Sem Registro/Registrado e a conferência dos cargos de cada pessoa. `src/separadores.js`: as linhas que separam os grupos de cargos; todo jogador recebe todas (para um grupo novo, a staff só põe um separador na lista).
 - `src/avisos.js` e `commands/painelavisos.js` (staff): canal de notificações, com um botão para cada cargo de aviso. Banner opcional em `assets/avisos/banner.jpg`.
 - `src/canais.js` e `commands/arrumarcanais.js` (staff): canais onde só a staff e os bots escrevem (lista em `FECHADOS`). O cargo "Staff" também escreve em Parcerias e no Avaliar-Ficha, e só Dono, Admin, "Staff" e os bots enxergam o Avaliar-Ficha. A cópia para desfazer fica em `data/permissoes-canais.json`.
 - `ferramentas/teste-*.js`: testes. `ferramentas/discord-falso.js` imita o Discord para testar cargos, canais e botões sem ligar o bot.

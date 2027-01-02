@@ -91,7 +91,7 @@ function syncMember(member, roles) {
       console.error(`[registro] Lugar do mapa de ${member.id}:`, err.message);
       changed = true; // pode ter parado no meio
     }
-    // Os separadores dependem de todos os outros cargos: se algum mudou, relê os de agora
+    // Se algum cargo mudou, relê os de agora antes de dar os separadores
     const now = changed ? await member.guild.members.fetch({ user: member.id, force: true }) : member;
     return (await acertarSeparadores(now, roles.list)) || changed;
   });
