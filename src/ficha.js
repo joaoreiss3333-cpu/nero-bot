@@ -32,7 +32,8 @@ const BANNER_DIR = path.join(__dirname, '..', 'assets', 'ficha'); // sem o arqui
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 const MAX_IMAGE_BYTES = 8 * 1024 * 1024;
 const PORTRAIT_MAX_SIDE = 768;
-const NAME_MIN = 2, NAME_MAX = 32, AGE_MIN = 1, AGE_MAX = 999;
+const NAME_MIN = 2, NAME_MAX = 32, AGE_MIN = 15, AGE_MAX = 18;
+const validAge = age => age >= AGE_MIN && age <= AGE_MAX; // ficha recusada com idade fora disso pergunta a idade de novo
 const STORY_MIN = 20, STORY_MIN_WORDS = 5, STORY_MAX = 1500, STORY_PREVIEW = 400;
 const REASON_MIN = 5;
 const quote = text => `> ${text.replace(/\n/g, '\n> ')}`;
@@ -171,7 +172,7 @@ function view(user, d) {
     'O **nome** é como o seu personagem aparece nas batalhas, no perfil e nas expedições.',
   ], [button('askName', id, 'Informar nome', '✏️', ButtonStyle.Primary)], 'nome');
   if (step === 'age') return question(2, `🎂 Quantos anos ${d.name} tem?`, [
-    'É só o número. Ele aparece na ficha e na história do personagem.',
+    `De **${AGE_MIN} a ${AGE_MAX} anos**, só o número. Ele aparece na ficha e na história do personagem.`,
   ], [button('askAge', id, 'Informar idade', '🎂', ButtonStyle.Primary)], 'idade');
   if (step === 'look') return question(5, `🖼️ Como ${d.name} se parece?`, [
     'Envie o **link direto de uma imagem** (png, jpg ou webp). Antes de valer, você vê como fica a peça no combate.',
@@ -408,7 +409,7 @@ async function startFicha(interaction) {
   draft.sawLineage = !!getLineage(profile.lineage); // já sorteados: a roleta não aparece de novo
   draft.sawTrait = !!getTrait(profile.trait);
   if (pending) { // recusada: começa do que já tinha
-    Object.assign(draft, { name: pending.name, age: pending.age, story: pending.story, reason: pending.reason });
+    Object.assign(draft, { name: pending.name, age: validAge(pending.age) ? pending.age : null, story: pending.story, reason: pending.reason });
     if (pending.hasPortrait && fs.existsSync(portraitFile(userId))) draft.portrait = fs.readFileSync(portraitFile(userId));
   }
   drafts.set(userId, draft);
@@ -439,7 +440,7 @@ async function handleFicha(interaction) {
         withValue(input('value', 'Nome', 'Ex: Asta').setMinLength(NAME_MIN).setMaxLength(NAME_MAX), draft.name)));
     case 'askAge':
       return interaction.showModal(modal('age', ownerId, 'Idade do personagem',
-        withValue(input('value', 'Idade (só o número)', 'Ex: 17').setMinLength(1).setMaxLength(3), draft.age && String(draft.age))));
+        withValue(input('value', `Idade (de ${AGE_MIN} a ${AGE_MAX}, só o número)`, 'Ex: 17').setMinLength(2).setMaxLength(2), draft.age && String(draft.age))));
     case 'askLook':
       return interaction.showModal(modal('look', ownerId, 'Aparência do personagem',
         input('value', 'Link da imagem', 'https://...', TextInputStyle.Paragraph).setMaxLength(1000)));
@@ -502,8 +503,8 @@ async function handleFicha(interaction) {
     }
     case 'age': {
       const raw = interaction.fields.getTextInputValue('value').trim();
-      const age = /^\d{1,3}$/.test(raw) ? Number(raw) : NaN;
-      if (!(age >= AGE_MIN && age <= AGE_MAX)) return reply(`Idade inválida. Digite só o número (de ${AGE_MIN} a ${AGE_MAX}).`);
+      const age = /^\d{2}$/.test(raw) ? Number(raw) : NaN;
+      if (!validAge(age)) return reply(`Idade inválida. Digite só o número (de ${AGE_MIN} a ${AGE_MAX}).`);
       draft.age = age;
       return interaction.update(view(interaction.user, draft));
     }
