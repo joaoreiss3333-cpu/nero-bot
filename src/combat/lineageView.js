@@ -15,7 +15,7 @@ const gallery = url => new MediaGalleryBuilder().addItems(new MediaGalleryItemBu
 function lineageText(l, holder) {
   const r = lineage.RARITIES[l.rarity];
   const bonus = Object.entries(lineage.lineagePct(l)).map(([a, n]) => `**+${n}%** ${ATTRIBUTES[a]}`).join(' e ');
-  const names = l.affinity.map(id => getGrimoire(id)).filter(Boolean).map(g => `${g.name} (+${lineage.affinityGain(l.rarity, g.rarity)}%)`);
+  const names = l.affinity.map(id => getGrimoire(id)).filter(Boolean).map(g => `${g.name} (+${lineage.grimoireGain(l, g)}%)`);
   const demons = lineage.demonAffinity(l);
   const demonMatches = demons.some(d => d.id === holder?.demon);
   const matches = holder?.grimoire && l.affinity.includes(holder.grimoire);

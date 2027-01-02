@@ -123,6 +123,9 @@ const LIST = [
 // Afinidade com poderes demoníacos (ids de demons.js): as magias do demônio ganham o mesmo que as de um grimório com afinidade
 const DEMON_AFFINITY = { zogratis: ['lucifero', 'megicula'] };
 
+// Afinidades com ganho próprio, em % total, no lugar do ganho da raridade: { linhagem: { grimório: % } }
+const AFFINITY_GAIN = { ideale: { cinzas: 11, fogo: 10 } };
+
 const lineages = Object.fromEntries(LIST.map(l => [l.id, l]));
 // Linhagens que mudaram de id: quem já tinha a antiga (nas fichas salvas) passa a ter a nova, sem mexer na ficha
 const RENOMEADAS = { faust: 'sukehiro', enoteca: 'bruxa' };
@@ -135,6 +138,18 @@ const gainOver = (lineageRarity, own) => {
   return Math.round((((own + scale) * (1 + power)) / own - 1) * 100);
 };
 const affinityGain = (lineageRarity, grimoireRarity) => gainOver(lineageRarity, C.RARITY_SCALE[grimoireRarity]);
+
+// Afinidade (escala e força) da linhagem `l` com um grimório. Com ganho próprio, a escala continua a da raridade e a força
+// é ajustada para o total fechar na % definida.
+function grimoireAffinity(l, grimoireId) {
+  const base = RARITIES[l.rarity].affinity;
+  const gain = AFFINITY_GAIN[l.id]?.[grimoireId];
+  if (gain === undefined) return base;
+  const own = C.RARITY_SCALE[require('./grimoires').getGrimoire(grimoireId).rarity];
+  return { scale: base.scale, power: (1 + gain / 100) * own / (own + base.scale) - 1 };
+}
+// O ganho, em %, que a linhagem `l` dá a um grimório da afinidade dela
+const grimoireGain = (l, grimoire) => AFFINITY_GAIN[l.id]?.[grimoire.id] ?? affinityGain(l.rarity, grimoire.rarity);
 
 // Poderes demoníacos que a linhagem fortalece: [{ id, name, power, gain }]
 const demonAffinity = l => (DEMON_AFFINITY[l?.id] ?? []).map(getDemon)
@@ -192,7 +207,8 @@ function affinityOf(user, ability) {
   const matches = ability.demon
     ? ability.demon === user.demon && !!DEMON_AFFINITY[l.id]?.includes(ability.demon)
     : ability.grimoire === user.grimoire && l.affinity.includes(ability.grimoire);
-  return matches ? RARITIES[l.rarity].affinity : null;
+  if (!matches) return null;
+  return ability.demon ? RARITIES[l.rarity].affinity : grimoireAffinity(l, ability.grimoire);
 }
 
 // Multiplicador de força da linhagem numa magia. `kind`: 'damage', 'heal' ou 'block'.
@@ -255,4 +271,4 @@ function rollLineage(exclude) {
 
 const chanceText = rarity => `${String(RARITIES[rarity].chance).replace('.', ',')}%`;
 
-module.exports = { rollLineage, chanceText, crestPath, RARITIES, lineages, getLineage, lineageOf, affinityGain, demonAffinity, perksOf, perkSource, lineagePct, lineageAttrs, effectiveAttrs, affinityOf, powerMult, targetMult, incomingResist, adaptAbility };
+module.exports = { rollLineage, chanceText, crestPath, RARITIES, lineages, getLineage, lineageOf, affinityGain, grimoireGain, demonAffinity, perksOf, perkSource, lineagePct, lineageAttrs, effectiveAttrs, affinityOf, powerMult, targetMult, incomingResist, adaptAbility };

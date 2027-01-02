@@ -488,7 +488,7 @@ function publicLineage(l) {
     id: l.id, name: l.name, rarity: l.rarity, rarityName: r.name, members: l.members, traits: l.traits,
     crest: artUrl('linhagens', `${l.id}.png`),
     attrs: Object.entries(lineage.lineagePct(l)).map(([id, value]) => ({ id, name: ATTRIBUTES[id], value })),
-    affinity: l.affinity.map(id => getGrimoire(id)).filter(Boolean).map(g => ({ id: g.id, name: g.name, rarity: g.rarity, gain: lineage.affinityGain(l.rarity, g.rarity) })),
+    affinity: l.affinity.map(id => getGrimoire(id)).filter(Boolean).map(g => ({ id: g.id, name: g.name, rarity: g.rarity, gain: lineage.grimoireGain(l, g) })),
     demons: lineage.demonAffinity(l), // poderes demoníacos que ela também fortalece
   };
 }
