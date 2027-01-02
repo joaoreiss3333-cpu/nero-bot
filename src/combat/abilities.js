@@ -1808,7 +1808,7 @@ const abilities = {
   // Elemento `relampago`: quem está Encharcado leva mais dano. Escala de atributo da raridade (1,15x).
   // Sem ranks: com tantas magias, a progressão é a própria árvore, da mais fraca para a mais forte.
   // Árvore: Destruição do Relâmpago -> { Botas Sagradas -> { Demônio do Trovão -> Fera da Batalha Relâmpago }, { Ceranos } },
-  //         { Tenjiolia -> Salim Crescente -> Irial Astrauza -> Navio de Batalha da Fênix do Trovão -> Apocalypra Astrauza }.
+  //         { Salim Crescente -> Navio de Batalha da Fênix do Trovão -> Tenjiolia -> Irial Astrauza -> Apocalypra Astrauza }.
   // Esfera de raio lançada da ponta dos dedos, que explode ao tocar: média distância, barata (dá para lançar várias), pode queimar
   destruicao_do_relampago: {
     id: 'destruicao_do_relampago', name: 'Destruição do Relâmpago', description: 'Com as Luvas, concentra o raio na ponta dos dedos e lança uma esfera que explode ao tocar, dando choque e queimando; dá para lançar várias seguidas. Ataque de média distância, barato, que pode deixar o alvo com Queimadura.', actionText: 'Destruição do Relâmpago', gif: 'relampago_destruicao_do_relampago.gif', grimoire: 'relampago', magic: true, element: 'relampago',
@@ -1846,28 +1846,28 @@ const abilities = {
   },
   // Relâmpago da palma da mão, incrivelmente rápido e que muda de direção para perseguir o alvo: longo alcance, quase impossível de esquivar
   tenjiolia: {
-    id: 'tenjiolia', name: 'Tenjiolia', description: 'Estende a mão direita e libera um relâmpago da palma, incrivelmente rápido, que pode mudar de direção e perseguir o alvo. Ataque de longo alcance, muito difícil de esquivar.', actionText: 'Tenjiolia', gif: 'relampago_tenjiolia.gif', grimoire: 'relampago', magic: true, element: 'relampago',
-    type: 'attack', range: 5, damage: [9, 13], attribute: 'magiaAtaque', manaCost: 18, dodgePenalty: 0.4,
-    minLevel: 10, after: 'destruicao_do_relampago',
+    id: 'tenjiolia', name: 'Tenjiolia', description: 'Estende a mão direita e libera um relâmpago da palma, incrivelmente rápido, que pode mudar de direção e perseguir o alvo. Ataque de longo alcance, forte e muito difícil de esquivar.', actionText: 'Tenjiolia', gif: 'relampago_tenjiolia.gif', grimoire: 'relampago', magic: true, element: 'relampago',
+    type: 'attack', range: 5, damage: [15, 20], attribute: 'magiaAtaque', manaCost: 28, cooldown: 2, dodgePenalty: 0.4,
+    minLevel: 22, after: 'navio_da_fenix_do_trovao',
   },
-  // Grande bola de raios lançada com um gesto: média distância, forte, e as faíscas atingem quem está perto do alvo
+  // Grande bola de raios lançada com um gesto: média distância, e as faíscas atingem quem está perto do alvo
   salim_crescente: {
-    id: 'salim_crescente', name: 'Salim Crescente do Deus dos Raios', description: 'Cria uma grande bola de raios à sua frente e, com um movimento da mão, a direciona ao adversário; as faíscas são vistas de longe. Ataque de média distância, forte, cujas faíscas também atingem quem estiver colado no alvo.', actionText: 'Salim Crescente do Deus dos Raios', gif: 'relampago_salim_crescente.gif', grimoire: 'relampago', magic: true, element: 'relampago',
-    type: 'attack', range: 4, damage: [13, 18], attribute: 'magiaAtaque', manaCost: 27, cooldown: 2, splash: { radius: 1, share: 0.4 },
-    minLevel: 16, after: 'tenjiolia',
+    id: 'salim_crescente', name: 'Salim Crescente do Deus dos Raios', description: 'Cria uma grande bola de raios à sua frente e, com um movimento da mão, a direciona ao adversário; as faíscas são vistas de longe. Ataque de média distância cujas faíscas também atingem quem estiver colado no alvo.', actionText: 'Salim Crescente do Deus dos Raios', gif: 'relampago_salim_crescente.gif', grimoire: 'relampago', magic: true, element: 'relampago',
+    type: 'attack', range: 4, damage: [10, 14], attribute: 'magiaAtaque', manaCost: 22, cooldown: 2, splash: { radius: 1, share: 0.4 },
+    minLevel: 10, after: 'destruicao_do_relampago',
   },
   // Círculo mágico no céu junta nuvens de tempestade e um grande relâmpago cai sobre o alvo: pode deixar Paralisado
   irial_astrauza: {
     id: 'irial_astrauza', name: 'Irial Astrauza', description: 'Ergue a mão e desenha um círculo mágico no céu; nuvens de tempestade se juntam em volta dele, concentram mana natural e um grande relâmpago cai sobre o alvo. Ataque de médio alcance, forte, que pode deixar o alvo Paralisado (não se move nem reage).', actionText: 'Irial Astrauza', gif: 'relampago_irial_astrauza.gif', grimoire: 'relampago', magic: true, element: 'relampago',
-    type: 'attack', range: 4, damage: [15, 21], attribute: 'magiaRestricao', manaCost: 31, cooldown: 3,
+    type: 'attack', range: 4, damage: [19, 27], attribute: 'magiaRestricao', manaCost: 37, cooldown: 3,
     applies: [{ effect: 'paralisado', turns: 1, chance: 0.4, to: 'enemy' }],
-    minLevel: 20, after: 'salim_crescente',
+    minLevel: 30, after: 'tenjiolia',
   },
   // Arco de raio com seis flechas grandes: longo alcance, atravessa barreiras (ignora o Bloqueio)
   navio_da_fenix_do_trovao: {
-    id: 'navio_da_fenix_do_trovao', name: 'Navio de Batalha da Fênix do Trovão', description: 'Estende o braço direito e cria um grande arco de raio com seis flechas enormes, fortes o bastante para atravessar uma barreira mantida por cinquenta homens. Ataque de longo alcance, muito forte, que ignora o Bloqueio.', actionText: 'Navio de Batalha da Fênix do Trovão', gif: 'relampago_navio_da_fenix_do_trovao.gif', grimoire: 'relampago', magic: true, element: 'relampago',
-    type: 'attack', range: 5, damage: [18, 25], attribute: 'magiaAtaque', manaCost: 34, cooldown: 4, ignoreBlock: true,
-    minLevel: 28, after: 'irial_astrauza',
+    id: 'navio_da_fenix_do_trovao', name: 'Navio de Batalha da Fênix do Trovão', description: 'Estende o braço direito e cria um grande arco de raio com seis flechas enormes, fortes o bastante para atravessar uma barreira mantida por cinquenta homens. Ataque de longo alcance que ignora o Bloqueio.', actionText: 'Navio de Batalha da Fênix do Trovão', gif: 'relampago_navio_da_fenix_do_trovao.gif', grimoire: 'relampago', magic: true, element: 'relampago',
+    type: 'attack', range: 5, damage: [13, 18], attribute: 'magiaAtaque', manaCost: 27, cooldown: 3, ignoreBlock: true,
+    minLevel: 16, after: 'salim_crescente',
   },
   // O raio supremo: matrizes de mana natural convertem a força vital em magia. Golpe mais forte do Relâmpago, mas custa vida
   apocalypra_astrauza: {
@@ -1875,7 +1875,7 @@ const abilities = {
     type: 'attack', range: 5, damage: [30, 40], attribute: 'magiaAtaque', manaCost: 56, cooldown: 6, ignoreBlock: true, piercesDarkness: true,
     hpCost: 0.25,
     hpCostText: me => `🔥 As matrizes converteram a força vital de ${me.name} em magia: o corpo começa a carbonizar.`,
-    minLevel: 40, after: 'navio_da_fenix_do_trovao',
+    minLevel: 40, after: 'irial_astrauza',
   },
 
   // ---- Grimório da Pedra (COMUM) ----
