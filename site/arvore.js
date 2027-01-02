@@ -4,7 +4,8 @@
 // `after` liga a magia à anterior: é preciso aprender a de cima para liberar a de baixo. Pode ser uma lista, quando dois galhos se
 // juntam: todas são exigidas, e a 1ª da lista decide em que coluna a magia fica.
 // A mesma tela serve para a árvore do jogador (compra) e para a prévia de qualquer grimório (só leitura).
-const NODE_W = 150, NODE_H = 156, GAP_X = 24, GAP_Y = 56;
+// O tamanho e a posição dos nós vêm do molde (arvore-layout.js), igual para todos os grimórios.
+const { NODE_W, NODE_H } = MOLDE;
 const ZOOM_MIN = 0.45, ZOOM_MAX = 1.6;
 let treeZoom = null, treeZoomOf = null; // zoom escolhido pelo jogador (guardado ao comprar uma magia)
 const ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII'];
@@ -21,12 +22,6 @@ function showTree(full) {
   if (treeTab === 'demonio' && !full.demonTree) treeTab = 'grimorio';
   renderTree(treeTab === 'espirito' ? full.spiritTree : treeTab === 'demonio' ? full.demonTree : full);
 }
-
-// Espaço extra depois da 1ª coluna, para os nós não taparem o rosto do personagem do fundo
-const FIRST_COL_GAP = { estelar: 80, salamandra: 90 };
-// Espaço vazio antes da 1ª coluna e depois da última ([esquerda, direita]), quando a árvore enche a imagem e o rosto cairia embaixo
-// da 1ª coluna (Cinzas: 3 colunas x 4 linhas). A margem da direita evita a árvore ficar grudada na borda.
-const SIDE_GAP = { cinzas: [190, 80], fogo_vermillion: [90, 0], agua_silva: [90, 0], agua: [190, 20] };
 
 const parentIds = a => [a.after ?? []].flat();
 const nodeKey = (id, r) => (r === 1 ? id : `${id}#${r}`);
@@ -51,29 +46,6 @@ function buildNodes(abilities) {
   return nodes;
 }
 
-// Posição de cada nó: filhos abaixo do pai, folhas lado a lado e o pai centralizado sobre os filhos
-function layoutTree(nodes, firstGap = 0, shortFirst = false) {
-  const kids = {};
-  for (const n of nodes) if (n.parent) (kids[n.parent] ||= []).push(n);
-  for (const list of Object.values(kids)) list.sort((x, y) => (y.r > 1) - (x.r > 1)); // galho dos ranks primeiro
-  // Com personagem no fundo, os galhos mais curtos da raiz vão para a esquerda, para deixar o rosto à mostra
-  const height = n => 1 + Math.max(0, ...(kids[n.key] || []).map(height));
-  if (shortFirst) for (const n of nodes) if (!n.parent) kids[n.key]?.sort((x, y) => height(x) - height(y));
-  const pos = {};
-  let leaf = 0, maxDepth = 0;
-  const place = (n, depth) => {
-    maxDepth = Math.max(maxDepth, depth);
-    const c = kids[n.key] || [];
-    let x;
-    if (!c.length) { x = leaf * (NODE_W + GAP_X) + (leaf ? firstGap : 0); leaf++; }
-    else { const xs = c.map(k => place(k, depth + 1)); x = (xs[0] + xs[xs.length - 1]) / 2; }
-    pos[n.key] = { x, y: depth * (NODE_H + GAP_Y) };
-    return x;
-  };
-  nodes.filter(n => !n.parent).forEach(n => place(n, 0));
-  return { pos, kids, width: Math.max(leaf, 1) * (NODE_W + GAP_X) - GAP_X + (leaf > 1 ? firstGap : 0), height: (maxDepth + 1) * (NODE_H + GAP_Y) - GAP_Y };
-}
-
 // Estado do nó para o jogador
 function stateOf(n, tree) {
   if (tree.preview) return 'preview';
@@ -94,10 +66,7 @@ function renderTree(tree) {
   tree.byId = Object.fromEntries(tree.abilities.map(a => [a.id, a]));
   tree.nodes = buildNodes(tree.abilities);
   const nodeByKey = Object.fromEntries(tree.nodes.map(n => [n.key, n]));
-  const laid = layoutTree(tree.nodes, FIRST_COL_GAP[tree.grimoire.id], !!tree.grimoire.treeArt);
-  const [leftGap, rightGap] = (tree.grimoire.treeArt && SIDE_GAP[tree.grimoire.id]) || [0, 0];
-  for (const p of Object.values(laid.pos)) p.x += leftGap;
-  const { pos, kids, height } = laid, width = laid.width + leftGap + rightGap;
+  const { pos, kids, width, height } = layoutTree(tree.nodes);
   for (const n of tree.nodes) for (const key of n.parents.slice(1)) (kids[key] ||= []).push(n); // os galhos que se juntam
   tree.kids = kids;
   if (!nodeByKey[selectedId]) {
@@ -235,8 +204,8 @@ function setupTreeView(width, height, grimoireId) {
     const w = view.clientWidth - parseFloat(css.paddingLeft) - parseFloat(css.paddingRight);
     const h = view.clientHeight - parseFloat(css.paddingTop) - parseFloat(css.paddingBottom);
     // no celular pode encolher mais; no computador não passa de 80%, para os nomes continuarem legíveis
-    // com fundo próprio a árvore cabe inteira na largura, sem cortar as pontas
-    if (view.classList.contains('art')) return Math.max(0.6, Math.min(1.1, w / width));
+    // com fundo próprio, a árvore inteira cabe no quadro: 4 colunas na largura e todas as linhas na altura
+    if (view.classList.contains('art')) return Math.max(0.45, Math.min(w / width, h / height));
     return Math.max(window.innerWidth <= 660 ? 0.65 : 0.8, Math.min(1.1, w / width, h / height));
   };
   const apply = z => {

@@ -168,7 +168,7 @@ a.book:hover { text-decoration: none; transform: translateY(-7px); box-shadow: 0
 .tree-view { position: relative; overflow: auto; height: clamp(600px, calc(100vh - 130px), 1040px); padding: 64px 24px 30px; cursor: grab; background: linear-gradient(rgba(16, 16, 18, .86), rgba(16, 16, 18, .93)) padding-box, url('/img/tower.jpg') center / cover padding-box; scrollbar-color: var(--gold-deep) var(--ink); }
 /* Fundos próprios: a arte é em pé (1024×1536), então a caixa tem o mesmo formato e a imagem aparece inteira */
 .tree-layout.art { grid-template-columns: minmax(0, 800px) 390px; justify-content: center; }
-.tree-view.art { height: auto; min-height: 0; aspect-ratio: 2 / 3; background: linear-gradient(rgba(16, 16, 18, .3), rgba(16, 16, 18, .4)) padding-box, var(--tree-art) center / cover padding-box; }
+.tree-view.art { padding-top: 44px; padding-bottom: 20px; height: auto; min-height: 0; aspect-ratio: 2 / 3; background: linear-gradient(rgba(16, 16, 18, .3), rgba(16, 16, 18, .4)) padding-box, var(--tree-art) center / cover padding-box; }
 .tree-view.dragging { cursor: grabbing; user-select: none; }
 .zoom-bar { position: absolute; top: 30px; right: 30px; z-index: 5; display: flex; align-items: center; gap: 6px; padding: 5px; background: var(--ink); border: 2px solid var(--gold-deep); border-radius: var(--radius); }
 .zoom-bar button { display: flex; align-items: center; justify-content: center; gap: 6px; min-width: 36px; height: 34px; padding: 0 9px; border: 1px solid var(--line); border-radius: 4px; background: var(--surface-2); color: var(--gold-hi); font: 400 18px var(--display); cursor: pointer; }
@@ -271,6 +271,7 @@ a.book:hover { text-decoration: none; transform: translateY(-7px); box-shadow: 0
   .tree-head .resource b { font-size: 20px; }
   .tree-head .resource small { font-size: 10px; letter-spacing: .04em; }
   .tree-view:not(.art) { height: 74vh; min-height: 480px; }
+  .tree-view.art { padding: 62px 4px 8px; }
   .tree-view { padding: 58px 4px 10px; border-width: 10px; border-image-width: 10px; }
   .zoom-bar { top: 16px; right: 16px; }
   .zoom-bar .label { display: none; }
