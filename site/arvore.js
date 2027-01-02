@@ -1,7 +1,8 @@
 // Árvore de habilidades (#/arvore e prévia de qualquer grimório)
 // ================= Árvore de habilidades =================
 // Cada magia é um nó, e cada rank extra dela (II, III...) é outro nó logo abaixo, no mesmo galho.
-// `after` liga a magia à anterior: é preciso aprender a de cima para liberar a de baixo.
+// `after` liga a magia à anterior: é preciso aprender a de cima para liberar a de baixo. Pode ser uma lista, quando dois galhos se
+// juntam: todas são exigidas, e a 1ª da lista decide em que coluna a magia fica.
 // A mesma tela serve para a árvore do jogador (compra) e para a prévia de qualquer grimório (só leitura).
 const NODE_W = 150, NODE_H = 156, GAP_X = 24, GAP_Y = 56;
 const ZOOM_MIN = 0.45, ZOOM_MAX = 1.6;
@@ -25,8 +26,9 @@ function showTree(full) {
 const FIRST_COL_GAP = { estelar: 80, salamandra: 90 };
 // Espaço vazio antes da 1ª coluna e depois da última ([esquerda, direita]), quando a árvore enche a imagem e o rosto cairia embaixo
 // da 1ª coluna (Cinzas: 3 colunas x 4 linhas). A margem da direita evita a árvore ficar grudada na borda.
-const SIDE_GAP = { cinzas: [190, 80] };
+const SIDE_GAP = { cinzas: [190, 80], fogo_vermillion: [90, 0] };
 
+const parentIds = a => [a.after ?? []].flat();
 const nodeKey = (id, r) => (r === 1 ? id : `${id}#${r}`);
 
 const STATE_LABEL = { preview: 'Prévia', maxed: 'Aprendida (rank máximo)', learned: 'Aprendida', available: 'Disponível', reachable: 'Requisitos faltando', locked: 'Bloqueada' };
@@ -39,9 +41,10 @@ function buildNodes(abilities) {
   for (const a of abilities) {
     a.ranks.forEach((spec, i) => {
       const r = i + 1;
+      const parents = r > 1 ? [nodeKey(a.id, r - 1)] : parentIds(a).filter(id => ids.has(id));
       nodes.push({
         key: nodeKey(a.id, r), a, r, spec,
-        parent: r > 1 ? nodeKey(a.id, r - 1) : a.after && ids.has(a.after) ? a.after : null,
+        parent: parents[0] ?? null, parents,
       });
     });
   }
@@ -77,7 +80,7 @@ function stateOf(n, tree) {
   const { a, r } = n;
   if (a.rank >= r) return r === a.ranks.length ? 'maxed' : 'learned';
   if (a.rank < r - 1) return 'locked';                                            // falta o rank anterior
-  if (r === 1 && a.after && !((tree.byId[a.after]?.rank ?? 0) > 0)) return 'locked'; // falta a magia anterior
+  if (r === 1 && parentIds(a).some(id => !((tree.byId[id]?.rank ?? 0) > 0))) return 'locked'; // falta a magia anterior
   return a.blocker ? 'reachable' : 'available'; // é o próximo passo, mas pode faltar nível ou pontos
 }
 
@@ -95,16 +98,17 @@ function renderTree(tree) {
   const [leftGap, rightGap] = (tree.grimoire.treeArt && SIDE_GAP[tree.grimoire.id]) || [0, 0];
   for (const p of Object.values(laid.pos)) p.x += leftGap;
   const { pos, kids, height } = laid, width = laid.width + leftGap + rightGap;
+  for (const n of tree.nodes) for (const key of n.parents.slice(1)) (kids[key] ||= []).push(n); // os galhos que se juntam
   tree.kids = kids;
   if (!nodeByKey[selectedId]) {
     selectedId = (tree.nodes.find(n => stateOf(n, tree) === 'available') || tree.nodes.find(n => !n.parent) || tree.nodes[0])?.key;
   }
 
-  const edges = tree.nodes.filter(n => n.parent && pos[n.parent]).map(n => {
-    const p = pos[n.parent], c = pos[n.key];
+  const edges = tree.nodes.flatMap(n => n.parents.map(key => [n, key])).map(([n, key]) => {
+    const p = pos[key], c = pos[n.key];
     // sai de baixo do nome do nó de cima, para a linha nunca passar por cima de texto
     const x1 = p.x + NODE_W / 2, y1 = p.y + NODE_H, x2 = c.x + NODE_W / 2, y2 = c.y - 4, my = (y1 + y2) / 2;
-    const parentOwned = nodeByKey[n.parent].a.rank >= nodeByKey[n.parent].r;
+    const parentOwned = nodeByKey[key].a.rank >= nodeByKey[key].r;
     const cls = tree.preview ? '' : n.a.rank >= n.r ? 'on' : parentOwned ? 'open' : '';
     const d = `M${x1},${y1} C${x1},${my} ${x2},${my} ${x2},${y2}`;
     return `<path class="back" d="${d}"/><path class="line ${cls} ${n.r > 1 ? 'upgrade' : ''}" d="${d}"/>`;
@@ -297,8 +301,8 @@ function renderDetail(n, tree) {
   if (!n) { el.innerHTML = ''; return; }
   const { a, r, spec } = n;
   const st = stateOf(n, tree);
-  const parent = n.parent && tree.nodes.find(x => x.key === n.parent);
-  const parentOwned = parent && parent.a.rank >= parent.r;
+  const parents = n.parents.map(key => tree.nodes.find(x => x.key === key));
+  const has = p => p.a.rank >= p.r;
   const children = tree.kids[n.key] || [];
   const isNext = !tree.preview && a.next && a.next.rank === r;
   const owned = st === 'maxed' || st === 'learned';
@@ -314,7 +318,7 @@ function renderDetail(n, tree) {
   };
   const attrTotal = id => { const x = me?.attrs?.find(y => y.id === id); return x ? x.value + x.bonus : 0; };
   const reqs = [
-    parent ? req(parentOwned, `Aprender antes ${selLink(parent)}`) : req(true, 'Início da árvore'),
+    ...(parents.length ? parents.map(p => req(has(p), `Aprender antes ${selLink(p)}`)) : [req(true, 'Início da árvore')]),
     req(tree.level >= spec.minLevel, `Nível ${spec.minLevel}`),
     ...(spec.requires ?? []).map(q => req(attrTotal(q.id) >= q.value, `${q.value} de ${esc(q.name)}${!tree.preview && !owned ? ` <span class="muted">(você tem ${attrTotal(q.id)})</span>` : ''}`)),
     req(tree.skillPoints >= spec.cost, `${spec.cost} ponto${spec.cost === 1 ? '' : 's'} de habilidade`),
@@ -326,7 +330,7 @@ function renderDetail(n, tree) {
     action = `${a.blocker ? `<div class="blocker">${ICONS.padlock}<span>${esc(a.blocker.replace(/\*\*/g, ''))}</span></div>` : ''}
       <button class="btn primary big" id="buy" ${a.blocker ? 'disabled' : ''}>
         ${r === 1 ? 'Aprender' : `Evoluir para rank ${ROMAN[r - 1]}`} · ${spec.cost} pt</button>`;
-  } else if (st === 'locked') action = `<div class="blocker">${ICONS.padlock}<span>Compre antes ${esc(nodeName(parent))}</span></div>`;
+  } else if (st === 'locked') action = `<div class="blocker">${ICONS.padlock}<span>Compre antes ${esc(parents.filter(p => !has(p)).map(nodeName).join(' e '))}</span></div>`;
 
   const stateClass = owned ? 'state-learned' : st === 'available' ? 'state-available' : st === 'preview' ? '' : 'state-locked';
   const list = items => `<ul>${items.map(d => `<li>${fxText(d)}</li>`).join('')}</ul>`;
@@ -368,8 +372,9 @@ function renderDetail(n, tree) {
     buy.disabled = true;
     try {
       const res = await api('/api/arvore/comprar', { method: 'POST', body: JSON.stringify({ id: a.id }) });
+      const newTree = treeTab === 'espirito' ? res.tree.spiritTree : treeTab === 'demonio' ? res.tree.demonTree : res.tree;
       const freed = [
-        ...(res.rank === 1 ? (treeTab === 'espirito' ? res.tree.spiritTree : treeTab === 'demonio' ? res.tree.demonTree : res.tree).abilities.filter(x => x.after === a.id).map(x => x.name) : []),
+        ...(res.rank === 1 ? newTree.abilities.filter(x => parentIds(x).includes(a.id) && parentIds(x).every(id => newTree.abilities.find(y => y.id === id)?.rank > 0)).map(x => x.name) : []),
         ...(res.rank < a.ranks.length ? [`Rank ${ROMAN[res.rank]}`] : []),
       ];
       toast(`${res.rank === 1 ? `Você aprendeu ${a.name}!` : `${a.name} subiu para o rank ${ROMAN[res.rank - 1]}!`}${freed.length ? ` Liberou: ${freed.join(', ')}.` : ''}`, 'ok');

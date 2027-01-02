@@ -40,8 +40,10 @@ function nextStep(profile, ability) {
   return spec ? { rank, spec } : null;
 }
 
+// As magias anteriores: `after` é uma só (id) ou uma lista, quando dois galhos se juntam (todas são exigidas)
+const parentsOf = ability => [ability.after ?? []].flat();
 // Profundidade da magia na árvore: 0 na raiz, +1 a cada `after`
-const depthOf = ability => (ability.after ? 1 + depthOf(getAbility(ability.after)) : 0);
+const depthOf = ability => (ability.after ? 1 + Math.max(...parentsOf(ability).map(id => depthOf(getAbility(id)))) : 0);
 
 // Custo em pontos de habilidade do rank `rank` da magia. Quanto mais fundo na árvore, mais caro: raiz = 1, cada
 // nível abaixo +1, até LEARN_COST_MAX. Cada rank acima do 1 custa o preço base + (rank - 1). `cost` na magia (ou no rank) sobrescreve.
@@ -91,7 +93,8 @@ function learnBlocker(profile, ability) {
   const step = nextStep(profile, ability);
   if (!step) return 'ela já está no rank máximo';
   const { spec, rank } = step;
-  if (rank === 1 && ability.after && !profile.learned.includes(ability.after)) return `aprenda antes **${getAbility(ability.after).name}**`;
+  const before = rank === 1 ? parentsOf(ability).filter(id => !profile.learned.includes(id)) : [];
+  if (before.length) return `aprenda antes ${before.map(id => `**${getAbility(id).name}**`).join(' e ')}`;
   if (spec.minLevel && profile.level < spec.minLevel) return `precisa do nível ${spec.minLevel} (você está no ${profile.level})`;
   const missing = missingAttributes(profile, attributeRequirements(ability, rank));
   if (missing.length) {
