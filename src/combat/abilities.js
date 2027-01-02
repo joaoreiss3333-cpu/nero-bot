@@ -2989,7 +2989,7 @@ const abilities = {
   // Bolas de fogo que explodem, a cruz que protege, amarras que atordoam, bombas-relógio, a corrente que divide a mana, o Leopardo
   // invocado e as chamas que curam. Escala de atributo da raridade (1x). Com 10 magias, sem ranks.
   // Árvore: Bola de Fogo Explosiva -> { Cruz de Chamas -> Rajada Bomba-Relógio -> Bola de Fogo Gigantesca },
-  //         { Amarras de Chamas -> Duelo da Corrente de Almas -> Arremesso Caótico }, { Leopardo }, { Luz Santa -> Manto da Fênix }.
+  //         { Amarras de Chamas -> Arremesso Caótico -> Duelo da Corrente de Almas }, { Leopardo }, { Luz Santa -> Manto da Fênix }.
   // A raiz: explode e, mesmo cortada, os estilhaços acertam
   bola_de_fogo_explosiva: {
     id: 'bola_de_fogo_explosiva', name: 'Bola de Fogo Explosiva', description: 'Gera uma grande bola de fogo, comprime na palma e a lança; no contato ela explode e, mesmo cortada, ainda acerta com os estilhaços. Ataque de médio alcance cuja explosão atinge quem estiver colado no alvo e passa um pouco do Bloqueio.', actionText: 'Bola de Fogo Explosiva', gif: 'fogo_bola_de_fogo_explosiva.gif', grimoire: 'fogo', magic: true, element: 'fogo',
@@ -3010,7 +3010,7 @@ const abilities = {
       lines.push(...hitSummonsInArea(this, battle, user, this.area.radius));
       return lines.join(NL);
     },
-    minLevel: 34, cost: 3, after: 'duelo_da_corrente_de_almas',
+    minLevel: 34, cost: 3, after: 'formacao_de_amarras_de_chamas',
   },
   // Corda de fogo que aproveita o fogo já presente
   formacao_de_amarras_de_chamas: {
@@ -3038,7 +3038,7 @@ const abilities = {
       lines.push(fx.applyEffect(foe, 'preso', { turns: this.soulChain }), fx.applyEffect(user, 'preso', { turns: this.soulChain + 1 }));
       return lines.join(NL);
     },
-    minLevel: 22, cost: 3, after: 'formacao_de_amarras_de_chamas',
+    minLevel: 42, cost: 3, after: 'arremesso_caotico_da_prisao_da_morte',
   },
   // Leopardo de fogo que obedece como uma criatura viva
   leopardo_da_luz_guia: {
@@ -3074,7 +3074,7 @@ const abilities = {
   bola_de_fogo_explosiva_gigantesca: {
     id: 'bola_de_fogo_explosiva_gigantesca', name: 'Bola de Fogo Explosiva Gigantesca', description: 'Concentra numa das mãos uma bola de fogo gigante e a lança no alvo; a explosão é capaz de destruir uma cidade. Ataque de curto alcance, o mais devastador do Fogo, que atinge quem estiver até 3 casas do alvo.', actionText: 'Bola de Fogo Explosiva Gigantesca', gif: 'fogo_bola_de_fogo_explosiva_gigantesca.gif', grimoire: 'fogo', magic: true, element: 'fogo',
     type: 'attack', range: 2, damage: [28, 38], attribute: 'magiaAtaque', manaCost: 49, cooldown: 5, splash: { radius: 3, share: 0.6 },
-    minLevel: 42, cost: 4, after: 'rajada_explosiva_de_bomba_relogio',
+    minLevel: 36, cost: 4, after: 'rajada_explosiva_de_bomba_relogio',
   },
   // Velas flutuantes que cicatrizam as feridas de um grupo
   luz_santa_calmante: {
