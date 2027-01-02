@@ -131,7 +131,7 @@ module.exports = {
   // ---- Itens, coleta e fabricação (src/combat/crafting.js) ----
   GATHER_COOLDOWN_MS: 7_200_000, // espera de 2h; cada local (canal) tem a sua, então dá para coletar em todos e esperar cada um
   // Inteligência mínima para fabricar um item de cada raridade (a receita pode sobrescrever com `minInt`).
-  // O teto de cada atributo é 50: um item lendário pede quase todo o investimento de um atributo.
+  // Valores baixos de propósito: dá para fabricar tudo sem gastar um atributo inteiro (o lendário pede 20 de 50).
   // Fome (hunger.js): saciedade de 0 a 100 que só cai com mensagens nos canais de RP. A fome nunca dá bônus: da metade para baixo, só penaliza nas batalhas.
   HUNGER_MAX: 100,
   HUNGER_MESSAGES_PER_POINT: 2,   // 2 mensagens de RP = 1 ponto: a primeira penalidade chega depois de ~100 mensagens
@@ -160,7 +160,7 @@ module.exports = {
     montanha: '1579945585291559126', lago: '1579948623553372250', plantacoes: '1582066238367080529',
     feira: '1579951702491136130', loja: '1579951915901390980',
   },
-  CRAFT_MIN_INT: { comum: 0, incomum: 3, raro: 10, epico: 20, lendario: 35 },
+  CRAFT_MIN_INT: { comum: 0, incomum: 2, raro: 5, epico: 10, lendario: 20 },
   // ---- Masmorras (src/dungeon). Números provisórios (revisão geral depois) ----
   DUNGEON: {
     // Onde fica a entrada de cada masmorra (id da masmorra -> canal do mapa e o nome que aparece no guia do site)
