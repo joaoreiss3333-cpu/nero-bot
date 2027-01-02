@@ -1419,6 +1419,17 @@ const abilities = {
     ],
   },
 
+  // ---- Magia de Comida (LENDÁRIA): segundo grimório do Algodão + Anão, a partir do nível 25 (segundoGrimorio.js) ----
+  // Uma magia só: o lobo come a magia que vem, devolve a mana e a energia dela (`devours`) e deixa quem usou muito forte e veloz.
+  banquete_do_glutao: {
+    id: 'banquete_do_glutao', name: 'Banquete do Glutão', description: 'Com o grimório aberto, manifesta um lobo gigante de garfo e faca, que apunhala os feitiços e os arrasta para a boca. Reação contra magia: o lobo devora o golpe inteiro, e a comida vira mana, energia e uma força e velocidade absurdas por alguns turnos.', actionText: 'Banquete do Glutão', gif: 'comida_banquete_do_glutao.gif', grimoire: 'comida', segundo: 'comida', attributeScale: C.RARITY_SCALE.lendario, magic: true,
+    type: 'reaction', kind: 'capture', attribute: 'magiaDefesa', onlyVsMagic: true, manaCost: 30, cooldown: 4, emoji: '🐺',
+    devours: { share: 1, min: 30 }, // mana e energia que voltam: o custo da magia comida, e nunca menos que `min`
+    active: { turns: 3, emoji: '🍽️', mods: { physicalPct: 1, moveDelta: 2, dodgeDelta: 0.15 } },
+    captureText: (me, foe, attack) => `🐺 O lobo glutão de ${me.name} espetou **${attack.name}** com o garfo e a faca e engoliu a magia inteira!`,
+    minLevel: 25, cost: 5,
+  },
+
   // ---- Grimório do Aço (RARO) ----
   // Lanças de aço com a cabeça girando em espiral (perfuram defesas), um muro de aço que brota do chão e correntes que prendem.
   // Escala de atributo da raridade (1,15x).

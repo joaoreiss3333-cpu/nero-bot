@@ -2,6 +2,7 @@
 const { SlashCommandBuilder, MessageFlags } = require('discord.js');
 const { getProfile, save } = require('../src/combat/profiles');
 const { getGrimoire, syncEvolution, evolutionText } = require('../src/combat/grimoires');
+const { syncSegundo, segundoText } = require('../src/combat/segundoGrimorio');
 const { rollLineage, getLineage, RARITIES } = require('../src/combat/lineages');
 const { needsConfirm, askConfirm, closeConfirm } = require('../src/combat/spinConfirm');
 const { inAnyBattle } = require('../src/combat/battle');
@@ -30,6 +31,7 @@ async function spin(interaction, { profile, old, spins }) {
   if (old) profile.spins = { ...profile.spins, lineage: spins - 1 };
   profile.lineage = l.id;
   const evolution = evolutionText(syncEvolution(profile)); // o Fogo evolui com o sangue Vermillion (e volta ao comum sem ele)
+  const lost = segundoText(syncSegundo(profile)); // a Magia de Comida depende do sangue Anão
   save();
   const name = profile.name ?? interaction.user.displayName;
   lockAnimation(id);
@@ -37,7 +39,7 @@ async function spin(interaction, { profile, old, spins }) {
     await revealLineage(interaction, l, profile, name, {
       intro: old ? `# 🔄 Spin de Linhagem\nO sangue **${old.name}** adormece em **${name}**... e outro desperta.` : `## 🧬 O sangue de ${name}\nA árvore genealógica se acende e começa a revelar de onde vem a sua magia...`,
       headline: old ? `# 🧬 Linhagem ${l.name}\n**${name}** trocou o sangue **${old.name}** pelo **${l.name}**!` : `# 🧬 Linhagem ${l.name}\n**${name}** descobriu que carrega o sangue **${l.name}**!`,
-      extra: [evolution, old ? `🔄 Spins de linhagem restantes: **${spins - 1}**` : '-# Esse primeiro sorteio não gastou spin.'],
+      extra: [evolution, lost, old ? `🔄 Spins de linhagem restantes: **${spins - 1}**` : '-# Esse primeiro sorteio não gastou spin.'],
     });
   } finally {
     releaseAnimation(id);

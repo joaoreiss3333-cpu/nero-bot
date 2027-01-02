@@ -76,6 +76,7 @@ module.exports = {
     reinforcementPerPoint: 0.02,             // Reforço: números dos buffs × (1 + 2% por ponto): 50 pontos = o dobro
     reinforcementResistCap: 0.5,             // redução de dano de um buff nunca passa disso
     reinforcementDamageCap: 0.6,             // nem o dano extra passa disso
+    reinforcementPhysicalCap: 1.5,           // o bônus só de golpe físico pode mais: soco e chute são bem mais fracos que magia
     reinforcementDodgeCap: 0.3,              // nem a esquiva extra
     creationHpPerPoint: 0.08,                // Criação: vida das invocações × (1 + 8% por ponto): 50 pontos = 5 vezes
     summonDamage: 0.6,                       // quanto do atributo entra no golpe de uma invocação (ela bate todo turno, sem reação)

@@ -109,6 +109,7 @@ function boostActive(spec, caster, attr = 'magiaReforco') { // `attr`: o atribut
     if (typeof v !== 'number' || v <= 0 || k === 'energyCostMult' || k === 'visionCap' || k === 'moveDelta' || k === 'missChance') return [k, v];
     if (k === 'damageResist' || k === 'magicResist') return [k, Math.min(B.reinforcementResistCap, v * mult)];
     if (k === 'damagePct' || k === 'magicPct') return [k, Math.min(B.reinforcementDamageCap, v * mult)];
+    if (k === 'physicalPct') return [k, Math.min(B.reinforcementPhysicalCap, v * mult)];
     if (k === 'dodgeDelta') return [k, Math.min(B.reinforcementDodgeCap, v * mult)];
     if (k === 'damageBonus') return [k, Math.round(v * mult)];
     return [k, v * mult];
@@ -130,7 +131,7 @@ const listStatus = player => [
 
 const NEUTRAL_MODS = () => ({
   moveDelta: 0, dodgeDelta: 0, damageBonus: 0, critChance: 0, missChance: 0, magicResist: 0, damageResist: 0, // magicResist: fração do dano de magia que o dono não sofre
-  visionCap: Infinity, energyCostMult: 1, magicPct: 0, damagePct: 0, // magicPct: fração a mais no dano das magias; damagePct: em qualquer golpe (os buffs)
+  visionCap: Infinity, energyCostMult: 1, magicPct: 0, physicalPct: 0, damagePct: 0, // magicPct: fração a mais no dano das magias; physicalPct: nos golpes físicos; damagePct: em qualquer golpe (os buffs)
   noMove: false, noAct: false, noReact: false, noDodge: false, noMagic: false, oneAction: false, skipTurn: false,
 });
 
@@ -193,7 +194,7 @@ function itemPct(user, ability, kind) {
   const mods = getMods(user);
   // Anti Magia: os golpes dela são físicos para os itens (varinhas e cajados não ajudam)
   if (ability.grimoire !== 'antimagia' && (ability.magic || ability.grimoire)) return (gear.magicPct ?? 0) + mods.magicPct + mods.damagePct;
-  return (gear.physicalPct ?? 0) + mods.damagePct;
+  return (gear.physicalPct ?? 0) + mods.physicalPct + mods.damagePct;
 }
 
 // Resistência (atributo): corta uma porcentagem de qualquer golpe recebido

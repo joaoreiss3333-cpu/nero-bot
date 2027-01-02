@@ -14,6 +14,7 @@ Converse em português, de forma simples: quem programa aqui está aprendendo.
 - `src/viagem/`, `commands/viajar.js` e `commands/viajaradm.js`: lugares do mapa, tempos e cargos de lugar; cada jogador só vê os canais de onde está, e o CT de cada esquadrão só aparece para quem é dele (guia em `docs/viagem.md`).
 - `src/nomes.js`: acha cargo ou canal pelo nome (ignora emoji, enfeite e letra diferente) e diz quais cargos o bot nunca entrega.
 - `src/combat/grimoires.js`: grimórios e raridades. `EVOLUTIONS` são os que evoluem com a linhagem (Fogo + Vermillion = Fogo Vermillion; Água + Silva = Água Silva; épicos): não são sorteados, tomam o lugar do comum e voltam a ele se a pessoa perder a linhagem.
+- `src/combat/segundoGrimorio.js`: segundo grimório (Comida = Algodão + Anão no nível 25): não é sorteado nem toma o lugar do principal, vira uma aba na árvore do site. As magias dele usam `segundo: '<id>'`.
 - `src/boosts.js`: recompensas automáticas de boost do servidor (prêmios em `NIVEIS`); o painel do canal se atualiza com `node ferramentas/painel-boost.js`.
 - `src/registro.js`: Sem Registro/Registrado e a conferência dos cargos de cada pessoa. `src/separadores.js`: as linhas que separam os grupos de cargos; todo jogador recebe todas (para um grupo novo, a staff só põe um separador na lista).
 - `src/avisos.js` e `commands/painelavisos.js` (staff): canal de notificações, com um botão para cada cargo de aviso. Banner opcional em `assets/avisos/banner.jpg`.

@@ -79,6 +79,8 @@ function getProfile(userId) {
   if (profiles[userId].demon && require('./demons').syncDemon(profiles[userId])) save();
   // Grimório que evolui com a linhagem (Fogo + Vermillion, grimoires.js). Depois do demônio, que pode devolver o grimório antigo
   if (require('./grimoires').syncEvolution(profiles[userId])) save();
+  // O segundo grimório (Comida) some com a troca de grimório ou de linhagem (segundoGrimorio.js)
+  if (require('./segundoGrimorio').syncSegundo(profiles[userId])) save();
   // Fichas de antes dos pontos de habilidade: recebem os pontos do nível menos o que já foi comprado
   // (nunca negativo: quem já tinha mais magias do que os pontos pagariam fica com elas e 0 pontos)
   if (profiles[userId].skillPoints === undefined) {

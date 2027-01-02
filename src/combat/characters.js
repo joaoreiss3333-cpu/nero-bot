@@ -10,6 +10,7 @@ const { cloversOf } = require('./clovers');
 const { effectiveAttrs, perksOf } = require('./lineages');
 const { hungerMultipliers } = require('./hunger');
 
+const { segundoDe, magiasDe } = require('./segundoGrimorio');
 const { gearOf } = require('./equipment');
 const DEFAULT_KIT = ['soco', 'chute', 'esquiva', 'bloqueio'];
 
@@ -28,6 +29,9 @@ const spiritTree = profile =>
 // Magias do poder demoníaco do jogador (a aba do demônio na árvore do site): Lúcifero e Megicula; a Liebe vira o próprio grimório
 const demonTree = profile =>
   profile.demon ? Object.values(abilities).filter(a => a.demon === profile.demon) : [];
+
+// Magias do segundo grimório do jogador (a aba da Comida, de quem tem Algodão e sangue Anão)
+const segundoTree = profile => { const s = segundoDe(profile); return s ? magiasDe(s.id) : []; };
 
 const rankOf = (profile, id) => (profile.learned.includes(id) ? profile.ranks[id] ?? 1 : 0);
 
@@ -84,6 +88,7 @@ const missingAttributes = (profile, req) => Object.entries(req)
 // Por que o jogador ainda não pode aprender/evoluir a magia (texto), ou null se pode
 function learnBlocker(profile, ability) {
   if (ability.demon) { if (ability.demon !== profile.demon) return 'você ainda não tem o poder demoníaco dela'; }
+  else if (ability.segundo) { if (ability.segundo !== segundoDe(profile)?.id) return 'você ainda não despertou a magia dela'; }
   else if (ability.grimoire !== (ability.spirit ? baseOf(profile.grimoire) : profile.grimoire)) return 'não pertence ao seu grimório';
   if (ability.spirit && ability.spirit !== profile.spirit) return 'você ainda não tem o espírito dela';
   // Femcantações da Megicula: dependem de corpos sacrificados no RP (a staff registra com /sacrificio, em `profile.sacrifices`)
@@ -127,7 +132,8 @@ const getKit = userId => {
   // Kit base + magias do grimório que o jogador já aprendeu
   const grimoire = grimoireTree(profile).filter(a => profile.learned.includes(a.id) && a.type !== 'passive').map(a => a.id); // as passivas (estágios do espírito) não são golpes
   const demon = demonTree(profile).filter(a => profile.learned.includes(a.id) && a.type !== 'passive').map(a => a.id); // magias do poder demoníaco
-  return [...(kits[userId] ?? DEFAULT_KIT), ...grimoire, ...demon].filter(id => getAbility(id));
+  const segundo = segundoTree(profile).filter(a => profile.learned.includes(a.id)).map(a => a.id);
+  return [...(kits[userId] ?? DEFAULT_KIT), ...grimoire, ...segundo, ...demon].filter(id => getAbility(id));
 };
 
 // Tudo que a batalha precisa saber do personagem, calculado a partir da ficha
@@ -161,5 +167,5 @@ const getRanks = userId => {
 };
 
 module.exports = {
-  getKit, getCombatStats, getRanks, grimoireTree, spiritTree, demonTree, learnBlocker, nextStep, rankOf, learnCost, spentSkillPoints, learn, attributeRequirements,
+  getKit, getCombatStats, getRanks, grimoireTree, spiritTree, demonTree, segundoTree, learnBlocker, nextStep, rankOf, learnCost, spentSkillPoints, learn, attributeRequirements,
 };

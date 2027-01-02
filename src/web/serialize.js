@@ -13,7 +13,8 @@ const crafting = require('../combat/crafting');
 const hunger = require('../combat/hunger');
 const { EFFECTS, getEffect } = require('../combat/effects');
 const activeName = id => abilities[id]?.name ?? id;
-const { learnCost, learnBlocker, nextStep, rankOf, attributeRequirements, spiritTree, demonTree } = require('../combat/characters');
+const { learnCost, learnBlocker, nextStep, rankOf, attributeRequirements, spiritTree, demonTree, segundoTree } = require('../combat/characters');
+const { segundoDe } = require('../combat/segundoGrimorio');
 const { ATTRIBUTES, isMagicAttr, antiMagicBonus, xpToNext, maxHp, maxMana, maxEnergy, speed, capFor } = require('../combat/progression');
 const C = require('../combat/config');
 const { grimoireImagePath } = require('../combat/profileView');
@@ -48,6 +49,7 @@ function describeMods(mods = {}) {
   const out = [];
   if (mods.damagePct) out.push(`+${Math.round(mods.damagePct * 100)}% de dano`);
   if (mods.magicPct) out.push(`+${Math.round(mods.magicPct * 100)}% de dano das magias`);
+  if (mods.physicalPct) out.push(`+${Math.round(mods.physicalPct * 100)}% de dano dos golpes físicos`);
   if (mods.damageBonus) out.push(`+${mods.damageBonus} de dano`);
   if (mods.missChance) out.push(`${Math.round(mods.missChance * 100)}% de chance de errar`);
   if (mods.damageResist) out.push(`-${Math.round(mods.damageResist * 100)}% de dano recebido`);
@@ -152,6 +154,7 @@ function details(a) {
   if (a.senseText) out.push('Ao acertar, mostra a mana atual do alvo');
   if (a.reflect) out.push(`Devolve ${Math.round(a.reflect * 100)}% do dano`);
   if (a.drainMana) out.push(`Drena ${a.drainMana} de mana`);
+  if (a.devours) out.push(`Devora a magia: recupera em mana e em energia o que ela custou (no mínimo ${a.devours.min} de cada)`);
   if (a.dispels) out.push(a.dispels === true ? 'Apaga as magias ativas do alvo' : `Apaga ${a.dispels} magia ativa do alvo`);
   if (a.vsActiveBonus) out.push(`+${Math.round(a.vsActiveBonus * 100)}% de dano em quem mantém uma magia ativa`);
   if (a.cutsMagic) out.push('Corta magia: ignora as proteções mágicas do alvo e fura defesas de captura e reflexo');
@@ -333,6 +336,26 @@ function demonTreeOf(profile, g) {
   };
 }
 
+// A árvore do segundo grimório do jogador (aba da Comida): só existe a partir do nível dele
+function segundoTreeOf(profile) {
+  const s = segundoDe(profile);
+  if (!s) return null;
+  const cover = grimoireImagePath(s.id) ? `/api/grimorios/${s.id}/capa?v=4` : null;
+  return {
+    grimoire: {
+      id: s.id, name: s.name, rarity: s.rarity, rarityName: RARITIES[s.rarity].name, treeArt: treeArt(s.id),
+      spirit: { kind: 'segundo', portrait: cover, story: s.story, from: getGrimoire(s.from).name, lineage: lineage.getLineage(s.lineage).name },
+    },
+    skillPoints: profile.skillPoints ?? 0,
+    level: profile.level,
+    abilities: segundoTree(profile).map(a => {
+      const step = nextStep(profile, a);
+      const blocker = learnBlocker(profile, a);
+      return { ...publicAbility(a), rank: rankOf(profile, a.id), next: step ? { rank: step.rank, cost: learnCost(a, step.rank) } : null, blocker: step ? blocker : null };
+    }),
+  };
+}
+
 // A árvore do espírito do jogador (aba do espírito dentro do grimório): as magias do espírito, no mesmo formato da árvore do grimório
 function spiritTreeOf(profile, g) {
   const s = spirits.spiritOf(profile);
@@ -359,6 +382,7 @@ function playerTree(profile) {
     skillPoints: profile.skillPoints ?? 0,
     level: profile.level,
     spiritTree: spiritTreeOf(profile, g), // aba do espírito (só quem absorveu o pergaminho)
+    segundoTree: segundoTreeOf(profile), // aba do segundo grimório (Comida: Algodão + Anão no nível 25)
     demonTree: demonTreeOf(profile, g), // aba do poder demoníaco (Lúcifero e Megicula, de quem tirou o trevo de 5 folhas)
     abilities: grimoireAbilities(g.id).map(a => {
       const step = nextStep(profile, a);

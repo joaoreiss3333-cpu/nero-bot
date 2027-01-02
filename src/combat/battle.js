@@ -798,6 +798,7 @@ function resolveAttack(attacker, defender, attack, reaction, battle, guardian = 
   const ash = require('./armadilhas');
   const circulo = !reaction && !guardian && ash.circuloContra(defender, attack);
   let depoisDoCirculo = null;
+  let devoured = false; // o lobo do Banquete do Glutão comeu a magia
   if (circulo) {
     const r = ash.dispararCirculo(attacker, defender, attack, damage, circulo);
     damage = r.damage;
@@ -849,6 +850,7 @@ function resolveAttack(attacker, defender, attack, reaction, battle, guardian = 
       // `counter` (Furacão Negro): parte do dano da magia anulada volta em quem lançou (nunca mata)
       const counterBack = Math.round(damage * (reaction.counter ?? 0));
       damage = 0;
+      devoured = !!reaction.devours;
       if (counterBack > 0) attacker.hp = Math.max(1, attacker.hp - counterBack);
       log += `\n${reaction.captureText?.(defender, attacker, attack) ?? `${reaction.emoji} ${defender.name} usou **${reaction.name}** e capturou a magia!`}`;
       const lines = fx.applyAbilityEffects(reaction, defender, attacker);
@@ -953,6 +955,14 @@ function resolveAttack(attacker, defender, attack, reaction, battle, guardian = 
     const cost = spend(reactor, reaction);
     if (reaction.cooldown) reactor.cooldowns[reaction.id] = reaction.cooldown; // a recarga conta nos turnos de quem reagiu
     log += `\n${resourceOf(reaction) === 'mana' ? '🔷' : '⚡'} ${reactor.name} gastou ${cost} de ${resourceLabel(reaction)}.`;
+  }
+  // `devours` (Banquete do Glutão): a magia comida vira mana e energia, e liga a ativa da reação. Depois do custo, para não perder no teto
+  if (devoured) {
+    const meal = Math.max(reaction.devours.min, Math.round((attack.manaCost ?? 0) * reaction.devours.share));
+    const mana = Math.min(defender.maxMana - defender.mana, meal), energy = Math.min(defender.maxEnergy - defender.energy, meal);
+    defender.mana += mana;
+    defender.energy += energy;
+    log += `\n🍖 ${defender.name} digeriu a magia: 🔷 +${mana} de mana e ⚡ +${energy} de energia.\n${fx.applyAbilityActive(reaction, defender)}`;
   }
 
   // `charge` (Sol Perfurante): o golpe leva quem atacou até o alvo, de preferência do outro lado dele (atravessou)

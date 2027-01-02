@@ -3,6 +3,7 @@
 const { SlashCommandBuilder, PermissionFlagsBits, MessageFlags } = require('discord.js');
 const { getProfile, save } = require('../src/combat/profiles');
 const { getGrimoire, baseOf, syncEvolution, evolutionText, RARITIES } = require('../src/combat/grimoires');
+const { syncSegundo, segundoText } = require('../src/combat/segundoGrimorio');
 const lineage = require('../src/combat/lineages');
 const traits = require('../src/combat/traits');
 const { spentSkillPoints } = require('../src/combat/characters');
@@ -120,6 +121,8 @@ module.exports = {
     }
     const evolution = evolutionText(syncEvolution(profile)); // Fogo + sangue Vermillion (ou a volta ao comum)
     if (evolution) done.push(evolution);
+    const lost = segundoText(syncSegundo(profile)); // a Magia de Comida depende do Algodão e do sangue Anão
+    if (lost) done.push(lost);
     save();
     return interaction.reply({ content: [`🛠️ ${user} foi atualizado:`, ...done].join('\n'), allowedMentions: { users: [] } });
   },

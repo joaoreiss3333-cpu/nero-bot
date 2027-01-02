@@ -3,6 +3,7 @@
 // - níveis: a última compra fica entre o 40 e o 46, a magia vem depois da anterior e a árvore inteira custa no máximo 50 pontos.
 const assert = require('assert');
 const { abilities } = require('../src/combat/abilities');
+const { SEGUNDOS } = require('../src/combat/segundoGrimorio');
 const { learnCost } = require('../src/combat/characters');
 const { MOLDE, layoutTree } = require('../site/arvore-layout');
 
@@ -17,7 +18,9 @@ for (const [id, list] of Object.entries(trees)) {
   const ids = new Set(list.map(a => a.id));
   const levels = list.flatMap(a => [a.minLevel, ...(a.ranks ?? []).map(r => r.minLevel)]);
   const top = Math.max(...levels);
-  check(top >= 40 && top <= 46, `a última compra é no nível ${top} (o padrão é de 40 a 46)`);
+  const segundo = !!SEGUNDOS[id]; // segundo grimório (Comida): uma magia só, no nível em que ele desperta
+  if (segundo) check(list.every(a => a.minLevel >= SEGUNDOS[id].minLevel), 'tem magia de nível abaixo do despertar');
+  check(segundo || (top >= 40 && top <= 46), `a última compra é no nível ${top} (o padrão é de 40 a 46)`);
   let cost = 0;
   const nodes = [];
   for (const a of list) {

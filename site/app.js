@@ -264,6 +264,7 @@ async function pageGuide(current) {
       <p>O grimório define a sua árvore de magias. Ele é sorteado na <b>Cerimônia dos Grimórios</b> (<code>/cerimonia</code>, a partir do nível 3, uma única vez), junto com o trevo. Quanto mais raro, mais fortes são as magias dele (dano, cura, bloqueio e invocações).</p>
       <table><tr><th>Raridade</th><th>Chance</th><th>Força das magias</th></tr>
         ${g.rarities.map(r => `<tr><td><span class="tag rar-${r.id}">${esc(r.name)}</span></td><td>${esc(r.chance)}</td><td>${g.raritiesScale[r.id]}×</td></tr>`).join('')}</table>
+      <p style="margin-top:1em"><b>Magia de Comida:</b> quem tem o Grimório do Algodão e a linhagem Anão desperta um segundo grimório no nível 25. Ele é lendário, tem uma magia só e aparece numa aba própria da árvore de habilidades. Trocar de grimório ou de linhagem o faz sumir, e os pontos gastos nele voltam.</p>
       <p style="margin-top:1em"><a href="#/grimorios">Ver todos os grimórios →</a></p>`],
     ['linhagens', 'Linhagens', `
       <p>A linhagem é o sangue do seu mago. Ela é sorteada na criação da ficha, <b>uma única vez</b>;
