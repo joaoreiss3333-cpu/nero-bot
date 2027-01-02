@@ -382,7 +382,7 @@ function playerTree(profile) {
     skillPoints: profile.skillPoints ?? 0,
     level: profile.level,
     spiritTree: spiritTreeOf(profile, g), // aba do espírito (só quem absorveu o pergaminho)
-    segundoTree: segundoTreeOf(profile), // aba do segundo grimório (Comida: Algodão + Anão no nível 25)
+    segundoTree: segundoTreeOf(profile), // aba do segundo grimório (Comida: Algodão + Anão no nível 30)
     demonTree: demonTreeOf(profile, g), // aba do poder demoníaco (Lúcifero e Megicula, de quem tirou o trevo de 5 folhas)
     abilities: grimoireAbilities(g.id).map(a => {
       const step = nextStep(profile, a);

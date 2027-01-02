@@ -1,4 +1,4 @@
-// Testa a Magia de Comida (segundo grimório: Algodão + Anão no nível 25): node ferramentas/teste-segundo-grimorio.js
+// Testa a Magia de Comida (segundo grimório: Algodão + Anão no nível 30): node ferramentas/teste-segundo-grimorio.js
 const assert = require('assert');
 const { segundoDe, syncSegundo } = require('../src/combat/segundoGrimorio');
 const { getAbility } = require('../src/combat/abilities');
@@ -7,12 +7,12 @@ const { resolveAttack } = require('../src/combat/battle');
 const fx = require('../src/combat/effects');
 const view = require('../src/web/serialize');
 
-const ficha = extra => ({ level: 25, grimoire: 'algodao', lineage: 'anao', clovers: 3, attrs: { magiaDefesa: 15, forca: 50 }, skillPoints: 9, learned: [], ranks: {}, inventory: {}, ...extra });
+const ficha = extra => ({ level: 30, grimoire: 'algodao', lineage: 'anao', clovers: 3, attrs: { magiaReforco: 15, forca: 50 }, skillPoints: 9, learned: [], ranks: {}, inventory: {}, ...extra });
 const banquete = getAbility('banquete_do_glutao');
 
 // Quem vê a aba
 assert.equal(segundoDe(ficha())?.id, 'comida');
-for (const outro of [{ level: 24 }, { lineage: 'silva' }, { lineage: null }, { grimoire: 'fogo' }]) {
+for (const outro of [{ level: 29 }, { lineage: 'silva' }, { lineage: null }, { grimoire: 'fogo' }]) {
   const p = ficha(outro);
   assert.equal(segundoDe(p), null);
   assert(learnBlocker(p, banquete), `não podia aprender com ${JSON.stringify(outro)}`);
@@ -34,6 +34,11 @@ assert.equal(p.skillPoints, 9);
 assert.deepEqual([p.learned, p.ranks], [[], {}]);
 assert.equal(syncSegundo(p), null, 'os pontos não voltam duas vezes');
 
+// Quem aprendeu quando a magia era do nível 25 e ainda não chegou ao 30 recebe os pontos de volta
+const cedo = ficha({ level: 27, skillPoints: 0, learned: ['banquete_do_glutao'], ranks: { banquete_do_glutao: 1 } });
+assert.equal(syncSegundo(cedo).refund, 5);
+assert.deepEqual([cedo.skillPoints, cedo.learned], [5, []]);
+
 // Batalha
 const lutador = (name, extra) => ({ id: name, name, hp: 500, maxHp: 500, mana: 100, maxMana: 150, energy: 60, maxEnergy: 150, attrs: { forca: 50 }, effects: {}, actives: {}, cooldowns: {}, gear: {}, clovers: 3, abilities: [], ranks: {}, ...extra });
 const magia = { id: 'x', name: 'Bola de Fogo', type: 'attack', magic: true, range: 5, damage: [20, 20], attribute: 'magiaAtaque', manaCost: 45 };
@@ -44,8 +49,8 @@ assert.equal(charmy.mana, 100 - 30 + 45);
 assert.equal(charmy.energy, 60 + 45);
 assert.equal(charmy.cooldowns.banquete_do_glutao, 4);
 const mods = fx.getMods(charmy);
-assert.deepEqual([mods.physicalPct, mods.moveDelta, mods.dodgeDelta], [1, 2, 0.15]);
-assert.equal(fx.itemPct(charmy, getAbility('soco'), 'damage'), 1, 'o Soco dobra');
+assert.deepEqual([mods.physicalPct, mods.moveDelta, mods.dodgeDelta], [0.75, 2, 0.15]);
+assert.equal(fx.itemPct(charmy, getAbility('soco'), 'damage'), 0.75, 'o Soco fica mais forte');
 assert.equal(fx.itemPct(charmy, getAbility('lacos_de_ovelha'), 'damage'), 0, 'as magias não ganham');
 
 // Magia barata devolve o mínimo; o teto é respeitado; Anti Magia fura e não alimenta
@@ -59,6 +64,11 @@ assert(c.hp < 500 && c.mana === 70 && !c.actives.banquete_do_glutao, 'a Anti Mag
 const d = lutador('D', { attrs: { magiaReforco: 50 } });
 resolveAttack(inimigo, d, magia, banquete, null);
 assert.equal(fx.getMods(d).physicalPct, 1.5);
+// Cresce a cada ponto, sem parar antes dos 50
+const fisico = pontos => { const x = lutador('X', { attrs: { magiaReforco: pontos } }); resolveAttack(inimigo, x, magia, banquete, null); return fx.getMods(x).physicalPct; };
+for (let n = 1; n <= 50; n++) assert(fisico(n) > fisico(n - 1), `parou de crescer em ${n}`);
+assert(learnBlocker(ficha({ attrs: { magiaDefesa: 50 } }), banquete).includes('Reforço'));
+console.log([0, 15, 25, 50].map(n => `${n} de Reforço: +${Math.round(fisico(n) * 100)}%`).join(' | '));
 console.log(log);
 console.log('\nsegundo grimório: ok');
 process.exit(0);
