@@ -139,8 +139,16 @@ function installEmojiSkin(client) {
   };
 }
 
+// Termina quando os desenhos acabam de carregar (ou falham), para quem manda mensagem logo ao ligar poder esperar por eles
+let avisarProntos;
+const emojisProntos = new Promise(resolve => { avisarProntos = resolve; });
+
 // O nome do emoji leva um pedaço do hash do arquivo: se o desenho mudar, o novo é enviado e o antigo é apagado.
 async function registerEmojis(client) {
+  try { await carregarEmojis(client); } finally { avisarProntos(); }
+}
+
+async function carregarEmojis(client) {
   if (!fs.existsSync(DIR)) return;
   const manager = client.application.emojis;
   const existing = [...(await manager.fetch()).values()];
@@ -166,4 +174,4 @@ async function registerEmojis(client) {
   console.log(`Emojis desenhados prontos: ${custom.size} (${sent} enviados agora).`);
 }
 
-module.exports = { itemIcon, installEmojiSkin, registerEmojis, skinRequest, keyOf, custom };
+module.exports = { itemIcon, installEmojiSkin, registerEmojis, emojisProntos, skinRequest, keyOf, custom };

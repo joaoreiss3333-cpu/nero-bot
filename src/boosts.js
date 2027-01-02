@@ -12,8 +12,10 @@ const {
 const { getProfile, save: salvarFichas } = require('./combat/profiles');
 const { getItem, addItem } = require('./combat/items');
 const { fmt } = require('./combat/economy');
+const { emojisProntos } = require('./combat/emojiSkin');
 
-const CANAL = '1584785769581646025'; // recompensa-boost
+const CANAL = '1584785769581646025'; // recompensa-boost: só o painel com os prêmios
+const CANAL_AGRADECIMENTO = '1584785752376479784'; // boosts: a mensagem de quem deu boost e o que ganhou
 const COR = 0xd6338a;
 const ESPERA_MS = 15_000; // dá tempo de o Discord atualizar o total de boosts e junta avisos que chegam quase juntos
 
@@ -126,7 +128,7 @@ async function processar(guild, avisos) {
     if (!pago) continue;
     console.log(`[boosts] ${m.author.tag}: ${quantos} boost(s), ${pago.numero} ao todo. Pago: ${fmt(pago.premio.moedas)} + spins e itens.`);
     try {
-      const canal = await guild.client.channels.fetch(CANAL);
+      const canal = await guild.client.channels.fetch(CANAL_AGRADECIMENTO);
       await canal.send(agradecimento(m.author.id, quantos, pago));
     } catch (err) {
       console.error('[boosts] Prêmio pago, mas não consegui agradecer no canal:', err.message);
@@ -165,7 +167,10 @@ function installBoosts(client) {
   let fila = Promise.resolve(); // um processamento de cada vez
   const enfileirar = tarefa => { fila = fila.then(tarefa).catch(err => console.error('[boosts]', err)); return fila; };
   let espera = [];
-  client.once(Events.ClientReady, c => enfileirar(() => conferir(c)));
+  client.once(Events.ClientReady, c => enfileirar(async () => {
+    await emojisProntos; // senão o agradecimento sairia com os emojis comuns
+    await conferir(c);
+  }));
   client.on(Events.MessageCreate, m => {
     if (!m.guild || !ehAviso(m) || m.guild.channels.cache.get(CANAL) === undefined) return;
     espera.push(m);
@@ -180,4 +185,4 @@ function installBoosts(client) {
   });
 }
 
-module.exports = { CANAL, NIVEIS, installBoosts, painel, agradecimento, pagar, processar, conferir };
+module.exports = { CANAL, CANAL_AGRADECIMENTO, NIVEIS, installBoosts, painel, agradecimento, pagar, processar, conferir };
