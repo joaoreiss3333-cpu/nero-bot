@@ -12,9 +12,6 @@ function parseCoord(text, { cols, rows }) {
 
 const formatCoord = ({ col, row }) => `${COLUMN_LETTERS[col]}${row + 1}`;
 
-// Texto de ajuda com os limites do mapa, ex: "colunas A-H, linhas 1-8"
-const boundsHint = ({ cols, rows }) => `colunas A-${COLUMN_LETTERS[cols - 1]}, linhas 1-${rows}`;
-
 // Uma posição pode ter `size` N (inimigo grande): um quadrado N×N a partir dela, que é o canto de cima à esquerda.
 // Sem `size`, é uma casa só.
 const gap = (a, sizeA = 1, b, sizeB = 1) => Math.max(0, b - (a + sizeA - 1), a - (b + sizeB - 1));
@@ -39,4 +36,4 @@ const DIRECTIONS = {
   right: { dc: 1, dr: 0 },
 };
 
-module.exports = { parseCoord, formatCoord, boundsHint, distance, samePos, cellsOf, DIRECTIONS };
+module.exports = { parseCoord, formatCoord, distance, samePos, cellsOf, DIRECTIONS };

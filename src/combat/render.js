@@ -2,7 +2,7 @@ const {
   AttachmentBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle, MessageFlags,
   ContainerBuilder, TextDisplayBuilder, MediaGalleryBuilder, MediaGalleryItemBuilder, SeparatorBuilder,
 } = require('discord.js');
-const { currentPlayer, findPlayer, checkStep, abilitiesOf, abilityCost, resourceLabel, reactionBlock, guardOptions, recoverBlocker, fleeLeader } = require('./battle');
+const { currentPlayer, findPlayer, checkStep, abilitiesOf, abilityCost, resourceLabel, reactionBlock, guardOptions, recoverBlocker, fleeLeader, sideOf } = require('./battle');
 const { describeEffects, getMods } = require('./effects');
 const { actionRow, iconOf } = require('./actionMenu');
 const { renderMapImage, renderPanelImage } = require('./image');
@@ -82,13 +82,23 @@ async function panelPayload(battle, text = '', { frozen = false, mention = true 
   else title = `Turno de ${currentPlayer(battle).name}`;
 
   let footer = '';
-  if (placing) footer = 'Clique em "Escolher setor" e digite onde você quer começar (ex: C3).';
+  if (placing) footer = 'Clique em "Escolher setor" e digite onde quer começar, do seu lado da linha.';
   else if (battle.pending) footer = guardRow(battle) ? 'Escolha como reagir ao ataque, ou um aliado perto pode proteger você.' : 'Escolha como reagir ao ataque.';
   else if (!battle.over && currentPlayer(battle).npc) footer = `${currentPlayer(battle).name} está agindo...`;
   else if (!battle.over) {
     footer = battle.turn.phase === 'move'
       ? 'Movimente-se com as setas e escolha sua ação. A ofensiva encerra o turno: use a bônus antes.'
       : 'Use a ação ofensiva (ela encerra o turno) ou clique em Encerrar turno.';
+  }
+
+  // Posicionamento: quem começa de cada lado da linha do meio
+  if (placing) {
+    const sides = [0, 1].map(team => {
+      const side = sideOf(battle, team);
+      const names = battle.players.filter(p => p.team === team).map(p => `**${p.name}**`).join(', ');
+      return `${team === 0 ? '⬅️' : '➡️'} Lado ${side.name} (colunas ${side.letters}): ${names}`;
+    });
+    text = [text, ...sides].filter(Boolean).join('\n');
   }
 
   const container = new ContainerBuilder()

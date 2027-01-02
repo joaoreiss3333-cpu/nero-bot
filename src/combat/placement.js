@@ -1,7 +1,7 @@
 const { ActionRowBuilder, ModalBuilder, TextInputBuilder, TextInputStyle } = require('discord.js');
-const { getBattle, findPlayer, placePlayer, allPlaced } = require('./battle');
+const { getBattle, findPlayer, placePlayer, sideOf, allPlaced } = require('./battle');
 const { panelPayload, asEdit } = require('./render');
-const { parseCoord, formatCoord, boundsHint } = require('./grid');
+const { parseCoord, formatCoord } = require('./grid');
 
 const ephemeral = (interaction, content) => interaction.reply({ content, ephemeral: true });
 
@@ -20,16 +20,18 @@ async function handlePlacement(interaction) {
   if (battle.phase !== 'placement') return ephemeral(interaction, 'O posicionamento já terminou.');
 
   const kind = interaction.customId.split(':')[1];
+  const side = sideOf(battle, me.team); // cada time só escolhe do seu lado da linha do meio
+  const example = formatCoord({ col: side.from + 2, row: 2 });
 
   // Botão "Escolher setor": abre um campo para digitar o setor direto (ex: C3)
   if (kind === 'open') {
     const input = new TextInputBuilder()
       .setCustomId('setor')
-      .setLabel('Setor inicial (ex: C3)')
+      .setLabel(`Lado ${side.name}: colunas ${side.letters} (ex: ${example})`)
       .setStyle(TextInputStyle.Short)
       .setMinLength(2)
       .setMaxLength(3)
-      .setPlaceholder('C3')
+      .setPlaceholder(example)
       .setRequired(true);
     if (me.pos) input.setValue(formatCoord(me.pos)); // já escolhido: mostra a posição atual
     return interaction.showModal(
@@ -42,7 +44,7 @@ async function handlePlacement(interaction) {
 
   if (kind === 'modal') {
     const pos = parseCoord(interaction.fields.getTextInputValue('setor'), battle);
-    if (!pos) return ephemeral(interaction, `Setor inválido. Use algo como \`C3\` (${boundsHint(battle)}). Clique em "Escolher setor" para tentar de novo.`);
+    if (!pos) return ephemeral(interaction, `Setor inválido. Use algo como \`${example}\` (colunas ${side.letters}, linhas 1-${battle.rows}). Clique em "Escolher setor" para tentar de novo.`);
 
     const result = placePlayer(battle, me, pos);
     if (result.error) return ephemeral(interaction, `${result.error} Clique em "Escolher setor" para tentar de novo.`);

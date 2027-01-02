@@ -860,6 +860,19 @@ async function drawAreaArts(ctx, L, battle) {
   }
 }
 
+// Linha tracejada no meio do mapa, só no posicionamento: cada time escolhe o setor do seu lado (sideOf, battle.js)
+function drawMiddleLine(ctx, L) {
+  ctx.save();
+  ctx.lineCap = 'butt';
+  ctx.setLineDash([18, 12]);
+  for (const [color, width] of [[INK, 9], ['#ffe9b0', 4.5]]) { // contorno escuro por baixo, para aparecer em qualquer chão
+    ctx.strokeStyle = color;
+    ctx.lineWidth = width;
+    ctx.beginPath(); ctx.moveTo(L.mapW / 2, 0); ctx.lineTo(L.mapW / 2, L.mapH); ctx.stroke();
+  }
+  ctx.restore();
+}
+
 // `aim` ({ cells, cursor }): a janela da mira, com as casas do golpe em vermelho
 // `viewer`: jogador que está vendo o mapa só para ele (mira, botão Armadilhas): as armadilhas de cinzas que ele enxerga aparecem
 async function renderMapImage(battle, { aim = null, viewer = null } = {}) {
@@ -875,6 +888,8 @@ async function renderMapImage(battle, { aim = null, viewer = null } = {}) {
   ctx.imageSmoothingQuality = 'high'; // reduz retratos e ícones sem serrilhar
   await drawAreaArts(ctx, L, battle);
   if (battle.players?.length) await desenharTerreno(ctx, L, battle); // estruturas do cenário e marcas de magia (terreno.js)
+
+  if (battle.phase === 'placement') drawMiddleLine(ctx, L);
 
   if (battle.phase === 'combat') {
     const cur = currentPlayer(battle);

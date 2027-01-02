@@ -254,8 +254,20 @@ const clampMoves = (battle, player) => {
   if (currentPlayer(battle) === player) battle.turn.movesLeft = Math.min(battle.turn.movesLeft, movesFor(player));
 };
 
-// Escolhe o setor inicial. Pode ser trocado até o oponente também escolher.
+// A linha do meio divide o mapa no posicionamento: o time 0 começa na esquerda e o time 1 na direita.
+// Retorna as colunas de um time, ex: { from: 0, to: 4, name: 'esquerdo', letters: 'A-E' }
+function sideOf(battle, team) {
+  const half = battle.cols / 2; // o número de colunas é sempre par (gridSizeFor)
+  const [from, to] = team === 0 ? [0, half - 1] : [half, battle.cols - 1];
+  return { from, to, name: team === 0 ? 'esquerdo' : 'direito', letters: `${C.COLUMN_LETTERS[from]}-${C.COLUMN_LETTERS[to]}` };
+}
+
+// Escolhe o setor inicial, só no lado do próprio time. Pode ser trocado até todos escolherem.
 function placePlayer(battle, player, pos) {
+  const side = sideOf(battle, player.team);
+  if (pos.col < side.from || pos.col > side.to) {
+    return { error: `Esse setor fica do lado do oponente. O seu é o lado **${side.name}** (colunas ${side.letters}).` };
+  }
   if (battle.players.some(p => p !== player && p.pos && samePos(p.pos, pos))) {
     return { error: 'Esse setor não está disponível. Escolha outro.' };
   }
@@ -1058,7 +1070,7 @@ function nextTurn(battle) {
 }
 
 module.exports = {
-  siphon, lineageHit, createBattle, getBattle, battleOf, inAnyBattle, endBattle, currentPlayer, enemiesOf, alliesOf, isAlive, winnerTeam, victoryText, collectFallen, needsTarget, findPlayer, abilitiesOf, abilityOf, ownedIds, abilityCost, resourceOf, resourceLabel, canAfford, spend, reactionBlock, clampMoves,
+  siphon, lineageHit, sideOf, createBattle, getBattle, battleOf, inAnyBattle, endBattle, currentPlayer, enemiesOf, alliesOf, isAlive, winnerTeam, victoryText, collectFallen, needsTarget, findPlayer, abilitiesOf, abilityOf, ownedIds, abilityCost, resourceOf, resourceLabel, canAfford, spend, reactionBlock, clampMoves,
   hpCostOf, pullTo, startDuel, planBonus, applyBonus, boostMovement, guardOptions, decoyFor, isOccupied, freeCellsNear, footprint, summonDistance, enemySummons, hitSummon, damageSummon, runSummons, placePlayer, allPlaced, checkStep, movePlayer, startActions, fleeLeader, resolveAttack, nextTurn,
   recoverBlocker, recoverResources, pushAway, newPlayer, // newPlayer: o exame (src/exame/parede.js) monta o personagem igual ao da batalha
 };
