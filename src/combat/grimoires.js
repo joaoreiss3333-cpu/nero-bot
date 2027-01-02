@@ -28,19 +28,70 @@ for (const [rarity, names] of Object.entries(NAMES_BY_RARITY)) {
   }
 }
 
+// Grimórios evoluídos: não são sorteados nem aparecem na estante. Quem tem o grimório `from` e a linhagem `lineage` passa a ter o
+// evoluído NO LUGAR dele (outra árvore, outra raridade); ao perder a linhagem, volta ao comum. Quem troca é o syncEvolution.
+const EVOLUTIONS = [
+  { id: 'fogo_vermillion', name: 'Fogo Vermillion', rarity: 'epico', from: 'fogo', lineage: 'vermillion' },
+];
+for (const e of EVOLUTIONS) grimoires[e.id] = { id: e.id, name: e.name, rarity: e.rarity, evolvesFrom: e.from, lineage: e.lineage };
+
+// O grimório de origem: 'fogo_vermillion' -> 'fogo'; os outros devolvem o próprio id
+const baseOf = id => grimoires[id]?.evolvesFrom ?? id;
+
+// O grimório que `ability` tem nas mãos de `holder` (ficha ou jogador da batalha). Só muda para as magias de espírito: a Salamandra é do
+// Fogo, mas na mão de quem tem o Fogo evoluído as magias dela contam como do evoluído (raridade, trevo e linhagem).
+const grimoireFor = (holder, ability) =>
+  (ability?.spirit && holder?.grimoire && baseOf(holder.grimoire) === ability.grimoire ? holder.grimoire : ability?.grimoire);
+
+// Deixa o grimório da ficha de acordo com a linhagem. Magias da outra árvore da família saem e os pontos gastos nelas voltam.
+// Retorna null se nada mudou, ou { from, to, refund } (`from` e `to`: grimórios). Quem chama salva.
+function syncEvolution(profile) {
+  const from = grimoires[profile.grimoire];
+  if (!from) return null;
+  const base = baseOf(from.id);
+  const family = [base, ...EVOLUTIONS.filter(e => e.from === base).map(e => e.id)];
+  if (family.length === 1) return null;
+  const to = grimoires[EVOLUTIONS.find(e => e.from === base && e.lineage === profile.lineage)?.id ?? base];
+  const { getAbility } = require('./abilities'); // aqui dentro para não criar dependência circular no carregamento
+  const { learnCost } = require('./characters');
+  let refund = 0;
+  for (const id of [...(profile.learned ?? [])]) {
+    const a = getAbility(id);
+    if (!a || a.spirit || a.grimoire === to.id || !family.includes(a.grimoire)) continue;
+    for (let r = 1; r <= (profile.ranks?.[id] ?? 1); r++) refund += learnCost(a, r);
+    profile.learned = profile.learned.filter(x => x !== id);
+    delete profile.ranks?.[id];
+  }
+  if (from === to && !refund) return null;
+  profile.grimoire = to.id;
+  profile.skillPoints = (profile.skillPoints ?? 0) + refund;
+  return { from, to, refund };
+}
+
+// A mudança em texto, para os comandos do Discord (null se o grimório não mudou)
+function evolutionText(change) {
+  if (!change || change.from === change.to) return null;
+  const { from, to, refund } = change;
+  const back = refund ? ` **${refund}** ponto(s) de habilidade voltaram.` : '';
+  return to.evolvesFrom
+    ? `🔥 **O sangue despertou o grimório!** ${from.name} evoluiu para **${to.name}** (${RARITIES[to.rarity].name}), com uma árvore de magias própria.${back}`
+    : `🔥 Sem o sangue que o alimentava, o grimório de ${from.name} voltou a ser o de **${to.name}** (${RARITIES[to.rarity].name}).${back}`;
+}
+
 // Grimórios que não saem na Cerimônia nem no spin: o de Anti Magia é do demônio Liebe (trevo de 5 folhas) e por enquanto só a staff dá (/grimorio)
-const NOT_ROLLED = ['antimagia'];
+const NOT_ROLLED = ['antimagia', ...EVOLUTIONS.map(e => e.id)];
 
 const getGrimoire = id => grimoires[id];
 
 // Foto do grimório: assets/grimoires/<id>.(png|jpg|jpeg|webp); sem arquivo, quem desenha usa uma capa padrão
 const IMAGE_DIR = require('path').join(__dirname, '..', '..', 'assets', 'grimoires');
+// (um grimório evoluído sem capa própria usa a do comum)
 function grimoireImagePath(id) {
   for (const ext of ['png', 'jpg', 'jpeg', 'webp']) {
     const file = require('path').join(IMAGE_DIR, `${id}.${ext}`);
     if (require('fs').existsSync(file)) return file;
   }
-  return null;
+  return grimoires[id]?.evolvesFrom ? grimoireImagePath(grimoires[id].evolvesFrom) : null;
 }
 
-module.exports = { NOT_ROLLED, grimoires, getGrimoire, grimoireImagePath, RARITIES };
+module.exports = { EVOLUTIONS, baseOf, grimoireFor, syncEvolution, evolutionText, NOT_ROLLED, grimoires, getGrimoire, grimoireImagePath, RARITIES };

@@ -572,7 +572,9 @@ async function pageGrimoires(id) {
     }
     // O grimório do próprio jogador abre a árvore com compra; os outros abrem como prévia
     if (me?.grimoire?.id === g.id) return pageArvore();
-    return renderTree(previewTree(g));
+    renderTree(previewTree(g));
+    evolutionNote(g, all);
+    return;
   }
   const order = ['mitico', 'lendario', 'epico', 'raro', 'comum'];
   const book = x => {
@@ -590,7 +592,7 @@ async function pageGrimoires(id) {
     </${tag}>`;
   };
   const shelves = order.map(rar => {
-    const list = all.filter(x => x.rarity === rar);
+    const list = all.filter(x => x.rarity === rar && !x.evolvesFrom); // os evoluídos ficam na página do grimório comum
     if (!list.length) return '';
     const ready = list.filter(x => x.abilities.length).length;
     return `<section class="shelf" data-rar="${rar}">
@@ -636,6 +638,16 @@ async function pageGrimoires(id) {
 // ================= Linhagens =================
 // Brasão da linhagem (um trevo enquanto a arte não existir)
 const crest = (l, cls = 'crest') => (l.crest ? `<img class="${cls}" src="${esc(l.crest)}" alt="Brasão ${esc(l.name)}" loading="lazy">` : `<span class="${cls}">${clover(4)}</span>`);
+// Liga o grimório comum ao evoluído por linhagem (Fogo <-> Fogo Vermillion), no alto da prévia
+function evolutionNote(g, all) {
+  const evolved = g.evolvesFrom ? g : all.find(x => x.evolvesFrom === g.id);
+  if (!evolved) return;
+  const base = all.find(x => x.id === evolved.evolvesFrom);
+  document.querySelector('.tree-head')?.insertAdjacentHTML('beforebegin', `<div class="notice">${g === evolved
+    ? `🔥 Evolução do grimório <a href="#/grimorios/${esc(base.id)}">${esc(base.name)}</a>, só para a linhagem <b>${esc(evolved.lineageName)}</b>: toma o lugar do comum, com estas magias.`
+    : `🔥 Com a linhagem <b>${esc(evolved.lineageName)}</b>, este grimório evolui para <a href="#/grimorios/${esc(evolved.id)}">${esc(evolved.name)}</a> (${esc(evolved.rarityName)}), com outra árvore no lugar desta.`}</div>`);
+}
+
 const affinityLinks = l => [
   ...l.affinity.map(g => `<a class="tag rar-${g.rarity}" href="#/grimorios/${esc(g.id)}" title="Magias cerca de ${g.gain}% mais fortes">${esc(g.name)} +${g.gain}%</a>`),
   ...(l.demons ?? []).map(d => `<a class="tag spirit-tag" href="#/guia/demonios" title="Magias de ${esc(d.name)} cerca de ${d.gain}% mais fortes">${esc(d.power)} +${d.gain}%</a>`),

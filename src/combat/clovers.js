@@ -2,7 +2,7 @@
 // /grimorio; sem valor = 3). As folhas multiplicam a força das magias DO PRÓPRIO grimório (dano, defesa, cura, invocações):
 // config.CLOVER_MULT. O de 5 folhas tem a mesma força do de 4; o que o diferencia é a ligação com a magia de demônio (a definir).
 const C = require('./config');
-const { getGrimoire } = require('./grimoires');
+const { getGrimoire, grimoireFor } = require('./grimoires');
 const lineage = require('./lineages');
 const spirits = require('./spirits');
 const { addPct, itemPct } = require('./effects');
@@ -16,12 +16,13 @@ const cloverName = n => `Trevo de ${n} folhas`;
 // Multiplicador das folhas para `ability` nas mãos de `user` (jogador da batalha). Só vale para magias do grimório de quem lança:
 // uma magia copiada de outro grimório não ganha as folhas de quem copiou.
 const cloverMult = (user, ability) =>
-  (ability?.grimoire && !ability.copied && (ability.grimoire === user?.grimoire || (ability.demon && ability.demon === user?.demon)) ? C.CLOVER_MULT[cloversOf(user)] ?? 1 : 1);
+  (ability?.grimoire && !ability.copied && (grimoireFor(user, ability) === user?.grimoire || (ability.demon && ability.demon === user?.demon)) ? C.CLOVER_MULT[cloversOf(user)] ?? 1 : 1);
 
 // Multiplicador da raridade: `attributeScale` da habilidade, ou o da raridade do grimório dela, ou 1
-const rarityScale = ability => ability.attributeScale ?? C.RARITY_SCALE[getGrimoire(ability.grimoire)?.rarity] ?? 1;
+// (com `user`, a magia de espírito usa a raridade do grimório evoluído dele)
+const rarityScale = (ability, user = null) => ability.attributeScale ?? C.RARITY_SCALE[getGrimoire(grimoireFor(user, ability))?.rarity] ?? 1;
 // O mesmo, somando a afinidade da linhagem e o espírito de quem usa
-const scaleOf = (user, ability) => rarityScale(ability) + (lineage.affinityOf(user, ability)?.scale ?? 0) + (spirits.bonusOf(user, ability)?.scale ?? 0);
+const scaleOf = (user, ability) => rarityScale(ability, user) + (lineage.affinityOf(user, ability)?.scale ?? 0) + (spirits.bonusOf(user, ability)?.scale ?? 0);
 
 // Peso: o quanto a magia aproveita o atributo, conforme a base dela (`range`). Magia inicial ~1, magia do fim da árvore ~2.
 const weightOf = (ability, range, kind) => {

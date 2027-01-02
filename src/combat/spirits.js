@@ -8,6 +8,12 @@
 //      árvore do grimório no site. As magias dela contam como do grimório (trevos, linhagem...) e também recebem o bônus.
 //
 // Números provisórios (balanceamento fica para a revisão geral).
+const { baseOf } = require('./grimoires');
+
+// Num grimório evoluído (Fogo Vermillion), que já é mais raro, o espírito soma só metade da escala: no auge, chega à mesma força
+// final de quem tem o comum (1,32 + 0,315 = 1,63)
+const EVOLVED_SCALE = 0.5;
+
 const SPIRITS = {
   silph: {
     id: 'silph',
@@ -60,6 +66,12 @@ function stageOf(holder) {
 // Bônus total do espírito no estágio dado: { scale, power }
 const strengthAt = (s, stage = 1) => stagesOf(s).slice(0, Math.max(0, stage - 1)).reduce((sum, st) => ({ scale: sum.scale + st.scale, power: sum.power + st.power }), { scale: s.scale, power: s.power });
 
+// O mesmo, conforme o grimório de quem tem o espírito
+const strengthFor = (s, stage, grimoire) => {
+  const b = strengthAt(s, stage);
+  return grimoire && grimoire !== s.grimoire && baseOf(grimoire) === s.grimoire ? { ...b, scale: b.scale * EVOLVED_SCALE } : b;
+};
+
 // Casas a mais por turno que o espírito dá no estágio dele (a Salamandra média/grande carrega o dono voando)
 const moveBonus = holder => {
   const s = SPIRITS[holder?.spirit];
@@ -76,8 +88,8 @@ const spiritOf = holder => SPIRITS[holder?.spirit] ?? null;
 // elemento do espírito (cópias de outros grimórios não contam)
 function bonusOf(user, ability) {
   const s = spiritOf(user);
-  if (!s || !ability?.grimoire || ability.copied || ability.grimoire !== s.grimoire || ability.grimoire !== user.grimoire) return null;
-  return { ...s, ...strengthAt(s, stageOf(user)) };
+  if (!s || !ability?.grimoire || ability.copied || ability.grimoire !== (ability.spirit ? s.grimoire : user.grimoire) || baseOf(user.grimoire) !== s.grimoire) return null;
+  return { ...s, ...strengthFor(s, stageOf(user), user.grimoire) };
 }
 
 // Por que `profile` não pode absorver o espírito (texto), ou null se pode
@@ -85,7 +97,7 @@ function claimBlocker(profile, id) {
   const s = SPIRITS[id];
   if (!s) return 'esse espírito não existe';
   if (profile.spirit) return profile.spirit === id ? `você já tem ${s.name}` : `você já tem ${SPIRITS[profile.spirit]?.name ?? 'um espírito'}`;
-  if (profile.grimoire !== s.grimoire) return `${s.name} só atende quem tem o Grimório do ${require('./grimoires').getGrimoire(s.grimoire).name}`;
+  if (baseOf(profile.grimoire) !== s.grimoire) return `${s.name} só atende quem tem o Grimório do ${require('./grimoires').getGrimoire(s.grimoire).name}`;
   return null;
 }
 
@@ -105,7 +117,7 @@ function claim(profile, id) {
 // As magias dele saem da ficha e os pontos de habilidade gastos voltam. Retorna true se mudou algo (quem chama salva).
 function dropMismatchedSpirit(profile) {
   const s = SPIRITS[profile.spirit];
-  if (!profile.spirit || (s && s.grimoire === profile.grimoire)) return false;
+  if (!profile.spirit || (s && s.grimoire === baseOf(profile.grimoire))) return false;
   const { getAbility } = require('./abilities');
   const { learnCost } = require('./characters');
   for (const id of [...(profile.learned ?? [])]) {
@@ -122,4 +134,4 @@ function dropMismatchedSpirit(profile) {
 // O pergaminho só entra no inventário de quem pode usá-lo (um pergaminho de Vento não cai para quem não tem Vento)
 const scrollAllowed = (profile, item) => !item.spirit || claimBlocker(profile, item.spirit) === null;
 
-module.exports = { moveBonus, dropMismatchedSpirit, iconSize, SPIRITS, getSpirit, spiritOf, stageOf, stagesOf, strengthAt, bonusOf, claimBlocker, claim, scrollAllowed };
+module.exports = { moveBonus, dropMismatchedSpirit, iconSize, SPIRITS, getSpirit, spiritOf, stageOf, stagesOf, strengthAt, strengthFor, bonusOf, claimBlocker, claim, scrollAllowed };

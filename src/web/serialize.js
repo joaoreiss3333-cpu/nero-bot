@@ -1,6 +1,6 @@
 // Transforma as fichas e as magias do bot no JSON que o site mostra (só dados, sem funções).
 const { abilities, resolveAbility, typeLabel } = require('../combat/abilities');
-const { grimoires, getGrimoire, RARITIES } = require('../combat/grimoires');
+const { grimoires, getGrimoire, baseOf, RARITIES } = require('../combat/grimoires');
 const spirits = require('../combat/spirits');
 const demons = require('../combat/demons');
 const { cloversOf, rarityScale, attributeBonus } = require('../combat/clovers');
@@ -41,7 +41,7 @@ function artUrl(dir, file) {
   const full = path.join(IMG_DIR, dir, file);
   return fs.existsSync(full) ? `/img/${dir}/${file}?v=${Math.round(fs.statSync(full).mtimeMs / 1000)}` : null;
 }
-const treeArt = id => artUrl('arvores', `${id}.jpg`);
+const treeArt = id => artUrl('arvores', `${id}.jpg`) ?? (baseOf(id) !== id ? treeArt(baseOf(id)) : null); // o evoluído sem fundo próprio usa o do comum
 
 // Os bônus de uma magia ativa, em frases curtas. Ex: "+6 de dano, -20% de dano recebido"
 function describeMods(mods = {}) {
@@ -273,6 +273,7 @@ function catalog() {
   return Object.values(grimoires).map(g => ({
     ...g,
     rarityName: RARITIES[g.rarity].name,
+    lineageName: g.lineage ? lineage.getLineage(g.lineage).name : null, // grimório evoluído: fica fora da estante, na página do comum
     treeArt: treeArt(g.id),
     abilities: grimoireAbilities(g.id).map(publicAbility),
   }));
@@ -280,8 +281,9 @@ function catalog() {
 
 // Um espírito elemental para o site: o que ele dá e como se consegue
 function publicSpirit(s, profile = null) {
-  const g = getGrimoire(s.grimoire);
-  const max = spirits.strengthAt(s, spirits.stagesOf(s).length + 1);
+  const g = getGrimoire(profile?.grimoire && baseOf(profile.grimoire) === s.grimoire ? profile.grimoire : s.grimoire);
+  const max = spirits.strengthFor(s, spirits.stagesOf(s).length + 1, g.id);
+  const start = spirits.strengthFor(s, 1, g.id);
   return {
     id: s.id, name: s.name, title: s.title, story: s.story,
     grimoire: { id: g.id, name: g.name, rarity: g.rarity },
@@ -292,7 +294,7 @@ function publicSpirit(s, profile = null) {
     scaleTo: Math.round((C.RARITY_SCALE[g.rarity] + max.scale) * 100) / 100,
     powerPct: Math.round(max.power * 100),
     growth: spirits.stagesOf(s).length > 0,
-    scaleStart: Math.round((C.RARITY_SCALE[g.rarity] + s.scale) * 100) / 100,
+    scaleStart: Math.round((C.RARITY_SCALE[g.rarity] + start.scale) * 100) / 100,
     powerStart: Math.round(s.power * 100),
     stage: spirits.stageOf(profile),
     stages: spirits.stagesOf(s).length + 1,
@@ -334,7 +336,7 @@ function demonTreeOf(profile, g) {
 // A árvore do espírito do jogador (aba do espírito dentro do grimório): as magias do espírito, no mesmo formato da árvore do grimório
 function spiritTreeOf(profile, g) {
   const s = spirits.spiritOf(profile);
-  if (!s || s.grimoire !== profile.grimoire) return null;
+  if (!s || s.grimoire !== baseOf(profile.grimoire)) return null;
   return {
     grimoire: { id: s.id, name: s.name, rarity: g.rarity, rarityName: s.title, treeArt: treeArt(s.id), spirit: publicSpirit(s, profile) },
     skillPoints: profile.skillPoints ?? 0,
@@ -342,7 +344,7 @@ function spiritTreeOf(profile, g) {
     abilities: spiritTree(profile).map(a => {
       const step = nextStep(profile, a);
       const blocker = learnBlocker(profile, a);
-      return { ...publicAbility(a), rank: rankOf(profile, a.id), next: step ? { rank: step.rank, cost: learnCost(a, step.rank) } : null, blocker: step ? blocker : null };
+      return { ...publicAbility({ ...a, grimoire: g.id }), rank: rankOf(profile, a.id), next: step ? { rank: step.rank, cost: learnCost(a, step.rank) } : null, blocker: step ? blocker : null };
     }),
   };
 }

@@ -6,7 +6,7 @@ const {
 } = require('discord.js');
 const C = require('../src/combat/config');
 const { getProfile, save } = require('../src/combat/profiles');
-const { getGrimoire, RARITIES } = require('../src/combat/grimoires');
+const { getGrimoire, baseOf, syncEvolution, evolutionText, RARITIES } = require('../src/combat/grimoires');
 const { abilities } = require('../src/combat/abilities');
 const { spentSkillPoints } = require('../src/combat/characters');
 const { rollGrimoire, renderCeremony, rarityHex, isAnimating, lockAnimation, releaseAnimation, BUSY_TEXT } = require('../src/combat/ceremony');
@@ -59,20 +59,22 @@ module.exports = {
 
 async function spin(interaction, { profile, old, spins }) {
   // Sorteia e salva antes da animação e antes de qualquer espera (um segundo clique já encontra o grimório trocado)
-  const grimoire = rollGrimoire(profile.grimoire);
+  const rolled = rollGrimoire(baseOf(profile.grimoire)); // o Fogo Vermillion também não devolve o Fogo
   const refund = spentSkillPoints(profile);
   profile.spins = { ...profile.spins, grimoire: spins - 1 };
-  profile.grimoire = grimoire.id;
+  profile.grimoire = rolled.id;
   profile.skillPoints = (profile.skillPoints ?? 0) + refund;
   profile.learned = [];
   profile.ranks = {};
+  const evolution = syncEvolution(profile); // Fogo + sangue Vermillion
+  const grimoire = evolution?.to ?? rolled;
   save();
 
   const name = profile.name ?? interaction.user.displayName;
   lockAnimation(interaction.user.id); // liberada só quando a animação termina (no finally)
   try {
     await deferSpin(interaction);
-    const { gif, png } = await renderCeremony(grimoire); // só a roleta do grimório
+    const { gif, png } = await renderCeremony(rolled, undefined, evolution?.to); // só a roleta do grimório
     const roulette = new ContainerBuilder()
       .setAccentColor(0xe8c97a)
       .addTextDisplayComponents(text([
@@ -93,7 +95,8 @@ async function spin(interaction, { profile, old, spins }) {
       .addMediaGalleryComponents(gallery('attachment://grimorio.png'))
       .addSeparatorComponents(new SeparatorBuilder())
       .addTextDisplayComponents(text([
-        `💎 **Raridade:** ${rarity.name} (${rarity.chance} de chance)`,
+        `💎 **Raridade:** ${rarity.name}${evolution ? '' : ` (${rarity.chance} de chance)`}`,
+        evolutionText(evolution),
         spells
           ? `📜 **Magias:** ${spells} para aprender com pontos de habilidade ${treeHint()}.`
           : '📜 **Magias:** as magias deste grimório ainda estão sendo escritas e chegam em breve.',

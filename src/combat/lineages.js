@@ -69,9 +69,9 @@ const LIST = [
   L('staria', 'Staria', 'lendario', ['forca', 'resistencia'], ['antimagia'], 'Asta, o garoto sem magia',
     { magicResist: 0.18, piercePhysical: 0.25 },
     ['Recebe 18% menos dano de magia', 'Golpes físicos furam 25% do bloqueio']),
-  L('vermillion', 'Vermillion', 'lendario', [A, Cu], ['fogo', 'plantas', 'cerejeira'], 'Fuegoleon, Mereoleona, Leopold, Mimosa e Kirsch',
+  L('vermillion', 'Vermillion', 'lendario', [A, Cu], ['fogo_vermillion', 'plantas', 'cerejeira'], 'Fuegoleon, Mereoleona, Leopold, Mimosa e Kirsch',
     { damagePower: 0.05, healPower: 0.1, immune: ['queimadura'] },
-    ['Dano das magias 5% e cura 10% mais fortes', 'Imune a Queimadura']),
+    ['Dano das magias 5% e cura 10% mais fortes', 'Imune a Queimadura', 'O Grimório do Fogo evolui para Fogo Vermillion (épico), com árvore própria']),
   L('silva', 'Silva', 'lendario', [A, D], ['agua', 'mercurio', 'nevoa', 'aco'], 'Nozel, Noelle, Nebra, Solid e Acier',
     { manaMax: 0.15, blockBonus: 0.12 },
     ['+15% de mana máxima', 'Bloqueios absorvem 12% a mais']),
@@ -204,11 +204,12 @@ function effectiveAttrs(profile) {
 function affinityOf(user, ability) {
   const l = lineageOf(user);
   if (!l || !ability?.grimoire || ability.copied) return null;
+  const grimoire = require('./grimoires').grimoireFor(user, ability);
   const matches = ability.demon
     ? ability.demon === user.demon && !!DEMON_AFFINITY[l.id]?.includes(ability.demon)
-    : ability.grimoire === user.grimoire && l.affinity.includes(ability.grimoire);
+    : grimoire === user.grimoire && l.affinity.includes(grimoire);
   if (!matches) return null;
-  return ability.demon ? RARITIES[l.rarity].affinity : grimoireAffinity(l, ability.grimoire);
+  return ability.demon ? RARITIES[l.rarity].affinity : grimoireAffinity(l, grimoire);
 }
 
 // Multiplicador de força da linhagem numa magia. `kind`: 'damage', 'heal' ou 'block'.

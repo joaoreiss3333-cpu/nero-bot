@@ -2910,62 +2910,92 @@ const abilities = {
     minLevel: 30, after: 'manto_de_cura_floral_da_princesa',
   },
 
-  // ---- Grimório do Fogo (COMUM) ----
-  // Bolas de fogo que explodem, punhos e rajadas, espirais que queimam, os leões, amarras que atordoam, bombas-relógio,
-  // a corrente que divide a mana, o Leopardo invocado e as chamas que curam. Escala de atributo da raridade (1x).
-  // Com 19 magias, sem ranks.
-  // Árvore: Bola de Fogo Explosiva -> { Calidos Brachium -> Encarnação -> Barragem -> Purgatório },
-  //         { Chamas Espirais -> Chamas Espiral Profundas -> Arremesso Caótico },
-  //         { Leo Palma -> Amarras de Chamas -> Duelo da Corrente de Almas ; Leo Palma -> Leopardo -> Leo Rugiens },
-  //         { Ignis Columna -> Cruz de Chamas -> Rajada Bomba-Relógio -> Bola de Fogo Gigantesca }, { Luz Santa -> Manto da Fênix }.
-  // A raiz: explode e, mesmo cortada, os estilhaços acertam
-  bola_de_fogo_explosiva: {
-    id: 'bola_de_fogo_explosiva', name: 'Bola de Fogo Explosiva', description: 'Gera uma grande bola de fogo, comprime na palma e a lança; no contato ela explode e, mesmo cortada, ainda acerta com os estilhaços. Ataque de médio alcance cuja explosão atinge quem estiver colado no alvo e passa um pouco do Bloqueio.', actionText: 'Bola de Fogo Explosiva', gif: 'fogo_bola_de_fogo_explosiva.gif', grimoire: 'fogo', magic: true, element: 'fogo',
-    type: 'attack', range: 3, damage: [9, 13], attribute: 'magiaAtaque', manaCost: 13, splash: { radius: 1, share: 0.4 }, pierceBlock: 0.25,
-    pierceText: '🔥 Os estilhaços da bola de fogo passaram pela defesa.',
-    minLevel: 4, // raiz da árvore do Fogo
-  },
+  // ---- Grimório Fogo Vermillion (ÉPICO, evolução do Fogo) ----
+  // Só para a linhagem Vermillion: toma o lugar do Fogo comum (EVOLUTIONS em grimoires.js). Os punhos da Mereoleona, os leões do
+  // Fuegoleon e as espirais do Leopold. Com 10 magias, sem ranks.
+  // Árvore: Calidos Brachium -> { Ignis Columna -> Leo Palma -> Leo Rugiens }, { Chamas Espirais -> Chamas Espiral Profundas },
+  //         { Encarnação -> Barragem -> Purgatório -> Sol Perfurante }.
   // Soco envolto em chamas, corpo a corpo
   calidos_brachium: {
-    id: 'calidos_brachium', name: 'Calidos Brachium', description: 'Envolve o punho numa aura flamejante e soca o oponente, cobrindo-o de chamas. Ataque corpo a corpo, barato, que deixa o alvo com Queimadura.', actionText: 'Calidos Brachium', gif: 'fogo_calidos_brachium.gif', grimoire: 'fogo', magic: true, element: 'fogo',
+    id: 'calidos_brachium', name: 'Calidos Brachium', description: 'Envolve o punho numa aura flamejante e soca o oponente, cobrindo-o de chamas. Ataque corpo a corpo, barato, que deixa o alvo com Queimadura.', actionText: 'Calidos Brachium', gif: 'fogo_calidos_brachium.gif', grimoire: 'fogo_vermillion', magic: true, element: 'fogo',
     type: 'attack', range: 1, damage: [11, 15], attribute: 'magiaMaldicao', manaCost: 11,
     applies: [{ effect: 'queimadura', turns: 3, to: 'enemy' }],
-    minLevel: 6, after: 'bola_de_fogo_explosiva',
+    minLevel: 4,
+  },
+  // Pilar de chamas em espiral que aguenta golpes velozes
+  ignis_columna: {
+    id: 'ignis_columna', name: 'Ignis Columna', description: 'Ergue ao seu redor um pilar de chamas espiraladas que protege até de cima e resiste a ataques de alta velocidade sem se quebrar. Reação de bloqueio, mais forte contra golpes difíceis de esquivar, e nada passa pelas brechas.', actionText: 'Ignis Columna', gif: 'fogo_ignis_columna.gif', grimoire: 'fogo_vermillion', magic: true,
+    type: 'reaction', kind: 'block', absorb: [9, 13], attribute: 'magiaDefesa', manaCost: 17, cooldown: 1, emoji: '🔥', ignoresPierce: true, speedBonus: 1.35,
+    minLevel: 8, after: 'calidos_brachium',
+  },
+  // Palmas de leão de fogo ao redor do alvo, para imobilizá-lo
+  leo_palma: {
+    id: 'leo_palma', name: 'Leo Palma', description: 'Conjura várias palmas de leão feitas de fogo ao redor do alvo e as manipula à vontade para imobilizá-lo. Ataque de médio alcance, de pouco dano, que deixa o alvo Imobilizado.', actionText: 'Leo Palma', gif: 'fogo_leo_palma.gif', grimoire: 'fogo_vermillion', magic: true, element: 'fogo',
+    type: 'attack', range: 3, damage: [7, 11], attribute: 'magiaRestricao', manaCost: 24, cooldown: 4,
+    applies: [{ effect: 'imobilizado', turns: 2, to: 'enemy' }],
+    minLevel: 12, after: 'ignis_columna',
+  },
+  // Leão gigante de fogo que ruge uma explosão em área enorme
+  leo_rugiens: {
+    id: 'leo_rugiens', name: 'Leo Rugiens', description: 'Gera uma massa de fogo em forma de leão, grande o bastante para ser montado, e o comanda a soltar da boca uma explosão que incinera tudo no caminho. Ataque de médio alcance, muito forte, que atinge quem estiver até 2 casas do alvo.', actionText: 'Leo Rugiens', gif: 'fogo_leo_rugiens.gif', grimoire: 'fogo_vermillion', magic: true, element: 'fogo',
+    type: 'attack', range: 3, damage: [20, 28], attribute: 'magiaAtaque', manaCost: 39, cooldown: 4, splash: { radius: 2, share: 0.8 },
+    minLevel: 34, cost: 3, after: 'leo_palma',
+  },
+  // Tornado de chamas saindo das palmas
+  chamas_espirais: {
+    id: 'chamas_espirais', name: 'Chamas Espirais', description: 'Gera chamas nas palmas que saem em espiral numa explosão em forma de tornado, capaz de incinerar o que estiver no caminho. Ataque de médio alcance que deixa o alvo com Queimadura.', actionText: 'Chamas Espirais', gif: 'fogo_chamas_espirais.gif', grimoire: 'fogo_vermillion', magic: true, element: 'fogo',
+    type: 'attack', range: 3, damage: [11, 15], attribute: 'magiaMaldicao', manaCost: 17, cooldown: 1,
+    applies: [{ effect: 'queimadura', turns: 3, to: 'enemy' }],
+    minLevel: 10, after: 'calidos_brachium',
+  },
+  // Espiral maior, de longo alcance, com vários círculos
+  chamas_espiral_profundas: {
+    id: 'chamas_espiral_profundas', name: 'Chamas Espiral Profundas', description: 'Cria uma matriz de mana natural que gera uma Chama Espiral maior, que se estende por grandes distâncias, com vários círculos para atacar vários alvos. Ataque de longo alcance que atinge quem estiver perto do alvo e queima todos.', actionText: 'Chamas Espiral Profundas', gif: 'fogo_chamas_espiral_profundas.gif', grimoire: 'fogo_vermillion', magic: true, element: 'fogo',
+    type: 'attack', range: 5, damage: [14, 20], attribute: 'magiaMaldicao', manaCost: 28, cooldown: 3, splash: { radius: 2, share: 0.6 }, splashApplies: true,
+    applies: [{ effect: 'queimadura', turns: 3, power: 3, to: 'enemy' }],
+    minLevel: 24, after: 'chamas_espirais',
   },
   // Assimila a magia de fogo no corpo: força enorme
   encarnacao_do_fogo_infernal: {
-    id: 'encarnacao_do_fogo_infernal', name: 'Encarnação do Fogo Infernal', description: 'Assimila uma grande quantidade de Magia de Fogo no corpo, que brilha como se você tivesse virado a própria chama, com a força muito ampliada. Ação bônus: +10 de dano por 3 turnos.', actionText: 'Encarnação do Fogo Infernal', gif: 'fogo_encarnacao_do_fogo_infernal.gif', grimoire: 'fogo', magic: true,
+    id: 'encarnacao_do_fogo_infernal', name: 'Encarnação do Fogo Infernal', description: 'Assimila uma grande quantidade de Magia de Fogo no corpo, que brilha como se você tivesse virado a própria chama, com a força muito ampliada. Ação bônus: +30% de dano por 3 turnos.', actionText: 'Encarnação do Fogo Infernal', gif: 'fogo_encarnacao_do_fogo_infernal.gif', grimoire: 'fogo_vermillion', magic: true,
     type: 'bonus', attribute: 'magiaReforco', manaCost: 29, cooldown: 5,
     active: { emoji: '😈', turns: 3, mods: { damagePct: 0.3 } },
     minLevel: 18, cost: 2, after: 'calidos_brachium',
   },
   // Rajadas de fogo vindas de várias direções
   calidos_brachium_barragem: {
-    id: 'calidos_brachium_barragem', name: 'Calidos Brachium: Barragem', description: 'Toma o controle da mana ao redor e espanca o alvo com rajadas de fogo vindas de várias direções, num fluxo difícil de escapar ou defender. Ataque de médio alcance, difícil de esquivar e que passa por parte do Bloqueio.', actionText: 'Calidos Brachium: Barragem', gif: 'fogo_calidos_brachium_barragem.gif', grimoire: 'fogo', magic: true, element: 'fogo',
+    id: 'calidos_brachium_barragem', name: 'Calidos Brachium: Barragem', description: 'Toma o controle da mana ao redor e espanca o alvo com rajadas de fogo vindas de várias direções, num fluxo difícil de escapar ou defender. Ataque de médio alcance, difícil de esquivar e que passa por parte do Bloqueio.', actionText: 'Calidos Brachium: Barragem', gif: 'fogo_calidos_brachium_barragem.gif', grimoire: 'fogo_vermillion', magic: true, element: 'fogo',
     type: 'attack', range: 3, damage: [16, 22], attribute: 'magiaAtaque', manaCost: 27, cooldown: 2, dodgePenalty: 0.3, pierceBlock: 0.35,
     pierceText: '🔥 As rajadas vieram por todos os lados e furaram a defesa.',
     minLevel: 28, cost: 3, after: 'encarnacao_do_fogo_infernal',
   },
   // Rajada de socos em chamas azuis: devastadora, mas cobra do corpo
   purgatorio_de_calidus_brachium: {
-    id: 'purgatorio_de_calidus_brachium', name: 'Purgatório de Calidus Brachium', description: 'Toma o controle da mana ao redor e despeja toda a força numa rajada de socos que cobre a área de chamas azuis, capazes de incinerar pedra; o esforço piora ferimentos e pode deixar você indefeso. Ataque enorme em área com Queimadura; consome 8% da sua vida e pode deixar você Paralisado.', actionText: 'Purgatório de Calidus Brachium', gif: 'fogo_purgatorio_de_calidus_brachium.gif', grimoire: 'fogo', magic: true, element: 'fogo',
+    id: 'purgatorio_de_calidus_brachium', name: 'Purgatório de Calidus Brachium', description: 'Toma o controle da mana ao redor e despeja toda a força numa rajada de socos que cobre a área de chamas azuis, capazes de incinerar pedra; o esforço piora ferimentos e pode deixar você indefeso. Ataque enorme em área com Queimadura; consome 8% da sua vida e pode deixar você Paralisado.', actionText: 'Purgatório de Calidus Brachium', gif: 'fogo_purgatorio_de_calidus_brachium.gif', grimoire: 'fogo_vermillion', magic: true, element: 'fogo',
     type: 'attack', range: 3, damage: [24, 33], attribute: 'magiaMaldicao', manaCost: 43, cooldown: 5, hpCost: 0.08, splash: { radius: 2, share: 0.6 },
     applies: [{ effect: 'queimadura', turns: 3, power: 3, to: 'enemy' }, { effect: 'paralisado', turns: 2, chance: 0.5, to: 'self' }],
     minLevel: 40, cost: 3, after: 'calidos_brachium_barragem',
   },
-  // Tornado de chamas saindo das palmas
-  chamas_espirais: {
-    id: 'chamas_espirais', name: 'Chamas Espirais', description: 'Gera chamas nas palmas que saem em espiral numa explosão em forma de tornado, capaz de incinerar o que estiver no caminho. Ataque de médio alcance que deixa o alvo com Queimadura.', actionText: 'Chamas Espirais', gif: 'fogo_chamas_espirais.gif', grimoire: 'fogo', magic: true, element: 'fogo',
-    type: 'attack', range: 3, damage: [11, 15], attribute: 'magiaMaldicao', manaCost: 17, cooldown: 1,
-    applies: [{ effect: 'queimadura', turns: 3, to: 'enemy' }],
-    minLevel: 10, after: 'bola_de_fogo_explosiva',
+  // Anel de chamas que trava a mira, avanço e um soco que atravessa; o calor deixado dentro explode depois
+  calidus_brachium_sol_perfurante: {
+    id: 'calidus_brachium_sol_perfurante', name: 'Calidus Brachium: Sol Perfurante', description: 'Concentra a Magia de Fogo num anel de chamas que trava a mira, avança e dá um único soco que atravessa o inimigo num feixe de fogo; o calor deixado dentro dele detona logo depois em explosões circulares. Ataque de longo alcance que leva você até o alvo, passa por metade do Bloqueio e, no fim do turno dele, explode de novo, atingindo também quem estiver colado.', actionText: 'Calidus Brachium: Sol Perfurante', gif: 'fogo_calidus_brachium_sol_perfurante.gif', grimoire: 'fogo_vermillion', magic: true, element: 'fogo',
+    type: 'attack', range: 5, damage: [22, 30], attribute: 'magiaAtaque', manaCost: 42, cooldown: 5, charge: true, pierceBlock: 0.5,
+    pierceText: '☀️ O soco atravessou a defesa num feixe concentrado.',
+    detonate: { share: 0.6, radius: 1 },
+    minLevel: 46, cost: 4, after: 'purgatorio_de_calidus_brachium',
   },
-  // Espiral maior, de longo alcance, com vários círculos
-  chamas_espiral_profundas: {
-    id: 'chamas_espiral_profundas', name: 'Chamas Espiral Profundas', description: 'Cria uma matriz de mana natural que gera uma Chama Espiral maior, que se estende por grandes distâncias, com vários círculos para atacar vários alvos. Ataque de longo alcance que atinge quem estiver perto do alvo e queima todos.', actionText: 'Chamas Espiral Profundas', gif: 'fogo_chamas_espiral_profundas.gif', grimoire: 'fogo', magic: true, element: 'fogo',
-    type: 'attack', range: 5, damage: [14, 20], attribute: 'magiaMaldicao', manaCost: 28, cooldown: 3, splash: { radius: 2, share: 0.6 }, splashApplies: true,
-    applies: [{ effect: 'queimadura', turns: 3, power: 3, to: 'enemy' }],
-    minLevel: 24, after: 'chamas_espirais',
+
+  // ---- Grimório do Fogo (COMUM) ----
+  // Bolas de fogo que explodem, a cruz que protege, amarras que atordoam, bombas-relógio, a corrente que divide a mana, o Leopardo
+  // invocado e as chamas que curam. Escala de atributo da raridade (1x). Com 10 magias, sem ranks.
+  // Árvore: Bola de Fogo Explosiva -> { Cruz de Chamas -> Rajada Bomba-Relógio -> Bola de Fogo Gigantesca },
+  //         { Amarras de Chamas -> Duelo da Corrente de Almas -> Arremesso Caótico }, { Leopardo }, { Luz Santa -> Manto da Fênix }.
+  // A raiz: explode e, mesmo cortada, os estilhaços acertam
+  bola_de_fogo_explosiva: {
+    id: 'bola_de_fogo_explosiva', name: 'Bola de Fogo Explosiva', description: 'Gera uma grande bola de fogo, comprime na palma e a lança; no contato ela explode e, mesmo cortada, ainda acerta com os estilhaços. Ataque de médio alcance cuja explosão atinge quem estiver colado no alvo e passa um pouco do Bloqueio.', actionText: 'Bola de Fogo Explosiva', gif: 'fogo_bola_de_fogo_explosiva.gif', grimoire: 'fogo', magic: true, element: 'fogo',
+    type: 'attack', range: 3, damage: [9, 13], attribute: 'magiaAtaque', manaCost: 13, splash: { radius: 1, share: 0.4 }, pierceBlock: 0.25,
+    pierceText: '🔥 Os estilhaços da bola de fogo passaram pela defesa.',
+    minLevel: 4, // raiz da árvore do Fogo
   },
   // Bolas de fogo espalhadas numa área ampla, com fogo que não apaga fácil
   arremesso_caotico_da_prisao_da_morte: {
@@ -2980,14 +3010,7 @@ const abilities = {
       lines.push(...hitSummonsInArea(this, battle, user, this.area.radius));
       return lines.join(NL);
     },
-    minLevel: 36, cost: 3, after: 'chamas_espiral_profundas',
-  },
-  // Palmas de leão de fogo ao redor do alvo, para imobilizá-lo
-  leo_palma: {
-    id: 'leo_palma', name: 'Leo Palma', description: 'Conjura várias palmas de leão feitas de fogo ao redor do alvo e as manipula à vontade para imobilizá-lo. Ataque de médio alcance, de pouco dano, que deixa o alvo Imobilizado.', actionText: 'Leo Palma', gif: 'fogo_leo_palma.gif', grimoire: 'fogo', magic: true, element: 'fogo',
-    type: 'attack', range: 3, damage: [7, 11], attribute: 'magiaRestricao', manaCost: 24, cooldown: 4,
-    applies: [{ effect: 'imobilizado', turns: 2, to: 'enemy' }],
-    minLevel: 12, after: 'bola_de_fogo_explosiva',
+    minLevel: 34, cost: 3, after: 'duelo_da_corrente_de_almas',
   },
   // Corda de fogo que aproveita o fogo já presente
   formacao_de_amarras_de_chamas: {
@@ -2995,7 +3018,7 @@ const abilities = {
     type: 'attack', range: 3, damage: [8, 12], attribute: 'magiaRestricao', manaCost: 25, cooldown: 4,
     applies: [{ effect: 'preso', turns: 2, to: 'enemy' }, { effect: 'atordoado', turns: 1, chance: 0.4, to: 'enemy' }],
     ifBurning: [{ effect: 'atordoado', turns: 1, to: 'enemy' }],
-    minLevel: 16, cost: 2, after: 'leo_palma',
+    minLevel: 12, cost: 2, after: 'bola_de_fogo_explosiva',
   },
   // Corrente que liga os peitos: divide a mana e prende os dois frente a frente
   duelo_da_corrente_de_almas: {
@@ -3028,26 +3051,14 @@ const abilities = {
         ? `🐆 ${owner.name} manifestou um **Leopardo da Luz Guia**, com ${hp} de vida. Ele caça os inimigos até ser destruído.`
         : `🐆 As chamas de ${owner.name} não encontraram espaço livre para formar o leopardo.`),
     },
-    minLevel: 20, cost: 2, after: 'leo_palma',
-  },
-  // Leão gigante de fogo que ruge uma explosão em área enorme
-  leo_rugiens: {
-    id: 'leo_rugiens', name: 'Leo Rugiens', description: 'Gera uma massa de fogo em forma de leão, grande o bastante para ser montado, e o comanda a soltar da boca uma explosão que incinera tudo no caminho. Ataque de médio alcance, muito forte, que atinge quem estiver até 2 casas do alvo.', actionText: 'Leo Rugiens', gif: 'fogo_leo_rugiens.gif', grimoire: 'fogo', magic: true, element: 'fogo',
-    type: 'attack', range: 3, damage: [20, 28], attribute: 'magiaAtaque', manaCost: 39, cooldown: 4, splash: { radius: 2, share: 0.8 },
-    minLevel: 34, cost: 3, after: 'leopardo_da_luz_guia',
-  },
-  // Pilar de chamas em espiral que aguenta golpes velozes
-  ignis_columna: {
-    id: 'ignis_columna', name: 'Ignis Columna', description: 'Ergue ao seu redor um pilar de chamas espiraladas que protege até de cima e resiste a ataques de alta velocidade sem se quebrar. Reação de bloqueio, mais forte contra golpes difíceis de esquivar, e nada passa pelas brechas.', actionText: 'Ignis Columna', gif: 'fogo_ignis_columna.gif', grimoire: 'fogo', magic: true,
-    type: 'reaction', kind: 'block', absorb: [9, 13], attribute: 'magiaDefesa', manaCost: 17, cooldown: 1, emoji: '🔥', ignoresPierce: true, speedBonus: 1.35,
-    minLevel: 8, after: 'bola_de_fogo_explosiva',
+    minLevel: 18, cost: 2, after: 'bola_de_fogo_explosiva',
   },
   // Explosões que formam uma cruz e ficam como escudo
   cruz_de_chamas_brilhante: {
     id: 'cruz_de_chamas_brilhante', name: 'Cruz de Chamas Brilhante', description: 'Cria várias pequenas explosões que juntas formam uma grande cruz, que também serve de escudo. Ataque de médio alcance que atinge quem estiver colado no alvo e deixa a cruz protegendo você (reduz o dano recebido).', actionText: 'Cruz de Chamas Brilhante', gif: 'fogo_cruz_de_chamas_brilhante.gif', grimoire: 'fogo', magic: true, element: 'fogo',
     type: 'attack', range: 3, damage: [11, 16], attribute: 'magiaAtaque', manaCost: 21, cooldown: 2, splash: { radius: 1, share: 0.5 },
     active: { emoji: '✝️', turns: 2, mods: { damageResist: 0.2 } },
-    minLevel: 14, cost: 2, after: 'ignis_columna',
+    minLevel: 8, cost: 2, after: 'bola_de_fogo_explosiva',
   },
   // Chuva de bolas de fogo que só explodem depois
   rajada_explosiva_de_bomba_relogio: {
@@ -3063,8 +3074,7 @@ const abilities = {
   bola_de_fogo_explosiva_gigantesca: {
     id: 'bola_de_fogo_explosiva_gigantesca', name: 'Bola de Fogo Explosiva Gigantesca', description: 'Concentra numa das mãos uma bola de fogo gigante e a lança no alvo; a explosão é capaz de destruir uma cidade. Ataque de curto alcance, o mais devastador do Fogo, que atinge quem estiver até 3 casas do alvo.', actionText: 'Bola de Fogo Explosiva Gigantesca', gif: 'fogo_bola_de_fogo_explosiva_gigantesca.gif', grimoire: 'fogo', magic: true, element: 'fogo',
     type: 'attack', range: 2, damage: [28, 38], attribute: 'magiaAtaque', manaCost: 49, cooldown: 5, splash: { radius: 3, share: 0.6 },
-    cost: 4,
-    minLevel: 42, after: 'rajada_explosiva_de_bomba_relogio',
+    minLevel: 42, cost: 4, after: 'rajada_explosiva_de_bomba_relogio',
   },
   // Velas flutuantes que cicatrizam as feridas de um grupo
   luz_santa_calmante: {
@@ -3094,15 +3104,6 @@ const abilities = {
       return lines.join(NL);
     },
     minLevel: 22, cost: 2, after: 'luz_santa_calmante',
-  },
-  // Anel de chamas que trava a mira, avanço e um soco que atravessa; o calor deixado dentro explode depois
-  calidus_brachium_sol_perfurante: {
-    id: 'calidus_brachium_sol_perfurante', name: 'Calidus Brachium: Sol Perfurante', description: 'Concentra a Magia de Fogo num anel de chamas que trava a mira, avança e dá um único soco que atravessa o inimigo num feixe de fogo; o calor deixado dentro dele detona logo depois em explosões circulares. Ataque de longo alcance que leva você até o alvo, passa por metade do Bloqueio e, no fim do turno dele, explode de novo, atingindo também quem estiver colado.', actionText: 'Calidus Brachium: Sol Perfurante', gif: 'fogo_calidus_brachium_sol_perfurante.gif', grimoire: 'fogo', magic: true, element: 'fogo',
-    type: 'attack', range: 5, damage: [22, 30], attribute: 'magiaAtaque', manaCost: 42, cooldown: 5, charge: true, pierceBlock: 0.5,
-    pierceText: '☀️ O soco atravessou a defesa num feixe concentrado.',
-    detonate: { share: 0.6, radius: 1 },
-    cost: 4,
-    minLevel: 46, after: 'purgatorio_de_calidus_brachium',
   },
   // Bolha de estrelas que leva você ou um aliado (e quem estiver colado) por cima de tudo até o ponto escolhido, e estoura.
   // Não precisa do Mundo do Glamour.

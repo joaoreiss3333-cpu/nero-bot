@@ -230,7 +230,8 @@ function reveal(ctx, grimoire, clovers, cover) {
 }
 
 // Renderiza a roleta (sem `clovers`, só a do grimório: spin de grimório; sem `grimoire`, só a do trevo: spin de trevo). Retorna { gif: Buffer (animação, roda uma vez), png: Buffer (a imagem final: a capa do grimório que saiu ou, sem grimório, o último quadro) }.
-async function renderCeremony(grimoire, clovers) {
+// `evolved`: o grimório evoluído pela linhagem, que toma o lugar do sorteado na imagem final.
+async function renderCeremony(grimoire, clovers, evolved = null) {
   cloverArt = await loadCloverArt();
   const canvas = createCanvas(W, H);
   const ctx = canvas.getContext('2d');
@@ -251,9 +252,10 @@ async function renderCeremony(grimoire, clovers) {
     frames.push({ data: new Uint8ClampedArray(ctx.getImageData(0, 0, W, H).data), delay: f === C_FRAMES ? 6000 : G_FRAMES && f === G_FRAMES ? 500 : 50 });
   }
   const gif = encodeGif(frames, [...frames.filter((_, i) => i % 6 === 0), frames[G_FRAMES], frames[frames.length - 1]]);
-  const file = grimoire && grimoireImagePath(grimoire.id);
+  const shown = evolved ?? grimoire;
+  const file = shown && grimoireImagePath(shown.id);
   const cover = file ? await loadImage(file).catch(() => null) : null;
-  if (cover) reveal(ctx, grimoire, clovers, cover); // sem capa, fica o quadro final da roleta
+  if (cover) reveal(ctx, shown, clovers, cover); // sem capa, fica o quadro final da roleta
   return { gif, png: canvas.toBuffer('image/png') };
 }
 

@@ -1,6 +1,6 @@
 const { SlashCommandBuilder, PermissionFlagsBits } = require('discord.js');
 const { getProfile, save } = require('../src/combat/profiles');
-const { grimoires, getGrimoire, RARITIES } = require('../src/combat/grimoires');
+const { grimoires, getGrimoire, syncEvolution, RARITIES } = require('../src/combat/grimoires');
 const { abilities } = require('../src/combat/abilities');
 const { treeHint } = require('../src/web/links');
 const { CLOVER_COUNTS, cloversOf, cloverName } = require('../src/combat/clovers');
@@ -25,7 +25,7 @@ module.exports = {
     // O Discord mostra no máximo 25 opções: os grimórios que já têm magias vêm primeiro, depois do mais raro ao mais comum
     const rarityOrder = Object.keys(RARITIES).reverse();
     const hasSpells = g => Object.values(abilities).some(a => a.grimoire === g.id);
-    const sorted = Object.values(grimoires).sort((a, b) =>
+    const sorted = Object.values(grimoires).filter(g => !g.evolvesFrom).sort((a, b) =>
       (hasSpells(b) - hasSpells(a)) || (rarityOrder.indexOf(a.rarity) - rarityOrder.indexOf(b.rarity)));
     const choices = [...sorted.map(g => ({
       name: `${g.name} (${RARITIES[g.rarity].name})${hasSpells(g) ? ' ✨' : ''}`, value: g.id,
@@ -44,16 +44,18 @@ module.exports = {
       save();
       return interaction.reply({ content: `${user} ficou sem grimório.`, allowedMentions: { users: [] } });
     }
-    const grimoire = getGrimoire(id);
-    if (!grimoire) return interaction.reply({ content: 'Grimório não encontrado. Escolha um da lista.', ephemeral: true });
+    const chosen = getGrimoire(id);
+    if (!chosen) return interaction.reply({ content: 'Grimório não encontrado. Escolha um da lista.', ephemeral: true });
 
-    profile.grimoire = grimoire.id;
+    profile.grimoire = chosen.id;
     profile.clovers = interaction.options.getInteger('trevos') ?? cloversOf(profile);
     const wanted = interaction.options.getString('demonio');
     if (wanted === 'nenhum') dropDemon(profile);
     else if (wanted) { profile.clovers = 5; grantDemon(profile, wanted); } // o poder demoníaco só existe com 5 folhas
     const sacrifices = interaction.options.getInteger('sacrificios');
     if (sacrifices !== null) profile.sacrifices = sacrifices;
+    syncEvolution(profile); // Fogo + sangue Vermillion vira Fogo Vermillion
+    const grimoire = getGrimoire(profile.grimoire);
     save();
     const spells = Object.values(abilities).filter(a => a.grimoire === grimoire.id);
     const list = spells.length

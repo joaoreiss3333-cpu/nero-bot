@@ -2,7 +2,7 @@
 // Trocar ou tirar o grimório esquece as magias do antigo e devolve os pontos de habilidade (como no spin).
 const { SlashCommandBuilder, PermissionFlagsBits, MessageFlags } = require('discord.js');
 const { getProfile, save } = require('../src/combat/profiles');
-const { getGrimoire, RARITIES } = require('../src/combat/grimoires');
+const { getGrimoire, baseOf, syncEvolution, evolutionText, RARITIES } = require('../src/combat/grimoires');
 const lineage = require('../src/combat/lineages');
 const traits = require('../src/combat/traits');
 const { spentSkillPoints } = require('../src/combat/characters');
@@ -79,7 +79,7 @@ module.exports = {
 
     const done = [];
     if (grimoireId) {
-      const changed = (grimoire?.id ?? null) !== (profile.grimoire ?? null);
+      const changed = (grimoire ? baseOf(grimoire.id) : null) !== (profile.grimoire ? baseOf(profile.grimoire) : null);
       const refund = changed ? spentSkillPoints(profile) : 0;
       if (changed) {
         profile.skillPoints = (profile.skillPoints ?? 0) + refund;
@@ -118,6 +118,8 @@ module.exports = {
         done.push('✨ Ficou sem traço');
       }
     }
+    const evolution = evolutionText(syncEvolution(profile)); // Fogo + sangue Vermillion (ou a volta ao comum)
+    if (evolution) done.push(evolution);
     save();
     return interaction.reply({ content: [`🛠️ ${user} foi atualizado:`, ...done].join('\n'), allowedMentions: { users: [] } });
   },

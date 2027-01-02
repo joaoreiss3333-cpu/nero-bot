@@ -8,7 +8,7 @@ const {
 const C = require('../src/combat/config');
 const { getSetting } = require('../src/settings');
 const { getProfile, save } = require('../src/combat/profiles');
-const { RARITIES } = require('../src/combat/grimoires');
+const { syncEvolution, evolutionText, RARITIES } = require('../src/combat/grimoires');
 const { abilities } = require('../src/combat/abilities');
 const { cloverName } = require('../src/combat/clovers');
 const { rollAndReveal } = require('../src/combat/demonView');
@@ -42,9 +42,11 @@ module.exports = {
     }
 
     // Sorteia e salva antes da animação: mesmo se algo falhar no meio, o resultado fica e o comando não pode ser repetido
-    const grimoire = rollGrimoire();
+    const rolled = rollGrimoire();
     const clovers = rollClovers();
-    profile.grimoire = grimoire.id;
+    profile.grimoire = rolled.id;
+    const evolution = syncEvolution(profile); // Fogo + sangue Vermillion
+    const grimoire = evolution?.to ?? rolled;
     profile.clovers = clovers;
     profile.ceremonyDone = true;
     save();
@@ -68,7 +70,7 @@ module.exports = {
         components: [intro], flags: MessageFlags.IsComponentsV2, files: [new AttachmentBuilder(TOWER_GIF, { name: 'torre.gif' })],
       });
 
-      const { gif, png } = await renderCeremony(grimoire, clovers); // desenha enquanto a torre roda
+      const { gif, png } = await renderCeremony(rolled, clovers, evolution?.to); // desenha enquanto a torre roda
       await sleep(C.CEREMONY_INTRO_MS);
 
       // 2) A roleta: o grimório e o trevo se revelam
@@ -88,13 +90,14 @@ module.exports = {
         .addMediaGalleryComponents(gallery('attachment://grimorio.png'))
         .addSeparatorComponents(new SeparatorBuilder())
         .addTextDisplayComponents(text([
-          `💎 **Raridade:** ${rarity.name} (${rarity.chance} de chance)`,
+          `💎 **Raridade:** ${rarity.name}${evolution ? '' : ` (${rarity.chance} de chance)`}`,
+          evolutionText(evolution),
           `🍀 **Trevo:** ${cloverName(clovers)}`,
           `-# ${CLOVER_LINES[clovers]}`,
           spells
             ? `📜 **Magias:** ${spells} para aprender com pontos de habilidade ${treeHint()}.`
             : '📜 **Magias:** as magias deste grimório ainda estão sendo escritas e chegam em breve.',
-        ].join('\n')))
+        ].filter(Boolean).join('\n')))
         .addTextDisplayComponents(text('-# A cerimônia acontece uma única vez. No futuro, será possível trocar de grimório e de trevo com giros.'));
       await interaction.editReply({ components: [result], files: [new AttachmentBuilder(png, { name: 'grimorio.png' })], attachments: [] });
     } catch (err) {

@@ -2,6 +2,7 @@
 // Por enquanto todo mundo usa o kit padrão. Para dar habilidades diferentes a um jogador,
 // adicione o ID do usuário do Discord em `kits`.
 const { getAbility, abilities } = require('./abilities');
+const { baseOf } = require('./grimoires');
 const C = require('./config');
 const { getProfile } = require('./profiles');
 const { maxHp, maxMana, maxEnergy, speed, ATTRIBUTES } = require('./progression');
@@ -18,11 +19,11 @@ const kits = {
 
 // Magias do grimório do jogador (a árvore dele), na ordem do catálogo
 const grimoireTree = profile =>
-  profile.grimoire ? Object.values(abilities).filter(a => a.grimoire === profile.grimoire && (!a.spirit || a.spirit === profile.spirit)) : [];
+  profile.grimoire ? Object.values(abilities).filter(a => (a.spirit ? a.spirit === profile.spirit && a.grimoire === baseOf(profile.grimoire) : a.grimoire === profile.grimoire)) : [];
 
 // Magias do espírito do jogador (a aba do espírito na árvore do grimório)
 const spiritTree = profile =>
-  profile.spirit ? Object.values(abilities).filter(a => a.spirit === profile.spirit && a.grimoire === profile.grimoire) : [];
+  profile.spirit ? Object.values(abilities).filter(a => a.spirit === profile.spirit && a.grimoire === baseOf(profile.grimoire)) : [];
 
 // Magias do poder demoníaco do jogador (a aba do demônio na árvore do site): Lúcifero e Megicula; a Liebe vira o próprio grimório
 const demonTree = profile =>
@@ -81,7 +82,7 @@ const missingAttributes = (profile, req) => Object.entries(req)
 // Por que o jogador ainda não pode aprender/evoluir a magia (texto), ou null se pode
 function learnBlocker(profile, ability) {
   if (ability.demon) { if (ability.demon !== profile.demon) return 'você ainda não tem o poder demoníaco dela'; }
-  else if (ability.grimoire !== profile.grimoire) return 'não pertence ao seu grimório';
+  else if (ability.grimoire !== (ability.spirit ? baseOf(profile.grimoire) : profile.grimoire)) return 'não pertence ao seu grimório';
   if (ability.spirit && ability.spirit !== profile.spirit) return 'você ainda não tem o espírito dela';
   // Femcantações da Megicula: dependem de corpos sacrificados no RP (a staff registra com /sacrificio, em `profile.sacrifices`)
   if (ability.requiresSacrifice && (profile.sacrifices ?? 0) < ability.requiresSacrifice) return `precisa de ${ability.requiresSacrifice} corpo(s) sacrificado(s) no RP (a staff registra com /sacrificio)`;
